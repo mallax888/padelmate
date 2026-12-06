@@ -119,7 +119,7 @@ export default function NearMe({ venues, courtCounts, settings, offers, homeSlug
                 {r.bookable
                   ? <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-green-muted)', color: 'var(--brand-green)' }}>Open for booking</span>
                   : <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--bg-raised)', color: 'var(--text-subtle)' }}>{(r as any).switchedOff ? CLOSED_SHORT : 'Courts coming soon'}</span>}
-                {r.deal && <span data-testid="near-deal" className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--brand-yellow)' }}>🏷️ {dealLabel(r.deal, today)}</span>}
+                {r.deal && <span data-testid="near-deal" className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--busy-amber)' }}>🏷️ {dealLabel(r.deal, today)}</span>}
                 {r.slug === homeSlug && <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>Your club</span>}
               </span>
             </span>

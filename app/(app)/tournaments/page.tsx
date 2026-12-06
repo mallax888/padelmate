@@ -4,6 +4,7 @@ import { VENUES } from '@/lib/venues'
 import { formatDate } from '@/lib/utils'
 import { formatName } from '@/lib/tournament-formats'
 import { NumTile, SectionLabel } from '@/components/ui/BoardBits'
+import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 
 export const metadata = { title: 'Tournaments' }
 
@@ -60,6 +61,19 @@ export default async function TournamentsPage() {
           </div>
         )
       ) : (
+        <SidePanelLayout anchor="[data-testid=tournament-row]" panel={<>
+          <PanelCard title="At a glance" testId="tournaments-glance">
+            {groups.map(g => <PanelRow key={g.key} label={g.label} value={g.rows.length} strong={g.key === 'live' && g.rows.length ? 'var(--go-text)' : undefined} />)}
+          </PanelCard>
+          <PanelCard title={isStaff ? 'Run one yourself' : 'How it works'}>
+            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              {isStaff ? 'Pick a format, add players, and PadelMate draws the rounds and keeps the scores.' : 'Sign up from your phone. The draw is made for you, and scores update live as each round is played.'}
+            </p>
+            {isStaff
+              ? <Link href="/tournaments/new" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Start a tournament</Link>
+              : <Link href="/book" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Book a court</Link>}
+          </PanelCard>
+        </>}>
         <div className="space-y-6" data-testid="tournament-groups">
           {groups.filter(g => g.rows.length > 0).map(g => (
             <section key={g.key} data-testid={`group-${g.key}`}>
@@ -91,6 +105,7 @@ export default async function TournamentsPage() {
             </section>
           ))}
         </div>
+        </SidePanelLayout>
       )}
     </div>
   )

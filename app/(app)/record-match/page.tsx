@@ -2,6 +2,7 @@
 import { keepClubAccountsOut } from '@/lib/club-guard'
 import { createServerClient } from '@/lib/supabase-server'
 import RecordMatchForm from '@/components/matches/RecordMatchForm'
+import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { formatDate } from '@/lib/utils'
 import { FLOW_FRAME } from '@/lib/flow-frame'
 
@@ -17,6 +18,7 @@ export default async function RecordMatchPage({
   const { data: { session } } = await supabase.auth.getSession()
   const userId = session!.user.id
 
+  const { data: me } = await supabase.from('profiles').select('ranking_points, wins, losses').eq('id', userId).maybeSingle()
   const { data: players } = await supabase
     .from('profiles')
     .select('id, full_name, nickname, ranking_points')
@@ -74,7 +76,18 @@ export default async function RecordMatchPage({
         <h1 className="text-2xl font-semibold">Record a match</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Enter the result to update the leaderboard</p>
       </div>
-      <RecordMatchForm players={players ?? []} currentUserId={userId} prefill={prefill} />
+      <SidePanelLayout anchor="[data-testid=open-question], [data-testid=format]" panel={<>
+        <PanelCard title="Your record" testId="my-record">
+          <PanelRow label="Ranking points" value={me?.ranking_points ?? 0} strong="var(--brand-primary-text)" />
+          <PanelRow label="Wins" value={me?.wins ?? 0} />
+          <PanelRow label="Losses" value={me?.losses ?? 0} />
+        </PanelCard>
+        <PanelCard title="How scoring works">
+          <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Enter who played and the score. Everyone&apos;s points and the leaderboard update straight away.</p>
+        </PanelCard>
+      </>}>
+        <RecordMatchForm players={players ?? []} currentUserId={userId} prefill={prefill} />
+      </SidePanelLayout>
     </div>
   )
 }

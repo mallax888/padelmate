@@ -1,6 +1,8 @@
 ﻿import { keepClubAccountsOut } from '@/lib/club-guard'
 import { createServerClient } from '@/lib/supabase-server'
 import FindGameList from '@/components/matches/FindGameList'
+import SidePanelLayout, { PanelCard } from '@/components/ui/SidePanelLayout'
+import Link from 'next/link'
 import { loadMatchCounts } from '@/lib/matchmaking-server'
 
 export const metadata = { title: 'Open play' }
@@ -49,20 +51,34 @@ export default async function FindGamePage() {
   const matchCounts = await loadMatchCounts(supabase, playerIds)
 
   return (
-    <div className="max-w-[880px]">
+    <div>
       <div className="mb-6" style={{ userSelect: 'none' }}>
         <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Open play</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
           Games you can join, soonest first — or open one of your own when you book
         </p>
       </div>
-      <FindGameList
-        matches={matches ?? []}
-        currentUserId={session?.user?.id ?? ''}
-        viewerRating={viewerRating}
-        homeVenueSlug={me?.home_venue_slug ?? null}
-        matchCounts={matchCounts}
-      />
+      <SidePanelLayout anchor="[data-testid=your-level], [data-testid=open-game]" panel={<>
+        <PanelCard title="How open play works" testId="open-play-how">
+          <ol className="text-[13.5px] leading-relaxed list-decimal pl-4 space-y-1" style={{ color: 'var(--text-muted)' }}>
+            <li>Pick a game at your level and tap Join.</li>
+            <li>Pay your share. The court is already booked.</li>
+            <li>Turn up and play. Scores count towards your rating.</li>
+          </ol>
+        </PanelCard>
+        <PanelCard title="Start your own">
+          <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Book a court and turn on Open play. Players at your level can fill the empty spots.</p>
+          <Link href="/book" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Book a court</Link>
+        </PanelCard>
+      </>}>
+        <FindGameList
+          matches={matches ?? []}
+          currentUserId={session?.user?.id ?? ''}
+          viewerRating={viewerRating}
+          homeVenueSlug={me?.home_venue_slug ?? null}
+          matchCounts={matchCounts}
+        />
+      </SidePanelLayout>
     </div>
   )
 }

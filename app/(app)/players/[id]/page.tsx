@@ -105,7 +105,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
   const ringSize = 76, ringW = 9, r = ringSize / 2 - ringW / 2 - 2, L = 2 * Math.PI * r
   const card = 'rounded-[20px]'
   return (
-    <div className="w-full max-w-[880px] space-y-4">
+    <div className="w-full space-y-4">
       <Link href="/players" className="inline-flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>
         ‹ Back to players
       </Link>

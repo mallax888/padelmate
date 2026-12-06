@@ -11,7 +11,7 @@ const b = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
 const look = p => p.evaluate(() => {
   const h = [...document.querySelectorAll('main h1')].find(x => x.offsetParent)
   const r = h?.getBoundingClientRect(), m = document.querySelector('main')?.getBoundingClientRect()
-  const menu = [...document.querySelectorAll('aside a')].filter(a => a.offsetParent).map(a => `${a.getAttribute('href')}@${Math.round(a.getBoundingClientRect().top)}`).join(' ')
+  const menu = [...document.querySelectorAll('aside.fixed a')].filter(a => a.offsetParent).map(a => `${a.getAttribute('href')}@${Math.round(a.getBoundingClientRect().top)}`).join(' ')
   return { title: r ? `${Math.round(r.left)},${Math.round(r.top)}` : 'none', width: Math.round(m?.width ?? 0), menu, inPageMenu: [...document.querySelectorAll('main button')].some(x => x.offsetParent && /^(Board|Bookings|Analytics|Reports|Courts|Xero)$/.test(x.innerText.trim()) && x.closest('.hidden.md\\:flex')) }
 })
 for (const [who, pages] of Object.entries(ROLES)) {

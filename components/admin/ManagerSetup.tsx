@@ -82,7 +82,7 @@ export default function ManagerSetup({ clubs, venue, hours, courts, coaches, cur
   )
 
   return (
-    <div className="w-full max-w-[880px]" data-testid="manager-setup">
+    <div className="w-full" data-testid="manager-setup">
       <h1 className="text-2xl font-semibold">Courts, hours &amp; coaches</h1>
       <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Keep {venue.name} up to date. Prices and opening the club for booking stay with the owner.</p>
       {clubs.length > 1 && <div className="mt-4"><ClubPicker choices={clubs} current={venue.slug} hrefPrefix="/admin/setup?venue=" /></div>}

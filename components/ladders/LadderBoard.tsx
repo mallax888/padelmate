@@ -136,7 +136,7 @@ export default function LadderBoard({ ladder, entries, challenges, isStaff, curr
   const amberCard = { background: 'linear-gradient(180deg, rgba(255,181,71,.12), rgba(255,181,71,.03))', border: '1px solid rgba(255,181,71,.45)' } as const
 
   return (
-    <div className="w-full max-w-[880px] space-y-5">
+    <div className="w-full space-y-5">
       <Hero testId="ladder-hero">
         <div className="flex items-center gap-2 flex-wrap">
           <Pill>Ladder</Pill>
