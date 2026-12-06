@@ -44,6 +44,9 @@ const ICONS: Record<string, JSX.Element> = {
   '/admin': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2 4 6v6c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6l-8-4z"/></svg>
   ),
+  '/admin/money': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+  ),
   '/admin/today': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
   ),
@@ -118,33 +121,28 @@ const TAB_BAR_ITEMS = [
   { href: '/find-a-game', label: 'Open play' },
 ]
 
-// The manager side: Today first, then the dashboard's busiest tabs. Everything
-// else the dashboard has (Members, Reports, Courts, Xero) sits behind More.
-// Owners get Analytics in the bar and the money/settings tabs under More. Front
-// desk gets Members in the bar and nothing under More but the club competitions.
-const OWNER_TAB_ITEMS = [
-  { href: '/admin/today',          label: 'Today',     tab: null },
-  { href: '/admin?tab=board',      label: 'Board',     tab: 'board' },
-  { href: '/admin?tab=bookings',   label: 'Bookings',  tab: 'bookings' },
-  { href: '/admin?tab=analytics',  label: 'Analytics', tab: 'analytics' },
-]
-const DESK_TAB_ITEMS = [
+// Two club modes, one job each. Manager mode runs the day and never shows money; Owner mode answers
+// "is my club making money?" and holds the money and settings pages. Phone: four tabs plus More.
+type ClubItem = { href: string; label: string; tab: string | null }
+const MANAGER_TAB_ITEMS: ClubItem[] = [
   { href: '/admin/today',          label: 'Today',     tab: null },
   { href: '/admin?tab=board',      label: 'Board',     tab: 'board' },
   { href: '/admin?tab=bookings',   label: 'Bookings',  tab: 'bookings' },
   { href: '/players',              label: 'Players',   tab: null },
 ]
-const OWNER_MORE_ITEMS = [
-  { href: '/admin?tab=reports',  label: 'Reports',  tab: 'reports' },
-  { href: '/admin?tab=courts',   label: 'Courts',   tab: 'courts' },
-  { href: '/admin?tab=xero',     label: 'Xero',     tab: 'xero' },
+const OWNER_TAB_ITEMS: ClubItem[] = [
+  { href: '/admin/money',          label: 'Money',     tab: null },
+  { href: '/admin?tab=reports',    label: 'Reports',   tab: 'reports' },
+  { href: '/admin/setup',          label: 'Settings',  tab: null },
+  { href: '/admin/team',           label: 'Team',      tab: null },
 ]
-// Owners only: the settings an owner changes now and then, kept apart from the daily pages.
-const OWNER_MANAGE_ITEMS: { href: string; label: string; tab: string | null }[] = [
-  { href: '/admin/report',       label: 'Monthly report', tab: null },
-  { href: '/admin/suggestions',  label: 'Suggestions',   tab: null },
-  { href: '/admin/team',         label: 'Team',          tab: null },
-  { href: '/admin/setup',        label: 'Club settings', tab: null },
+// Owner mode, the rest (phone: under More; computer: the sidebar).
+const OWNER_MORE_ITEMS: ClubItem[] = [
+  { href: '/admin/report',         label: 'Monthly report', tab: null },
+  { href: '/admin?tab=analytics',  label: 'Analytics',      tab: 'analytics' },
+  { href: '/admin/suggestions',    label: 'Suggestions',    tab: null },
+  { href: '/admin?tab=courts',     label: 'Court earnings', tab: 'courts' },
+  { href: '/admin?tab=xero',       label: 'Xero',           tab: 'xero' },
 ]
 const MANAGER_CLUB_ITEMS = NAV_ITEMS.filter(i => ['/players', '/tournaments', '/ladders'].includes(i.href))
 
@@ -241,7 +239,9 @@ function SidebarGroupLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function Navbar({ viewMode = 'player', isOwner = false, canSwitchView = true, isPlatform = false }: { viewMode?: ViewMode; isOwner?: boolean; canSwitchView?: boolean; isPlatform?: boolean }) {
+export default function Navbar({ viewMode = 'player', modes = ['player'], isPlatform = false }: { viewMode?: ViewMode; modes?: ViewMode[]; isPlatform?: boolean }) {
+  const isOwner = viewMode === 'owner'
+  const tabItems = isOwner ? OWNER_TAB_ITEMS : MANAGER_TAB_ITEMS
   const { profile, signOut } = useAuth()
   const pathname = usePathname()
   const urlTab = useSearchParams()?.get('tab') ?? 'board'
@@ -291,10 +291,10 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
   // The server only ever sends 'manager' to staff and admins, so it is the
   // reliable signal; the profile (loaded in the browser a moment later) only
   // adds the switch for staff who are currently looking at the player side.
-  const manager = viewMode === 'manager'
+  const manager = viewMode === 'manager' || viewMode === 'owner'
   // What sits under the person's name: managers by their role (Owner, Front desk), players by plan.
   const whoLabel = (p: any) => manager ? (roleLabel(p?.role) ?? 'Manager') : `${tierLabel(p?.membership_tier)} member`
-  const isStaff = manager || profile?.role === 'staff' || profile?.role === 'admin'
+  const canSwitch = modes.length > 1
   const homeHref = homePathFor(viewMode)
   // On the dashboard every tab's data is already on the page, so switching tab is instant: change the address and tell the page,
   // no trip to the server. (From any other page it is a normal link.)
@@ -311,7 +311,7 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
     item.tab === null ? pathname === item.href : pathname === '/admin' && tabParam === item.tab
   // On a phone, a page that isn't one of the bottom tabs (anything opened from More) gets a Back button in the top bar,
   // and More shows as the tab you are in.
-  const onTabPage = manager ? (isOwner ? OWNER_TAB_ITEMS : DESK_TAB_ITEMS).some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href))
+  const onTabPage = manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href))
   const goBack = () => {
     setMenuOpen(false)
     const fromHere = typeof document !== 'undefined' && document.referrer.startsWith(window.location.origin)
@@ -375,7 +375,7 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
           WebkitTransform: 'translateZ(0)',
         }}>
         {manager
-          ? (isOwner ? OWNER_TAB_ITEMS : DESK_TAB_ITEMS).map(item => (
+          ? tabItems.map(item => (
               <TabBarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
             ))
           : TAB_BAR_ITEMS.map(item => (
@@ -417,23 +417,29 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
             <>
               {/* One menu for every club page: the daily ones first. (The dashboard used to have a second menu of its own
                   inside the page, which pushed its pages sideways; its tabs live here now.) */}
-              <div className="flex flex-col gap-0.5" data-testid="manager-daily">
-                {(isOwner ? OWNER_TAB_ITEMS : DESK_TAB_ITEMS.filter(i => i.href !== '/players')).map(item => (
+              <div className="flex flex-col gap-0.5" data-testid={isOwner ? 'owner-main' : 'manager-daily'}>
+                {(isOwner ? OWNER_TAB_ITEMS.slice(0, 2) : MANAGER_TAB_ITEMS.slice(0, 3)).map(item => (
+                  <SidebarLink key={item.href} href={item.href} label={item.label === 'Money' ? 'Your money' : item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
+                ))}
+                {isOwner && OWNER_MORE_ITEMS.slice(0, 3).map(item => (
                   <SidebarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
                 ))}
               </div>
-              <SidebarGroupLabel>Players and play</SidebarGroupLabel>
-              <div className="flex flex-col gap-0.5">
-                {MANAGER_CLUB_ITEMS.map(item => (
-                  <SidebarLink key={item.href} href={item.href} label={item.label} active={pathname.startsWith(item.href)} />
-                ))}
-              </div>
-              {isOwner && (
+              {isOwner ? (
                 <>
                   <SidebarGroupLabel>Manage your club</SidebarGroupLabel>
                   <div className="flex flex-col gap-0.5" data-testid="manage-group">
-                    {[...OWNER_MANAGE_ITEMS.slice(0, 2), ...OWNER_MORE_ITEMS.slice(0, 2), ...OWNER_MANAGE_ITEMS.slice(2), OWNER_MORE_ITEMS[2]].map(item => (
+                    {[{ ...OWNER_TAB_ITEMS[2], label: 'Club settings' }, OWNER_TAB_ITEMS[3], ...OWNER_MORE_ITEMS.slice(3)].map(item => (
                       <SidebarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <SidebarGroupLabel>Players and play</SidebarGroupLabel>
+                  <div className="flex flex-col gap-0.5">
+                    {MANAGER_CLUB_ITEMS.map(item => (
+                      <SidebarLink key={item.href} href={item.href} label={item.href === '/players' ? 'Players & club news' : item.label} active={pathname.startsWith(item.href)} />
                     ))}
                   </div>
                 </>
@@ -477,9 +483,9 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
             Chat with us
           </button>
 
-          {isStaff && canSwitchView && (
+          {canSwitch && (
             <div className="pt-3">
-              <ViewSwitch mode={viewMode} variant="segment" />
+              <ViewSwitch mode={viewMode} modes={modes} variant="segment" />
             </div>
           )}
 
@@ -510,8 +516,11 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
             <div className="px-4 py-3 space-y-1">
               {(manager
                 ? [
-                    { label: null as string | null, items: [...(isOwner ? OWNER_MORE_ITEMS : []), ...MANAGER_CLUB_ITEMS.map(i => ({ ...i, tab: null as string | null }))] },
-                    ...(isOwner ? [{ label: 'Manage your club', items: OWNER_MANAGE_ITEMS }] : []),
+                    ...(isOwner
+                      ? [{ label: null as string | null, items: OWNER_MORE_ITEMS }]
+                      : [
+                          { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
+                        ]),
                     ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }] }] : []),
                   ]
                 : [{ label: null as string | null, items: NAV_ITEMS as { href: string; label: string; tab?: string | null }[] }]
@@ -537,9 +546,9 @@ export default function Navbar({ viewMode = 'player', isOwner = false, canSwitch
                   })}
                 </div>
               ))}
-              {isStaff && canSwitchView && (
+              {canSwitch && (
                 <div className="pt-2">
-                  <ViewSwitch mode={viewMode} variant="row" onNavigate={() => setMenuOpen(false)} />
+                  <ViewSwitch mode={viewMode} modes={modes} variant="row" onNavigate={() => setMenuOpen(false)} />
                 </div>
               )}
               {!manager && SPECIALS.length > 0 && (

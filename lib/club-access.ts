@@ -74,7 +74,7 @@ export function planInvite(input: { caller: { role: string; reach: Reach }; emai
   if (input.caller.role !== 'admin') return { ok: false, status: 403, error: 'Only an owner can invite team members.' }
   const email = normalEmail(input.email)
   if (!isEmail(email)) return { ok: false, status: 400, error: 'Enter a valid email address.' }
-  if (!isTeamRole(input.role)) return { ok: false, status: 400, error: 'Choose Owner or Front desk.' }
+  if (!isTeamRole(input.role)) return { ok: false, status: 400, error: 'Choose Owner or Manager.' }
   if (!isValidScope(input.scope)) return { ok: false, status: 400, error: 'Choose which clubs they cover.' }
   if (!covers(input.caller.reach, input.scope as TeamScope)) return { ok: false, status: 403, error: 'You can only give access to clubs you cover yourself.' }
   if (input.emailHasAccount) return { ok: false, status: 409, error: 'That email already has a PadelMate account. Ask them to use a different email, or add them from the existing accounts below.' }

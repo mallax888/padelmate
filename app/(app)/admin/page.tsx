@@ -9,7 +9,8 @@ import { localDateStr } from '@/lib/utils'
 import { addDays, format } from 'date-fns'
 import { VENUES, COUNTRIES } from '@/lib/venues'
 import { mapUnpaidShares, unpaidSharesQuery } from '@/lib/unpaid-shares'
-import { ADMIN_TABS, canOpenTab, isOwnerRole } from '@/lib/view-mode'
+import { ADMIN_TABS, canOpenTab, homePathFor, seesMoney } from '@/lib/view-mode'
+import { currentMode } from '@/lib/view-mode-server'
 import { loadVenueSettings } from '@/lib/venue-settings'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadWaitlistDemand } from '@/lib/waitlist'
@@ -35,8 +36,10 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     redirect('/')
   }
 
-  // Front desk can open Board, Bookings and Members; the money and settings tabs
-  // send them back to Today.
+  // Managers (and owners in Manager mode) can open Board, Bookings and Members; the money and settings tabs
+  // send them back to their home screen.
+  const mode = currentMode((profile as any).role)
+  const isOwner = seesMoney((profile as any).role, mode)
   const requestedTab = searchParams?.tab
   // Members now lives on Players (one list of people). Old links land there, on the same plan.
   if (requestedTab === 'members') {
@@ -45,14 +48,13 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     if (searchParams?.plan) qs.set('plan', searchParams.plan)
     redirect(`/players?${qs.toString()}`)
   }
-  if (requestedTab && (ADMIN_TABS as readonly string[]).includes(requestedTab) && !canOpenTab((profile as any).role, requestedTab)) {
-    redirect('/admin/today')
+  if (requestedTab && (ADMIN_TABS as readonly string[]).includes(requestedTab) && !canOpenTab(isOwner ? 'admin' : 'staff', requestedTab)) {
+    redirect(homePathFor(mode))
   }
 
   // Owner or front desk. Front desk never receives the money: the pages they
   // can't open aren't just hidden, their data is never sent -- no revenue
   // analytics, credit records, per-court takings, amounts owed, or booking prices.
-  const isOwner = isOwnerRole((profile as any).role)
 
   // A scoped club manager (managed_venue_slug set) only ever sees their own
   // venue's data here -- RLS backs this up for writes (see

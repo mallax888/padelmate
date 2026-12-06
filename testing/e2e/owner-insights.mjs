@@ -79,7 +79,7 @@ const courtsN = Number(sql(`select count(*) from courts where venue_slug = '${CL
 ok('Report: a bar for every court, the quiet one picked out', await p.locator('[data-testid=report-court]').count() === courtsN && /earned \d+% less than the others/.test((await p.textContent('[data-testid=report-courts]')) ?? ''))
 ok('Report: when people play, mornings to evenings, Monday to Sunday', await p.locator('[data-testid=heat-cell]').count() === 21 && /Busiest: weekday evenings, \d+% full\. Quietest: /.test((await p.textContent('[data-testid=report-heat]')) ?? ''))
 ok('Report: ideas for the month ahead, and a way to Suggestions', await p.locator('[data-testid=report-ideas]').count() === 1 && await p.locator('[data-testid=report-to-suggestions]').getAttribute('href') === `/admin/suggestions?venue=${CLUB}`)
-ok('Owner menu: Monthly report and Suggestions', await p.locator('[data-testid=manage-group] a[href="/admin/report"]').count() === 1 && await p.locator('[data-testid=manage-group] a[href="/admin/suggestions"]').count() === 1)
+ok('Owner menu: Monthly report and Suggestions', await p.locator('[data-testid=owner-main] a[href="/admin/report"]').count() === 1 && await p.locator('[data-testid=owner-main] a[href="/admin/suggestions"]').count() === 1)
 
 // The monthly job: sends once on the 1st (club time), never twice.
 const at = sql(`select to_char(date_trunc('month', current_date) + interval '9 hours' - interval '13 hours', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`)

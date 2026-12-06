@@ -32,11 +32,15 @@ for (const [who, pages] of Object.entries(ROLES)) {
     await s.ctx.close()
   }
 }
-// The club pages' menu has every dashboard tab, so nothing needs a second menu.
+// The club pages' menu has every dashboard tab, so nothing needs a second menu: Owner mode the money ones,
+// Manager mode the daily ones.
 const o = await open(b, 'owner', { viewport: { width: 1280, height: 800 } })
-await o.page.goto(BASE + '/admin/today', { waitUntil: 'networkidle' })
+await o.page.goto(BASE + '/admin/money', { waitUntil: 'networkidle' })
 const hrefs = await o.page.locator('aside a').evaluateAll(a => a.map(x => x.getAttribute('href')))
-ok('Owner menu: Board, Bookings, Analytics, Reports, Courts and Xero', ['board', 'bookings', 'analytics', 'reports', 'courts', 'xero'].every(t => hrefs.includes(`/admin?tab=${t}`)))
+const dk = await open(b, 'desk', { viewport: { width: 1280, height: 800 } })
+await dk.page.goto(BASE + '/admin/today', { waitUntil: 'networkidle' })
+const deskHrefs = await dk.page.locator('aside a').evaluateAll(a => a.map(x => x.getAttribute('href')))
+ok('Owner menu: Analytics, Reports, Courts and Xero; Manager menu: Board and Bookings', ['analytics', 'reports', 'courts', 'xero'].every(t => hrefs.includes(`/admin?tab=${t}`)) && ['board', 'bookings'].every(t => deskHrefs.includes(`/admin?tab=${t}`)))
 await o.page.click('aside a[href="/admin?tab=courts"]'); await o.page.waitForTimeout(800)
 ok('Clicking a tab in the menu opens it, and marks it as the page you are on', /tab=courts/.test(o.page.url()) && (await o.page.locator('aside a[href="/admin?tab=courts"]').getAttribute('aria-current')) === 'page' && /Courts/.test(await o.page.locator('main h1').first().textContent() ?? ''))
 await done(b)

@@ -59,7 +59,7 @@ export default async function DeskSheet({ params }: { params: { slug: string } }
   const owner: Step[] = [
     { title: 'Log in', text: 'Use the email you were set up with.', where: `${site}/club/login` },
     { title: 'Check courts, prices and hours', text: 'Peak and off-peak prices, opening times, cancellation rules.', where: 'Menu › Club settings' },
-    { title: 'Invite your front desk', text: 'They get their own log in. They see bookings and players, never money.', where: 'Menu › Team' },
+    { title: 'Invite your managers', text: 'They get their own log in. They run the day and never see money.', where: 'Menu › Team' },
     { title: 'Each month', text: 'Your report arrives by email on the 1st. Suggestions shows price ideas you can try for 4 weeks.', where: 'Menu › Monthly report' },
   ]
   const desk: Step[] = [

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import type { TodaySummary } from '@/lib/today'
 import ViewSwitch from '@/components/ui/ViewSwitch'
+import type { ViewMode } from '@/lib/view-mode'
 import { AutoRefresh, VenuePicker } from '@/components/admin/TodayControls'
 import YesterdayStrip from '@/components/admin/YesterdayStrip'
 import { FillButton, OverdueRow } from '@/components/admin/TodayActionRows'
@@ -22,7 +23,9 @@ const sectionLabel = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as 
 
 export type TodayViewProps = {
   venueSlug: string
-  canSwitchView?: boolean // false once club accounts are kept out of the player side
+  canSwitchView?: boolean // false when there is only one mode to be in
+  mode?: ViewMode
+  modes?: ViewMode[]
   venues: { slug: string; name: string }[]
   greeting: string
   staffName: string | null
@@ -158,7 +161,7 @@ export default function TodayView(p: TodayViewProps) {
       {/* On a phone the Manager switch sits on the right, and the club switcher gets the whole line under it. */}
       <div className="flex flex-wrap items-center justify-end lg:justify-start gap-3 mt-4">
         <VenuePicker venues={p.venues} value={p.venueSlug} />
-        {p.canSwitchView !== false && <div className="lg:hidden order-first"><ViewSwitch mode="manager" /></div>}
+        {p.canSwitchView !== false && <div className="lg:hidden order-first"><ViewSwitch mode={p.mode ?? 'manager'} modes={p.modes} /></div>}
       </div>
 
       <h1 className="order-first text-2xl font-semibold">

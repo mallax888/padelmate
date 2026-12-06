@@ -2,15 +2,22 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { homePathFor, rememberViewMode, type ViewMode } from '@/lib/view-mode'
+import { MODE_LABEL, homePathFor, rememberViewMode, type ViewMode } from '@/lib/view-mode'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 
-// "View the app as Manager or Player". Only ever rendered for staff and admins,
-// who are the only people with more than one side to switch between. The
-// choice is remembered (cookie) so the next visit opens on the same side.
-export default function ViewSwitch({ mode, variant = 'pill', onNavigate }: {
+// "View the app as Player · Manager · Owner". Only ever rendered for club accounts, who are the only
+// people with more than one side: owners get all three, managers Player and Manager. The choice is
+// remembered (cookie) so the next visit opens on the same side.
+const MODE_TEXT: Record<ViewMode, string> = {
+  player: 'Book a court, open play, my games',
+  manager: 'Run the day: Today, board, bookings, players',
+  owner: 'Is the club making money? Reports, prices, team',
+}
+
+export default function ViewSwitch({ mode, modes = ['player', 'manager'], variant = 'pill', onNavigate }: {
   mode: ViewMode
+  modes?: ViewMode[]
   variant?: 'pill' | 'row' | 'segment'
   onNavigate?: () => void
 }) {
@@ -33,16 +40,17 @@ export default function ViewSwitch({ mode, variant = 'pill', onNavigate }: {
     router.refresh()
   }
 
-  const label = mode === 'manager' ? 'Manager' : 'Player'
+  const label = MODE_LABEL[mode]
+  const others = modes.filter(m => m !== mode).map(m => MODE_LABEL[m]).join(' or ')
 
   return (
     <>
       {variant === 'segment' ? (
         <div className="flex p-[3px] rounded-full" style={{ background: 'var(--bg-raised)' }} role="group" aria-label="View the app as">
-          <span className="sr-only">View as {label}. Tap to switch to {mode === 'manager' ? 'Player' : 'Manager'}.</span>
-          {(['player', 'manager'] as const).map(m => (
+          <span className="sr-only">View as {label}. Tap to switch to {others}.</span>
+          {modes.map(m => (
             <button key={m} type="button" onClick={() => choose(m)} aria-pressed={mode === m} data-testid={`view-${m}`} className="flex-1 rounded-full py-1.5 text-[12.5px] font-extrabold"
-              style={mode === m ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { color: 'var(--text-primary)', opacity: 0.85 }}>{m === 'player' ? 'Player' : 'Manager'}</button>
+              style={mode === m ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { color: 'var(--text-primary)', opacity: 0.85 }}>{MODE_LABEL[m]}</button>
           ))}
         </div>
       ) : variant === 'pill' ? (
@@ -57,7 +65,7 @@ export default function ViewSwitch({ mode, variant = 'pill', onNavigate }: {
           style={{ color: 'var(--text-primary)', background: 'var(--bg-raised)' }}>
           <span className="min-w-0 text-left">
             <span className="block">View as <b style={{ color: 'var(--brand-primary-text)' }}>{label}</b></span>
-            <span className="block text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Tap to switch to {mode === 'manager' ? 'Player' : 'Manager'}</span>
+            <span className="block text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Tap to switch to {others}</span>
           </span>
           <span aria-hidden style={{ color: 'var(--text-subtle)' }}>⇄</span>
         </button>
@@ -70,10 +78,7 @@ export default function ViewSwitch({ mode, variant = 'pill', onNavigate }: {
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
             <div className="mx-auto mb-3.5 md:hidden" style={{ width: 42, height: 4, borderRadius: 4, background: 'var(--text-subtle)', opacity: 0.6 }} />
             <div className="text-[19px] font-extrabold" style={{ ...display, color: 'var(--text-primary)' }}>View the app as</div>
-            {([
-              { id: 'manager' as const, letter: 'M', title: 'Manager', text: 'Today, board, bookings, reports' },
-              { id: 'player' as const, letter: 'P', title: 'Player', text: 'Book a court, open play, my games' },
-            ]).map(o => {
+            {[...modes].reverse().map(id => ({ id, letter: MODE_LABEL[id][0], title: MODE_LABEL[id], text: MODE_TEXT[id] })).map(o => {
               const selected = o.id === mode
               return (
                 <button key={o.id} type="button" onClick={() => choose(o.id)} aria-pressed={selected}
@@ -94,7 +99,7 @@ export default function ViewSwitch({ mode, variant = 'pill', onNavigate }: {
                 </button>
               )
             })}
-            <p className="text-center text-[11.5px] mt-3.5" style={{ color: 'var(--text-subtle)' }}>Only managers and staff see this switch.</p>
+            <p className="text-center text-[11.5px] mt-3.5" style={{ color: 'var(--text-subtle)' }}>Only club owners and managers see this switch.</p>
           </div>
         </div>
       )}

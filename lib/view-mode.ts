@@ -1,11 +1,13 @@
-// Which "side" of the app a person is looking at. Staff and admins (managers)
-// can use the app as a manager -- Today screen, Board, Bookings, Analytics --
-// or as an ordinary player. Everyone else is always a player and never sees the
-// switch. Remembered in a cookie so the server can send a manager to the right
-// home screen and draw the right navigation on the first paint.
+// Which "side" of the app a person is looking at, one main job each:
+//   Player  -- book, play, pay (everyone)
+//   Manager -- run the day: Today, Board, Bookings, Players. Never any money, even for an owner.
+//   Owner   -- "is my club making money?": Your money, Reports, Prices, Team (owners only)
+// Owners switch Player · Manager · Owner, managers Player · Manager, players never see a switch.
+// Remembered in a cookie so the server sends people to the right home screen and draws
+// the right navigation on the first paint.
 
 export const VIEW_COOKIE = 'pc_view'
-export type ViewMode = 'manager' | 'player'
+export type ViewMode = 'player' | 'manager' | 'owner'
 
 export const isManagerRole = (role: string | null | undefined): boolean => role === 'staff' || role === 'admin'
 
@@ -14,7 +16,7 @@ export const isManagerRole = (role: string | null | undefined): boolean => role 
 // but sees no money (revenue, reports, prices) and none of the club's settings.
 export const isOwnerRole = (role: string | null | undefined): boolean => role === 'admin'
 export const roleLabel = (role: string | null | undefined): string | null =>
-  role === 'admin' ? 'Owner' : role === 'staff' ? 'Front desk' : null
+  role === 'admin' ? 'Owner' : role === 'staff' ? 'Manager' : null
 
 // The order of the tabs at the top of the dashboard matches the phone's bottom bar (Board, Bookings, Analytics), so the two read the same.
 export const ADMIN_TABS = ['board', 'bookings', 'analytics', 'reports', 'members', 'courts', 'xero'] as const
@@ -23,15 +25,27 @@ export const FRONT_DESK_TABS: readonly AdminTab[] = ['board', 'bookings', 'membe
 export const canOpenTab = (role: string | null | undefined, tab: string): boolean =>
   isOwnerRole(role) || (FRONT_DESK_TABS as readonly string[]).includes(tab)
 
-// A manager is in manager mode unless they have chosen player mode.
-// `locked` is the club/player split: a club account is always in manager mode.
+// An owner opens in Owner mode and a manager in Manager mode, unless they chose otherwise.
+// `locked` is the club/player split: a club account never goes to the player side.
 export function resolveViewMode(role: string | null | undefined, cookieValue: string | null | undefined, locked = false): ViewMode {
   if (!isManagerRole(role)) return 'player'
-  if (locked) return 'manager'
-  return cookieValue === 'player' ? 'player' : 'manager'
+  if (cookieValue === 'player' && !locked) return 'player'
+  if (isOwnerRole(role)) return cookieValue === 'manager' ? 'manager' : 'owner'
+  return 'manager'
 }
 
-export const homePathFor = (mode: ViewMode): string => (mode === 'manager' ? '/admin/today' : '/home')
+// The modes a person can switch between, in the order the switch shows them.
+export function modesFor(role: string | null | undefined, locked = false): ViewMode[] {
+  const club: ViewMode[] = isOwnerRole(role) ? ['manager', 'owner'] : isManagerRole(role) ? ['manager'] : []
+  return locked ? (club.length ? club : ['player']) : ['player', ...club]
+}
+
+export const isClubMode = (mode: ViewMode | null | undefined): boolean => mode === 'manager' || mode === 'owner'
+// Money (takings, prices, payouts, amounts owed) shows only to an owner in Owner mode.
+export const seesMoney = (role: string | null | undefined, mode: ViewMode | null | undefined): boolean => isOwnerRole(role) && mode === 'owner'
+export const MODE_LABEL: Record<ViewMode, string> = { player: 'Player', manager: 'Manager', owner: 'Owner' }
+
+export const homePathFor = (mode: ViewMode): string => (mode === 'owner' ? '/admin/money' : mode === 'manager' ? '/admin/today' : '/home')
 
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
 

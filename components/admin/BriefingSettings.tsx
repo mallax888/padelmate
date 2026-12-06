@@ -59,7 +59,7 @@ export default function BriefingSettings({ venueSlug, settings }: { venueSlug: s
             <span className="text-xs font-bold" style={muted}>Send it by</span>
             <span className="flex gap-2"><Pill on={s.push} label="Phone" onClick={() => void save({ push: !s.push })} /><Pill on={s.email} label="Email" onClick={() => void save({ email: !s.email })} /></span>
           </div>
-          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-subtle)' }}>It goes to this club&apos;s owners, in the club&apos;s own time zone, and also shows in the bell. Front desk never gets it, because it has takings in it.</p>
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-subtle)' }}>It goes to this club&apos;s owners, in the club&apos;s own time zone, and also shows in the bell. Managers never get it, because it has takings in it.</p>
         </div>
       )}
     </div>

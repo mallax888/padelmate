@@ -35,7 +35,7 @@ export default function RunningCostsSettings({ venueSlug, costs, currency }: { v
   const daily = valid && typed > 0 ? dailyBreakeven(typed) : 0
 
   return (
-    <div className="rounded-[20px] p-5" style={card} data-testid="running-costs-settings">
+    <div className="rounded-[20px] p-5 scroll-mt-24" style={card} data-testid="running-costs-settings" id="running-costs">
       <div className="flex items-center gap-3">
         <span className="min-w-0">
           <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Running costs</span>

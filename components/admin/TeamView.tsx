@@ -19,7 +19,7 @@ type Found = { id: string; name: string; email: string; role: string; isMe: bool
 
 const ROLE_TEXT: Record<Role, { title: string; text: string; pill: string }> = {
   admin: { title: 'Owner', text: 'Everything, including money and settings', pill: 'Owner' },
-  staff: { title: 'Front desk', text: 'Runs the day. No money, no settings', pill: 'Front desk' },
+  staff: { title: 'Manager', text: 'Runs the day: bookings and players. Never money', pill: 'Manager' },
 }
 
 function Radio({ selected }: { selected: boolean }) {
@@ -250,7 +250,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
       <div className="hidden lg:block rounded-[20px] overflow-hidden" style={card} data-testid="team-everyone">
         <div className="text-[11px] font-extrabold uppercase px-5 pt-5 pb-1" style={sectionLabel}>Everyone on your team</div>
         {[...owners, ...desk].map(m => <Row key={m.id} m={m} />)}
-        {desk.length === 0 && <div className="px-5 py-4 text-sm" style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>No front desk yet. They run the day without seeing any money.</div>}
+        {desk.length === 0 && <div className="px-5 py-4 text-sm" style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>No managers yet. They run the day without seeing any money.</div>}
         {invites.map(i => (
           <div key={i.id} className="flex items-center gap-3 px-3.5 py-3" style={{ minHeight: 68, borderBottom: '1px solid var(--border)' }} data-testid="team-invite-row">
             <span aria-hidden className="inline-flex items-center justify-center rounded-full text-[13px] font-extrabold shrink-0" style={{ width: 40, height: 40, border: '1.5px solid var(--border)', color: 'var(--text-subtle)' }}>{getInitials(i.email)}</span>
@@ -264,7 +264,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
             <button type="button" onClick={() => cancelInvite(i.id)} className="shrink-0 text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }} data-testid="cancel-invite-row">Cancel</button>
           </div>
         ))}
-        <p className="text-xs px-5 py-3.5 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>Already have a PadelMate account? Use Add owner or Add front desk and search by name. No account yet? Send an invite by email.</p>
+        <p className="text-xs px-5 py-3.5 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>Already have a PadelMate account? Use Add owner or Add manager and search by name. No account yet? Send an invite by email.</p>
       </div>
 
       <div className="lg:hidden">
@@ -276,11 +276,11 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
       <div className="text-[11px] font-extrabold uppercase mt-6 mb-2 px-0.5" style={sectionLabel}>Owners</div>
       <div className="rounded-[20px] overflow-hidden" style={card}>{owners.length > 0 ? owners.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No owners in your reach.</div>}</div>
 
-      <div className="text-[11px] font-extrabold uppercase mt-6 mb-2 px-0.5" style={sectionLabel}>Front desk</div>
+      <div className="text-[11px] font-extrabold uppercase mt-6 mb-2 px-0.5" style={sectionLabel}>Managers</div>
       <div className="rounded-[20px] overflow-hidden" style={card}>{desk.length > 0 ? desk.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No front-desk staff yet. Add someone above.</div>}</div>
 
       <p className="text-xs mt-3 px-1 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>
-        Owners see everything, including money and settings. Front desk runs the day but sees no money. Already have a PadelMate account? Use Add team member. No account yet? Send an invite.
+        Owners see everything, including money and settings. Managers run the day but never see money. Already have a PadelMate account? Use Add team member. No account yet? Send an invite.
       </p>
       </div>
       </div>

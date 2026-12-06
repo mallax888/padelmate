@@ -31,7 +31,7 @@ export default function ClubLogin() {
     <ClubShell>
       <div className="rounded-2xl p-6" style={clubCard}>
         <h1 className="text-xl font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>Club log in</h1>
-        <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>For owners and front desk teams.</p>
+        <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>For club owners and managers.</p>
         <form onSubmit={submit} className="space-y-4">
           <div><label className="label" htmlFor="club-email">Email address</label><input id="club-email" type="email" className="input" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></div>
           <div><label className="label" htmlFor="club-password">Password</label><input id="club-password" type="password" className="input" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" /></div>
