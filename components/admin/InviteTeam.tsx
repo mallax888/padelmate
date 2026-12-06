@@ -100,7 +100,7 @@ export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, r
           {invites.map(i => (
             <div key={i.id} className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: '1px solid var(--border)' }} data-testid="pending-invite">
               <div className="min-w-0"><div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>{i.email}</div><div className="text-xs" style={{ color: 'var(--text-muted)' }}>{i.role === 'admin' ? 'Owner' : 'Manager'} · {i.scopeLabel}</div></div>
-              <div className="flex items-center gap-2 shrink-0"><span className="text-[11px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,212,0,.15)', color: 'var(--brand-yellow)' }}>Invite sent</span>
+              <div className="flex items-center gap-2 shrink-0"><span className="text-[11px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,212,0,.15)', color: 'var(--busy-amber)' }}>Invite sent</span>
                 <button type="button" onClick={() => copyLink(i.id)} className="text-xs font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="copy-invite-link-phone">Copy link</button>
                 <button type="button" onClick={() => resend(i.id, i.email)} className="text-xs font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="resend-invite-phone">Resend</button>
                 <button type="button" onClick={() => cancel(i.id)} className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }} data-testid="cancel-invite">Cancel</button></div>

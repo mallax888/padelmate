@@ -71,7 +71,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
     const setupSlug = managedVenueSlug ?? ((profile as any).home_venue_slug as string | null)
     const clubName = setupSlug ? getVenue(setupSlug).name : null
     return (
-      <div className="w-full max-w-[880px]">
+      <div className="w-full">
         <h1 className="text-2xl font-extrabold">Today</h1>
         {owner ? (
           <div className="rounded-[20px] p-6 mt-4 text-white" data-testid="welcome-setup" style={{ background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}>

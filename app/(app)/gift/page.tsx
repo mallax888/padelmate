@@ -11,9 +11,9 @@ import PageTitle from '@/components/ui/PageTitle'
 import GiftBuy from '@/components/gift/GiftBuy'
 import GiftCardFace from '@/components/gift/GiftCardFace'
 import { AddGiftCode, GiftBalances } from '@/components/gift/GiftWallet'
-import { SheetLabel } from '@/components/ui/Sheet'
 
 export const metadata = { title: 'Gift cards' }
+import SidePanelLayout, { PanelCard } from '@/components/ui/SidePanelLayout'
 export const dynamic = 'force-dynamic'
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null
@@ -49,8 +49,18 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
   const balances = (await giftBalances(admin, session!.user.id)).map(b => ({ ...b, venueName: getVenue(b.venueSlug).name }))
 
   return (
-    <div className="max-w-[560px] mx-auto">
+    <div>
       <PageTitle sub="A gift card to play at a club. Lasts 3 years.">Gift padel</PageTitle>
+      <SidePanelLayout anchor="[data-testid=gift-club]" panel={<>
+        <PanelCard title="Your gift credit" testId="gift-wallet">
+          {balances.length
+            ? <GiftBalances lines={balances} />
+            : <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>None yet. When someone gives you padel, it shows here and comes off your bookings at that club.</p>}
+        </PanelCard>
+        <PanelCard title="Have a gift card code?">
+          <AddGiftCode />
+        </PanelCard>
+      </>}>
       {justBought && (
         <div className="rounded-[18px] p-4 mb-5" data-testid="gift-bought" style={{ background: 'var(--brand-green-muted)', border: '1px solid rgba(34,176,108,.45)' }}>
           <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
@@ -68,15 +78,7 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
       {clubs.length > 0
         ? <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
         : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No club is selling gift cards right now.</p>}
-
-      <div className="mt-10" data-testid="gift-wallet">
-        <SheetLabel>Your gift credit</SheetLabel>
-        {balances.length
-          ? <GiftBalances lines={balances} />
-          : <p className="text-[13.5px]" style={{ color: 'var(--text-muted)' }}>None yet. When someone gives you padel, it shows here and comes off your bookings at that club.</p>}
-        <SheetLabel>Have a gift card code?</SheetLabel>
-        <AddGiftCode />
-      </div>
+      </SidePanelLayout>
     </div>
   )
 }

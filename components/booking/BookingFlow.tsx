@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
+import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -325,7 +326,7 @@ export default function BookingFlow({
   const busynessLabel = (ratio: number | undefined) => {
     if (ratio === undefined) return null
     if (ratio < 0.2) return { text: 'Quiet', color: 'var(--brand-primary-text)' }
-    if (ratio < 0.5) return { text: 'Moderate', color: 'var(--brand-yellow)' }
+    if (ratio < 0.5) return { text: 'Moderate', color: 'var(--busy-amber)' }
     return { text: 'Busy', color: 'var(--busy-amber)' }
   }
 
@@ -1084,8 +1085,26 @@ export default function BookingFlow({
   const whereBack = step !== visibleSteps[0]
 
   return (
-    <div className="book-bright w-full lg:max-w-[680px]" data-testid="book-column">
+    <div className="book-bright w-full" data-testid="book-column">
       {header}
+      <SidePanelLayout panel={
+        <div className="hidden lg:flex flex-col gap-4">
+          <PanelCard title="Your booking" testId="booking-summary">
+            <PanelRow label="Club" value={venue?.name ?? 'Not chosen yet'} />
+            <PanelRow label="Day" value={date ? formatDate(date) : '–'} />
+            <PanelRow label="Length" value={duration ? durationLabel(duration) : '–'} />
+            <PanelRow label="Time" value={time ? fmtClockRange(time, endTimeNow) : '–'} />
+            <PanelRow label="Court" value={assignedCourt?.name ?? '–'} />
+            <div className="pt-2.5 mt-1 flex justify-between items-baseline" style={{ borderTop: '1px solid var(--border)' }}>
+              <span className="text-[14px] font-bold" style={{ color: 'var(--text-muted)' }}>Court price</span>
+              <span className="text-[22px] font-black" data-testid="booking-summary-price" style={{ color: 'var(--text-primary)' }}>{courtPrice ? formatPrice(courtPrice, currency) : '–'}</span>
+            </div>
+          </PanelCard>
+          <PanelCard title="Good to know">
+            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>On the last step you can add friends: each pays their own share, and free seats are yours to give.</p>
+          </PanelCard>
+        </div>
+      }>
 
       {/* Progress bar: one segment for every question this booking will ask. */}
       <div className="flex gap-1.5 mb-5">
@@ -1095,7 +1114,7 @@ export default function BookingFlow({
         ))}
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4" data-panel-anchor>
       {answeredRows}
       {step !== 'confirm' && askCard(<>
 
@@ -1709,7 +1728,7 @@ export default function BookingFlow({
                           if (!p.court) {
                             return (
                               <div key={p.date} className="rounded-xl py-2 text-center text-xs font-bold" style={{ background: 'var(--bg-raised)', border: '1px dashed var(--brand-yellow)', color: 'var(--text-muted)' }}>
-                                {lab.num} {lab.month}<div className="text-[10px] font-semibold" style={{ color: 'var(--brand-yellow)' }}>{p.reason === 'closed' ? 'Closed' : p.reason === 'peak_cap' ? 'Peak full' : 'Taken'}</div>
+                                {lab.num} {lab.month}<div className="text-[10px] font-semibold" style={{ color: 'var(--busy-amber)' }}>{p.reason === 'closed' ? 'Closed' : p.reason === 'peak_cap' ? 'Peak full' : 'Taken'}</div>
                               </div>
                             )
                           }
@@ -1849,6 +1868,7 @@ export default function BookingFlow({
       )}
       </div>
 
+      </SidePanelLayout>
     </div>
   )
 }

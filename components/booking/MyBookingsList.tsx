@@ -19,6 +19,7 @@ const RulesCtx = createContext<Record<string, CancellationRule>>({})
 const useRule = (slug?: string | null): CancellationRule => useContext(RulesCtx)[slug ?? ''] ?? DEFAULT_RULE
 import type { Profile } from '@/types/database'
 import Link from 'next/link'
+import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { VENUES } from '@/lib/venues'
 import { buildBookingIcsDataUri } from '@/lib/ics'
 import RescheduleModal from '@/components/booking/RescheduleModal'
@@ -236,7 +237,7 @@ const AddToCalendarButton = ({ booking, courtLabel, venueAddress, full = false }
     style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}
     onClick={e => e.stopPropagation()}
   >
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--brand-yellow)' }}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--busy-amber)' }}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
     Add to calendar
   </a>
 )
@@ -300,7 +301,7 @@ const RecordResultButton = ({ bookingId }: { bookingId: string }) => (
     className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg"
     style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}
   >
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--brand-yellow)' }}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M6 4h12v5a6 6 0 0 1-12 0z"/><path d="M12 15v4M8 21h8"/></svg>
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--busy-amber)' }}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M6 4h12v5a6 6 0 0 1-12 0z"/><path d="M12 15v4M8 21h8"/></svg>
     Record result
   </Link>
 )
@@ -327,7 +328,7 @@ function ShareDeadlineHint({ date, startTime, createdAt, venueSlug }: { date: st
   if (!sched || startMs <= now) return null
   const late = shareStage(sched, now) !== 'before'
   return (
-    <div className="text-[11px] font-bold mt-1" data-testid="share-hint" style={{ color: late ? 'var(--brand-crimson)' : 'var(--brand-yellow)' }}>
+    <div className="text-[11px] font-bold mt-1" data-testid="share-hint" style={{ color: late ? 'var(--brand-crimson)' : 'var(--busy-amber)' }}>
       {late ? 'Overdue. The person who booked has been asked to cover it.' : `Pay by ${fmtWhen(sched.deadline, tz)}, or they will be asked to cover it.`}
     </div>
   )
@@ -367,7 +368,7 @@ function ShareDeadlineBox({ booking, shares }: { booking: BookingWithCourt; shar
       style={{ background: (urgent || !sched) ? 'var(--brand-yellow-muted)' : 'var(--bg-raised)', border: `${(urgent || !sched) ? 1.5 : 1}px solid ${(urgent || !sched) ? 'var(--brand-yellow)' : 'var(--border)'}` }}>
       <div className="min-w-0 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
         {urgent && sched
-          ? <><b style={{ color: 'var(--brand-yellow)' }}>{pending.length === 1 ? 'A share is' : `${pending.length} shares are`} still unpaid.</b> {stage === 'cover' ? <>Cover {amount} by {fmtWhen(sched.coverUntil, tz)} or</> : <>Cover {amount} now or</>} the court is released and everyone is refunded.</>
+          ? <><b style={{ color: 'var(--busy-amber)' }}>{pending.length === 1 ? 'A share is' : `${pending.length} shares are`} still unpaid.</b> {stage === 'cover' ? <>Cover {amount} by {fmtWhen(sched.coverUntil, tz)} or</> : <>Cover {amount} now or</>} the court is released and everyone is refunded.</>
           : sched
           ? <>Friends pay by <b style={{ color: 'var(--text-primary)' }}>{fmtWhen(sched.deadline, tz)}</b>. After that you can cover what is left ({amount}), or the court is released.</>
           : <><span className="block text-[17px] sm:text-[18px] font-extrabold" style={{ color: 'var(--open-text)' }}>{pending.length === 1 ? 'A share is' : `${pending.length} shares are`} still unpaid</span><span className="block text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>You can cover {pending.length === 1 ? 'it' : 'them'} for <b style={{ color: 'var(--text-primary)' }}>{amount}</b></span></>}
@@ -543,7 +544,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
                   className="rounded-xl py-3 text-sm font-bold"
                   style={{ background: w.kind === 'paid' ? 'var(--brand-green-muted)' : 'var(--brand-yellow-muted)', border: `1.5px solid ${w.kind === 'paid' ? 'var(--brand-green)' : 'var(--brand-yellow)'}`, color: 'var(--text-primary)' }}>
                   {fmtShort(w.date)}
-                  <div className="text-[10px] font-bold" style={{ color: w.kind === 'paid' ? 'var(--brand-green)' : 'var(--brand-yellow)' }}>{w.kind === 'paid' ? '✓ Paid' : 'Not paid yet'}</div>
+                  <div className="text-[10px] font-bold" style={{ color: w.kind === 'paid' ? 'var(--brand-green)' : 'var(--busy-amber)' }}>{w.kind === 'paid' ? '✓ Paid' : 'Not paid yet'}</div>
                 </button>
               ))}
             </div>
@@ -850,14 +851,30 @@ function MyBookingsListInner({
 
       {/* A quiet line for the two things worth knowing up top: credit to spend, and a paid plan. */}
       {((profile?.credits ?? 0) > 0 || (mem.name && !/casual/i.test(String(mem.name)))) && (
-        <div className="flex flex-wrap gap-2 mb-4" data-testid="my-summary">
-          {(profile?.credits ?? 0) > 0 && <span className="text-xs font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--brand-yellow)' }}>{'$' + (profile?.credits ?? 0)} credit to spend</span>}
+        <div className="flex flex-wrap gap-2 mb-4 lg:hidden" data-testid="my-summary">
+          {(profile?.credits ?? 0) > 0 && <span className="text-xs font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--busy-amber)' }}>{'$' + (profile?.credits ?? 0)} credit to spend</span>}
           {mem.name && !/casual/i.test(String(mem.name)) && <span className="text-xs font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{mem.name} member</span>}
         </div>
       )}
 
       {hasUpcoming && justPaid && <PushRemindersPrompt highlight />}
 
+      <SidePanelLayout panelFirstOnPhone anchor="[data-testid=booking-row], [data-testid=joined-row], [data-testid=past-row]" panel={<>
+        {!showHistory && regulars.length > 0 && (
+          <div className="space-y-4" data-testid="regulars">
+            {regulars.map(r => <RegularCard key={r.id} series={r} bookings={bookings} onSkip={handleCancel} prepayOn={prepayOn} />)}
+          </div>
+        )}
+        <div className="hidden lg:block">
+          <PanelCard title="Your account" testId="my-account">
+            <PanelRow label="Credit to spend" value={'$' + (profile?.credits ?? 0)} strong={(profile?.credits ?? 0) > 0 ? 'var(--brand-green)' : undefined} />
+            <PanelRow label="Membership" value={mem.name ? (/casual/i.test(String(mem.name)) ? 'Casual' : String(mem.name)) : 'Casual'} />
+            <PanelRow label="Coming up" value={`${upcoming.length + upcomingJoined.length} ${upcoming.length + upcomingJoined.length === 1 ? 'game' : 'games'}`} />
+            <PanelRow label="Played" value={`${pastCount} ${pastCount === 1 ? 'game' : 'games'}`} />
+            <Link href="/book" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Book a court</Link>
+          </PanelCard>
+        </div>
+      </>}>
       {/* One tab bar that actually switches. "Upcoming" used to appear twice
           on this screen: as the heading of a list that never hid, and again
           on a pill below it that only revealed past bookings — so tapping
@@ -873,11 +890,6 @@ function MyBookingsListInner({
         </button>
       </div>
 
-      {!showHistory && regulars.length > 0 && (
-        <div className="space-y-4 mb-4" data-testid="regulars">
-          {regulars.map(r => <RegularCard key={r.id} series={r} bookings={bookings} onSkip={handleCancel} prepayOn={prepayOn} />)}
-        </div>
-      )}
 
       {!showHistory && (
         !hasUpcoming ? (
@@ -921,6 +933,8 @@ function MyBookingsListInner({
       {hasUpcoming && !justPaid && !showHistory && <div className="mt-5"><PushRemindersPrompt highlight={false} /></div>}
 
       {showHistory && <PastHistory own={pastOwn} joinedPaid={pastJoinedPaid} unpaid={pastUnpaidShares} refunded={pastRefundedShares} year={todayStr.slice(0, 4)} />}
+
+      </SidePanelLayout>
 
       {/* The line that matters stays visible; the rest opens on demand. */}
       <details className="mt-6 text-xs text-center" style={{ color: 'var(--text-muted)' }}>
