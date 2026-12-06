@@ -47,5 +47,7 @@ export async function POST(request: Request) {
     console.error('Could not update team member', body.userId, error)
     return NextResponse.json({ error: 'Could not save that change. Please try again.' }, { status: 500 })
   }
+  // A new manager never starts with money showing (database 056; quietly skipped without it).
+  if (action === 'add' || plan.update.role !== 'staff') await (admin as any).from('profiles').update({ sees_money: false }).eq('id', body.userId).then(() => {}, () => {})
   return NextResponse.json({ ok: true })
 }

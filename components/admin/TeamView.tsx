@@ -13,13 +13,13 @@ const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)
 const sectionLabel = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
 
 type Role = 'admin' | 'staff'
-type Member = { id: string; name: string; email: string; role: Role; scope: TeamScope; scopeLabel: string; isMe: boolean }
+type Member = { id: string; name: string; email: string; role: Role; scope: TeamScope; scopeLabel: string; isMe: boolean; seesMoney?: boolean }
 type Club = { slug: string; name: string }
 type Found = { id: string; name: string; email: string; role: string; isMe: boolean }
 
 const ROLE_TEXT: Record<Role, { title: string; text: string; pill: string }> = {
   admin: { title: 'Owner', text: 'Everything, including money and settings', pill: 'Owner' },
-  staff: { title: 'Manager', text: 'Runs the day: bookings and players. Never money', pill: 'Manager' },
+  staff: { title: 'Manager', text: 'Runs the day: bookings and players. Money only if you allow it', pill: 'Manager' },
 }
 
 function Radio({ selected }: { selected: boolean }) {
@@ -43,6 +43,33 @@ function Option({ selected, onClick, title, text, children }: { selected: boolea
         <Radio selected={selected} />
       </div>
       {children}
+    </div>
+  )
+}
+
+// "Can see today's money": one switch per manager, saved as soon as it is flipped.
+function MoneySwitch({ userId, name, initial, onChanged }: { userId: string; name: string; initial: boolean; onChanged: (on: boolean) => void }) {
+  const [on, setOn] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const flip = async () => {
+    setBusy(true)
+    const res = await fetch('/api/admin/team/money', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId, on: !on }) })
+    const d = await res.json().catch(() => ({}))
+    setBusy(false)
+    if (!res.ok) { toast.error(d.error ?? 'Could not save that.'); return }
+    setOn(!on); onChanged(!on)
+    toast.success(!on ? `${name} can now see today’s money` : `${name} no longer sees money`)
+  }
+  return (
+    <div className="rounded-[14px] px-3.5 py-3 mt-4 flex items-center gap-3" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} data-testid="money-switch-row">
+      <div className="min-w-0">
+        <div className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>Can see today’s money</div>
+        <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Takings today and this week, how people paid, who still owes. Never costs, profit, payouts or prices.</div>
+      </div>
+      <button type="button" role="switch" aria-checked={on} aria-label="Can see today’s money" disabled={busy} onClick={flip} data-testid="money-switch"
+        className="ml-auto shrink-0 relative rounded-full disabled:opacity-60" style={{ width: 50, height: 30, background: on ? 'var(--brand-primary)' : 'var(--border)' }}>
+        <span aria-hidden className="absolute rounded-full" style={{ top: 3, left: on ? 23 : 3, width: 24, height: 24, background: '#ffffff', transition: 'left .15s' }} />
+      </button>
     </div>
   )
 }
@@ -202,7 +229,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
           <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
             {m.name}{m.isMe && <span className="ml-1.5 text-[10.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>you</span>}
           </span>
-          <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}</span>
+          <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' && m.seesMoney ? ' · Sees today’s money' : ''}</span>
         </span>
         <span className="ml-auto shrink-0 text-[10.5px] font-extrabold uppercase px-2.5 py-1 rounded-full whitespace-nowrap"
           style={{ letterSpacing: '0.04em', ...(m.role === 'admin'
@@ -234,11 +261,11 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
         </div>
         <div className={tile} style={{ background: 'linear-gradient(160deg, var(--bg-raised), var(--bg-surface))', border: '1px solid var(--border)' }} data-testid="role-desk">
           <div className="min-w-0">
-            <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', color: 'var(--text-muted)' }}>FRONT DESK</div>
+            <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', color: 'var(--text-muted)' }}>MANAGERS</div>
             <div className="flex items-baseline gap-2 mt-1"><span className="text-[44px] font-extrabold leading-none" style={{ color: 'var(--text-primary)' }}>{desk.length}</span><span className="text-base font-bold" style={{ color: 'var(--text-muted)' }}>{desk.length === 1 ? 'person' : 'people'}</span></div>
-            <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>Runs the day. No money, no settings</div>
+            <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>Runs the day. Money only if you allow it</div>
           </div>
-          <button type="button" className={addBtn} style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }} onClick={() => openAdd('staff')}>+ Add front desk</button>
+          <button type="button" className={addBtn} style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }} onClick={() => openAdd('staff')}>+ Add manager</button>
         </div>
       </div>
 
@@ -334,6 +361,9 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
         <Sheet title={<span>{editing.name}<span className="block text-xs font-normal mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-body), sans-serif' }}>{editing.email}</span></span>} onClose={closeAll}>
           <Label>Role</Label><RolePicker role={role} setRole={setRole} />
           <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} />
+          {editing.role === 'staff' && role === 'staff' && (
+            <MoneySwitch userId={editing.id} name={editing.name.split(' ')[0]} initial={!!editing.seesMoney} onChanged={on => { setEditing({ ...editing, seesMoney: on }); router.refresh() }} />
+          )}
           <button type="button" disabled={busy} onClick={() => finish({ action: 'update', userId: editing.id, role, scope }, 'Saved')}
             className="btn-main mt-4">
             {busy ? 'Saving…' : 'Save changes'}

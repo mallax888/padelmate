@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export default async function TeamPage() {
   const caller = await loadTeamCaller()
   if (!caller || !isManagerRole(caller.role)) redirect('/')
-  // Front desk never sees the team.
+  // Managers never see the team.
   if (!isOwnerRole(caller.role)) redirect('/admin/today')
 
   // The service-role client only after the caller has been checked as an owner:
@@ -26,6 +26,9 @@ export default async function TeamPage() {
     .in('role', ['staff', 'admin'])
     .order('full_name')
 
+  // "Can see today's money" (database 056): read on its own, so the page still works before that change is run.
+  const { data: moneyRows } = await (createAdminClient() as any).from('profiles').select('id, sees_money').eq('role', 'staff').eq('sees_money', true)
+  const seesMoney = new Set(((moneyRows ?? []) as any[]).map(r => r.id as string))
   const members = ((data ?? []) as any[])
     .map(p => ({ p, scope: scopeOf(p) as TeamScope }))
     // An owner for one club or country only sees the people inside their reach.
@@ -38,6 +41,7 @@ export default async function TeamPage() {
       scope,
       scopeLabel: scopeLabel(scope),
       isMe: p.id === caller.id,
+      seesMoney: seesMoney.has(p.id),
     }))
 
   const clubs = VENUES.filter(v => covers(caller.reach, { kind: 'club', venueSlug: v.slug }))

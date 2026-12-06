@@ -43,6 +43,11 @@ export function modesFor(role: string | null | undefined, locked = false): ViewM
 export const isClubMode = (mode: ViewMode | null | undefined): boolean => mode === 'manager' || mode === 'owner'
 // Money (takings, prices, payouts, amounts owed) shows only to an owner in Owner mode.
 export const seesMoney = (role: string | null | undefined, mode: ViewMode | null | undefined): boolean => isOwnerRole(role) && mode === 'owner'
+// The Money tab: 'full' for an owner in Owner mode (the whole business); 'today' for a manager the owner has let see
+// today's money (database 056: takings, how people paid, who owes; never costs, profit, payouts or prices); else none.
+export type MoneyLevel = 'full' | 'today' | 'none'
+export const moneyLevel = (role: string | null | undefined, mode: ViewMode | null | undefined, managerMoney = false): MoneyLevel =>
+  isOwnerRole(role) && mode === 'owner' ? 'full' : role === 'staff' && mode === 'manager' && managerMoney ? 'today' : 'none'
 export const MODE_LABEL: Record<ViewMode, string> = { player: 'Player', manager: 'Manager', owner: 'Owner' }
 
 export const homePathFor = (mode: ViewMode): string => (mode === 'owner' ? '/admin/money' : mode === 'manager' ? '/admin/today' : '/home')

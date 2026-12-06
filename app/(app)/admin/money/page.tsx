@@ -1,6 +1,9 @@
+import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { ownerClubs } from '@/lib/owner-clubs'
-import { getVenue } from '@/lib/venues'
+import { loadTeamCaller } from '@/lib/team-server'
+import { pickAdminClub } from '@/lib/admin-club-server'
+import { covers } from '@/lib/team'
+import { VENUES, getVenue } from '@/lib/venues'
 import { currencyForVenueSlug } from '@/lib/currency'
 import { venueClock } from '@/lib/today'
 import { loadCostsFor } from '@/lib/running-costs-server'
@@ -8,24 +11,29 @@ import { mapUnpaidShares, unpaidSharesQuery } from '@/lib/unpaid-shares'
 import { summariseUnpaidShares } from '@/lib/money-demand'
 import { loadSuggestions, moneySign } from '@/lib/insights-server'
 import { ideaLine } from '@/lib/insights'
-import { computeMoneyHome, type MoneyBooking, type MoneyGift } from '@/lib/money-home'
-import { modesFor } from '@/lib/view-mode'
+import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
+import { dayHours } from '@/lib/venue-hours'
+import { MANAGER_PERIODS, OWNER_PERIODS, addDays, computeMoneyTab, type Period, type TabBooking } from '@/lib/money-tab'
+import { homePathFor, isManagerRole, isOwnerRole, modesFor, moneyLevel } from '@/lib/view-mode'
 import { currentMode } from '@/lib/view-mode-server'
 import { splitOn } from '@/lib/club-access'
-import MoneyHome from '@/components/admin/MoneyHome'
+import MoneyTab from '@/components/admin/MoneyTab'
 import PlayerPageNotice from '@/components/admin/PlayerPageNotice'
 import { PLAYER_PAGES } from '@/lib/club-guard'
 
-export const metadata = { title: 'Your money' }
+export const metadata = { title: 'Money' }
 export const dynamic = 'force-dynamic'
 
-// Every booking row from the first of last month (pages of 1000, so a busy club is never cut short).
-async function loadBookings(admin: any, courtIds: string[], from: string): Promise<MoneyBooking[]> {
+const toMin = (t: string) => parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3, 5), 10)
+
+// Every booking from `from` on (pages of 1000, so a busy club is never cut short).
+async function loadBookings(admin: any, courtIds: string[], from: string, to: string): Promise<TabBooking[]> {
   if (!courtIds.length) return []
-  const rows: MoneyBooking[] = []
+  const rows: TabBooking[] = []
   for (let page = 0; page < 50; page++) {
-    const { data, error } = await admin.from('bookings').select('id, date, status, price_nzd, gift_cents, coach_id')
-      .in('court_id', courtIds).gte('date', from).in('status', ['confirmed', 'completed']).order('id').range(page * 1000, page * 1000 + 999)
+    const { data, error } = await admin.from('bookings')
+      .select('id, date, status, price_nzd, payment_method, refund_cents, start_time, end_time, coach_id, regular_id, offer_id, notes, user_id')
+      .in('court_id', courtIds).gte('date', from).lte('date', to).in('status', ['confirmed', 'completed']).order('id').range(page * 1000, page * 1000 + 999)
     if (error) throw error
     rows.push(...(data ?? []))
     if ((data ?? []).length < 1000) break
@@ -33,40 +41,70 @@ async function loadBookings(admin: any, courtIds: string[], from: string): Promi
   return rows
 }
 
-export default async function MoneyPage({ searchParams }: { searchParams?: { venue?: string; player?: string } }) {
+export default async function MoneyPage({ searchParams }: { searchParams?: { venue?: string; p?: string; player?: string } }) {
+  const caller = await loadTeamCaller()
+  if (!caller || !isManagerRole(caller.role)) redirect('/')
+  const mode = currentMode(caller.role)
+  // The whole business for an owner in Owner mode; today and this week for a manager the owner trusts with it.
+  const level = moneyLevel(caller.role, mode, caller.seesMoney)
+  if (level === 'none') redirect(homePathFor(mode))
+  const owner = level === 'full'
+
   const admin = createAdminClient() as any
-  // Owners only (others are sent to Today), for the clubs they cover.
-  const { clubs, slug } = await ownerClubs(admin, searchParams?.venue)
+  const { data: courtRows } = await admin.from('courts').select('id, venue_slug').eq('is_active', true)
+  const withCourts = new Set(((courtRows ?? []) as any[]).map(c => c.venue_slug as string))
+  const clubs = VENUES.filter(v => withCourts.has(v.slug) && covers(caller.reach, { kind: 'club', venueSlug: v.slug })).map(v => ({ slug: v.slug, name: v.name }))
+  if (clubs.length === 0) redirect(isOwnerRole(caller.role) ? '/admin/setup' : '/admin/today')
+  const slug = await pickAdminClub(clubs.map(c => c.slug), { wanted: searchParams?.venue, managed: caller.reach.venueSlug, home: caller.homeVenueSlug })
+
+  const periods = owner ? OWNER_PERIODS : MANAGER_PERIODS
+  const period: Period = (periods as string[]).includes(searchParams?.p ?? '') ? (searchParams!.p as Period) : owner ? 'month' : 'today'
   const nowMs = Date.now()
   const today = venueClock(slug, nowMs).date
-  const [y, m] = today.slice(0, 7).split('-').map(Number)
-  const prevFrom = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`
   const currency = currencyForVenueSlug(slug)
+  const courtIds = ((courtRows ?? []) as any[]).filter(c => c.venue_slug === slug).map(c => c.id as string)
 
-  const { data: courtRows } = await admin.from('courts').select('id').eq('venue_slug', slug)
-  const courtIds = ((courtRows ?? []) as any[]).map(c => c.id as string)
-  const [bookings, giftRes, costs, unpaidRes, idea] = await Promise.all([
-    loadBookings(admin, courtIds, prevFrom),
-    admin.from('gift_cards').select('paid_at, amount_cents').eq('venue_slug', slug).neq('status', 'cancelled').not('paid_at', 'is', null).gte('paid_at', prevFrom),
-    loadCostsFor(admin, [slug]),
+  // Far enough back for any period's comparison: the start of last month, or Monday of last week if that is earlier.
+  const monday = addDays(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7))
+  const prevMonthStart = addDays(today.slice(0, 8) + '01', -1).slice(0, 8) + '01'
+  const from = [prevMonthStart, addDays(monday, -7)].sort()[0]
+
+  const [bookings, settings, costs, unpaidRes, idea, viaRes] = await Promise.all([
+    loadBookings(admin, courtIds, from, today),
+    loadVenueSettings(admin),
+    owner ? loadCostsFor(admin, [slug]) : Promise.resolve(null),
     unpaidSharesQuery(admin, { venueSlug: slug }),
-    loadSuggestions(admin, slug, nowMs).then(s => (s.suggestions[0] ? ideaLine(s.suggestions[0], moneySign(currency)) : null)).catch(() => null),
+    owner ? loadSuggestions(admin, slug, nowMs).then(s => (s.suggestions[0] ? ideaLine(s.suggestions[0], moneySign(currency)) : null)).catch(() => null) : Promise.resolve(null),
+    admin.from('profiles').select('id').eq('joined_via_venue', slug),
   ])
-  const gifts: MoneyGift[] = giftRes.error ? [] : (giftRes.data ?? [])
-  const monthly = costs?.[slug]?.monthly ?? null
-  const home = computeMoneyHome({ today, bookings, gifts, monthlyCosts: monthly })
-  const owed = summariseUnpaidShares(mapUnpaidShares(unpaidRes.data), slug, nowMs)
-  const role = 'admin'
+  // Open play games, among these bookings.
+  const openPlay = new Set<string>()
+  const ids = bookings.map(b => b.id)
+  for (let k = 0; k < ids.length; k += 300) {
+    const { data } = await admin.from('open_matches').select('booking_id').in('booking_id', ids.slice(k, k + 300))
+    for (const r of (data ?? []) as any[]) openPlay.add(r.booking_id)
+  }
+  const viaLink = new Set<string>(viaRes.error ? [] : ((viaRes.data ?? []) as any[]).map(r => r.id as string))
+  // Open court time per day (all courts), for "courts full".
+  const week = weekFor(settings, slug)
+  const capacity: Record<string, number> = {}
+  for (let d = from; d <= today; d = addDays(d, 1)) {
+    const h = dayHours(week, d)
+    capacity[d] = h ? Math.max(0, toMin(h.close) - toMin(h.open)) * courtIds.length : 0
+  }
 
+  const tab = computeMoneyTab({ period, today, bookings, openPlay, viaLink, capacity, monthlyCosts: owner ? (costs?.[slug]?.monthly ?? null) : null })
+  const owed = summariseUnpaidShares(mapUnpaidShares(unpaidRes.data), slug, nowMs)
   const playerPath = searchParams?.player && PLAYER_PAGES[searchParams.player] ? searchParams.player : null
+
   return (
     <>
-    {playerPath && <div className="w-full max-w-[980px] mx-auto"><PlayerPageNotice path={playerPath} name={PLAYER_PAGES[playerPath]} mode="Owner" /></div>}
-    <MoneyHome
-      clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} home={home}
-      owed={{ count: owed.count, total: owed.total }} idea={idea}
-      mode={currentMode(role)} modes={modesFor(role, splitOn())}
-    />
+      {playerPath && <div className="w-full max-w-[1100px] mx-auto"><PlayerPageNotice path={playerPath} name={PLAYER_PAGES[playerPath]} mode={owner ? 'Owner' : 'Manager'} /></div>}
+      <MoneyTab
+        owner={owner} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab} periods={periods}
+        owed={{ count: owed.count, total: owed.total, lines: owed.rows.slice(0, 8).map(r => ({ id: r.id, who: r.playerName, court: r.courtName, date: r.date, time: r.startTime, amount: r.amount })) }}
+        idea={idea} mode={mode} modes={modesFor(caller.role, splitOn())} today={today}
+      />
     </>
   )
 }
