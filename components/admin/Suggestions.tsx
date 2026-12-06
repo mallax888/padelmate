@@ -138,7 +138,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
       )}
 
       <p className="text-[13px] mt-5 ml-0.5" style={{ color: 'var(--text-subtle)' }}>
-        Nothing changes until you press Try it. Each test runs 4 weeks, then you keep it or it goes back by itself. Front desk never sees this screen.
+        Nothing changes until you press Try it. Each test runs 4 weeks, then you keep it or it goes back by itself. Managers never see this screen.
       </p>
 
       {confirm && confirm.test && (

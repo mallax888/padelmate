@@ -10,7 +10,8 @@ import { pickFillSlot } from '@/lib/today-actions'
 import { COUNTRIES, VENUES, getVenue } from '@/lib/venues'
 import { currencyForVenueSlug } from '@/lib/currency'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
-import { isManagerRole, isOwnerRole, roleLabel } from '@/lib/view-mode'
+import { isManagerRole, isOwnerRole, modesFor, roleLabel, seesMoney } from '@/lib/view-mode'
+import { currentMode } from '@/lib/view-mode-server'
 import { computeCourtDay } from '@/lib/court-day'
 import { computeCourtRevenue } from '@/lib/court-revenue'
 import { addDaysStr, computeToday, greetingFor, venueClock, type TodayBooking } from '@/lib/today'
@@ -99,7 +100,9 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
   const nowMs = Date.now()
   const clock = venueClock(venueSlug, nowMs)
   // Owners also see yesterday and the fill-gap offer. Neither depends on today's bookings, so they load while those do.
-  const ownerNow = isOwnerRole((profile as any).role)
+  // Money (yesterday's takings, amounts owed, prices) only in Owner mode: in Manager mode an owner sees what a manager sees.
+  const mode = currentMode((profile as any).role)
+  const ownerNow = seesMoney((profile as any).role, mode)
   const briefingP = ownerNow ? loadBriefing(createAdminClient(), venueSlug, nowMs).then(v => ({ ok: true as const, v }), (err: unknown) => ({ ok: false as const, err })) : null
   const offersP = ownerNow ? offersReady(createAdminClient()) : null
   // Owners: players who have gone quiet (30 days without a game here), for the "Message them" row in Needs attention.
@@ -141,7 +144,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
       .eq('bookings.courts.venue_slug', venueSlug).gte('bookings.date', clock.date).limit(200),
   ])
 
-  const isOwner = isOwnerRole((profile as any).role)
+  const isOwner = ownerNow
   const computed = computeToday({ courts, bookings, splits: (splitRows ?? []) as any, today: clock.date, nowMinutes: clock.minutes })
   // Front desk never receives the takings: zeroed here, not just hidden on screen.
   const summary = isOwner ? computed : { ...computed, revenue: { today: 0, lastWeek: 0 } }
@@ -226,7 +229,9 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
     <>
     {playerPath && <PlayerPageNotice path={playerPath} name={PLAYER_PAGES[playerPath]} />}
     <TodayView
-      canSwitchView={!splitOn()}
+      canSwitchView={modesFor((profile as any).role, splitOn()).length > 1}
+      mode={mode}
+      modes={modesFor((profile as any).role, splitOn())}
       venueSlug={venueSlug}
       venues={venues}
       greeting={greetingFor(clock.hour)}

@@ -86,7 +86,7 @@ export function planTeamChange(input: {
 
   if (action === 'add') {
     if (onTeam) return fail(400, 'They are already on the team.')
-    if (!isTeamRole(input.role)) return fail(400, 'Choose Owner or Front desk.')
+    if (!isTeamRole(input.role)) return fail(400, 'Choose Owner or Manager.')
     if (!isValidScope(input.scope)) return fail(400, 'Choose which clubs they cover.')
     if (!covers(caller.reach, input.scope)) return fail(403, "You can only give access to clubs you cover yourself.")
     return { ok: true, update: { role: input.role, ...scopeColumns(input.scope) } }
@@ -102,7 +102,7 @@ export function planTeamChange(input: {
 
   if (action === 'remove') return { ok: true, update: { role: 'member', managed_venue_slug: null, managed_country: null } }
 
-  if (!isTeamRole(input.role)) return fail(400, 'Choose Owner or Front desk.')
+  if (!isTeamRole(input.role)) return fail(400, 'Choose Owner or Manager.')
   if (!isValidScope(input.scope)) return fail(400, 'Choose which clubs they cover.')
   if (!covers(caller.reach, input.scope)) return fail(403, "You can only give access to clubs you cover yourself.")
   return { ok: true, update: { role: input.role, ...scopeColumns(input.scope) } }

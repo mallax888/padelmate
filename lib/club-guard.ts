@@ -5,7 +5,7 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { splitOn } from '@/lib/club-access'
-import { VIEW_COOKIE, isManagerRole, resolveViewMode } from '@/lib/view-mode'
+import { VIEW_COOKIE, homePathFor, isManagerRole, resolveViewMode } from '@/lib/view-mode'
 
 export const PLAYER_PAGES: Record<string, string> = {
   '/home': 'Home', '/book': 'Book a court', '/mybookings': 'My bookings', '/find-a-game': 'Open play', '/membership': 'Membership', '/record-match': 'Record a match',
@@ -17,6 +17,8 @@ export async function keepClubAccountsOut(supabase: any, path?: string): Promise
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', session.user.id).single()
   const role = (profile as any)?.role
   if (!isManagerRole(role)) return
-  if (resolveViewMode(role, cookies().get(VIEW_COOKIE)?.value, splitOn()) !== 'manager') return // they chose Player view
-  redirect(path && PLAYER_PAGES[path] ? `/admin/today?player=${encodeURIComponent(path)}` : '/admin/today')
+  const mode = resolveViewMode(role, cookies().get(VIEW_COOKIE)?.value, splitOn())
+  if (mode === 'player') return // they chose Player view
+  const home = homePathFor(mode)
+  redirect(path && PLAYER_PAGES[path] ? `${home}?player=${encodeURIComponent(path)}` : home)
 }

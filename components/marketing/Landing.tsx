@@ -50,7 +50,7 @@ export default function Landing() {
               <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 18px', fontSize: 13, opacity: 0.85 }}>
                 <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Bookings, members and reports</li>
                 <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Fill empty courts with offers</li>
-                <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Invite your front desk team</li>
+                <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Invite your managers</li>
               </ul>
               <Link href="/club" className={`${styles.btn} ${styles.btnLg}`} style={{ display: 'block', textAlign: 'center', background: '#FFD400', color: '#1b1f24' }}>Sign up as a club manager</Link>
               <p style={{ fontSize: 13, opacity: 0.75, marginTop: 12, textAlign: 'center' }}>On a club team? <Link href="/club/login" style={{ textDecoration: 'underline', fontWeight: 600 }}>Club log in</Link></p>

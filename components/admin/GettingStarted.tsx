@@ -62,7 +62,7 @@ export default function GettingStarted({ venueSlug, clubName, owner, steps, tips
           </div>
           <div className="text-[12.5px] font-bold mt-1.5" style={{ color: 'var(--text-muted)' }} data-testid="start-progress">{done} of {steps.length} done</div>
           <div className="flex gap-2 mt-4" role="tablist">
-            {([['owner', 'Owner'], ['desk', 'Front desk']] as const).map(([k, t]) => (
+            {([['owner', 'Owner'], ['desk', 'Manager']] as const).map(([k, t]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="rounded-full px-4 py-2 text-[13px] font-extrabold" style={tab === k ? PICKED : PILL} data-testid={`start-tab-${k}`}>{t}</button>
             ))}
           </div>
