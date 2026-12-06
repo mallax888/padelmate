@@ -51,6 +51,7 @@ STRIPE_API_PORT=12111
 STRIPE_WEBHOOK_SECRET=whsec_test_padelmate
 NEXT_PUBLIC_GOOGLE_SIGNIN=on
 RESEND_API_KEY=re_dummy
+SMS_PROVIDER=log
 CRON_SECRET=cron_test_padelmate
 ENV
 fuser -k 3000/tcp >/dev/null 2>&1 || true
