@@ -12,6 +12,8 @@ const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)
 const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' } as const
 const PILL = { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 const GREEN = '#22b06c', AMBER = '#f59e0b'
+// Words and numbers use the theme's own green and amber, which are darker in light mode so they stay readable.
+const GREEN_TEXT = 'var(--brand-green)', AMBER_TEXT = 'var(--busy-amber)'
 
 // Quiet to full: grey, then deeper to brighter blue.
 const heatColour = (v: number | null) => (v == null ? 'transparent' : v < 25 ? 'var(--bg-raised)' : v < 50 ? '#1d3f8d' : v < 75 ? '#2c5fc4' : '#7fb0ff')
@@ -28,7 +30,7 @@ function Section({ title, children, testId }: { title: string; children: React.R
 function Change({ n, onBlue = false }: { n: number; onBlue?: boolean }) {
   if (n === 0) return <span style={{ color: onBlue ? '#dbe7ff' : 'var(--text-muted)' }}>no change</span>
   const up = n > 0
-  return <span style={{ color: onBlue ? (up ? '#9ff0c4' : '#ffc2c2') : up ? GREEN : '#ef6b6b' }}>{up ? '▲' : '▼'} {Math.abs(n).toLocaleString('en-NZ')}</span>
+  return <span style={{ color: onBlue ? (up ? '#9ff0c4' : '#ffc2c2') : up ? GREEN_TEXT : 'var(--brand-crimson)' }}>{up ? '▲' : '▼'} {Math.abs(n).toLocaleString('en-NZ')}</span>
 }
 
 export type MonthlyReportProps = {
@@ -67,12 +69,12 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
         <div className="rounded-[20px] p-5" style={{ ...CARD, borderColor: 'rgba(34,176,108,.45)' }} data-testid="report-won-back">
           <div className="text-[14px] font-bold" style={{ color: 'var(--text-muted)' }}>Won back by PadelMate</div>
-          <div className="text-[32px] font-black mt-1" style={{ color: GREEN }}>{money(r.wonBack.total)}</div>
+          <div className="text-[32px] font-black mt-1" style={{ color: GREEN_TEXT }}>{money(r.wonBack.total)}</div>
           <div className="text-[13px] font-bold mt-1" style={{ color: 'var(--text-muted)' }}>{parts.length ? parts.map(([t, v]) => `${t} ${money(v)}`).join(' · ') : 'Fill-it offers, the waitlist and share reminders add up here'}</div>
         </div>
         {(r.takings > 0 || r.players.played > 0) && <div className="rounded-[20px] p-5" style={{ ...CARD, borderColor: 'rgba(245,158,11,.45)' }} data-testid="report-on-table">
           <div className="text-[14px] font-bold" style={{ color: 'var(--text-muted)' }}>Still on the table</div>
-          <div className="text-[32px] font-black mt-1" style={{ color: AMBER }}>{money(r.onTable.amount)}</div>
+          <div className="text-[32px] font-black mt-1" style={{ color: AMBER_TEXT }}>{money(r.onTable.amount)}</div>
           <div className="text-[13px] font-bold mt-1" style={{ color: 'var(--text-muted)' }}>{r.onTable.emptyHours.toLocaleString('en-NZ')} empty court-hours in busy times</div>
         </div>}
       </div>
@@ -87,7 +89,7 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
                   <span className="h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
                     <span className="block h-full rounded-full" style={{ width: `${Math.min(100, c.pct)}%`, background: c.id === lowCourt ? AMBER : GREEN }} />
                   </span>
-                  <span className="text-[14px] font-black text-right" style={{ color: c.id === lowCourt ? AMBER : 'var(--text-primary)' }}>{c.pct}%</span>
+                  <span className="text-[14px] font-black text-right" style={{ color: c.id === lowCourt ? AMBER_TEXT : 'var(--text-primary)' }}>{c.pct}%</span>
                 </div>
               ))}
             </div>
@@ -128,7 +130,7 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
           ))}
           <div className="rounded-[20px] p-4 sm:p-5" style={CARD}>
             <div className="text-[13.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Drifting away</div>
-            <div className="text-[28px] sm:text-[34px] font-black" style={{ color: AMBER }}>{r.players.drifting.toLocaleString('en-NZ')}</div>
+            <div className="text-[28px] sm:text-[34px] font-black" style={{ color: AMBER_TEXT }}>{r.players.drifting.toLocaleString('en-NZ')}</div>
             <div className="text-[13px] font-extrabold" style={{ color: 'var(--text-muted)' }}>no game in 30 days</div>
           </div>
         </div>
