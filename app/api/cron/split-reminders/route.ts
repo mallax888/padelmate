@@ -9,6 +9,8 @@ import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { getVenue } from '@/lib/venues'
 import { formatDate } from '@/lib/utils'
 import { getAppUrl } from '@/lib/env'
+import { shareText, shortWhen } from '@/lib/sms'
+import { stopUrl, textPlayer } from '@/lib/sms-server'
 
 // Chases the people who owe a share of someone else's booking.
 //
@@ -248,6 +250,15 @@ async function nudge(
   })
   if (notifyError) {
     console.error('Could not write a split reminder to the bell for', split.user_id, notifyError)
+  }
+
+  // The last call also goes by text (when texts are on and they have a mobile): it's the one that saves the game.
+  if (isLastCall) {
+    await textPlayer(admin, {
+      userId: split.user_id!, venueSlug, kind: 'share-last-call', refId: split.id,
+      body: shareText({ first: firstName(split.profiles), amount, court, club: venueSlug ? getVenue(venueSlug).name : 'the club', when: shortWhen(booking.date, booking.start_time),
+        lastCall: true, payUrl: `${appUrl.replace(/\/$/, '')}${url}`, stopUrl: stopUrl(appUrl, split.user_id!) }),
+    }).catch(err => console.error('Last-call text failed', split.id, err))
   }
 
   const email = split.profiles?.email

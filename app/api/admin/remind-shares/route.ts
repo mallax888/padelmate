@@ -8,6 +8,9 @@ import { sendPushToUser } from '@/lib/push'
 import { formatPrice, currencyForVenueSlug } from '@/lib/currency'
 import { formatDate } from '@/lib/utils'
 import { getAppUrl } from '@/lib/env'
+import { getVenue } from '@/lib/venues'
+import { shareText, shortWhen } from '@/lib/sms'
+import { stopUrl, textPlayer } from '@/lib/sms-server'
 
 // "Remind both": the club nudges the friend who owes a share and the organiser who
 // booked, in one tap. Owners, and managers the owner lets see today's money (it sits next to the money). A push plus a bell
@@ -50,5 +53,12 @@ export async function POST(request: Request) {
     const { error } = await admin.from('notifications').insert({ user_id: m.to, type: 'split_reminder', message: m.body })
     if (error) console.error('Could not write an overdue-share reminder to the bell for', m.to, error)
   }
-  return NextResponse.json({ ok: true, told: messages.length })
+  // And a text to the friend who owes it, when texts are on and they have a mobile (at most one per share every 12 hours).
+  const origin = getAppUrl(request)
+  const texted = await textPlayer(admin, {
+    userId: split.user_id, venueSlug, kind: 'share-remind', refId: split.id,
+    body: shareText({ first: first(split.user_id) === 'A player' ? null : first(split.user_id), amount, court, club: getVenue(venueSlug).name,
+      when: shortWhen(split.bookings.date, String(split.bookings.start_time)), payUrl: url, stopUrl: stopUrl(origin, split.user_id) }),
+  })
+  return NextResponse.json({ ok: true, told: messages.length, texted })
 }

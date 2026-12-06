@@ -188,7 +188,7 @@ export default function OnboardingFlow({
           {step === 'mobile' && (
             <>
               <h1 className="text-xl font-extrabold mb-1" style={{ color: 'var(--text-primary)' }}>Your mobile number</h1>
-              <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>We text you a reminder before each game, and if a booking changes. Only your club sees it, never other players.</p>
+              <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>We text you if you still owe your share of a game. Only your club sees your number, never other players.</p>
               <input
                 type="tel"
                 inputMode="tel"
