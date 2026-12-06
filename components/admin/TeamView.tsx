@@ -19,7 +19,7 @@ type Found = { id: string; name: string; email: string; role: string; isMe: bool
 
 const ROLE_TEXT: Record<Role, { title: string; text: string; pill: string }> = {
   admin: { title: 'Owner', text: 'Everything, including money and settings', pill: 'Owner' },
-  staff: { title: 'Manager', text: 'Runs the day: bookings and players. Money only if you allow it', pill: 'Manager' },
+  staff: { title: 'Manager', text: 'Runs the day: bookings, players, courts, hours, coaches. Never prices; money only if you allow it', pill: 'Manager' },
 }
 
 function Radio({ selected }: { selected: boolean }) {

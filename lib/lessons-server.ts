@@ -1,6 +1,6 @@
 // Lessons on the server: a club's coaches, the free times for a lesson, and making the lesson booking. Reads and writes
 // with the service client; callers check who is asking.
-import { coachFrom, freeLessonTimes, lessonPrice, spanOf, LESSON_DAYS_AHEAD, type Coach, type Span } from '@/lib/lessons'
+import { coachFrom, lengthsOf, freeLessonTimes, lessonPrice, spanOf, LESSON_DAYS_AHEAD, type Coach, type Span } from '@/lib/lessons'
 import { loadVenueSettings, weekFor, isOpenForBooking } from '@/lib/venue-settings'
 import { dayHours, fromMinutes, toMinutes } from '@/lib/venue-hours'
 import { venueClock, addDaysStr } from '@/lib/today'
@@ -14,7 +14,9 @@ export async function loadCoaches(admin: any, venueSlug: string, includeOff = fa
   if (!includeOff) q = q.eq('active', true)
   const { data, error } = await q
   if (error) return lessonsMissing(error) ? null : []
-  return (data ?? []).map(coachFrom)
+  const all = (data ?? []).map(coachFrom)
+  // Players never see a coach without a price (one a manager added, waiting for the owner to price it).
+  return includeOff ? all : all.filter(c => lengthsOf(c).length > 0)
 }
 
 export async function loadCoach(admin: any, id: unknown): Promise<Coach | null> {

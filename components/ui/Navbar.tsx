@@ -130,6 +130,8 @@ const MANAGER_TAB_ITEMS: ClubItem[] = [
   { href: '/admin?tab=bookings',   label: 'Bookings',  tab: 'bookings' },
   { href: '/players',              label: 'Players',   tab: null },
 ]
+// Courts, hours and coaches: the parts of Club settings a manager looks after (never prices).
+const MANAGER_SETUP_ITEM: ClubItem = { href: '/admin/setup', label: 'Courts, hours & coaches', tab: null }
 // A manager the owner lets see today's money gets Money in Players' place (Players moves under More).
 const MONEY_ITEM: ClubItem = { href: '/admin/money', label: 'Money', tab: null }
 const MANAGER_MONEY_TAB_ITEMS: ClubItem[] = [...MANAGER_TAB_ITEMS.slice(0, 3), MONEY_ITEM]
@@ -439,6 +441,10 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                       <SidebarLink key={item.href} href={item.href} label={item.href === '/players' ? 'Players & club news' : item.label} active={pathname.startsWith(item.href)} />
                     ))}
                   </div>
+                  <SidebarGroupLabel>Your club</SidebarGroupLabel>
+                  <div className="flex flex-col gap-0.5" data-testid="manager-setup-link">
+                    <SidebarLink href={MANAGER_SETUP_ITEM.href} label={MANAGER_SETUP_ITEM.label} active={pathname.startsWith(MANAGER_SETUP_ITEM.href)} />
+                  </div>
                 </>
               )}
               {isPlatform && (
@@ -517,6 +523,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                       ? [{ label: null as string | null, items: OWNER_MORE_ITEMS }]
                       : [
                           { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => withMoney || i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
+                          { label: 'Your club', items: [MANAGER_SETUP_ITEM] },
                         ]),
                     ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }] }] : []),
                   ]

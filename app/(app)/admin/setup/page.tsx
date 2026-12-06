@@ -10,6 +10,7 @@ import { isManagerRole, isOwnerRole } from '@/lib/view-mode'
 import { loadVenueSettings } from '@/lib/venue-settings'
 import { loadRegularRules } from '@/lib/regulars'
 import ClubSetup, { type SetupClub } from '@/components/admin/ClubSetup'
+import ManagerSetup from '@/components/admin/ManagerSetup'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { effectivePlans } from '@/lib/plan-rules'
 import { loadPlanRows, planStats } from '@/lib/club-plans'
@@ -29,8 +30,7 @@ export const dynamic = 'force-dynamic'
 export default async function SetupPage({ searchParams }: { searchParams?: { venue?: string; stripe?: string } }) {
   const caller = await loadTeamCaller()
   if (!caller || !isManagerRole(caller.role)) redirect('/')
-  // Club settings are an owner's job: front desk is sent back to Today.
-  if (!isOwnerRole(caller.role)) redirect('/admin/today')
+  const owner = isOwnerRole(caller.role)
 
   const inReach = VENUES.filter(v => covers(caller.reach, { kind: 'club', venueSlug: v.slug }))
   const supabase = createServerClient()
@@ -38,6 +38,23 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
     supabase.from('courts').select('id, name, type, venue_slug, price_per_hour, price_per_hour_peak, is_indoor, is_active').order('name'),
     loadVenueSettings(supabase),
   ])
+  // Managers: their part of Club settings (hours, courts, coaches), never prices, payouts or the owner's switches.
+  if (!owner) {
+    // Closed courts too (players' access only shows open ones), so a manager can reopen them.
+    const { data: allRows } = await (createAdminClient() as any).from('courts').select('id, name, venue_slug, is_indoor, is_active').in('venue_slug', inReach.map(v => v.slug)).order('name')
+    const all = (allRows ?? []) as any[]
+    const withCourts = new Set(all.map(c => c.venue_slug as string))
+    const mine = inReach.filter(v => withCourts.has(v.slug)).map(v => ({ slug: v.slug, name: v.name }))
+    if (mine.length === 0) redirect('/admin/today')
+    const mslug = await pickAdminClub(mine.map(c => c.slug), { wanted: searchParams?.venue, managed: caller.reach.venueSlug, home: caller.homeVenueSlug })
+    const admin = createAdminClient()
+    return (
+      <ManagerSetup clubs={mine} venue={{ slug: mslug, name: getVenue(mslug).name }} hours={settings[mslug]?.hours ?? null} currency={currencyForVenueSlug(mslug)}
+        courts={all.filter(c => c.venue_slug === mslug).map(c => ({ id: c.id as string, name: c.name as string, isIndoor: c.is_indoor !== false, isActive: c.is_active !== false }))}
+        coaches={await loadCoaches(admin, mslug, true)} />
+    )
+  }
+
   const courtsBy = new Map<string, any[]>()
   for (const c of (courtRows ?? []) as any[]) {
     if (c.is_active === false) continue
