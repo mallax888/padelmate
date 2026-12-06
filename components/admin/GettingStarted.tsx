@@ -78,7 +78,7 @@ export default function GettingStarted({ venueSlug, clubName, owner, steps, tips
             <div key={s.key} className="rounded-[18px] p-4" style={{ ...ROW, ...(now ? { borderColor: 'rgba(212,245,60,.55)' } : {}) }} data-testid={`start-step-${s.key}`} data-done={s.done ? 'yes' : 'no'}>
               <div className="grid grid-cols-[30px_1fr] gap-3 items-start">
                 <span className="w-[28px] h-[28px] rounded-full grid place-items-center text-[13px] font-black"
-                  style={s.done ? { background: GREEN, color: '#fff' } : now ? { background: LIME, color: '#17240a' } : { border: '2px solid var(--border)', color: 'var(--text-muted)' }}>
+                  style={s.done ? { background: GREEN, color: '#062b17' } : now ? { background: LIME, color: '#17240a' } : { border: '2px solid var(--border)', color: 'var(--text-muted)' }}>
                   {s.done ? '✓' : i + 1}
                 </span>
                 <div className="min-w-0">
