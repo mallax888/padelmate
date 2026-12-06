@@ -6,15 +6,16 @@ import { VENUES } from '@/lib/venues'
 import { validateWeek } from '@/lib/venue-hours'
 import { isMissingTable } from '@/lib/venue-settings'
 
-// Save a club's opening hours and/or switch it on for booking. Owners only, and
-// only for clubs inside their own reach. Written with the service role after the
+// Save a club's opening hours and/or switch it on for booking. Owners, and managers for the opening hours only
+// (opening the club and the gift card switch are the owner's); only for clubs inside their own reach. Written with the service role after the
 // caller has been checked: the table has no write policy on purpose.
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can change club settings.' }, { status: 403 })
+  if (caller.role !== 'admin' && caller.role !== 'staff') return NextResponse.json({ error: 'Only an owner can change club settings.' }, { status: 403 })
 
   const body = await request.json().catch(() => ({}))
+  if (caller.role === 'staff' && (body?.isOpen !== undefined || body?.giftCards !== undefined)) return NextResponse.json({ error: 'Only an owner can change that.' }, { status: 403 })
   const slug = body?.venueSlug
   if (typeof slug !== 'string' || !VENUES.some(v => v.slug === slug)) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })
   if (!covers(caller.reach, { kind: 'club', venueSlug: slug })) return NextResponse.json({ error: 'That club is outside your reach.' }, { status: 403 })

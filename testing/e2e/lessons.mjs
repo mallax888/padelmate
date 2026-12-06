@@ -53,8 +53,12 @@ try {
   const r2 = await q.evaluate(async ([c, d]) => (await fetch('/api/lessons/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ coachId: c, date: d, time: '23:30', minutes: 60 }) })).status, [coach[0], day])
   ok('A time outside the coach\'s hours is refused', r2 === 409, String(r2))
   const d = await open(b, 'desk')
-  const r3 = await d.page.evaluate(async c => (await fetch('/api/admin/coaches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c, name: 'X', price60: 10, hours: {} }) })).status, CLUB)
-  ok('Front desk can\'t add coaches', r3 === 403, String(r3))
+  const wk = { mon: { open: '09:00', close: '12:00' }, tue: null, wed: null, thu: null, fri: null, sat: null, sun: null }
+  const r3 = await d.page.evaluate(async ([c, w]) => (await fetch('/api/admin/coaches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c, name: 'Manager Added', price60: 10, hours: w }) })).status, [CLUB, wk])
+  ok('A manager can add a coach, but not price them', r3 === 200 && sql(`select coalesce(price_60::text, 'none') from coaches where name = 'Manager Added'`) === 'none', String(r3))
+  await visit(a.page, '/lessons')
+  ok('Players don\'t see a coach without a price', !(await a.page.locator('main').innerText()).includes('Manager Added'))
+  sql(`delete from coaches where name = 'Manager Added'`)
   ok('Errors: none', [o, a, n].every(x => x.errors.length === 0), [o, a, n].flatMap(x => x.errors).join(' | '))
 } finally { clean() }
 await done(b)

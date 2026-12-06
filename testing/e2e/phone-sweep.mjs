@@ -4,6 +4,7 @@ import { chromium, open, visit, ok, done } from './kit.mjs'
 const PAGES = {
   alice: ['/home', '/book', '/mybookings', '/find-a-game', '/membership', '/gift', '/lessons', '/players', '/record-match', '/tournaments', '/ladders'],
   owner: ['/admin/money', '/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin?tab=analytics', '/admin?tab=reports', '/admin/setup', '/admin/team', '/admin/report', '/admin/suggestions'],
+  desk: ['/admin/setup'],
 }
 const b = await chromium.launch()
 for (const w of [320, 375]) {

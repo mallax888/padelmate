@@ -17,7 +17,8 @@ const formOf = (c: Coach): Form => {
 }
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 
-export default function CoachesSettings({ venueSlug, coaches, currency }: { venueSlug: string; coaches: Coach[]; currency: CurrencyCode }) {
+// `canPrice` false: a manager. They add and change coaches but never see or set prices (the owner does).
+export default function CoachesSettings({ venueSlug, coaches, currency, canPrice = true }: { venueSlug: string; coaches: Coach[]; currency: CurrencyCode; canPrice?: boolean }) {
   const router = useRouter()
   const [form, setForm] = useState<Form | null>(null)
   const [busy, setBusy] = useState(false)
@@ -27,7 +28,7 @@ export default function CoachesSettings({ venueSlug, coaches, currency }: { venu
     const hours = Object.fromEntries(DAY_KEYS.map(d => [d, form.days.includes(d) ? { open: form.from, close: form.to } : null])) as WeekHours
     setBusy(true)
     const res = await fetch('/api/admin/coaches', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: form.id, venueSlug, name: form.name, focus: form.focus, price30: form.p30, price60: form.p60, price90: form.p90, hours, active: form.active }) }).catch(() => null)
+      body: JSON.stringify({ id: form.id, venueSlug, name: form.name, focus: form.focus, ...(canPrice ? { price30: form.p30, price60: form.p60, price90: form.p90 } : {}), hours, active: form.active }) }).catch(() => null)
     const body = res ? await res.json().catch(() => ({})) : {}
     setBusy(false)
     if (!res?.ok) return toast.error(body.error ?? 'Could not save.')
@@ -47,7 +48,7 @@ export default function CoachesSettings({ venueSlug, coaches, currency }: { venu
           <button key={c.id} type="button" onClick={() => setForm(formOf(c))} className="w-full flex items-center gap-3 py-2.5 text-left" style={{ borderTop: '1px solid var(--border)', opacity: c.active ? 1 : 0.55 }} data-testid="coach-row">
             <span className="shrink-0 w-9 h-9 rounded-full grid place-items-center text-[12px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>{initials(c.name)}</span>
             <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold" style={{ color: 'var(--text-primary)' }}>{c.name}{c.active ? '' : ' · off'}</span>
-              <span className="block text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>{[c.focus, [money(c.price_30) && `30 min ${money(c.price_30)}`, money(c.price_60) && `60 min ${money(c.price_60)}`, money(c.price_90) && `90 min ${money(c.price_90)}`].filter(Boolean).join(' · ')].filter(Boolean).join(' · ')}</span></span>
+              <span className="block text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>{[c.focus, c.price_30 == null && c.price_60 == null && c.price_90 == null ? 'Waiting for the owner to set a price' : canPrice ? [money(c.price_30) && `30 min ${money(c.price_30)}`, money(c.price_60) && `60 min ${money(c.price_60)}`, money(c.price_90) && `90 min ${money(c.price_90)}`].filter(Boolean).join(' · ') : null].filter(Boolean).join(' · ')}</span></span>
             <span aria-hidden style={{ color: 'var(--text-subtle)' }}>›</span>
           </button>
         ))}</div>}
@@ -57,6 +58,7 @@ export default function CoachesSettings({ venueSlug, coaches, currency }: { venu
           <input className="input" value={form.name} onChange={e => set('name', e.target.value)} maxLength={60} placeholder="Sam Rivera" aria-label="Coach name" data-testid="coach-name" />
           <SheetLabel>What they teach</SheetLabel>
           <input className="input" value={form.focus} onChange={e => set('focus', e.target.value)} maxLength={80} placeholder="Beginners and juniors" aria-label="What they teach" data-testid="coach-focus" />
+          {canPrice ? (<>
           <SheetLabel hint="leave a length blank if they don't offer it">Price</SheetLabel>
           <div className="grid grid-cols-3 gap-2">
             {(['p30', 'p60', 'p90'] as const).map(k => (
@@ -65,6 +67,9 @@ export default function CoachesSettings({ venueSlug, coaches, currency }: { venu
               </label>
             ))}
           </div>
+          </>) : (
+            <p className="text-[12.5px] mt-3" style={{ color: 'var(--text-muted)' }} data-testid="coach-price-note">The owner sets lesson prices. {form.id ? '' : 'Players see a new coach once it has a price.'}</p>
+          )}
           <SheetLabel>Days</SheetLabel>
           <div className="flex flex-wrap gap-2">
             {DAY_KEYS.map(d => <Choice key={d} on={form.days.includes(d)} onClick={() => set('days', form.days.includes(d) ? form.days.filter(x => x !== d) : [...form.days, d])}>{DAY_NAMES[d]}</Choice>)}
