@@ -3,9 +3,10 @@
 // that, because changing someone's role is not something row-level security lets
 // a staff account do (and shouldn't).
 import { createServerClient } from '@/lib/supabase-server'
+import { createAdminClient } from '@/lib/supabase-admin'
 import { reachOf, type Reach } from '@/lib/team'
 
-export type TeamCaller = { id: string; role: string; reach: Reach; homeVenueSlug: string | null; name: string | null }
+export type TeamCaller = { id: string; role: string; reach: Reach; homeVenueSlug: string | null; name: string | null; seesMoney: boolean }
 
 export async function loadTeamCaller(): Promise<TeamCaller | null> {
   const supabase = createServerClient()
@@ -17,7 +18,15 @@ export async function loadTeamCaller(): Promise<TeamCaller | null> {
     .eq('id', session.user.id)
     .single()
   if (!p) return null
+  // "Can see today's money" (database 056). Read on its own so a database without the column still signs people in.
+  let seesMoney = false
+  if ((p as any).role === 'staff') {
+    // Players can't read this column (profiles' columns are granted one by one), so it is read by the server, for this person only.
+    const { data: m, error } = await (createAdminClient() as any).from('profiles').select('sees_money').eq('id', session.user.id).single()
+    seesMoney = !error && !!(m as any)?.sees_money
+  }
   return {
+    seesMoney,
     id: session.user.id,
     role: (p as any).role,
     reach: reachOf(p as any),

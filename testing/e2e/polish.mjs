@@ -14,8 +14,8 @@ try {
   const o = await open(b, 'owner', phone); const p = o.page
   await visit(p, '/admin/money')
   ok('Phone, Your money (a bottom tab): no Back button', await p.locator('[data-testid=top-back]').count() === 0)
-  await visit(p, '/admin/suggestions')
-  ok('Phone, Suggestions (from More): a Back button, and More shows as where you are', await p.locator('[data-testid=top-back]').isVisible() && (await p.locator('[data-testid=tab-more]').getAttribute('aria-current')) === 'page')
+  await visit(p, '/admin/report')
+  ok('Phone, Monthly report (from Money): a Back button, and More shows as where you are', await p.locator('[data-testid=top-back]').isVisible() && (await p.locator('[data-testid=tab-more]').getAttribute('aria-current')) === 'page')
   await p.click('[data-testid=top-back]'); await p.waitForURL(u => new URL(u).pathname === '/admin/money', { timeout: 10000 }).catch(() => {})
   ok('Back goes back', new URL(p.url()).pathname === '/admin/money', p.url())
   const a = await open(b, 'alice', phone)

@@ -10,12 +10,12 @@ import { formatDate } from '@/lib/utils'
 import { getAppUrl } from '@/lib/env'
 
 // "Remind both": the club nudges the friend who owes a share and the organiser who
-// booked, in one tap. Owner only (it sits next to the money). A push plus a bell
+// booked, in one tap. Owners, and managers the owner lets see today's money (it sits next to the money). A push plus a bell
 // message each; it never changes the booking or the share.
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can send reminders.' }, { status: 403 })
+  if (caller.role !== 'admin' && !(caller.role === 'staff' && caller.seesMoney)) return NextResponse.json({ error: 'Only an owner can send reminders.' }, { status: 403 })
   const b = await request.json().catch(() => ({}))
   if (typeof b?.id !== 'string') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
 

@@ -130,19 +130,18 @@ const MANAGER_TAB_ITEMS: ClubItem[] = [
   { href: '/admin?tab=bookings',   label: 'Bookings',  tab: 'bookings' },
   { href: '/players',              label: 'Players',   tab: null },
 ]
+// A manager the owner lets see today's money gets Money in Players' place (Players moves under More).
+const MONEY_ITEM: ClubItem = { href: '/admin/money', label: 'Money', tab: null }
+const MANAGER_MONEY_TAB_ITEMS: ClubItem[] = [...MANAGER_TAB_ITEMS.slice(0, 3), MONEY_ITEM]
+// Owner mode: Money holds the reports (Reports, Analytics, Monthly report and Court earnings open from its Go deeper list).
 const OWNER_TAB_ITEMS: ClubItem[] = [
-  { href: '/admin/money',          label: 'Money',     tab: null },
-  { href: '/admin?tab=reports',    label: 'Reports',   tab: 'reports' },
+  MONEY_ITEM,
+  { href: '/admin/suggestions',    label: 'Ideas',     tab: null },
   { href: '/admin/setup',          label: 'Settings',  tab: null },
   { href: '/admin/team',           label: 'Team',      tab: null },
 ]
-// Owner mode, the rest (phone: under More; computer: the sidebar).
 const OWNER_MORE_ITEMS: ClubItem[] = [
-  { href: '/admin/report',         label: 'Monthly report', tab: null },
-  { href: '/admin?tab=analytics',  label: 'Analytics',      tab: 'analytics' },
-  { href: '/admin/suggestions',    label: 'Suggestions',    tab: null },
-  { href: '/admin?tab=courts',     label: 'Court earnings', tab: 'courts' },
-  { href: '/admin?tab=xero',       label: 'Xero',           tab: 'xero' },
+  { href: '/admin?tab=xero',       label: 'Xero',      tab: 'xero' },
 ]
 const MANAGER_CLUB_ITEMS = NAV_ITEMS.filter(i => ['/players', '/tournaments', '/ladders'].includes(i.href))
 
@@ -239,9 +238,10 @@ function SidebarGroupLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function Navbar({ viewMode = 'player', modes = ['player'], isPlatform = false }: { viewMode?: ViewMode; modes?: ViewMode[]; isPlatform?: boolean }) {
+export default function Navbar({ viewMode = 'player', modes = ['player'], isPlatform = false, managerMoney = false }: { viewMode?: ViewMode; modes?: ViewMode[]; isPlatform?: boolean; managerMoney?: boolean }) {
   const isOwner = viewMode === 'owner'
-  const tabItems = isOwner ? OWNER_TAB_ITEMS : MANAGER_TAB_ITEMS
+  const withMoney = !isOwner && managerMoney
+  const tabItems = isOwner ? OWNER_TAB_ITEMS : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS
   const { profile, signOut } = useAuth()
   const pathname = usePathname()
   const urlTab = useSearchParams()?.get('tab') ?? 'board'
@@ -418,18 +418,15 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               {/* One menu for every club page: the daily ones first. (The dashboard used to have a second menu of its own
                   inside the page, which pushed its pages sideways; its tabs live here now.) */}
               <div className="flex flex-col gap-0.5" data-testid={isOwner ? 'owner-main' : 'manager-daily'}>
-                {(isOwner ? OWNER_TAB_ITEMS.slice(0, 2) : MANAGER_TAB_ITEMS.slice(0, 3)).map(item => (
-                  <SidebarLink key={item.href} href={item.href} label={item.label === 'Money' ? 'Your money' : item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
-                ))}
-                {isOwner && OWNER_MORE_ITEMS.slice(0, 3).map(item => (
-                  <SidebarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
+                {(isOwner ? OWNER_TAB_ITEMS.slice(0, 2) : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS.slice(0, 3)).map(item => (
+                  <SidebarLink key={item.href} href={item.href} label={item.label === 'Ideas' ? 'Suggestions' : item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
                 ))}
               </div>
               {isOwner ? (
                 <>
                   <SidebarGroupLabel>Manage your club</SidebarGroupLabel>
                   <div className="flex flex-col gap-0.5" data-testid="manage-group">
-                    {[{ ...OWNER_TAB_ITEMS[2], label: 'Club settings' }, OWNER_TAB_ITEMS[3], ...OWNER_MORE_ITEMS.slice(3)].map(item => (
+                    {[{ ...OWNER_TAB_ITEMS[2], label: 'Club settings' }, OWNER_TAB_ITEMS[3], ...OWNER_MORE_ITEMS].map(item => (
                       <SidebarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
                     ))}
                   </div>
@@ -519,7 +516,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                     ...(isOwner
                       ? [{ label: null as string | null, items: OWNER_MORE_ITEMS }]
                       : [
-                          { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
+                          { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => withMoney || i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
                         ]),
                     ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }] }] : []),
                   ]
