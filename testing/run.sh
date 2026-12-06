@@ -7,5 +7,6 @@ run npx -y tsx@4.19.2 testing/unit/insights.test.ts
 run npx -y tsx@4.19.2 testing/unit/phone.test.ts
 run npx -y tsx@4.19.2 testing/unit/gift.test.ts
 run node testing/links-check.mjs
-for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep; do run node testing/e2e/$t.mjs; done
+run npx -y tsx@4.19.2 testing/unit/money.test.ts
+for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money; do run node testing/e2e/$t.mjs; done
 exit $fails

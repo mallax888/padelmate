@@ -291,7 +291,7 @@ function BestSlotsCard({ venueSlug, courts, bookings, now, currency, week, onFil
               <div className="text-[16px] font-extrabold whitespace-nowrap" style={{ ...display, color: 'var(--text-primary)' }}>{fmtShortRange(g.from, g.to)}</div>
               <div className="text-[12.5px] mt-0.5 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
                 {g.empty} {g.empty === 1 ? 'court' : 'courts'} free
-                {g.kind === 'peak' && <span className="rounded-full px-1.5 py-px text-[10px] font-black uppercase" style={{ letterSpacing: '0.08em', background: 'rgba(245,158,11,.15)', color: '#b26b00' }}>Peak</span>}
+                {g.kind === 'peak' && <span className="rounded-full px-1.5 py-px text-[10px] font-black uppercase" style={{ letterSpacing: '0.08em', background: 'rgba(245,158,11,.15)', color: 'var(--busy-amber)' }}>Peak</span>}
               </div>
             </div>
             <div className="flex flex-col items-end gap-1.5">
