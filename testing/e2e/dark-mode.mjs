@@ -1,4 +1,4 @@
-// Dark mode on a phone: every bit of text on the main player and owner pages reads against its background
+// Light and dark mode on a phone: every bit of text on the main player and owner pages reads against its background
 // (at least 3:1, the bar for large and bold text; body text is checked at the same bar to catch the clearly faint).
 import { chromium, open, visit, ok, done } from './kit.mjs'
 const PAGES = {
@@ -7,8 +7,8 @@ const PAGES = {
   desk: ['/admin/setup'],
 }
 const b = await chromium.launch()
-for (const [who, paths] of Object.entries(PAGES)) {
-  const o = await open(b, who, { viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
+for (const scheme of ['dark', 'light']) for (const [who, paths] of Object.entries(PAGES)) {
+  const o = await open(b, who, { viewport: { width: 390, height: 844 }, colorScheme: scheme })
   for (const path of paths) {
     await visit(o.page, path)
     const bad = await o.page.evaluate(() => {
@@ -25,7 +25,7 @@ for (const [who, paths] of Object.entries(PAGES)) {
       }
       return [...new Set(out)].slice(0, 5)
     })
-    ok(`Dark mode ${who} ${path}: all text readable`, bad.length === 0, bad.join('; '))
+    ok(`${scheme === 'dark' ? 'Dark' : 'Light'} mode ${who} ${path}: all text readable`, bad.length === 0, bad.join('; '))
   }
   await o.ctx.close()
 }

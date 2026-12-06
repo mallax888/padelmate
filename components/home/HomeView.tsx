@@ -311,7 +311,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                         <>
                           <div className="text-[10.5px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{d.weekday}</div>
                           <div className="text-[15px] font-extrabold mt-0.5 mb-1.5" style={{ color: 'var(--text-primary)' }}>{d.day}</div>
-                          <i className="block mx-auto rounded-full" style={{ width: 8, height: 8, background: d.booked ? BALL : 'transparent', border: d.booked ? 'none' : '1px solid var(--border)' }} />
+                          <i className="block mx-auto rounded-full" style={{ width: 9, height: 9, background: d.booked ? BALL : 'transparent', border: d.booked ? '1.5px solid #6b8a00' : '1.5px solid var(--text-subtle)', boxSizing: 'border-box' }} />
                         </>
                       )
                       const cls = 'block text-center rounded-xl py-2'
