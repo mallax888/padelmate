@@ -2,7 +2,7 @@
 // (at least 3:1, the bar for large and bold text; body text is checked at the same bar to catch the clearly faint).
 import { chromium, open, visit, ok, done } from './kit.mjs'
 const PAGES = {
-  alice: ['/home', '/book', '/mybookings', '/find-a-game', '/membership', '/gift', '/players', '/tournaments', '/ladders'],
+  alice: ['/home', '/book', '/mybookings', '/find-a-game', '/membership', '/gift', '/lessons', '/players', '/tournaments', '/ladders'],
   owner: ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin?tab=analytics', '/admin?tab=reports', '/admin/setup', '/admin/team', '/admin/report', '/admin/suggestions'],
 }
 const b = await chromium.launch()
