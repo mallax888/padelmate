@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { loadCoaches } from '@/lib/lessons-server'
 import { pickAdminClub } from '@/lib/admin-club-server'
 import { createServerClient } from '@/lib/supabase-server'
 import { loadTeamCaller } from '@/lib/team-server'
@@ -111,6 +112,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
       cancellation={(await rulesAvailable(admin)) ? await loadRule(admin, slug) : null}
       runningCosts={costsMap ? (costsMap[slug] ?? NO_COSTS) : null}
       giftCards={giftCards}
+      coaches={await loadCoaches(admin, slug, true)}
       stripeReturn={searchParams?.stripe === 'return' || searchParams?.stripe === 'refresh' ? searchParams.stripe : null}
     />
   )

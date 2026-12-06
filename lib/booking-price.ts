@@ -6,6 +6,7 @@ import { toMin } from '@/lib/waitlist-rules'
 import { memberDiscount } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
 import { loadPriceTests } from '@/lib/price-tests-server'
+import { coachFrom, lessonPrice } from '@/lib/lessons'
 
 // Bookings are inserted directly by the browser client, so price_nzd on the
 // row can't be trusted -- this recomputes the authoritative price from the
@@ -28,6 +29,16 @@ export async function verifyAndCorrectBookingPrice(
     .eq('id', bookingId)
     .single()
   if (!booking) return null
+
+  // A lesson: the coach's price for its length, never the court's rate, a member discount or an offer. (The column
+  // only exists once the lessons database change has been run.)
+  const { data: lessonRow, error: lessonError } = await (admin as any).from('bookings').select('coach_id, coaches(price_30, price_60, price_90)').eq('id', bookingId).maybeSingle()
+  if (!lessonError && lessonRow?.coach_id) {
+    const lesson = lessonRow.coaches ? lessonPrice(coachFrom({ ...lessonRow.coaches, id: lessonRow.coach_id }), booking.duration_minutes) : null
+    if (lesson === null) return null
+    if (lesson !== Number(booking.price_nzd)) await admin.from('bookings').update({ price_nzd: lesson }).eq('id', bookingId)
+    return { verifiedPrice: lesson, userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id }
+  }
 
   const { data: court } = await admin
     .from('courts')

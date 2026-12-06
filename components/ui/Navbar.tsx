@@ -29,6 +29,9 @@ const ICONS: Record<string, JSX.Element> = {
   '/membership': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
   ),
+  '/lessons': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>
+  ),
   '/gift': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-1.5-3-5-4-5-1.5S10 8 12 8zM12 8c1.5-3 5-4 5-1.5S14 8 12 8z"/></svg>
   ),
@@ -97,6 +100,7 @@ const NAV_ITEMS = [
   { href: '/mybookings',  label: 'My bookings' },
   { href: '/find-a-game', label: 'Open play' },
   { href: '/membership',  label: 'Membership' },
+  { href: '/lessons',     label: 'Lessons' },
   { href: '/gift',        label: 'Gift cards' },
   { href: '/players',      label: 'Players' },
   { href: '/record-match', label: 'Record match' },

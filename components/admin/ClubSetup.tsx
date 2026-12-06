@@ -11,6 +11,8 @@ import BookingLinkCard from '@/components/admin/BookingLinkCard'
 import type { LinkSummary } from '@/lib/club-link'
 import ClubPayouts from '@/components/admin/ClubPayouts'
 import BriefingSettings from '@/components/admin/BriefingSettings'
+import CoachesSettings from '@/components/admin/CoachesSettings'
+import type { Coach } from '@/lib/lessons'
 import CancellationSettings from '@/components/admin/CancellationSettings'
 import RunningCostsSettings from '@/components/admin/RunningCostsSettings'
 import type { RunningCosts } from '@/lib/running-costs'
@@ -68,7 +70,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, giftCards = null }: {
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, giftCards = null, coaches = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -87,6 +89,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   briefing?: BriefingSettingsValue | null
   // Whether this club sells gift cards. Null before database change 054 (the card is hidden).
   giftCards?: boolean | null
+  // This club's coaches (Lessons). Null before database change 055 (the card is hidden).
+  coaches?: Coach[] | null
   // This club's cancellation rule. Null when the 037 database change hasn't been run.
   cancellation?: CancellationRule | null
   // This club's running costs (for the breakeven line on Reports). Null when the 042 database change hasn't been run.
@@ -370,6 +374,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
               {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}
               {regularsCard}
               {giftCard}
+              {coaches && <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} />}
               <BriefingSettings venueSlug={venue.slug} settings={briefing} />
               <CancellationSettings venueSlug={venue.slug} rule={cancellation} />
               <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} />
@@ -412,6 +417,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         {eff !== 'live' && <div className="text-[11.5px] font-extrabold uppercase mt-2 px-0.5" style={sectionLabel}>More settings</div>}
       {!bento && regularsCard}
       {!bento && giftCard}
+      {!bento && coaches && <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} />}
           {!bento && <>
             {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}
             <BriefingSettings venueSlug={venue.slug} settings={briefing} />

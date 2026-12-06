@@ -18,7 +18,7 @@ export default async function MyBookingsPage() {
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/mybookings')
   const { data: { session } } = await supabase.auth.getSession()
-  const [{ data: bookings }, { data: profile }, { data: splitRequests }, { data: outgoingSplits }, { data: joinedGames }, { data: refundedShares }, venueSettings] = await Promise.all([
+  const [{ data: bookingRows }, { data: profile }, { data: splitRequests }, { data: outgoingSplits }, { data: joinedGames }, { data: refundedShares }, venueSettings] = await Promise.all([
     supabase
       .from('bookings')
       .select('*, courts(*)')
@@ -47,6 +47,11 @@ export default async function MyBookingsPage() {
       .eq('status', 'refunded'),
     loadVenueSettings(supabase),
   ])
+  // Lessons (a booking with a coach on it) read "Court 1 — Lesson with Sam Rivera" wherever the court's type shows.
+  const coachIds = Array.from(new Set(((bookingRows ?? []) as any[]).map(b => b.coach_id).filter(Boolean)))
+  const { data: coachRows } = coachIds.length ? await (createAdminClient() as any).from('coaches').select('id, name').in('id', coachIds) : { data: [] }
+  const coachName = new Map(((coachRows ?? []) as any[]).map(c => [c.id, c.name]))
+  const bookings = ((bookingRows ?? []) as any[]).map(b => (b.coach_id && coachName.has(b.coach_id) && b.courts ? { ...b, courts: { ...b.courts, type: `Lesson with ${coachName.get(b.coach_id)}` } } : b))
   // Times the player is waiting on (empty if the waitlist table isn't there yet), their active weekly regulars (empty if
   // the table isn't there yet), whether unpaid shares have a deadline (once the share-deadline change is run) and whether
   // pay-ahead is on. Four independent reads, so they go out together.
