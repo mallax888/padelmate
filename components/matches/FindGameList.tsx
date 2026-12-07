@@ -460,13 +460,14 @@ export default function FindGameList({
         </div>
       )}
 
-      {days.map(day => (
-        <section key={day.date} className="mb-6">
+      {days.map((day, di) => (
+        <section key={day.date} className={di === days.length - 1 ? '' : 'mb-6'}>
           <div className="text-[11.5px] font-extrabold uppercase mb-2.5 px-0.5" data-testid="open-play-day"
             style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>
             {dayLabel(day.date)}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* The last day's grid may be stretched to meet the side panel's bottom (SidePanelLayout); its cards stretch with it. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" {...(di === days.length - 1 ? { 'data-panel-end': '' } : {})}>
             {day.matches.map(match => {
               const allPlayers = match.open_match_players ?? []
               const acceptedPlayers = allPlayers.filter(p => p.status === 'accepted')

@@ -271,12 +271,13 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
         </div>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-4 lg:items-start">
-      <div className="lg:col-start-2 lg:row-start-1">{aside}</div>
-      <div className="lg:col-start-1 lg:row-start-1 min-w-0">
+      {/* On a computer both columns end level: the shorter side's last card grows to meet the other. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-4 lg:items-stretch">
+      <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:[&>*:last-child]:flex-1">{aside}</div>
+      <div className="lg:col-start-1 lg:row-start-1 min-w-0 lg:flex lg:flex-col">
 
       {/* computer: everyone in one card */}
-      <div className="hidden lg:block rounded-[20px] overflow-hidden" style={card} data-testid="team-everyone">
+      <div className="hidden lg:flex lg:flex-col lg:flex-1 rounded-[20px] overflow-hidden" style={card} data-testid="team-everyone">
         <div className="text-[11px] font-extrabold uppercase px-5 pt-5 pb-1" style={sectionLabel}>Everyone on your team</div>
         {[...owners, ...desk].map(m => <Row key={m.id} m={m} />)}
         {desk.length === 0 && <div className="px-5 py-4 text-sm" style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>No managers yet. They run the club, and see money only if you allow it.</div>}
@@ -293,7 +294,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
             <button type="button" onClick={() => cancelInvite(i.id)} className="shrink-0 text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }} data-testid="cancel-invite-row">Cancel</button>
           </div>
         ))}
-        <p className="text-xs px-5 py-3.5 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>{asManager ? 'Already have a PadelTech account? Use Add manager and search by name. No account yet? Send an invite by email.' : 'Already have a PadelTech account? Use Add owner or Add manager and search by name. No account yet? Send an invite by email.'}</p>
+        <p className="text-xs px-5 py-3.5 leading-relaxed mt-auto" style={{ color: 'var(--text-subtle)' }}>{asManager ? 'Already have a PadelTech account? Use Add manager and search by name. No account yet? Send an invite by email.' : 'Already have a PadelTech account? Use Add owner or Add manager and search by name. No account yet? Send an invite by email.'}</p>
       </div>
 
       <div className="lg:hidden">

@@ -54,7 +54,7 @@ export default async function FeesPage({ searchParams }: { searchParams?: { venu
           <p className="text-[13.5px] leading-relaxed" style={MUTED}>PadelTech&apos;s fee is {feeText(feeOf(account), cur === 'zar' ? 'R' : '$')} of each card payment. If a payment is refunded in full, our fee on it is refunded too. Any change is announced at least 30 days ahead.</p>
         </PanelCard>
       </>}>
-        <div className="rounded-[20px] overflow-x-auto" style={CARD} data-testid="statement-table">
+        <div className="rounded-[20px] overflow-x-auto" style={CARD} data-testid="statement-table" data-panel-end>
           {!s ? <p className="p-5 text-sm" style={MUTED}>The statement couldn&apos;t be loaded just now.</p>
             : s.lines.length === 0 ? <p className="p-5 text-sm" style={MUTED}>No card payments in {monthName(month)}.</p>
             : (
