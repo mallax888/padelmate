@@ -58,7 +58,7 @@ try {
   // 3. The 2-hour reminder
   const when = sql(`select to_char((now() at time zone 'Pacific/Auckland') + interval '2 hours', 'YYYY-MM-DD|HH24:MI')`).split('|')
   const soon = pick(sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
-    values ('${PEOPLE.ben.id}', '${court}', '${when[0]}', '${when[1]}', ('${when[1]}'::time + interval '1 hour')::time, 60, 'confirmed', 40, 'card', 'emails-test') returning id`))
+    values ('${PEOPLE.ben.id}', '${court}', '${when[0]}', '${when[1]}', case when '${when[1]}'::time > '22:58' then '23:59'::time else ('${when[1]}'::time + interval '1 hour')::time end, 60, 'confirmed', 40, 'card', 'emails-test') returning id`))
   sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${soon}', '${PEOPLE.ben.id}', '${PEOPLE.cara.id}', 20, 'paid')`)
   const c3 = await cron('/api/cron/booking-reminders')
   const m3 = mail(PEOPLE.ben.email, /In 2 hours/)

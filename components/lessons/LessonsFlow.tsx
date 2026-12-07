@@ -27,7 +27,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
   const [time, setTime] = useState<string | null>(null)
   const [step, setStep] = useState<'list' | 'time' | 'pay'>('list')
   const [busy, setBusy] = useState(false)
-  const money = (n: number) => formatPrice(n, currency).replace(/\.00$/, '')
+  const money = (n: number) => formatPrice(n, currency)
 
   useEffect(() => {
     if (!coach || step === 'list') return

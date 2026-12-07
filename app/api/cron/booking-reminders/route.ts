@@ -8,6 +8,7 @@ import { resend, emailFrom } from '@/lib/resend'
 import { renderEmailShell } from '@/lib/email-template'
 import { getVenue } from '@/lib/venues'
 import { getAppUrl } from '@/lib/env'
+import { alertNewOpenGames } from '@/lib/open-play-alerts-server'
 
 // The "your game is in 2 hours" email: the game at a glance, who's playing, whether everyone has paid, and directions.
 // Best effort: a failed email never stops the reminder being marked sent.
@@ -112,5 +113,7 @@ export async function GET(request: Request) {
     await admin.from('bookings').update({ reminder_sent_at: new Date().toISOString() }).eq('id', b.id)
   }
 
-  return NextResponse.json({ remindersSent: due.length })
+  // New open games, to the players who asked to hear about them (database 061; quietly nothing before it's run).
+  const openPlayAlerts = await alertNewOpenGames(admin).catch(() => 0)
+  return NextResponse.json({ remindersSent: due.length, openPlayAlerts })
 }

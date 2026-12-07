@@ -92,7 +92,7 @@ export function buildBriefing(i: BriefingInput): Briefing {
 
 // ------------------------------------------------------------------ the words
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-const amount = (n: number, cur: CurrencyCode) => formatPrice(n, cur).replace(/\.00$/, '')
+const amount = (n: number, cur: CurrencyCode) => formatPrice(n, cur)
 
 // "$210 up on last Sunday" / "$40 down on last Sunday" / "the same as last Sunday" / nothing to compare.
 export function describeDiff(diff: number | null, weekday: string, money: boolean, cur: CurrencyCode): string {

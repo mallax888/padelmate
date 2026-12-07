@@ -1,7 +1,7 @@
 // Unit checks for gift cards (lib/gift-cards.ts, and when a card is due to be emailed).
 // Run: npx -y tsx@4.19.2 testing/unit/gift.test.ts
 import assert from 'node:assert/strict'
-import { addYears, christmasFor, giftBack, giftReport, giftToApply, newGiftCode, normalGiftCode, validGiftAmount } from '@/lib/gift-cards'
+import { addYears, christmasFor, giftBack, giftReport, giftToApply, newGiftCode, normalGiftCode, tidyEmail, validGiftAmount } from '@/lib/gift-cards'
 import { giftDue } from '@/lib/gift-cards-server'
 
 let pass = 0
@@ -21,6 +21,12 @@ check('a typed code is tidied: lower case, spaces, no dashes, no PM', () => {
   assert.equal(normalGiftCode('PM-7KQ4'), null)
   assert.equal(normalGiftCode(42), null)
 })
+check('an email typed with a comma or spaces is fixed', () => {
+  assert.equal(tidyEmail(' Jrc.Else@hotmail,com '), 'jrc.else@hotmail.com')
+  assert.equal(tidyEmail('jo @ gmail . com'), 'jo@gmail.com')
+  assert.equal(tidyEmail('jo@gmail,,com'), 'jo@gmail.com')
+})
+
 check('amounts: whole dollars from $5 to $1,000', () => {
   assert.equal(validGiftAmount(100), 100)
   assert.equal(validGiftAmount('75'), 75)

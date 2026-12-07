@@ -486,7 +486,9 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
           {weekPrice > 0 && <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(weekPrice, currency)}</span>}
           {chip && <span data-testid="regular-chip" className={`text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap${chip.t === 'All paid' ? ' money-bubble' : ''}`} style={chip.s}>{chip.t}</span>}
         </span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-subtle)', flexShrink: 0, transform: open ? 'rotate(180deg)' : undefined }}><path d="M6 9l6 6 6-6"/></svg>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : undefined }}><path d="M6 9l6 6 6-6"/></svg>
+        </span>
       </button>
 
       <div className="flex gap-1 mt-3" data-testid="regular-bar" aria-label={`${paidCount} of ${r.weeks} weeks paid`}>
@@ -844,6 +846,14 @@ function MyBookingsListInner({
         const share = bookerShareCents(paidBooking.price_nzd, splits.length + 1) / 100
         return (
           <BookedCelebration firstName={String(profile?.full_name ?? '').split(' ')[0]} onDone={() => router.replace('/mybookings')}
+            shareText={(() => {
+              const seat = outgoingSplits.find(x => x.booking_id === paidBooking.id && x.invite_token && !x.user_id)
+              const venueName = VENUES.find(v => v.slug === venueSlug)?.name ?? 'the club'
+              const origin = typeof window === 'undefined' ? '' : window.location.origin
+              return `🎾 Padel's booked! ${paidBooking.courts?.name ?? 'Court'} at ${venueName}, ${formatDate(paidBooking.date)} at ${fmtClock(paidBooking.start_time)}.`
+                + (seat ? `\n\nThere's a spot for you, grab it here: ${origin}/join/${seat.invite_token}` : venueSlug ? `\n\n${origin}/c/${venueSlug}` : '')
+            })()}
+            calendar={VENUES.find(v => v.slug === venueSlug) ? <AddToCalendarButton booking={paidBooking} courtLabel={`${paidBooking.courts?.name} — ${paidBooking.courts?.type}`} venueAddress={VENUES.find(v => v.slug === venueSlug)!.address} full /> : null}
             ticket={{ courtName: paidBooking.courts?.name ?? 'Court', dateLabel: formatDate(paidBooking.date), time: fmtClock(paidBooking.start_time), endTime: fmtUntil(paidBooking.start_time, paidBooking.end_time),
               lengthLabel: durationLabel(paidBooking.duration_minutes), venueName: VENUES.find(v => v.slug === venueSlug)?.name ?? '', you: profile?.full_name ?? 'You', price: formatPrice(share, currency) }} />
         )
@@ -852,7 +862,7 @@ function MyBookingsListInner({
       {/* A quiet line for the two things worth knowing up top: credit to spend, and a paid plan. */}
       {((profile?.credits ?? 0) > 0 || (mem.name && !/casual/i.test(String(mem.name)))) && (
         <div className="flex flex-wrap gap-2 mb-4 lg:hidden" data-testid="my-summary">
-          {(profile?.credits ?? 0) > 0 && <span className="text-xs font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--busy-amber)' }}>{'$' + (profile?.credits ?? 0)} credit to spend</span>}
+          {(profile?.credits ?? 0) > 0 && <span className="text-xs font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--busy-amber)' }}>{formatPrice(profile?.credits ?? 0, currencyForRegion(VENUES.find(v => v.slug === homeSlug)?.region))} credit to spend</span>}
           {mem.name && !/casual/i.test(String(mem.name)) && <span className="text-xs font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{mem.name} member</span>}
         </div>
       )}
@@ -867,7 +877,7 @@ function MyBookingsListInner({
         )}
         <div className="hidden lg:block">
           <PanelCard title="Your account" testId="my-account">
-            <PanelRow label="Credit to spend" value={'$' + (profile?.credits ?? 0)} strong={(profile?.credits ?? 0) > 0 ? 'var(--brand-green)' : undefined} />
+            <PanelRow label="Credit to spend" value={formatPrice(profile?.credits ?? 0, currencyForRegion(VENUES.find(v => v.slug === homeSlug)?.region))} strong={(profile?.credits ?? 0) > 0 ? 'var(--brand-green)' : undefined} />
             <PanelRow label="Membership" value={mem.name ? (/casual/i.test(String(mem.name)) ? 'Casual' : String(mem.name)) : 'Casual'} />
             <PanelRow label="Coming up" value={`${upcoming.length + upcomingJoined.length} ${upcoming.length + upcomingJoined.length === 1 ? 'game' : 'games'}`} />
             <PanelRow label="Played" value={`${pastCount} ${pastCount === 1 ? 'game' : 'games'}`} />
@@ -1035,7 +1045,9 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)}</span>
           {chip && <span data-testid="booking-chip" data-chip={chip.kind} className={`text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap${chip.kind === 'paid' ? ' money-bubble' : ''}`} style={chipStyle}>{chip.text}</span>}
         </span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-subtle)', flexShrink: 0 }}><path d="M6 9l6 6 6-6"/></svg>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </span>
       </button>
     )
   }
@@ -1064,52 +1076,56 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
     const label = { fontSize: 10.5, letterSpacing: '0.1em', color: 'var(--text-subtle)' } as const
     return (
       <div className="rounded-[20px] p-3 sm:p-4" data-testid="booking-open" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-        <button onClick={() => setExpanded(false)} className="flex items-center gap-1.5 text-xs font-semibold mb-2.5 ml-1" style={{ color: 'var(--text-subtle)' }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
-          Close
-        </button>
+        <div className="flex justify-end mb-2.5">
+          <button onClick={() => setExpanded(false)} data-testid="booking-close" className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-extrabold"
+            style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6"/></svg>
+            Close
+          </button>
+        </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="col-span-2 rounded-[18px] p-4 flex items-center gap-3.5" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }}>
+          {/* Everything about the game on the ticket: when, where, what you pay and whether it's paid. */}
+          <div className="col-span-2 rounded-[18px] p-4 flex items-start gap-3.5" data-testid="booking-ticket" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }}>
             <CourtTile name={b.courts?.name ?? ''} size={66} />
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>
                 {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? ' · 🔁 Regular' : ''}
               </div>
               <div className="font-black leading-none" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
-              <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)} · {b.courts?.name} — {b.courts?.type}</div>
+              <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)}{b.courts?.type ? ` · ${b.courts.type}` : ''}</div>
+              {venue && <div className="text-[13px] font-bold mt-0.5 truncate" style={{ color: '#ffffff' }} data-testid="booking-where">📍 {venue.name}</div>}
+            </div>
+            <div className="shrink-0 text-right flex flex-col items-end gap-1">
+              <div className="price-figure leading-none" style={{ fontSize: 28 }} data-testid="booking-price">{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
+              {yourShare !== null && <div className="text-[10.5px] font-bold" style={{ color: '#cfe0ff' }}>Your share · {formatPrice(b.price_nzd, bookingCurrency)} court</div>}
+              {b.stripe_payment_id || b.payment_method === 'gift'
+                ? <span className="text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(52,211,153,.22)', color: '#a7f3d0' }}>Paid ✓</span>
+                : !past && b.status === 'confirmed' && b.pay_by
+                  ? <span className="text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(245,158,11,.25)', color: '#fde68a' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</span>
+                  : <span className="text-[11px] font-bold" style={{ color: '#cfe0ff' }}>{payment.label}</span>}
+              {b.stripe_payment_id && <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold underline" style={{ color: '#cfe0ff' }}>Receipt ↗</a>}
             </div>
           </div>
 
-          <div className={tile} style={tileStyle}>
-            <div className="font-extrabold uppercase" style={label}>Where</div>
-            <div className="text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{venue?.name ?? 'The club'}</div>
-          </div>
-
-          <div className={tile} style={tileStyle}>
-            <div className="font-extrabold uppercase" style={label}>{yourShare !== null ? 'Your share' : 'Price'}</div>
-            <div className="leading-none price-figure" style={{ color: 'var(--text-primary)', fontSize: 28 }}>{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
-            {yourShare !== null && (
-              <div className="text-[10.5px] font-bold" style={{ color: 'var(--brand-primary-text)' }}>Split {shareCount} ways · {formatPrice(b.price_nzd, bookingCurrency)} court</div>
-            )}
-            <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: b.status === 'confirmed' ? 'var(--brand-primary-text)' : 'var(--text-muted)' }}>{b.status}</div>
-            {b.stripe_payment_id ? (
-              <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium" style={{ color: payment.color, textDecoration: 'underline' }}>{payment.label} · Receipt ↗</a>
-            ) : (
-              <div className="text-[11px] font-medium" style={{ color: payment.color }}>{payment.label}</div>
-            )}
-            {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
-              <>
-                <div className="text-[11px] font-bold" style={{ color: 'var(--busy-amber)' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</div>
-              </>
-            )}
-          </div>
-
-          {/* Directions and Add to calendar on their own row, the full width of the card, so the words always fit. */}
+          {/* The four things you can do, in one row (two by two on a phone). */}
           {venue && (
-            <div className="col-span-2 grid grid-cols-2 gap-2" data-testid="booking-actions">
+            <div className="col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="booking-actions">
               <DirectionsButton address={venue.address} full />
               <AddToCalendarButton booking={b} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} full />
+              {canReschedule && (
+                <button type="button" onClick={() => setShowReschedule(true)} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold" data-testid="booking-reschedule"
+                  style={{ background: 'var(--bg-raised)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' }}>Reschedule</button>
+              )}
+              {canCancel && (
+                <button type="button" onClick={onCancel} disabled={cancelling} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold disabled:opacity-60" data-testid="booking-cancel"
+                  style={{ background: 'var(--bg-raised)', border: '1px solid var(--brand-accent)', color: 'var(--brand-accent)' }}>{cancelling ? '…' : 'Cancel'}</button>
+              )}
             </div>
+          )}
+          {(canReschedule || canCancel) && (
+            <p className="col-span-2 text-center text-[11.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+              {[canReschedule ? 'Reschedule: no charge' : null, canCancel ? `Cancel: ${!isPaid ? 'no charge' : isLateCancel ? (rule.after === 'half' ? '50% back as credit' : 'no refund') : 'full refund'}` : null].filter(Boolean).join(' · ')}
+            </p>
           )}
 
           {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
@@ -1168,22 +1184,6 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             </div>
           )}
 
-          {(canReschedule || canCancel) && (
-            <div className="col-span-2 grid grid-cols-2 gap-2 [&>*:only-child]:col-span-2">
-              {canReschedule && (
-                <div className="rounded-[18px] p-2.5 flex flex-col items-center gap-0.5" style={{ background: 'var(--bg-raised)', border: '1px solid var(--brand-primary)' }}>
-                  <button type="button" onClick={() => setShowReschedule(true)} className="w-full py-2 text-[14px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>Reschedule</button>
-                  <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>No charge</span>
-                </div>
-              )}
-              {canCancel && (
-                <div className="rounded-[18px] p-2.5 flex flex-col items-center gap-0.5" style={{ background: 'var(--bg-raised)', border: '1px solid var(--brand-accent)' }}>
-                  <button onClick={onCancel} disabled={cancelling} className="w-full py-2 text-[14px] font-extrabold disabled:opacity-60" style={{ color: 'var(--brand-accent)' }}>{cancelling ? '…' : 'Cancel'}</button>
-                  <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>{!isPaid ? 'No charge' : isLateCancel ? (rule.after === 'half' ? '50% credit' : 'No refund') : 'Full refund'}</span>
-                </div>
-              )}
-            </div>
-          )}
         </div>
         {rescheduleModal}
       </div>
@@ -1204,12 +1204,13 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
         </div>
       )}
       {collapsible && expanded && (
-        <button onClick={() => setExpanded(false)}
-          className="flex items-center gap-1.5 text-xs font-semibold mb-2.5"
-          style={{ color: 'var(--text-subtle)' }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
-          Close
-        </button>
+        <div className="flex justify-end mb-2.5">
+          <button onClick={() => setExpanded(false)} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-extrabold"
+            style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6"/></svg>
+            Close
+          </button>
+        </div>
       )}
       <div className="flex flex-col sm:flex-row sm:items-start gap-2.5">
         <div className="flex items-start gap-3 min-w-0 sm:flex-1">

@@ -8,7 +8,7 @@ import { dailyBreakeven, perDayText, type RunningCosts } from '@/lib/running-cos
 
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 const muted = { color: 'var(--text-muted)' } as const
-const whole = (n: number, currency: CurrencyCode) => formatPrice(n, currency).replace(/\.00$/, '')
+const whole = (n: number, currency: CurrencyCode) => formatPrice(n, currency)
 
 // A club's running costs. They turn into the dashed breakeven line on the Reports chart. Owners only (front desk never sees money).
 // The amount saves with the Save button; the on/off switch saves as it is flipped.

@@ -64,7 +64,7 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
   }
   const free = open && hrs ? freeStartsToday({ courts, bookings, open: hrs.open, close: hrs.close, nowMinutes: now.minutes }) : []
   const from = priceFrom(courts)
-  const fromText = from == null ? null : formatPrice(from, currencyForVenueSlug(venue.slug)).replace(/\.00$/, '')
+  const fromText = from == null ? null : formatPrice(from, currencyForVenueSlug(venue.slug))
   const go = session ? bookPathFor(venue.slug) : signupPathFor(venue.slug)
   const timeHref = (t: string) => { const p = bookAtPathFor(venue.slug, now.date, t); return session ? p : signupNextPath(p) }
   const place = venue.address.split(',').slice(0, 2).join(',').trim()

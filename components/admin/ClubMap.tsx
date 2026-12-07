@@ -28,7 +28,7 @@ export function CourtBadge({ name, testId = 'court-name' }: { name: string; test
 // the map on a computer, a sheet on a phone).
 type CourtProp = { id: string; name: string; row: CourtDayRow; today: number; lastWeek: number }
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const money = (n: number, c: CurrencyCode) => formatPrice(n, c).replace(/\.00$/, '')
+const money = (n: number, c: CurrencyCode) => formatPrice(n, c)
 
 function cellStyle(c: CourtDayCell): React.CSSProperties {
   if (c.state === 'booked') return { background: 'var(--brand-primary)', opacity: c.past ? 0.38 : 1 }

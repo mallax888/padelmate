@@ -376,19 +376,21 @@ export default function FindGameList({
 
   if (matches.length === 0) {
     return (
-      <div className="rounded-xl text-center py-16"
-        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-subtle)' }}>
-        <div className="text-3xl mb-3">🎾</div>
-        <div className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>No open play right now</div>
-        {/* This told people exactly what to do and then left them to find it
-            themselves. The one moment someone wants to start a game is a poor
-            moment to hand them a dead end. */}
-        <div className="text-xs mb-4">Book a court, turn on Open play, and be the first.</div>
-        <Link href="/book"
-          className="inline-flex text-xs font-bold px-4 py-2 rounded-lg"
-          style={{ background: '#d4f53c', color: '#17240a' }}>
-          Book a court
-        </Link>
+      <div className="rounded-[20px] text-center px-5 py-8 sm:px-8" data-testid="open-play-empty" data-panel-end
+        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+        <div className="text-3xl mb-2" aria-hidden>🎾</div>
+        <div className="text-[17px] font-extrabold" style={{ color: 'var(--text-primary)' }}>No open play right now. Start one!</div>
+        <p className="text-[13.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Book a court with Open play on, and players at your level fill the empty spots.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-5 text-left">
+          {['Pick a time and court', 'Open play is already on', 'Players join and pay their share'].map((t, i) => (
+            <div key={t} className="rounded-[14px] p-3" style={{ background: 'var(--bg-raised)' }}>
+              <div className="text-[20px] font-black" style={{ color: 'var(--brand-primary-text)' }}>{i + 1}</div>
+              <div className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>{t}</div>
+            </div>
+          ))}
+        </div>
+        {/* One button, saying exactly what it does: booking opens with Open play already switched on. */}
+        <Link href="/book?open=1" data-testid="start-open-game" className="btn-main btn-main-lime mt-4" style={{ minHeight: 48 }}>Start an open game</Link>
       </div>
     )
   }

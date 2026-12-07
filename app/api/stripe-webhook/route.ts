@@ -230,7 +230,7 @@ export async function POST(request: Request) {
         const venue = getVenue(card.venue_slug)
         const due = giftDue(card, Date.now())
         if (due) await sendGiftCard(supabase, card, appUrl)
-        const amount = formatPrice(card.amount_cents / 100, paidCurrency).replace(/\.00$/, '')
+        const amount = formatPrice(card.amount_cents / 100, paidCurrency)
         if (card.buyer_id) {
           try {
             await supabase.from('notifications').insert({

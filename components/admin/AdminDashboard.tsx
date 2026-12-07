@@ -770,7 +770,7 @@ export default function AdminDashboard({
           const w = weekMoney(bookingsForVenue as any, today)
           const overdue = activeVenue ? splitOverdueShares(unpaidShares, activeVenue, Date.now()).overdueTotal : 0
           const cur = currencyForVenueSlug(activeVenue)
-          const m = (n: number) => formatPrice(n, cur).replace(/\.00$/, '')
+          const m = (n: number) => formatPrice(n, cur)
           // On a phone only what has something in it shows; the PC always shows all three.
           const cell = (label: string, id: string, kind: 'gain' | 'loss' | 'none', text: string, alwaysOnPhone = false) => (
             <div key={id} className={alwaysOnPhone || kind !== 'none' ? undefined : 'hidden md:block'}><div className="text-[11px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>{label}</div>

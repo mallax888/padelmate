@@ -72,7 +72,7 @@ try {
   await visit(bp, `/gift/redeem?code=${code.toLowerCase()}`)
   await bp.click('[data-testid=gift-add]')
   await bp.waitForSelector('[data-testid=gift-added]')
-  ok('Ben adds it: "$50 added", with Book a court', /\$50 added/.test(await bp.locator('[data-testid=gift-added]').innerText()))
+  ok('Ben adds it: "$50 added", with Book a court', /\$50\.00 added/.test(await bp.locator('[data-testid=gift-added]').innerText()))
   ok('Card: now Ben\'s', sql(`select redeemed_by from gift_cards where code = '${code}'`) === PEOPLE.ben.id)
   const again = await a.page.evaluate(async c => (await fetch('/api/gift-cards/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).status, code)
   ok('Nobody else can add the same card', again === 409, String(again))

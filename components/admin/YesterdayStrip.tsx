@@ -2,7 +2,7 @@ import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import type { Briefing } from '@/lib/briefing'
 import MoneyBubble from '@/components/ui/MoneyBubble'
 
-const money = (n: number, c: CurrencyCode) => formatPrice(n, c).replace(/\.00$/, '')
+const money = (n: number, c: CurrencyCode) => formatPrice(n, c)
 const card = { background: 'linear-gradient(135deg, var(--brand-primary-muted), var(--bg-surface))', border: '1px solid var(--brand-primary)' } as const
 
 // Yesterday on one line, at the top of Today: takings, bookings and how full the courts were, each against the same

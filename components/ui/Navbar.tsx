@@ -134,7 +134,7 @@ const MANAGER_TAB_ITEMS: ClubItem[] = [
   { href: '/players',              label: 'Players',   tab: null },
 ]
 // Courts, hours, prices and coaches: the parts of Club settings a manager looks after; and the team (managers only).
-const MANAGER_SETUP_ITEM: ClubItem = { href: '/admin/setup', label: 'Courts, hours & prices', tab: null }
+const MANAGER_SETUP_ITEM: ClubItem = { href: '/admin/setup', label: 'Courts & prices', tab: null } // short, so it fits on one line in the sidebar; the page itself says 'Courts, hours & prices'
 const MANAGER_TEAM_ITEM: ClubItem = { href: '/admin/team', label: 'Team', tab: null }
 // The club's starter pack (poster, launch message, first week): owners and managers both.
 const STARTER_ITEM: ClubItem = { href: '/admin/starter', label: 'Starter pack', tab: null }
@@ -177,7 +177,7 @@ function SidebarLink({ href, label, active, onClick }: { href: string; label: st
       <span className="inline-flex items-center justify-center shrink-0 rounded-[10px]" style={{ width: 30, height: 30, background: active ? '#0f151c' : 'var(--nav-tile-bg)', color: active ? '#ffffff' : 'var(--nav-tile-fg)' }}>
         <span style={{ width: 16, height: 16, display: 'inline-flex' }}>{ICONS[href] ?? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>}</span>
       </span>
-      {label}
+      <span className="whitespace-nowrap" data-testid="sidebar-label">{label}</span>
     </Link>
   )
 }
@@ -210,7 +210,7 @@ function ProfileCard({ initials, name, who, onSignOut }: { initials: string; nam
         className="flex items-center gap-2.5 w-full p-2 rounded-[16px] text-left" style={{ background: open ? 'var(--bg-raised)' : 'transparent', border: '1px solid var(--border)' }}>
         <span className="inline-flex items-center justify-center shrink-0 font-extrabold text-white" style={{ width: 34, height: 34, borderRadius: 11, fontSize: 11.5, background: 'linear-gradient(160deg,#3a73dc,#1d3f8d)' }}>{initials}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{name}</span>
+          <span className="block text-[13px] font-bold leading-tight line-clamp-2 break-words" style={{ color: 'var(--text-primary)' }} data-testid="profile-name">{name}</span>
           <span className="inline-block text-[10.5px] font-extrabold capitalize rounded-full px-2 mt-0.5" style={{ background: 'rgba(156,194,255,0.14)', color: 'var(--label-blue)' }}>{who}</span>
         </span>
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ color: 'var(--text-muted)', flexShrink: 0 }}><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>

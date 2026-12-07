@@ -59,11 +59,11 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
   const liveContacts = useMemo(() => contacts.filter(c => !c.unsubscribedAt && !c.userId && c.status !== 'joined').filter(c => !query.trim() || c.name.toLowerCase().includes(query.trim().toLowerCase()) || c.email.includes(query.trim().toLowerCase())), [contacts, query])
   const owingTotal = useMemo(() => players.reduce((t, p) => t + (p.owedAmount ?? 0), 0), [players])
   const names = (ps: ClubPlayer[]) => { const n = ps.map(p => p.name.split(/\s+/)[0] || p.name); return n.length > 3 ? `${n.slice(0, 3).join(', ')} and ${n.length - 3} more` : n.join(', ') }
-  const money = (n: number) => formatPrice(n, currency).replace(/\.00$/, '')
+  const money = (n: number) => formatPrice(n, currency)
   const quietPeople = sortFor(filterPlayers(players, 'quiet', today), 'quiet')
   const needs = [
     ...(showMoney && counts.owes > 0 ? [{ key: 'owes' as Segment, title: 'Owe money', people: filterPlayers(players, 'owes', today), button: counts.owes === 1 ? 'Remind them' : `Remind all ${counts.owes}`, testId: 'remind-owes',
-      badge: <MoneyBubble kind="loss" size={12}>{formatPrice(owingTotal, currency).replace(/\.00$/, '')}</MoneyBubble>, act: () => setTarget({ segment: 'owes', count: counts.owes }) }] : []),
+      badge: <MoneyBubble kind="loss" size={12}>{formatPrice(owingTotal, currency)}</MoneyBubble>, act: () => setTarget({ segment: 'owes', count: counts.owes }) }] : []),
     ...(counts.quiet > 0 ? [{ key: 'quiet' as Segment, title: 'Gone quiet', people: sortFor(filterPlayers(players, 'quiet', today), 'quiet'), button: 'Send them a note', testId: 'message-quiet',
       badge: <span className="text-[11.5px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'var(--amber-muted)', color: 'var(--busy-amber)' }}>30+ days</span>, act: () => setTarget({ segment: 'quiet', count: counts.quiet }) }] : []),
     ...(counts.new > 0 ? [{ key: 'new' as Segment, title: 'New this month', people: filterPlayers(players, 'new', today), button: 'Say welcome', testId: 'message-new',
@@ -223,7 +223,7 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
                 {segment === 'members'
                   ? <span className="text-[13px]" data-testid="row-credits" style={{ color: 'var(--text-muted)' }}><b className="text-[15px]" style={{ color: 'var(--label-blue)' }}>{p.credits ?? 0}</b> {p.credits === 1 ? 'credit' : 'credits'}</span>
                   : showMoney && p.owes > 0
-                  ? <MoneyBubble kind="loss" size={12} testId="row-owes">owes {formatPrice(p.owedAmount ?? 0, currency).replace(/\.00$/, '')}</MoneyBubble>
+                  ? <MoneyBubble kind="loss" size={12} testId="row-owes">owes {formatPrice(p.owedAmount ?? 0, currency)}</MoneyBubble>
                   : showMoney && p.booked > 0 ? <span className="text-[13.5px] font-extrabold" style={{ color: 'var(--go-text)' }}>{formatPrice(p.booked, currency)} <span className="font-semibold" style={{ color: 'var(--text-muted)' }}>booked</span></span>
                   : <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>{p.games ? `${p.games} ${p.games === 1 ? 'game' : 'games'}` : 'not played yet'}</span>}
               </span>

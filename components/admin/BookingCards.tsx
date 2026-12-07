@@ -134,7 +134,7 @@ export default function BookingCards({ rows, showMoney, currencyFor, onCancel, e
           const base = openId === b.id ? -PANEL : 0
           const x = drag?.id === b.id ? Math.max(-PANEL, Math.min(0, base + drag.dx)) : base
           const name = b.profiles?.full_name ?? '—'
-          const price = showMoney && b.price_nzd > 0 ? formatPrice(b.price_nzd, currencyFor(b.courts?.venue_slug)).replace(/\.00$/, '') : null
+          const price = showMoney && b.price_nzd > 0 ? formatPrice(b.price_nzd, currencyFor(b.courts?.venue_slug)) : null
           return (
             <div key={b.id} data-testid="booking-card" data-booking-id={b.id} data-status={b.status} data-open={openId === b.id ? 'yes' : 'no'}
               className="relative overflow-hidden rounded-[16px] mb-2.5" style={{ border: '1px solid var(--border)' }}>

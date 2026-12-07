@@ -105,7 +105,7 @@ const niceDate = (iso: string) => new Intl.DateTimeFormat('en-NZ', { day: 'numer
 
 export function giftEmailHtml(card: GiftCardRow, appUrl: string): string {
   const venue = getVenue(card.venue_slug)
-  const amount = formatPrice(card.amount_cents / 100, currencyForVenueSlug(card.venue_slug)).replace(/\.00$/, '')
+  const amount = formatPrice(card.amount_cents / 100, currencyForVenueSlug(card.venue_slug))
   const from = card.buyer_name?.trim() || 'A friend'
   const lime = '#d4f53c'
   const cardHtml = `

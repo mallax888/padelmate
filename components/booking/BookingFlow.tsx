@@ -214,7 +214,8 @@ export default function BookingFlow({
   const [pickedCourtId, setPickedCourtId] = useState<string | null>(null)
   const courtChoiceRef = useRef(false)
   const [busyByCourt, setBusyByCourt] = useState<Record<string, Set<number>>>({})
-  const [makePublic, setMakePublic] = useState(false)
+  // ?open=1 (Open play's "Start an open game"): the booking starts with Open play already on.
+  const [makePublic, setMakePublic] = useState(() => searchParams.get('open') === '1')
   const [matchType, setMatchType] = useState<'casual' | 'competitive'>('casual')
   const [matchNotes, setMatchNotes] = useState('')
   // The level range for an open game: a step either side of the booker's own

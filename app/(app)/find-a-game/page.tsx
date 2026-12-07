@@ -3,6 +3,8 @@ import { createServerClient } from '@/lib/supabase-server'
 import FindGameList from '@/components/matches/FindGameList'
 import SidePanelLayout, { PanelCard } from '@/components/ui/SidePanelLayout'
 import Link from 'next/link'
+import { createAdminClient } from '@/lib/supabase-admin'
+import OpenPlayAlerts from '@/components/matches/OpenPlayAlerts'
 import { loadMatchCounts } from '@/lib/matchmaking-server'
 
 export const metadata = { title: 'Open play' }
@@ -49,6 +51,9 @@ export default async function FindGamePage() {
     ...((matches ?? []) as any[]).flatMap(m => (m.open_match_players ?? []).map((p: any) => p.player_id as string)),
   ]
   const matchCounts = await loadMatchCounts(supabase, playerIds)
+  // "Tell me when a game opens" (database 061), read by the server: users can't read that column themselves.
+  const alertsRow = session ? await (createAdminClient() as any).from('profiles').select('open_play_alerts').eq('id', session.user.id).maybeSingle() : null
+  const alerts = { on: !!alertsRow?.data?.open_play_alerts, ready: !alertsRow?.error }
 
   return (
     <div>
@@ -66,10 +71,18 @@ export default async function FindGamePage() {
             <li>Turn up and play. Scores count towards your rating.</li>
           </ol>
         </PanelCard>
-        <PanelCard title="Start your own">
-          <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Book a court and turn on Open play. Players at your level can fill the empty spots.</p>
-          <Link href="/book" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Book a court</Link>
-        </PanelCard>
+        {/* With no games listed, the list itself says "Start an open game", so the panel doesn't repeat the button. */}
+        {(matches ?? []).length > 0 && (
+          <PanelCard title="Start your own">
+            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Book a court with Open play on. Players at your level can fill the empty spots.</p>
+            <Link href="/book?open=1" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Start an open game</Link>
+          </PanelCard>
+        )}
+        {session && (
+          <PanelCard title="Rather join than organise?" testId="open-play-alerts-card">
+            <OpenPlayAlerts initial={alerts.on} ready={alerts.ready} />
+          </PanelCard>
+        )}
       </>}>
         <FindGameList
           matches={matches ?? []}

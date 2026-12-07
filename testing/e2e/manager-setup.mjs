@@ -16,7 +16,25 @@ sql(`delete from notifications where type = 'price_change'`)
 const priceNotes = () => Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.ben.id}' and type = 'price_change'`))
 
 await visit(p, '/admin/today')
-ok('Manager menu: Courts, hours & prices, and Team', await p.locator('aside a[href="/admin/setup"]', { hasText: 'Courts, hours & prices' }).count() === 1 && await p.locator('aside a[href="/admin/team"]').count() === 1)
+ok('Manager menu: Courts & prices, and Team', await p.locator('aside a[href="/admin/setup"]', { hasText: 'Courts & prices' }).count() === 1 && await p.locator('aside a[href="/admin/team"]').count() === 1)
+// Every menu label sits on one line inside the sidebar, and a long name shows in full at the bottom.
+const deskName = sql(`select full_name from profiles where id = '${PEOPLE.desk.id}'`)
+sql(`update profiles set full_name = 'Malcolm Phillipson-Moffett' where id = '${PEOPLE.desk.id}'`)
+let fit = {}
+try {
+await visit(p, '/admin/today')
+fit = await p.evaluate(() => {
+  const aside = document.querySelector('aside').getBoundingClientRect()
+  const labels = [...document.querySelectorAll('aside [data-testid=sidebar-label]')]
+  const over = labels.filter(l => { const r = l.getBoundingClientRect(); return r.right > aside.right - 8 || r.height > 24 }).map(l => l.textContent)
+  const n = document.querySelector('[data-testid=profile-name]')
+  return { count: labels.length, over, nameFull: !!n && n.scrollHeight <= n.clientHeight + 1 && n.scrollWidth <= n.clientWidth + 1 }
+})
+} finally {
+sql(`update profiles set full_name = ${deskName ? `'${deskName.replace(/'/g, "''")}'` : 'null'} where id = '${PEOPLE.desk.id}'`)
+}
+ok('Every menu label fits on one line', fit.count > 5 && fit.over.length === 0, JSON.stringify(fit))
+ok('A long name shows in full at the bottom', fit.nameFull)
 await visit(p, `/admin/setup?venue=${CLUB}`)
 ok('The manager screen opens, not the owner\'s', await p.locator('[data-testid=manager-setup]').count() === 1 && await p.locator('[data-testid=running-costs-settings]').count() === 0)
 ok('Each court shows its prices', await p.locator('[data-testid=mgr-court-price]').count() > 0)

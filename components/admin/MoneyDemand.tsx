@@ -249,7 +249,7 @@ function BestSlotsCard({ venueSlug, courts, bookings, now, currency, week, onFil
     )
   }
   const best = bestSlotsToFill(e.slots, 5)
-  const whole = (n: number) => formatPrice(Math.round(n), currency).replace(/\.00$/, '')
+  const whole = (n: number) => formatPrice(Math.round(n), currency)
   const sellable = e.peak.sellable + e.quiet.sellable
   const bookedPct = sellable > 0 ? Math.round(((sellable - e.emptyHours) / sellable) * 100) : 0
   const bestWorth = best.reduce((t, g) => t + g.potential, 0)

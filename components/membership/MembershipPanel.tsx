@@ -176,8 +176,8 @@ export default function MembershipPanel({
               )}
               <div className="flex items-baseline justify-between gap-2">
                 <div className="text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>{mem.name}</div>
-                <div className="text-[24px] font-black" style={{ color: 'var(--text-primary)' }}>
-                  {mem.price === 0 ? 'Free' : formatPrice(mem.price, memberCurrency).replace(/\.00$/, '')}
+                <div className="text-[24px] price-figure" style={{ color: 'var(--text-primary)' }} data-testid="plan-price">
+                  {mem.price === 0 ? 'Free' : formatPrice(mem.price, memberCurrency)}
                   <span className="text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>{mem.price !== 0 ? '/month' : ''}</span>
                 </div>
               </div>
@@ -206,7 +206,7 @@ export default function MembershipPanel({
                   {isCurrent ? '✓ Your plan' : `Choose ${mem.name}`}
                 </button>
               ) : (
-                <PayButton className="mt-4" label={mem.price === 0 ? `Choose ${mem.name}` : 'Pay'} ariaLabel={`Choose ${mem.name}`} amount={mem.price === 0 ? null : formatPrice(mem.price, memberCurrency).replace(/\.00$/, '')} suffix="/month" onClick={() => handleUpgrade(mem.key)} disabled={upgrading} testId="plan-pay" />
+                <PayButton className="mt-4" label={mem.price === 0 ? `Choose ${mem.name}` : 'Pay'} ariaLabel={`Choose ${mem.name}`} amount={mem.price === 0 ? null : formatPrice(mem.price, memberCurrency)} onClick={() => handleUpgrade(mem.key)} disabled={upgrading} testId="plan-pay" />
               )}
             </div>
           )

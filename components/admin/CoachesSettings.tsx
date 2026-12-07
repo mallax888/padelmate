@@ -35,7 +35,7 @@ export default function CoachesSettings({ venueSlug, coaches, currency, canPrice
     toast.success(form.id ? 'Coach saved' : `${form.name} added`)
     setForm(null); router.refresh()
   }
-  const money = (n: number | null) => (n == null ? null : formatPrice(n, currency).replace(/\.00$/, ''))
+  const money = (n: number | null) => (n == null ? null : formatPrice(n, currency))
   return (
     <div className="rounded-[20px] p-5" style={card} data-testid="coaches-settings">
       <div className="flex items-center justify-between gap-3">
