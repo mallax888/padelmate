@@ -137,6 +137,68 @@ export function OverdueRow({ currency, lines, total, notDueCount, notDueTotal, a
   )
 }
 
+// Unpaid shares that are not overdue yet (or, in Manager mode, all of them): tapping the row lists them right here —
+// who owes, for which game, and how long ago they joined — instead of sending you off to look for them. Amounts only
+// show when this person sees money; Remind only shows when they are allowed to send reminders.
+export type UnpaidLine = { id: string; playerName: string; organiserName: string | null; courtName: string; date: string; startTime: string; ageDays: number; amount: number | null }
+export function UnpaidRow({ currency, lines, title, text, bubble, canRemind }: {
+  currency: CurrencyCode; lines: UnpaidLine[]; title: string; text: string; bubble?: React.ReactNode; canRemind: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [one, setOne] = useState<Record<string, 'busy' | 'sent' | 'error'>>({})
+  async function remind(id: string) {
+    setOne(o => ({ ...o, [id]: 'busy' }))
+    const ok = await fetch('/api/admin/remind-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).then(r => r.ok).catch(() => false)
+    setOne(o => ({ ...o, [id]: ok ? 'sent' : 'error' }))
+  }
+  const ago = (d: number) => d === 0 ? 'joined today' : d === 1 ? 'joined 1 day ago' : `joined ${d} days ago`
+  return (
+    <>
+      {/* Looks exactly like the other Needs attention rows; it opens the list instead of going to another page. */}
+      <button type="button" onClick={() => setOpen(true)} data-testid="unpaid-row" aria-haspopup="dialog"
+        className="flex items-center gap-3 p-4 rounded-[16px] mb-2 min-w-0 w-full text-left" style={{ minHeight: 60, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+        <span aria-hidden className="inline-flex items-center justify-center rounded-[11px] font-extrabold shrink-0" style={{ width: 34, height: 34, background: 'var(--brand-crimson-muted)', color: 'var(--brand-crimson)' }}>$</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
+          <span className="block text-[12.5px] mt-0.5 font-semibold" style={{ color: 'var(--text-muted)' }}>{text}</span>
+        </span>
+        {bubble && <span className="shrink-0">{bubble}</span>}
+        <span aria-hidden className={`${bubble ? '' : 'ml-auto '}text-lg`} style={{ color: 'var(--text-subtle)' }}>›</span>
+      </button>
+      {open && (
+        <Dialog label="Unpaid shares" onClose={() => setOpen(false)}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>{lines.length} unpaid {lines.length === 1 ? 'share' : 'shares'}</h3>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>Friends who joined a game and haven&apos;t paid their part yet. The app reminds them by itself before their pay-by time.</p>
+            </div>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close" data-testid="unpaid-close" className="text-xl leading-none px-2" style={{ color: 'var(--text-muted)' }}>×</button>
+          </div>
+          <div className="mt-4 rounded-xl overflow-hidden" style={{ border: '1px solid var(--border)' }} data-testid="unpaid-list">
+            {lines.map(l => (
+              <div key={l.id} className="flex items-center justify-between gap-3 px-3 py-2.5" style={{ borderBottom: '1px solid var(--border)' }} data-testid="unpaid-line">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{l.playerName}</div>
+                  <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{l.courtName} · {formatDate(l.date)} {fmtClock(String(l.startTime))}{l.organiserName ? ` · booked by ${l.organiserName}` : ''}</div>
+                  <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-subtle)' }}>{ago(l.ageDays)}</div>
+                </div>
+                {l.amount !== null && <MoneyBubble kind="loss" size={12}>{formatPrice(l.amount, currency)}</MoneyBubble>}
+                {canRemind && (one[l.id] === 'sent'
+                  ? <span className="shrink-0 rounded-[10px] px-3 text-[12px] font-extrabold inline-flex items-center" style={{ minHeight: 36, background: 'var(--brand-green-muted)', color: 'var(--brand-green)', border: '1px solid var(--brand-green)' }} data-testid="unpaid-reminded">✓ Reminded</span>
+                  : <button type="button" onClick={() => void remind(l.id)} disabled={one[l.id] === 'busy'} data-testid="unpaid-remind"
+                      className="shrink-0 rounded-[10px] px-3 text-[12px] font-extrabold disabled:opacity-60" style={{ minHeight: 36, background: 'var(--bg-raised)', color: one[l.id] === 'error' ? 'var(--brand-crimson)' : 'var(--text-primary)', border: '1px solid var(--border)' }}>
+                      {one[l.id] === 'busy' ? 'Sending…' : one[l.id] === 'error' ? 'Try again' : 'Remind'}
+                    </button>)}
+              </div>
+            ))}
+          </div>
+          {!canRemind && <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>The owner can send reminders too. Otherwise they go out by themselves.</p>}
+        </Dialog>
+      )}
+    </>
+  )
+}
+
 export function FillButton({ venueSlug, gap, bounds, autoOpen, hero }: {
   venueSlug: string; gap: FillGap; bounds: { from: string; to: string }; autoOpen: boolean; hero?: boolean
 }) {

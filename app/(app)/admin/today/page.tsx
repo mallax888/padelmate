@@ -145,6 +145,9 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
   ])
 
   const isOwner = ownerNow
+  // Who may send a reminder: owners, and managers the owner lets see money (the same rule as the remind button's API).
+  const canRemind = isOwnerRole((profile as any).role)
+    || ((profile as any).role === 'staff' && !!(await club.from('profiles').select('sees_money').eq('id', session!.user.id).maybeSingle()).data?.sees_money)
   const computed = computeToday({ courts, bookings, splits: (splitRows ?? []) as any, today: clock.date, nowMinutes: clock.minutes })
   // Front desk never receives the takings: zeroed here, not just hidden on screen.
   const summary = isOwner ? computed : { ...computed, revenue: { today: 0, lastWeek: 0 } }
@@ -240,7 +243,8 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
       lastWeekLabel={shortWeekday(lastWeek)}
       currency={currencyForVenueSlug(venueSlug)}
       summary={summary}
-      unpaid={{ count: unpaid.count, total: isOwner ? unpaid.total : null, oldestDays: unpaid.rows[0]?.ageDays ?? null }}
+      unpaid={{ count: unpaid.count, total: isOwner ? unpaid.total : null, oldestDays: unpaid.rows[0]?.ageDays ?? null, canRemind,
+        lines: unpaid.rows.slice(0, 50).map(l => ({ id: l.id, playerName: l.playerName, organiserName: l.organiserName, courtName: l.courtName, date: l.date, startTime: l.startTime, ageDays: l.ageDays, amount: isOwner ? l.amount : null })) }}
       openSeats={{ count: seats.length, soonest: soonestLabel }}
       emptyHoursToday={empty.days[0]?.empty ?? 0}
       closeToday={closeToday}
