@@ -22,7 +22,7 @@ try {
   // The ball: one drawing everywhere (two seams across the top and bottom).
   const a = await open(browser, null)
   await visit(a.page, '/')
-  ok('front page logo is the shared ball', await a.page.locator('nav svg circle[r="47"]').count() >= 1)
+  ok('front page shows the PadelTech logo', await a.page.locator('nav [data-testid=logo] img').count() >= 1)
   await a.ctx.close()
 
   const p = await open(browser, 'alice', { permissions: ['clipboard-read', 'clipboard-write'] })

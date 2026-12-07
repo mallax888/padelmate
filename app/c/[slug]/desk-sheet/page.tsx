@@ -6,7 +6,7 @@ import { clubLinkUrl, shortLink } from '@/lib/club-link'
 import { isClubLive } from '@/lib/live-clubs'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
-import { PadelBall } from '@/components/ui/BrandMark'
+import { Logo } from '@/components/ui/BrandMark'
 import PrintButton from '@/components/club/PrintButton'
 
 export const dynamic = 'force-dynamic'
@@ -75,9 +75,7 @@ export default async function DeskSheet({ params }: { params: { slug: string } }
       <div className="no-print" style={{ textAlign: 'center', marginBottom: 14 }}><PrintButton label="Print the desk guide" testId="desk-sheet-print" /></div>
       <div className="sheet" data-testid="desk-sheet" style={{ width: 'min(100%, 794px)', margin: '0 auto', background: '#fff', color: INK, borderRadius: 12, padding: 'clamp(20px,5vw,44px) clamp(18px,5vw,48px)', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-body), sans-serif' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottom: `3px solid ${INK}`, paddingBottom: 14 }}>
-          <span style={{ ...display, display: 'inline-flex', alignItems: 'center', gap: 9, fontWeight: 900, letterSpacing: '0.14em', fontSize: 17 }}>
-            <PadelBall size={27} /><span>PADEL<span style={{ color: '#5b8fe8' }}>TECH</span></span>
-          </span>
+          <Logo height={44} tone="light" />
           <div style={{ textAlign: 'right' }}>
             <div style={{ ...display, fontSize: 17, fontWeight: 800 }} data-testid="desk-sheet-club">{venue.name}</div>
             <div style={{ fontSize: 12.5, fontWeight: 700, color: MUTED }}>Desk guide</div>

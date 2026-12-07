@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { PadelBall } from '@/components/ui/BrandMark'
+import { Logo } from '@/components/ui/BrandMark'
 import type { ReactNode } from 'react'
 
 // The frame shared by the club-side entry pages (start a club, club log in, accept an invite).
@@ -10,10 +10,7 @@ export default function ClubShell({ children, wide = false }: { children: ReactN
       <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
         <div className="mb-6 text-center">
           <Link href="/" className="inline-flex items-center justify-center gap-2.5" aria-label="PadelTech for clubs">
-            <PadelBall size={36} />
-            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-              PADEL<span style={{ color: 'var(--brand-primary-text)' }}>TECH</span>
-            </span>
+            <Logo height={56} />
             <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-subtle)' }}>for clubs</span>
           </Link>
         </div>

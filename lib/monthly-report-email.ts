@@ -1,4 +1,5 @@
 // The monthly owner report as an email and a phone message. Pure: the numbers come from lib/insights.ts.
+import { logoImg } from '@/lib/email-template'
 import { esc } from '@/lib/escape'
 import type { MonthlyReport } from '@/lib/insights'
 
@@ -12,7 +13,7 @@ export function monthlyReportEmail(r: MonthlyReport, ideas: { title: string; sub
   const courts = r.courts.map(c => `<tr><td style="padding:4px 0;font-size:13px;font-weight:700;width:90px">${esc(c.name)}</td><td style="padding:4px 8px"><div style="background:#e3e7ec;border-radius:6px;height:8px"><div style="background:#22b06c;border-radius:6px;height:8px;width:${Math.min(100, c.pct)}%"></div></div></td><td style="padding:4px 0;font-size:13px;font-weight:800;text-align:right;width:40px">${c.pct}%</td></tr>`).join('')
   const ideaRows = ideas.map(x => `<tr><td style="border-top:1px solid #e3e7ec;padding:10px 0"><div style="font-size:14px;font-weight:700">${esc(x.title)}</div><div style="font-size:12px;color:#6a727c;margin-top:2px">${esc(x.sub)}</div></td></tr>`).join('')
   const html = `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;background:#fff;color:#1b1f24;border-radius:14px;overflow:hidden;border:1px solid #e3e7ec">
-<div style="background:#262B31;color:#fff;padding:14px 22px;font-size:11px;letter-spacing:.14em;font-weight:800">PADEL<span style="color:#86BBF7">TECH</span> · ${esc(r.label.toUpperCase())} REPORT</div>
+<div style="background:#262B31;color:#fff;padding:12px 22px;font-size:11px;letter-spacing:.14em;font-weight:800"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td>${logoImg('dark', 30)}</td><td style="padding-left:12px;color:#c9d0d8">${esc(r.label.toUpperCase())} REPORT</td></tr></table></div>
 <div style="background:#2457b5;color:#fff;padding:22px">
 <div style="font-size:14px;color:#dbe7ff">Hi ${esc(o.name)}, ${esc(o.venueName)} took</div>
 <div style="font-size:38px;font-weight:800;margin-top:2px">${esc(money(r.takings))}</div>

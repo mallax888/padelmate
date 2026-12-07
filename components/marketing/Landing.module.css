@@ -199,3 +199,5 @@
 }
 .trustItem { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--ink-subtle); }
 .trustItem svg { color: var(--lime-text); }
+.brandlogo img { display: block; }
+@media (max-width: 420px) { .brandlogo img { height: 42px !important; } }
