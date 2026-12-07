@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process'
 import { chromium, open, visit, ok, done } from './kit.mjs'
 const CLUB = 'auckland-takapuna'
 const sql = q => execSync(`psql -h /tmp -p 5434 -U postgres -d padel -tAqc "${q.replace(/"/g, '\\"')}"`).toString().trim()
-const amount = t => Number((t.match(/\$([\d,]+)/)?.[1] ?? 'NaN').replace(/,/g, ''))
+const amount = t => Number((t.match(/\$([\d,]+(?:\.\d+)?)/)?.[1] ?? 'NaN').replace(/,/g, ''))
 const TODAY = "(now() at time zone 'Pacific/Auckland')::date"
 const b = await chromium.launch()
 
@@ -16,7 +16,7 @@ sql(`set session_replication_role = replica; delete from bookings where notes = 
   insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
   values ('a0000000-0000-0000-0000-000000000003', '${court}', ${TODAY}, '05:00', '05:30', 30, 'confirmed', 40, 'gift', 'money-tab test'),
          (null, '${court2}', ${TODAY}, '05:00', '05:30', 30, 'confirmed', 25, 'counter', 'money-tab test')`)
-const expectToday = Math.round(Number(sql(`select coalesce(sum(price_nzd - coalesce(refund_cents, 0) / 100.0), 0) from bookings b join courts c on c.id = b.court_id
+const expectToday = ((x) => Math.round(x * 100) / 100)(Number(sql(`select coalesce(sum(price_nzd - coalesce(refund_cents, 0) / 100.0), 0) from bookings b join courts c on c.id = b.court_id
   where c.venue_slug = '${CLUB}' and b.date = ${TODAY} and b.status in ('confirmed', 'completed')`)))
 
 // Owner

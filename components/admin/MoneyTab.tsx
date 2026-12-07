@@ -26,8 +26,8 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
   mode: ViewMode; modes: ViewMode[]; today: string; start?: React.ReactNode
 }) {
   const sign = currency === 'zar' ? 'R' : '$'
-  const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(Math.round(n)).toLocaleString('en-NZ')}`
-  const signed = (n: number) => `${n >= 0 ? '+' : '−'}${sign}${Math.abs(Math.round(n)).toLocaleString('en-NZ')}`
+  const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const signed = (n: number) => `${n >= 0 ? '+' : '−'}${sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const q = (extra: Record<string, string> = {}) => new URLSearchParams({ venue: venueSlug, ...extra }).toString()
   const change = (c: number | null) => c === null ? null : (
     <span className="text-[12px] font-extrabold rounded-full px-2 py-0.5 whitespace-nowrap" data-testid="kpi-change"
@@ -103,7 +103,7 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
           </div>
         )}
         {owner && (
-          <a href={owner ? `/admin?tab=analytics&${q()}#unpaid-shares` : "#owed"} className="rounded-[18px] p-4 col-span-2 lg:col-span-1" style={CARD} data-testid="money-owed">
+          <a href={owner ? `/admin?tab=analytics&${q()}#unpaid-shares` : "#owed"} className="rounded-[18px] p-4 " style={CARD} data-testid="money-owed">
             <div className="text-[12.5px] font-bold" style={MUTED}>Still owed</div>
             <div className="text-[22px] price-figure mt-1" style={{ color: owed.total > 0 ? 'var(--busy-amber)' : 'var(--text-primary)' }}>{money(owed.total)}</div>
             <div className="text-[11.5px] mt-1" style={MUTED}>{owed.count === 0 ? 'Nobody owes a share' : `${owed.count} unpaid ${owed.count === 1 ? 'share' : 'shares'}`}</div>
