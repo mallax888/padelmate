@@ -3,6 +3,7 @@
 // when it closes, whether a booking made under it is valid, and the owner's results.
 // Used by the booking screen, the server's price check, the routes that create an
 // offer and the owner's screen, so they all agree on the price.
+import { toCents } from '@/lib/pricing'
 import { overlaps, toMin, hhmm } from '@/lib/waitlist-rules'
 import { venueInstant } from '@/lib/timezone'
 
@@ -45,9 +46,9 @@ export function offerCovers(o: Pick<OfferLite, 'venue_slug' | 'date' | 'start_ti
 // What a booking costs: the court's price with the better of the member's own
 // discount and the offer, never both. Whole dollars, as every price here is.
 export function priceWithOffer(basePerHour: number, hours: number, memberDiscount: number, offerPercent: number | null): { price: number; offerApplied: boolean } {
-  const member = Math.round(basePerHour * (1 - memberDiscount) * hours)
+  const member = toCents(basePerHour * (1 - memberDiscount) * hours)
   if (!offerPercent) return { price: member, offerApplied: false }
-  const withOffer = Math.round(basePerHour * (1 - offerPercent / 100) * hours)
+  const withOffer = toCents(basePerHour * (1 - offerPercent / 100) * hours)
   return withOffer < member ? { price: withOffer, offerApplied: true } : { price: member, offerApplied: false }
 }
 
