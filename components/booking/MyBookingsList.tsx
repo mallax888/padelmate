@@ -1087,7 +1087,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
 
           <div className={tile} style={tileStyle}>
             <div className="font-extrabold uppercase" style={label}>{yourShare !== null ? 'Your share' : 'Price'}</div>
-            <div className="leading-none" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, fontSize: 28 }}>{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
+            <div className="leading-none price-figure" style={{ color: 'var(--text-primary)', fontSize: 28 }}>{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
             {yourShare !== null && (
               <div className="text-[10.5px] font-bold" style={{ color: 'var(--brand-primary-text)' }}>Split {shareCount} ways · {formatPrice(b.price_nzd, bookingCurrency)} court</div>
             )}
@@ -1232,7 +1232,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           </div>
         </div>
         <div className="sm:ml-auto text-right shrink-0 flex flex-col items-end gap-1.5">
-          <div className="text-[30px] leading-none" style={{ color: muted ? 'var(--text-muted)' : 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: muted ? 500 : 700 }}>{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
+          <div className="text-[30px] leading-none price-figure" style={{ color: muted ? 'var(--text-muted)' : 'var(--text-primary)'}}>{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
           {yourShare !== null && (
             <div className="text-[10px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap"
               style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', border: '1px solid var(--brand-primary)' }}>
@@ -1395,7 +1395,7 @@ function JoinedGameRow({ game: j, currentUserId }: { game: JoinedGame; currentUs
           </div>
         </div>
         <div className="sm:ml-auto text-right shrink-0 flex flex-col items-end gap-1.5">
-          <div className="text-lg leading-none" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 700 }}>{formatPrice(j.amount_nzd, currencyForRegion(venue?.region))}</div>
+          <div className="text-lg leading-none price-figure" style={{ color: 'var(--text-primary)'}}>{formatPrice(j.amount_nzd, currencyForRegion(venue?.region))}</div>
           <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--brand-primary-text)' }}>Paid ✓</div>
           {venue && (
             <div className="flex flex-wrap gap-1.5 mt-0.5 justify-end">

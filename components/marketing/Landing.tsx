@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Manrope } from 'next/font/google'
 import styles from './Landing.module.css'
+import { PadelBall } from '@/components/ui/BrandMark'
 import RoleDoors from './RoleDoors'
 import { BUSINESS, LEGAL_LINKS } from '@/lib/business'
 
@@ -11,15 +12,7 @@ export default function Landing() {
     <div className={`${styles.field} ${manrope.className}`}>
       <nav className={styles.nav}>
         <div className={styles.brand}>
-          <svg className={styles.brandball} width="38" height="38" viewBox="0 0 100 100" aria-hidden style={{ colorScheme: 'light' }}>
-            <defs>
-              <radialGradient id="landBall" cx="35%" cy="28%" r="75%"><stop offset="0%" stopColor="#F7FFD6" /><stop offset="40%" stopColor="#D4FF3D" /><stop offset="100%" stopColor="#8FAE1E" /></radialGradient>
-              <clipPath id="landBallClip"><circle cx="50" cy="50" r="46" /></clipPath>
-            </defs>
-            <circle cx="50" cy="50" r="46" fill="url(#landBall)" />
-            <g clipPath="url(#landBallClip)"><path d="M 50 4 C 20 20, 20 40, 50 50 C 80 60, 80 80, 50 96" fill="none" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" transform="rotate(25 50 50)" /></g>
-            <ellipse cx="34" cy="28" rx="14" ry="9" fill="white" opacity="0.35" transform="rotate(-25 34 28)" />
-          </svg>
+          <span className={styles.brandball} style={{ display: 'inline-flex' }}><PadelBall size={38} /></span>
           <div className={styles.brandword} aria-label="PadelMate">PADEL<span className={styles.brandclub}>MATE</span></div>
         </div>
         <div className={styles.navActions}>

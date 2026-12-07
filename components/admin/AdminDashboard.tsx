@@ -662,7 +662,7 @@ export default function AdminDashboard({
           <div className="min-w-0">
             <div className="text-xs font-bold mb-1.5" style={{ color: sub }}>{label}</div>
             <div className="flex items-baseline gap-2 flex-wrap">
-              <div className="text-[26px] sm:text-[28px] leading-none font-extrabold" style={{ color: ink, letterSpacing: '-0.02em' }}>{value}</div>
+              <div className="text-[26px] sm:text-[28px] leading-none price-figure" style={{ color: ink }}>{value}</div>
               {trend !== null && (() => {
                 // Revenue is money: more is a green up arrow, less a red down arrow. The other three are counts, so they stay blue.
                 const ch = label === 'Revenue today' ? moneyChange(trend) : countChange(trend)

@@ -1814,12 +1814,12 @@ export default function BookingFlow({
             ))}
             <div className="flex justify-between pt-3">
               <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{seatCount > 0 ? 'Court total' : 'Total'}</span>
-              <span className="text-xl" style={{ color: seatCount > 0 ? 'var(--text-muted)' : 'var(--brand-primary-text)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 700 }}>{formatPrice(courtPrice, currency)}</span>
+              <span className="text-xl price-figure" style={{ color: seatCount > 0 ? 'var(--text-muted)' : 'var(--brand-primary-text)'}}>{formatPrice(courtPrice, currency)}</span>
             </div>
             {seatCount > 0 && (
               <div className="flex justify-between items-baseline pt-3" data-testid="your-share">
                 <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Your share <span className="text-xs font-normal" style={{ color: 'var(--text-subtle)' }}>split {seatCount + 1} ways</span></span>
-                <span className="text-xl" style={{ color: 'var(--brand-primary-text)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 700 }}>{formatPrice(bookerShareCents(courtPrice, seatCount + 1) / 100, currency)}</span>
+                <span className="text-xl price-figure" style={{ color: 'var(--brand-primary-text)'}}>{formatPrice(bookerShareCents(courtPrice, seatCount + 1) / 100, currency)}</span>
               </div>
             )}
             {prepayActive && (

@@ -1,6 +1,7 @@
 'use client'
 
 import BookingTicket from '@/components/booking/BookingTicket'
+import { PadelBall } from '@/components/ui/BrandMark'
 
 // "You're booked!": shown on My bookings when Stripe sends the player back after paying. The ball drops, squashes, bounces
 // twice more, and then the tick draws itself. No confetti and no sound. With reduced motion the ball just sits there, ticked.
@@ -22,15 +23,7 @@ export default function BookedCelebration({ firstName, ticket, onDone }: {
       `}</style>
       <div className="relative" style={{ width: 108, height: 124, marginTop: 6 }}>
         <div className="pc-ball" style={{ width: 96, height: 96, margin: '0 auto' }} aria-hidden>
-          <svg width="96" height="96" viewBox="0 0 78 78">
-            <defs>
-              <radialGradient id="pc-g" cx="35%" cy="30%" r="75%"><stop offset="0" stopColor="#eaff7a" /><stop offset="0.55" stopColor="#d4f53c" /><stop offset="1" stopColor="#a8c81d" /></radialGradient>
-              <clipPath id="pc-c"><circle cx="39" cy="39" r="39" /></clipPath>
-            </defs>
-            <circle cx="39" cy="39" r="39" fill="url(#pc-g)" />
-            <g clipPath="url(#pc-c)" fill="none" stroke="#f3ffa8" strokeOpacity="0.9" strokeWidth="2.4" strokeLinecap="round"><path d="M-4 10 C 20 24, 20 54, -4 68" /><path d="M82 10 C 58 24, 58 54, 82 68" /></g>
-            <path className="pc-tick" d="M24 41 L35 52 L56 28" fill="none" stroke="#17240a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <PadelBall size={96} tick tickClassName="pc-tick" />
         </div>
         <div className="pc-shadow" style={{ position: 'absolute', left: 14, right: 14, top: 108, height: 10, borderRadius: '50%', background: '#000' }} aria-hidden />
       </div>

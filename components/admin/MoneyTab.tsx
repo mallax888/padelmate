@@ -76,7 +76,7 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
               </span>
               <span className="text-[14px] font-bold" style={MUTED}>Making money {periodWord}?</span>
               <span className="text-[24px] font-black" style={{ ...display, ...TEXT }}>{t.answer === 'yes' ? 'Yes' : 'Not yet'}</span>
-              <span className="text-[30px] font-black" data-testid="money-left" style={{ ...display, color: t.answer === 'yes' ? 'var(--brand-primary-text)' : 'var(--busy-amber)' }}>{signed(t.left!)}</span>
+              <span className="text-[30px] price-figure" data-testid="money-left" style={{ color: t.answer === 'yes' ? 'var(--brand-primary-text)' : 'var(--busy-amber)' }}>{signed(t.left!)}</span>
               <span className="text-[13px]" style={MUTED}>after {money(t.costs!)} running costs · <Link href={`/admin/setup?${q()}#running-costs`} className="underline">change</Link></span>
             </>
           )}
@@ -87,25 +87,25 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
       <div className={`grid grid-cols-2 ${owner ? 'lg:grid-cols-4' : ''} gap-3`} data-testid="money-kpis">
         <div className="rounded-[18px] p-4" style={CARD} data-testid="money-in">
           <div className="text-[12.5px] font-bold" style={MUTED}>{owner ? 'Money in' : `Taken ${periodWord}`}</div>
-          <div className="flex items-center justify-between gap-2 mt-1"><span className="text-[22px] font-black" style={{ ...display, ...TEXT }}>{money(t.money)}</span>{owner && change(t.moneyChange)}</div>
+          <div className="flex items-center justify-between gap-2 mt-1"><span className="text-[22px] price-figure" style={TEXT}>{money(t.money)}</span>{owner && change(t.moneyChange)}</div>
           {owner && <div className="text-[11.5px] mt-1" style={MUTED}>vs {money(t.prevMoney)} {t.prevLabel}</div>}
         </div>
         <div className="rounded-[18px] p-4" style={CARD}>
           <div className="text-[12.5px] font-bold" style={MUTED}>Bookings</div>
-          <div className="flex items-center justify-between gap-2 mt-1"><span className="text-[22px] font-black" style={{ ...display, ...TEXT }}>{t.bookings}</span>{owner && change(t.bookingsChange)}</div>
+          <div className="flex items-center justify-between gap-2 mt-1"><span className="text-[22px] price-figure" style={TEXT}>{t.bookings}</span>{owner && change(t.bookingsChange)}</div>
           {owner && <div className="text-[11.5px] mt-1" style={MUTED}>vs {t.prevBookings} {t.prevLabel}</div>}
         </div>
         {owner && (
           <div className="rounded-[18px] p-4" style={CARD}>
             <div className="text-[12.5px] font-bold" style={MUTED}>Courts full</div>
-            <div className="text-[22px] font-black mt-1" style={{ ...display, ...TEXT }}>{t.full === null ? '–' : `${t.full}%`}</div>
+            <div className="text-[22px] price-figure mt-1" style={TEXT}>{t.full === null ? '–' : `${t.full}%`}</div>
             {t.prevFull !== null && <div className="text-[11.5px] mt-1" style={MUTED}>was {t.prevFull}% {t.prevLabel}</div>}
           </div>
         )}
         {owner && (
           <a href={owner ? `/admin?tab=analytics&${q()}#unpaid-shares` : "#owed"} className="rounded-[18px] p-4 col-span-2 lg:col-span-1" style={CARD} data-testid="money-owed">
             <div className="text-[12.5px] font-bold" style={MUTED}>Still owed</div>
-            <div className="text-[22px] font-black mt-1" style={{ ...display, color: owed.total > 0 ? 'var(--busy-amber)' : 'var(--text-primary)' }}>{money(owed.total)}</div>
+            <div className="text-[22px] price-figure mt-1" style={{ color: owed.total > 0 ? 'var(--busy-amber)' : 'var(--text-primary)' }}>{money(owed.total)}</div>
             <div className="text-[11.5px] mt-1" style={MUTED}>{owed.count === 0 ? 'Nobody owes a share' : `${owed.count} unpaid ${owed.count === 1 ? 'share' : 'shares'}`}</div>
           </a>
         )}

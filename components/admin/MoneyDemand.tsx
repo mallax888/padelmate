@@ -30,7 +30,7 @@ const eyebrow = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as cons
 
 const LIME = { background: '#d4f53c', color: '#17240a' } as const
 const cardEyebrow = { fontSize: 11, letterSpacing: '0.14em', fontWeight: 800, color: 'var(--text-subtle)' } as const
-const bigTotal = { fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--text-primary)' } as const
+const bigTotal = { fontFamily: 'var(--font-body), Inter, system-ui, sans-serif', fontWeight: 900, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' } as const
 const WK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 

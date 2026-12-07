@@ -8,6 +8,7 @@ import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { hoursLine } from '@/lib/starter-pack'
 import PrintButton from '@/components/club/PrintButton'
+import { PadelBall } from '@/components/ui/BrandMark'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Club poster | PadelMate' }
@@ -39,7 +40,7 @@ export default async function Poster({ params, searchParams }: { params: { slug:
       <div className="poster" data-testid="poster" data-look={look} data-size={a5 ? 'a5' : 'a4'}
         style={{ width: `min(100%, ${a5 ? 440 : 560}px)`, aspectRatio: '210 / 297', margin: '0 auto', background: c.bg, color: c.ink, borderRadius: 12, padding: '7% 7%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', border: look === 'light' ? '1px solid #d5dae1' : 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 900, letterSpacing: '0.06em', fontSize: 15 * k }}>
-          <span aria-hidden style={{ width: 22 * k, height: 22 * k, borderRadius: '50%', background: 'radial-gradient(circle at 35% 28%,#F7FFD6,#D4FF3D 40%,#8FAE1E)' }} />PADEL<span style={{ color: look === 'dark' ? '#d4f53c' : c.accent }}>MATE</span>
+          <PadelBall size={Math.round(24 * k)} />PADEL<span style={{ color: look === 'dark' ? '#d4f53c' : c.accent }}>MATE</span>
         </div>
         <div style={{ marginTop: '5%', fontSize: 13 * k, fontWeight: 900, letterSpacing: '0.16em', textTransform: 'uppercase', color: c.club }}>{venue.name}</div>
         <h1 style={{ border: 0, padding: 0, color: 'inherit', fontSize: 46 * k, lineHeight: 1.02, fontWeight: 900, marginTop: 10 }}>Book it. Split it.<br /><span style={{ color: c.accent }}>Play it.</span></h1>

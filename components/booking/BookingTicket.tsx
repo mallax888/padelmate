@@ -80,7 +80,7 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
           </div>
           <div className="text-right shrink-0">
             <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>{priceLabel}</div>
-            <div className="font-black leading-[1.05]" style={{ fontSize: 30, letterSpacing: '-0.02em' }} data-testid="ticket-price">{price}</div>
+            <div className="price-figure leading-[1.05]" style={{ fontSize: 30 }} data-testid="ticket-price">{price}</div>
           </div>
         </div>
       </div>

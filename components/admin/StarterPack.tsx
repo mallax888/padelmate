@@ -128,7 +128,7 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
             <div className="grid grid-cols-4 gap-1.5 my-3 text-center">
               {([['Player pays', money.paid, false], ['PadelMate fee', money.fee, false], ['Stripe card fee*', money.stripe, false], ['Your bank', money.toClub, true]] as const).map(([l, v, mine]) => (
                 <div key={l} className="rounded-[14px] px-1.5 py-2.5" style={mine ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-raised)' }}>
-                  <div className="text-[11.5px] font-bold" style={mine ? { opacity: 0.8 } : MUTED}>{l}</div><div className="text-[17px] font-extrabold" style={mine ? undefined : TEXT} data-testid={mine ? 'money-to-club' : undefined}>{v}</div>
+                  <div className="text-[11.5px] font-bold" style={mine ? { opacity: 0.8 } : MUTED}>{l}</div><div className="text-[17px] price-figure" style={mine ? undefined : TEXT} data-testid={mine ? 'money-to-club' : undefined}>{v}</div>
                 </div>
               ))}
             </div>
