@@ -6,7 +6,7 @@ import ViewSwitch from '@/components/ui/ViewSwitch'
 import type { ViewMode } from '@/lib/view-mode'
 import { AutoRefresh, VenuePicker } from '@/components/admin/TodayControls'
 import YesterdayStrip from '@/components/admin/YesterdayStrip'
-import { FillButton, OverdueRow } from '@/components/admin/TodayActionRows'
+import { FillButton, OverdueRow, UnpaidRow, type UnpaidLine } from '@/components/admin/TodayActionRows'
 import ClubMap, { CourtBadge } from '@/components/admin/ClubMap'
 import type { CourtRevenue } from '@/lib/court-revenue'
 import type { MapBooking } from '@/lib/club-map'
@@ -34,7 +34,7 @@ export type TodayViewProps = {
   currency: CurrencyCode
   summary: TodaySummary
   // total is null for front desk, who see how many shares are owed but not how much
-  unpaid: { count: number; total: number | null; oldestDays: number | null }
+  unpaid: { count: number; total: number | null; oldestDays: number | null; lines?: UnpaidLine[]; canRemind?: boolean }
   openSeats: { count: number; soonest: string | null }
   emptyHoursToday: number
   courtDay: CourtDay // each court, hour by hour, for the card that replaces "Courts right now"
@@ -86,7 +86,7 @@ export default function TodayView(p: TodayViewProps) {
     attention.push(<OverdueRow key="overdue" currency={p.currency} lines={act.overdue.lines} total={act.overdue.total} notDueCount={act.overdue.notDueCount} notDueTotal={act.overdue.notDueTotal} autoOpen={act.autoOpen === 'remind'} />)
   } else if (unpaid.count > 0) {
     attention.push(
-      <AttentionRow key="unpaid" href={p.showMoney ? `/admin?tab=analytics&${q}#unpaid-shares` : `/admin?tab=bookings&${q}`} tone="red" mark="$"
+      <UnpaidRow key="unpaid" currency={p.currency} lines={unpaid.lines ?? []} canRemind={!!unpaid.canRemind}
         title={`${unpaid.count} unpaid ${unpaid.count === 1 ? 'share' : 'shares'}`}
         bubble={unpaid.total !== null ? <MoneyBubble kind="loss" size={13} testId="unpaid-amount">{formatPrice(unpaid.total, p.currency)}</MoneyBubble> : undefined}
         text={act ? 'None are overdue yet. Those remind themselves.' : unpaid.oldestDays !== null ? `Oldest is ${unpaid.oldestDays === 0 ? 'from today' : unpaid.oldestDays === 1 ? '1 day old' : `${unpaid.oldestDays} days old`}` : ''} />,
