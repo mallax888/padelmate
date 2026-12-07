@@ -22,6 +22,8 @@ import { headers } from 'next/headers'
 import { linkSummary } from '@/lib/club-link'
 import { isClubLive } from '@/lib/live-clubs'
 import { loadClubPlayers } from '@/lib/club-players-server'
+import { loadClubAccount } from '@/lib/club-payments'
+import { canTakePayments, connectOn } from '@/lib/connect-rules'
 
 export const metadata = { title: 'Club settings' }
 
@@ -113,8 +115,15 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
   const giftProbe: any = await (admin as any).from('venue_settings').select('gift_cards_on').eq('venue_slug', slug).maybeSingle()
   const giftCards: boolean | null = giftProbe.error ? null : giftProbe.data?.gift_cards_on !== false
 
+  // Get paid, for its tile: connected, started, or not started. Hidden where card payments to clubs are off.
+  let payouts: 'connected' | 'started' | 'none' | null = null
+  try {
+    if (connectOn()) { const acct = await loadClubAccount(admin, slug); payouts = acct ? (canTakePayments(acct as any) ? 'connected' : 'started') : 'none' }
+  } catch { payouts = null }
+
   return (
     <ClubSetup
+      payouts={payouts}
       key={slug}
       clubs={clubs}
       venue={{ slug, name: venue.name, address: venue.address.split(',').slice(0, 2).join(','), region: venue.region }}
