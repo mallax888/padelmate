@@ -19,7 +19,7 @@ const DOORS: Record<Door, {
     icon: '📈', label: 'CLUB OWNER', one: 'Bring your club. Watch it make money.', colour: '#FFC93D', tint: 'rgba(255,201,61,.18)', ink: '#2a1d00',
     title: 'Know your club is making money', lead: 'One number that matters, every day. Paid straight to your bank by Stripe.',
     ticks: ['Two jobs for you: connect your bank, invite your manager', 'Your manager sets up courts, hours and prices', 'See money in today, this week, this month', 'Ideas to fill quiet hours, sent to you'],
-    go: { text: 'Bring your club to PadelMate', href: '/club' }, alt: { text: 'Owner log in', href: '/club/login' }, small: 'About 5 minutes for you. No monthly fee: we only earn when you do.',
+    go: { text: 'Bring your club to PadelTech', href: '/club' }, alt: { text: 'Owner log in', href: '/club/login' }, small: 'About 5 minutes for you. No monthly fee: we only earn when you do.',
   },
 }
 

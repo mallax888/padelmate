@@ -3,10 +3,10 @@ self.addEventListener('push', event => {
   try {
     data = event.data ? event.data.json() : {}
   } catch {
-    data = { title: 'PadelMate', body: event.data ? event.data.text() : '' }
+    data = { title: 'PadelTech', body: event.data ? event.data.text() : '' }
   }
 
-  const title = data.title || 'PadelMate'
+  const title = data.title || 'PadelTech'
   const options = {
     body: data.body || '',
     icon: '/icons/icon-v5-192.png',

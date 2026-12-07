@@ -3,7 +3,7 @@ import { ownerGuard } from '@/lib/contacts-api'
 import { knownFor } from '@/lib/contacts-server'
 import { MAX_ROWS, isEmail, normEmail } from '@/lib/contact-import'
 
-// Which of the file's emails already have a PadelMate account, or are already this club's contacts. Says which, never who.
+// Which of the file's emails already have a PadelTech account, or are already this club's contacts. Says which, never who.
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
   const g = await ownerGuard(body); if (g.ok === false) return g.res

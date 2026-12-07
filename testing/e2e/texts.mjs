@@ -25,7 +25,7 @@ const remind = () => p.evaluate(async id => (await (await fetch('/api/admin/remi
 const r1 = await remind()
 ok('Remind texts the friend who owes', r1.texted === 'test', JSON.stringify(r1))
 const text = sql(`select provider_id from sms_log where kind = 'share-remind' and ref_id = '${share}'`)
-ok('The text: who, how much, where, when, a pay link and a stop link', /^PadelMate: Hi Ben, your \$20(\.00)? share for Court \d at Pacific Padel Takapuna, \w{3} 6am is still to pay\. Pay here: http\S+\/mybookings Stop texts: http\S+\/texts\?u=/.test(text), text)
+ok('The text: who, how much, where, when, a pay link and a stop link', /^PadelTech: Hi Ben, your \$20(\.00)? share for Court \d at Pacific Padel Takapuna, \w{3} 6am is still to pay\. Pay here: http\S+\/mybookings Stop texts: http\S+\/texts\?u=/.test(text), text)
 ok('Kept to plain letters, two parts at most', Number(sql(`select segments from sms_log where ref_id = '${share}'`)) <= 2 && !/[^\x20-\x7e]/.test(text))
 const r2 = await remind()
 ok('Pressing Remind again soon: the app reminder goes, no second text', r2.ok && r2.texted === 'recent' && sql(`select count(*) from sms_log where ref_id = '${share}'`) === '1', JSON.stringify(r2))
@@ -53,7 +53,7 @@ if (Number(soon[1]) <= 21) {
     update bookings set date = '${soon[0]}', start_time = '${soon[1]}:00', end_time = '${Number(soon[1]) + 1}:00' where notes = 'texts test';
     update booking_splits set created_at = now() - interval '3 days', reminder_count = 2, reminder_sent_at = now() - interval '7 hours' where id = '${share}'`)
   const res = await fetch(`${BASE}/api/cron/split-reminders`, { headers: { authorization: 'Bearer cron_test_padelmate' } })
-  ok('Last call goes by text too', res.ok && /^PadelMate: Hi Ben, last call: your \$20/.test(sql(`select provider_id from sms_log where kind = 'share-last-call' and ref_id = '${share}'`)), String(res.status))
+  ok('Last call goes by text too', res.ok && /^PadelTech: Hi Ben, last call: your \$20/.test(sql(`select provider_id from sms_log where kind = 'share-last-call' and ref_id = '${share}'`)), String(res.status))
 } else ok('Last call goes by text too (skipped: too late in the day to place a game 3 hours ahead)', true)
 
 sql(`set session_replication_role = replica; delete from bookings where notes = 'texts test'; delete from sms_log; update profiles set phone = null where id = '${BEN}'`)

@@ -4,7 +4,7 @@ import { maskEmail, verifyUnsub } from '@/lib/unsubscribe'
 import UnsubscribeButton from '@/components/club/UnsubscribeButton'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Unsubscribe | PadelMate', robots: { index: false } }
+export const metadata = { title: 'Unsubscribe | PadelTech', robots: { index: false } }
 
 // The page behind the Unsubscribe link in an invite or reminder. Asks first: opening the link alone changes nothing.
 export default async function UnsubscribePage({ searchParams }: { searchParams: { c?: string; s?: string } }) {
@@ -18,7 +18,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
   return (
     <main className="min-h-screen px-4 py-10 flex justify-center" style={{ background: 'radial-gradient(circle at 50% 0%, var(--brand-primary-muted), var(--bg-base) 60%)', color: 'var(--text-primary)' }}>
       <div className="w-full" style={{ maxWidth: 440 }}>
-        <div className="text-[13px] font-extrabold mb-3" style={{ color: 'var(--text-subtle)' }}>PADEL<span style={{ color: 'var(--brand-primary-text)' }}>MATE</span></div>
+        <div className="text-[13px] font-extrabold mb-3" style={{ color: 'var(--text-subtle)' }}>PADEL<span style={{ color: 'var(--brand-primary-text)' }}>TECH</span></div>
         <div className="rounded-[22px] p-6" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="unsub-page">
           {!contact ? (
             <>
@@ -33,7 +33,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
           ) : (
             <>
               <h1 className="text-xl font-extrabold" style={{ border: 0, padding: 0 }}>Unsubscribe from {club}?</h1>
-              <p className="text-sm mt-2 mb-5" style={{ color: 'var(--text-muted)' }}>{club} will stop emailing <b style={{ color: 'var(--text-primary)' }}>{maskEmail(contact.email)}</b> about joining PadelMate.</p>
+              <p className="text-sm mt-2 mb-5" style={{ color: 'var(--text-muted)' }}>{club} will stop emailing <b style={{ color: 'var(--text-primary)' }}>{maskEmail(contact.email)}</b> about joining PadelTech.</p>
               <UnsubscribeButton contactId={searchParams.c as string} sig={searchParams.s as string} />
             </>
           )}

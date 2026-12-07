@@ -87,7 +87,7 @@ export async function scheduleFeeChange(admin: any, o: { venueSlug: string; from
               + (o.note ? emailTip(o.note.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' } as any)[c])) : ''),
             ctaText: 'See it in Club settings', ctaUrl: `${o.origin}/admin/setup?venue=${encodeURIComponent(o.venueSlug)}#payouts`,
             note: 'Fee changes are always announced at least 30 days before a rise starts.',
-            footer: 'You get this because you own a club on PadelMate.' }) } as any)
+            footer: 'You get this because you own a club on PadelTech.' }) } as any)
       } catch (err) { console.error('Fee change email failed', p.id, err) }
     }
   }

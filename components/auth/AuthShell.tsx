@@ -1,7 +1,7 @@
 'use client'
 // The frame every sign-in screen sits in (log in, sign up, forgot password, new password).
-// On a phone: one column, the PadelMate mark and a heading, then the form. On a computer: a split screen, the club
-// (or PadelMate) in blue on the left with three reasons to play, the form on the right.
+// On a phone: one column, the PadelTech mark and a heading, then the form. On a computer: a split screen, the club
+// (or PadelTech) in blue on the left with three reasons to play, the form on the right.
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import BrandMark from '@/components/ui/BrandMark'
@@ -37,7 +37,7 @@ export default function AuthShell({ title, subtitle, centered = false, back, clu
       {/* Computer only: the blue half. */}
       <aside className="hidden md:flex flex-col p-10 lg:p-12 text-white"
         style={{ background: 'radial-gradient(120% 90% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)' }}>
-        <Link href="/" aria-label="PadelMate home"><BrandMark size={15} onBlue /></Link>
+        <Link href="/" aria-label="PadelTech home"><BrandMark size={15} onBlue /></Link>
         <div className="mt-auto">
           {club && <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }} data-testid="auth-club-pill">{club}</span>}
           <div className="text-[40px] lg:text-[46px] font-black leading-[1.05] mt-4" style={{ letterSpacing: '-0.02em' }}>Your next game<br />is 30 seconds away.</div>

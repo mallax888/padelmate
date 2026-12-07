@@ -35,7 +35,7 @@ export default async function TeamPage() {
     .map(p => ({ p, scope: scopeOf(p) as TeamScope }))
     // An owner for one club or country only sees the people inside their reach.
     .filter(({ p, scope }) => p.id === caller.id || covers(caller.reach, scope)
-      // A manager also sees the club's own owners (locked), but not the people who run PadelMate.
+      // A manager also sees the club's own owners (locked), but not the people who run PadelTech.
       || (asManager && p.role === 'admin' && scope.kind !== 'all' && covers(reachOf(p), { kind: 'club', venueSlug: caller.reach.venueSlug! })))
     .map(({ p, scope }) => ({
       id: p.id as string,

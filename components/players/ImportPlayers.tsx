@@ -58,7 +58,7 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
   const validEmails = useMemo(() => Array.from(new Set(effective.map(r => r.email).filter(isEmail))), [effective])
   const cls = useMemo(() => classify(effective, { profiles: new Map(Array.from(onPm).map(e => [e, 'x'])), contacts: imported }), [effective, onPm, imported])
 
-  // Ask the server which of these emails are already on PadelMate or already imported, after the owner stops changing things.
+  // Ask the server which of these emails are already on PadelTech or already imported, after the owner stops changing things.
   useEffect(() => {
     if (step !== 'check' || validEmails.length === 0) return
     let live = true; setChecking(true)
@@ -143,7 +143,7 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
   const status = (r: MappedRow): { text: string; color: string } => {
     if (!isEmail(r.email)) return { text: 'Fix email', color: '#F5B84B' }
     if (cls.duplicateRows.some(d => d.line === r.line)) return { text: 'Duplicate', color: '#F5B84B' }
-    if (cls.onPadelmate.some(d => d.line === r.line)) return { text: 'On PadelMate', color: 'var(--brand-primary-text)' }
+    if (cls.onPadelmate.some(d => d.line === r.line)) return { text: 'On PadelTech', color: 'var(--brand-primary-text)' }
     if (cls.alreadyImported.some(d => d.line === r.line)) return { text: 'Already imported', color: 'var(--text-muted)' }
     return { text: 'Ready', color: '#5FE0A3' }
   }
@@ -190,7 +190,7 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
           {mapping.email == null && <p role="alert" className="text-[13px] mb-2" style={{ color: 'var(--brand-crimson)' }} data-testid="import-need-email">Pick the column that has email addresses. We can only invite people by email.</p>}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4">
-            {([['sum-ready', cls.ready.length, 'ready to invite', 'go'], ['sum-onpm', cls.onPadelmate.length, 'already on PadelMate. We link them, no invite', ''], ['sum-dupes', cls.duplicates, 'duplicates in your file, counted once', 'warn'], ['sum-invalid', cls.invalid.length, 'emails that don\'t look right', 'warn']] as [string, number, string, string][]).map(([id, n, l, tone]) => (
+            {([['sum-ready', cls.ready.length, 'ready to invite', 'go'], ['sum-onpm', cls.onPadelmate.length, 'already on PadelTech. We link them, no invite', ''], ['sum-dupes', cls.duplicates, 'duplicates in your file, counted once', 'warn'], ['sum-invalid', cls.invalid.length, 'emails that don\'t look right', 'warn']] as [string, number, string, string][]).map(([id, n, l, tone]) => (
               <div key={id} className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} data-testid={id}>
                 <b className="block text-[28px] leading-none font-black" style={{ color: tone === 'go' ? '#22b06c' : tone === 'warn' && n > 0 ? 'var(--busy-amber)' : id === 'sum-onpm' ? 'var(--label-blue)' : 'var(--text-primary)' }}>{checking && tone !== 'warn' ? '…' : n}</b>
                 <span className="block text-[11.5px] mt-1.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{l}</span>
@@ -231,7 +231,7 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
       {step === 'invite' && (
         <div className="rounded-[22px] p-5 sm:p-6" style={card} data-testid="import-step-invite">
           <h2 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>Invite your players</h2>
-          <p className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }} data-testid="invite-count">{inviteCount} {inviteCount === 1 ? 'person' : 'people'}{result?.linked ? ` · ${result.linked} already on PadelMate were linked` : ''}</p>
+          <p className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }} data-testid="invite-count">{inviteCount} {inviteCount === 1 ? 'person' : 'people'}{result?.linked ? ` · ${result.linked} already on PadelTech were linked` : ''}</p>
           {bar(2)}
           <div className="text-[10.5px] font-extrabold uppercase mb-2" style={label}>What they&apos;ll get</div>
           <div className="rounded-2xl p-5" style={{ background: '#fff', color: '#1a1f24' }} data-testid="invite-preview">
@@ -242,12 +242,12 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
           </div>
           <label className="block text-[10.5px] font-extrabold uppercase mt-4 mb-1.5" style={label} htmlFor="invite-intro">Add a line of your own (optional)</label>
           <textarea id="invite-intro" data-testid="invite-intro" value={intro} maxLength={INTRO_MAX} rows={2} onChange={e => setIntro(e.target.value)} placeholder={`e.g. Come and see our new courts, ${club.split(' ')[0]} is open daily.`} className="w-full rounded-[14px] px-3.5 py-3 text-[14px]" style={field} />
-          <p className="text-[12px] mt-1.5" style={{ color: 'var(--text-muted)' }}>The button opens your booking link, so everyone who joins is tagged &quot;joined via link&quot;. Sent from PadelMate on behalf of {club}.</p>
+          <p className="text-[12px] mt-1.5" style={{ color: 'var(--text-muted)' }}>The button opens your booking link, so everyone who joins is tagged &quot;joined via link&quot;. Sent from PadelTech on behalf of {club}.</p>
           <label className="flex gap-3 items-start rounded-2xl px-4 py-3.5 mt-4 cursor-pointer" style={{ background: 'rgba(245,184,75,0.1)', border: '1px solid rgba(245,184,75,0.5)' }}>
             <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} data-testid="invite-confirm" className="mt-0.5 w-5 h-5 shrink-0" />
             <span className="text-[13px] font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>I confirm these people have given {club} their details, and we&apos;re allowed to contact them about the club.</span>
           </label>
-          {!emailReady && <p role="alert" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }} data-testid="invite-not-ready">Email isn&apos;t set up on PadelMate yet, so invites can&apos;t be sent. Your players are saved.</p>}
+          {!emailReady && <p role="alert" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }} data-testid="invite-not-ready">Email isn&apos;t set up on PadelTech yet, so invites can&apos;t be sent. Your players are saved.</p>}
           {error && <p role="alert" data-testid="import-error" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }}>{error}</p>}
           {progress && <p className="text-[13px] mt-3 font-bold" style={{ color: 'var(--text-primary)' }} data-testid="invite-progress">Sent {progress.sent} of {progress.total}…</p>}
           <div className="flex flex-wrap gap-2.5 mt-5">

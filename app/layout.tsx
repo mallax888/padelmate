@@ -15,19 +15,19 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-body' })
 const manrope = Manrope({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display' })
 
 export const metadata: Metadata = {
-  title: { default: 'PadelMate - Book it. Run it. Play it.', template: '%s | PadelMate' },
+  title: { default: 'PadelTech - Book it. Run it. Play it.', template: '%s | PadelTech' },
   description: 'Players: book courts and find a game. Clubs: run bookings, payments and your team from one dashboard.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'PadelMate',
+    title: 'PadelTech',
   },
   other: {
     'mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-status-bar-style': 'black-translucent',
-    'apple-mobile-web-app-title': 'PadelMate',
+    'apple-mobile-web-app-title': 'PadelTech',
   },
 }
 

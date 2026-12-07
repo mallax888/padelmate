@@ -1,4 +1,4 @@
-// A club's monthly fee statement: every card payment in the month, PadelMate's fee on it, Stripe's card fee, and what
+// A club's monthly fee statement: every card payment in the month, PadelTech's fee on it, Stripe's card fee, and what
 // reached the club. Pure: the page and the CSV both use it, and it is tested on its own.
 
 export type StatementRow = { payment_intent: string; created_at: string; paid_cents: number; app_fee_cents: number; stripe_fee_cents: number | null }
@@ -26,7 +26,7 @@ export function buildStatement(rows: StatementRow[], month: string, timeZone: st
 const money = (c: number) => (c / 100).toFixed(2)
 export function statementCsv(s: Statement, club: string): string {
   const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-  const head = ['Date', 'Payment', 'Player paid', 'PadelMate fee', 'Stripe card fee', 'To your club']
+  const head = ['Date', 'Payment', 'Player paid', 'PadelTech fee', 'Stripe card fee', 'To your club']
   const body = s.lines.map(l => [l.day, l.ref, money(l.paid), money(l.fee), l.stripeFee == null ? '' : money(l.stripeFee), money(l.toClub)])
   const total = ['Total', `${s.totals.payments} payments`, money(s.totals.paid), money(s.totals.fee), money(s.totals.stripeFee), money(s.totals.toClub)]
   return [[`${club} fee statement`, s.month], head, ...body, total].map(r => r.map(v => esc(String(v))).join(',')).join('\n') + '\n'

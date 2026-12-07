@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const st = (await clubStates())[params.slug]
   const v = st && st !== 'off' ? getVenue(params.slug) : null
   const known = VENUES.find(x => x.slug === params.slug)
-  return { title: v ? `${v.name} | ${st === 'soon' ? 'Coming soon' : 'Book a court'}` : known ? `${known.name} | PadelMate` : 'Page not found | PadelMate' }
+  return { title: v ? `${v.name} | ${st === 'soon' ? 'Coming soon' : 'Book a court'}` : known ? `${known.name} | PadelTech` : 'Page not found | PadelTech' }
 }
 
 const byName = (a: PageCourt, b: PageCourt) => a.name.localeCompare(b.name, undefined, { numeric: true })
@@ -35,7 +35,7 @@ const LABEL = 'text-[11.5px] font-extrabold uppercase'
 export default async function ClubLinkPage({ params }: { params: { slug: string } }) {
   const states = await clubStates()
   if (states[params.slug] === 'soon') return <ComingSoonPage slug={params.slug} states={states} />
-  // A club in the app's list that isn't on PadelMate right now says so by name, and points to the live clubs nearby.
+  // A club in the app's list that isn't on PadelTech right now says so by name, and points to the live clubs nearby.
   if (states[params.slug] !== 'live') {
     if (!VENUES.some(v => v.slug === params.slug)) notFound()
     return <ClubOffPage slug={params.slug} states={states} />
@@ -166,7 +166,7 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
   const closed = (
     <div className="rounded-2xl mt-4 px-4 py-5 text-center" style={card} data-testid="club-link-closed">
       <div className="text-[16px] font-extrabold">{switchedOff ? 'Not taking bookings right now' : 'Courts coming soon'}</div>
-      <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{switchedOff ? `${venue.name} has paused online booking. Please check back soon.` : `${venue.name} isn't taking bookings through PadelMate yet.`}</p>
+      <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{switchedOff ? `${venue.name} has paused online booking. Please check back soon.` : `${venue.name} isn't taking bookings through PadelTech yet.`}</p>
     </div>
   )
 
@@ -225,7 +225,7 @@ async function ComingSoonPage({ slug, states }: { slug: string; states: Record<s
         <div className="rounded-[26px] p-6" style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)', color: '#fff', boxShadow: '0 14px 30px rgba(29,63,141,.30)' }}>
           <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }}>{venue.name}</span>
           <div className="flex items-center gap-2 mt-4 text-[11.5px] font-black uppercase" style={{ letterSpacing: '0.08em', color: '#fde68a' }}>
-            <span className="rounded-full" style={{ width: 8, height: 8, background: '#f59e0b' }} />Coming soon to PadelMate
+            <span className="rounded-full" style={{ width: 8, height: 8, background: '#f59e0b' }} />Coming soon to PadelTech
           </div>
           <h1 className="text-[30px] leading-[1.08] font-black mt-2" style={{ border: 0, padding: 0, letterSpacing: '-0.02em', color: '#fff' }}>Booking here<br />opens soon.</h1>
           <p className="text-[14px] mt-2" style={{ color: '#dbe7ff' }}>{venue.region}{country ? `, ${country.name}` : ''}</p>
@@ -261,8 +261,8 @@ function ClubOffPage({ slug, states }: { slug: string; states: Record<string, Cl
     : nearby.length > 1 ? { label: `Find a club in ${where}`, href: '#nearby' }
     : { label: 'Find a club', href: '/book' }
   return (
-    <NotFoundCard testId="club-off-page" icon="🎾" kicker="Not taking bookings here" title={`${venue.name} isn't on PadelMate right now`}
-      text={nearby.length ? `You can still book other clubs near you${where ? ` in ${where}` : ''}.` : 'You can still book other clubs on PadelMate.'}
+    <NotFoundCard testId="club-off-page" icon="🎾" kicker="Not taking bookings here" title={`${venue.name} isn't on PadelTech right now`}
+      text={nearby.length ? `You can still book other clubs near you${where ? ` in ${where}` : ''}.` : 'You can still book other clubs on PadelTech.'}
       action={action} nearby={nearby.map(v => ({ slug: v.slug, name: v.name, region: v.region }))} />
   )
 }

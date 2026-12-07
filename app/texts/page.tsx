@@ -4,7 +4,7 @@ import { maskedMobile } from '@/lib/phone'
 import TextsSwitch from '@/components/club/TextsSwitch'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Reminder texts | PadelMate', robots: { index: false } }
+export const metadata = { title: 'Reminder texts | PadelTech', robots: { index: false } }
 
 // Behind the "Stop texts" link in every reminder text.
 export default async function TextsPage({ searchParams }: { searchParams: { u?: string; s?: string } }) {
@@ -17,7 +17,7 @@ export default async function TextsPage({ searchParams }: { searchParams: { u?: 
   return (
     <main className="min-h-screen px-4 py-10 flex justify-center" style={{ background: 'radial-gradient(circle at 50% 0%, var(--brand-primary-muted), var(--bg-base) 60%)', color: 'var(--text-primary)' }}>
       <div className="w-full" style={{ maxWidth: 440 }}>
-        <div className="text-[13px] font-extrabold mb-3" style={{ color: 'var(--text-subtle)' }}>PADEL<span style={{ color: 'var(--brand-primary-text)' }}>MATE</span></div>
+        <div className="text-[13px] font-extrabold mb-3" style={{ color: 'var(--text-subtle)' }}>PADEL<span style={{ color: 'var(--brand-primary-text)' }}>TECH</span></div>
         <div className="rounded-[22px] p-6" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="texts-page">
           {!me ? (
             <>

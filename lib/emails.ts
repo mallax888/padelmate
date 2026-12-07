@@ -12,7 +12,7 @@ export async function sendBookingConfirmationEmail({
   total,
   appUrl,
   specials = [],
-  venueLabel: _venueLabel = 'PadelMate',
+  venueLabel: _venueLabel = 'PadelTech',
   venueName,
   cancelLine = 'Need to cancel? Log in at least 24 hours before your booking.',
 }: {

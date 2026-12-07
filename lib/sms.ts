@@ -36,7 +36,7 @@ export function shortWhen(date: string, time: string): string {
 export function shareText(o: { first: string | null; amount: string; court: string; club: string; when: string; lastCall?: boolean; payUrl: string; stopUrl: string }): string {
   const hi = o.first ? `Hi ${o.first}, ` : ''
   const lead = o.lastCall ? `last call: your ${o.amount} share for ${o.court} at ${o.club}, ${o.when} is still unpaid.` : `your ${o.amount} share for ${o.court} at ${o.club}, ${o.when} is still to pay.`
-  return plainText(`PadelMate: ${hi}${lead} Pay here: ${o.payUrl} Stop texts: ${o.stopUrl}`)
+  return plainText(`PadelTech: ${hi}${lead} Pay here: ${o.payUrl} Stop texts: ${o.stopUrl}`)
 }
 
 // The provider's request, ready for fetch. (Never logged: it carries the keys.)

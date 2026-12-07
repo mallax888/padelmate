@@ -1,5 +1,5 @@
-// The page for a link that leads nowhere: the PadelMate mark, plain words, a lime button to find a club and a grey one
-// to go home. Used by app/not-found.tsx (any dead link) and by a club's page when that club isn't on PadelMate right
+// The page for a link that leads nowhere: the PadelTech mark, plain words, a lime button to find a club and a grey one
+// to go home. Used by app/not-found.tsx (any dead link) and by a club's page when that club isn't on PadelTech right
 // now (it names the club, and points to the live clubs nearby).
 import Link from 'next/link'
 import BrandMark from '@/components/ui/BrandMark'
@@ -19,7 +19,7 @@ export default function NotFoundCard({ icon, kicker, title, text, action, nearby
         <h1 className="text-[26px] leading-[1.15] font-black mt-1.5" style={{ border: 0, padding: 0, letterSpacing: '-0.02em' }}>{title}</h1>
         <p className="text-[14.5px] mt-2.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>{text}</p>
         <Link href={action.href} className="btn-main mt-6" style={{ borderRadius: 16 }} data-testid="not-found-action">{action.label}</Link>
-        <Link href="/" className="btn-main btn-main-quiet mt-2.5" style={{ borderRadius: 16 }} data-testid="not-found-home">Go to PadelMate</Link>
+        <Link href="/" className="btn-main btn-main-quiet mt-2.5" style={{ borderRadius: 16 }} data-testid="not-found-home">Go to PadelTech</Link>
         {nearby.length > 1 && (
           <div className="mt-7 text-left" id="nearby">
             <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Book now, nearby</div>

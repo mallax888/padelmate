@@ -78,7 +78,7 @@ export async function POST(request: Request) {
             ],
             ctaText: 'View match',
             ctaUrl: matchUrl,
-            footer: `PadelMate · ${venue.name}, ${venue.region}`,
+            footer: `PadelTech · ${venue.name}, ${venue.region}`,
           }),
         })
       )

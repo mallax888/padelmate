@@ -67,7 +67,7 @@ export default async function TournamentsPage() {
           </PanelCard>
           <PanelCard title={isStaff ? 'Run one yourself' : 'How it works'}>
             <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              {isStaff ? 'Pick a format, add players, and PadelMate draws the rounds and keeps the scores.' : 'Sign up from your phone. The draw is made for you, and scores update live as each round is played.'}
+              {isStaff ? 'Pick a format, add players, and PadelTech draws the rounds and keeps the scores.' : 'Sign up from your phone. The draw is made for you, and scores update live as each round is played.'}
             </p>
             {isStaff
               ? <Link href="/tournaments/new" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Start a tournament</Link>

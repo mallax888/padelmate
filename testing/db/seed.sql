@@ -1,4 +1,4 @@
--- Takapuna is the live club (Clubs on PadelMate); every other club starts off.
+-- Takapuna is the live club (Clubs on PadelTech); every other club starts off.
 insert into public.venue_settings (venue_slug, is_live) values ('auckland-takapuna', true)
   on conflict (venue_slug) do update set is_live = true;
 insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values

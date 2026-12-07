@@ -345,7 +345,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             onClick={() => setMenuOpen(false)}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#d4f53c', boxShadow: '0 0 8px #d4f53c99' }} />
             <span style={{ color: 'var(--text-primary)', letterSpacing: '2px' }}>
-              PADEL<span style={{ color: 'var(--brand-primary-text)' }}>MATE</span>
+              PADEL<span style={{ color: 'var(--brand-primary-text)' }}>TECH</span>
             </span>
           </Link>
           </span>
@@ -415,7 +415,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             <Link href={homeHref} className="flex items-center gap-2 font-bold text-sm px-1.5 min-w-0 mr-auto">
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#d4f53c', boxShadow: '0 0 8px #d4f53c99' }} />
               <span style={{ color: 'var(--text-primary)', letterSpacing: '2px' }}>
-                PADEL<span style={{ color: 'var(--brand-primary-text)' }}>MATE</span>
+                PADEL<span style={{ color: 'var(--brand-primary-text)' }}>TECH</span>
               </span>
             </Link>
             <span className="sidebar-icon-btn" data-testid="sidebar-theme"><ThemeToggle /></span>

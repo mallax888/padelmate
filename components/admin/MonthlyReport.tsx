@@ -1,5 +1,5 @@
 'use client'
-// The monthly owner report (owners only): what the club took, what PadelMate won back, what is still on the table,
+// The monthly owner report (owners only): what the club took, what PadelTech won back, what is still on the table,
 // how each court did, when people play, the players, and three ideas for the month ahead. The same numbers go out
 // by email on the 1st of each month.
 import Link from 'next/link'
@@ -68,7 +68,7 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
         <div className="rounded-[20px] p-5" style={{ ...CARD, borderColor: 'rgba(34,176,108,.45)' }} data-testid="report-won-back">
-          <div className="text-[14px] font-bold" style={{ color: 'var(--text-muted)' }}>Won back by PadelMate</div>
+          <div className="text-[14px] font-bold" style={{ color: 'var(--text-muted)' }}>Won back by PadelTech</div>
           <div className="text-[32px] font-black mt-1" style={{ color: GREEN_TEXT }}>{money(r.wonBack.total)}</div>
           <div className="text-[13px] font-bold mt-1" style={{ color: 'var(--text-muted)' }}>{parts.length ? parts.map(([t, v]) => `${t} ${money(v)}`).join(' · ') : 'Fill-it offers, the waitlist and share reminders add up here'}</div>
         </div>

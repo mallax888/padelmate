@@ -24,9 +24,9 @@ check('times read short', () => {
 })
 check('the share text says who, what, where, when, how to pay and how to stop, in two parts at most', () => {
   const t = shareText({ first: 'Jonesy', amount: '$23', court: 'Court 1', club: 'Pacific Padel Takapuna', when: 'Sat 6pm', payUrl: 'https://padelmate.co.nz/mybookings', stopUrl: 'https://padelmate.co.nz/texts?u=a0000000-0000-0000-0000-000000000003&s=abcdef123456' })
-  assert.match(t, /^PadelMate: Hi Jonesy, your \$23 share for Court 1 at Pacific Padel Takapuna, Sat 6pm is still to pay\. Pay here: https:\/\/padelmate\.co\.nz\/mybookings Stop texts: /)
+  assert.match(t, /^PadelTech: Hi Jonesy, your \$23 share for Court 1 at Pacific Padel Takapuna, Sat 6pm is still to pay\. Pay here: https:\/\/padelmate\.co\.nz\/mybookings Stop texts: /)
   assert.ok(segments(t) <= 2, String(t.length))
-  assert.match(shareText({ first: null, amount: '$23', court: 'C', club: 'X', when: 'W', lastCall: true, payUrl: 'p', stopUrl: 's' }), /^PadelMate: last call: your \$23 share/)
+  assert.match(shareText({ first: null, amount: '$23', court: 'C', club: 'X', when: 'W', lastCall: true, payUrl: 'p', stopUrl: 's' }), /^PadelTech: last call: your \$23 share/)
 })
 check('provider requests carry the number and text; answers are read', () => {
   const env = { CLICKSEND_USERNAME: 'u', CLICKSEND_API_KEY: 'k', TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 't', TWILIO_FROM: '+6400' }

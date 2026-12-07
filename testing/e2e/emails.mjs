@@ -29,7 +29,7 @@ const shot = async (name, m) => {
 }
 const common = (m, name) => {
   ok(`${name}: new light design`, !!m && /#F1F3F6/i.test(m.html) && !/#262B31/i.test(m.html))
-  ok(`${name}: says who runs PadelMate`, !!m && /Forge Ripple Limited/.test(m.html))
+  ok(`${name}: says who runs PadelTech`, !!m && /Forge Ripple Limited/.test(m.html))
 }
 try {
   // 1. Booking confirmed (the card payment message Stripe sends)

@@ -19,7 +19,7 @@ export const needsManager = (runBy: RunBy | null): boolean => runBy !== 'me'
 
 export type StartFacts = {
   runBy: RunBy | null
-  bankOn: boolean       // Stripe payouts are switched on for PadelMate
+  bankOn: boolean       // Stripe payouts are switched on for PadelTech
   bankDone: boolean     // the club can take card payments
   managers: number      // managers on the team
   invites: number       // manager invites waiting

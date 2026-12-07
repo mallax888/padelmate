@@ -199,7 +199,7 @@ export default function FinancialReports({
     setSavingCosts(false)
   }
   const mid = summary.byDay[Math.floor(summary.byDay.length / 2)]
-  const file = (what: string) => `padelmate-${what}-${clubName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${range.from}-to-${range.to}.csv`
+  const file = (what: string) => `padeltech-${what}-${clubName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${range.from}-to-${range.to}.csv`
   const [exporting, setExporting] = useState(false)
   const downloadExcel = async () => {
     setExporting(true)

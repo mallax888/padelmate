@@ -184,7 +184,7 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
             ))}
           </div>
           {liveContacts.length > shown && <button type="button" onClick={() => setShown(n => n + PAGE)} className="w-full mt-3 rounded-2xl py-3 text-[13.5px] font-extrabold" style={{ ...card, color: 'var(--brand-primary-text)' }}>Show more</button>}
-          <p className="text-[12px] mt-3 text-center" style={{ color: 'var(--text-subtle)' }}>These people have not made an account, so they cannot book yet. Dates are from your file, not PadelMate bookings.{contactInfo.unsubscribed > 0 ? ` ${contactInfo.unsubscribed} unsubscribed and are not shown.` : ''}</p>
+          <p className="text-[12px] mt-3 text-center" style={{ color: 'var(--text-subtle)' }}>These people have not made an account, so they cannot book yet. Dates are from your file, not PadelTech bookings.{contactInfo.unsubscribed > 0 ? ` ${contactInfo.unsubscribed} unsubscribed and are not shown.` : ''}</p>
           {reminding && <ReminderSheet venueSlug={venueSlug} club={club} count={contactInfo.reminderDue} emailReady={emailReady} onClose={() => setReminding(false)} />}
         </div>
       ) : (<>

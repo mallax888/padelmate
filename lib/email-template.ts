@@ -1,6 +1,6 @@
-// Shared shell for every email PadelMate sends: light, clean, the PadelMate name at the top, one card with a big
+// Shared shell for every email PadelTech sends: light, clean, the PadelTech name at the top, one card with a big
 // friendly heading, an optional "ticket" for a game (club, day, time, court, players, your share), one lime button
-// and a quieter second one, and a footer saying who runs PadelMate. Light on purpose: dark emails render badly in many
+// and a quieter second one, and a footer saying who runs PadelTech. Light on purpose: dark emails render badly in many
 // mail apps, and every mail app can darken a light email itself.
 //
 // Email HTML is old-fashioned on purpose (tables, inline styles, system fonts): Gmail, Outlook and Apple Mail all
@@ -35,7 +35,7 @@ export type EmailTicket = {
   rowAccent?: boolean               // lime value (an amount still to pay)
 }
 
-// The PadelMate ball (public/brand/ball-96.png, the same drawing as lib/ball.ts) as a picture: most mail apps won't
+// The PadelTech ball (public/brand/ball-96.png, the same drawing as lib/ball.ts) as a picture: most mail apps won't
 // draw SVG. Without a known web address, a plain lime dot stands in.
 function ballImg(): string {
   const base = (process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/$/, '')
@@ -115,7 +115,7 @@ export function renderEmailShell({
     <tr><td align="center" style="padding:24px 14px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
         <tr><td style="padding:0 4px 14px;font-size:14px;font-weight:800;letter-spacing:0.08em;color:${BRAND.text}">
-          ${ballImg()}PADEL<span style="color:${BRAND.primary}">MATE</span>
+          ${ballImg()}PADEL<span style="color:${BRAND.primary}">TECH</span>
         </td></tr>
         <tr><td style="background:${BRAND.surface};border:1px solid ${BRAND.border};border-radius:16px;padding:24px 22px">
           <h1 style="margin:0;font-size:24px;line-height:1.2;font-weight:800;color:${BRAND.text}">${heading}</h1>

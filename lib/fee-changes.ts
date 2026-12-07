@@ -1,4 +1,4 @@
-// Changing PadelMate's fee for a club, safely. Pure: tested on its own.
+// Changing PadelTech's fee for a club, safely. Pure: tested on its own.
 //   * Only the people named in PLATFORM_ADMIN_EMAILS (a setting in Vercel, not something an account can be given in the
 //     app) can change a club's fee. With no one named, nobody can.
 //   * A rise needs notice: it can start no sooner than NOTICE_DAYS after today. A cut can start straight away.
@@ -44,7 +44,7 @@ export const dayText = (d: string) => new Intl.DateTimeFormat('en-NZ', { weekday
 export function noticeText(o: { club: string; from: FeeSetting; to: FeeSetting; startsOn: string; sign?: string }): { title: string; body: string } {
   const rise = isRise(o.from, o.to)
   return {
-    title: rise ? `PadelMate's fee for ${o.club} is changing` : `Good news: PadelMate's fee for ${o.club} is going down`,
-    body: `From ${dayText(o.startsOn)}, PadelMate's fee on each payment goes from ${feeText(o.from, o.sign)} to ${feeText(o.to, o.sign)}. Payments before then keep the old fee. You can see every change in Club settings › Payouts.`,
+    title: rise ? `PadelTech's fee for ${o.club} is changing` : `Good news: PadelTech's fee for ${o.club} is going down`,
+    body: `From ${dayText(o.startsOn)}, PadelTech's fee on each payment goes from ${feeText(o.from, o.sign)} to ${feeText(o.to, o.sign)}. Payments before then keep the old fee. You can see every change in Club settings › Payouts.`,
   }
 }

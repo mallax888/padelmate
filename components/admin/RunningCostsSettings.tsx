@@ -58,7 +58,7 @@ export default function RunningCostsSettings({ venueSlug, costs, currency }: { v
               <button type="button" data-testid="running-costs-save" className="btn btn-primary btn-sm shrink-0" disabled={busy || !valid || !changed} onClick={saveAmount}>{busy ? 'Saving…' : 'Save'}</button>
             </div>
             <p className="text-[12px] mt-1.5 leading-relaxed" style={muted} data-testid="running-costs-daily">
-              {!valid ? 'Enter a number, like 9000.' : daily > 0 ? <>That works out at {perDayText(whole(daily, currency))}. PadelMate&apos;s 3% fee is already taken off your takings, so leave it out.</> : 'Leave it empty if you would rather not use the breakeven line.'}
+              {!valid ? 'Enter a number, like 9000.' : daily > 0 ? <>That works out at {perDayText(whole(daily, currency))}. PadelTech&apos;s 3% fee is already taken off your takings, so leave it out.</> : 'Leave it empty if you would rather not use the breakeven line.'}
             </p>
           </div>
           <div className="flex items-center justify-between gap-3">

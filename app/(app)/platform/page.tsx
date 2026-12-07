@@ -17,7 +17,7 @@ import { venueClock } from '@/lib/today'
 export const metadata = { title: 'Clubs and fees' }
 export const dynamic = 'force-dynamic'
 
-// For the person who runs PadelMate itself: new clubs waiting to be approved.
+// For the person who runs PadelTech itself: new clubs waiting to be approved.
 export default async function PlatformPage() {
   const caller = await loadTeamCaller()
   if (!caller) redirect('/club/login')
@@ -41,7 +41,7 @@ export default async function PlatformPage() {
     history: histories[i] ?? [], waiting: (histories[i] ?? []).find(h => !h.appliedAt && !h.cancelledAt) ?? null,
   }))
   const venues = VENUES.map(v => ({ slug: v.slug, name: v.name })).sort((a, b) => a.name.localeCompare(b.name))
-  // Clubs on PadelMate: each club's switch, courts and card payments, for the on/off list.
+  // Clubs on PadelTech: each club's switch, courts and card payments, for the on/off list.
   const admin = createAdminClient() as any
   const [{ data: liveRows, error: liveError }, { data: courtRows }, states, waiting, soonProbe] = await Promise.all([
     admin.from('venue_settings').select('venue_slug, is_live'),

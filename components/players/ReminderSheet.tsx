@@ -50,7 +50,7 @@ export default function ReminderSheet({ venueSlug, club, count, emailReady, onCl
           <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} data-testid="reminder-confirm" className="mt-0.5 w-5 h-5 shrink-0" />
           <span className="text-[12.5px] font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>I confirm these people gave {club} their details, and we&apos;re allowed to contact them about the club.</span>
         </label>
-        {!emailReady && <p role="alert" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }}>Email isn&apos;t set up on PadelMate yet, so nothing can be sent.</p>}
+        {!emailReady && <p role="alert" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }}>Email isn&apos;t set up on PadelTech yet, so nothing can be sent.</p>}
         {error && <p role="alert" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }}>{error}</p>}
         <button type="button" onClick={send} disabled={!confirmed || busy || !emailReady} data-testid="reminder-send" className="w-full rounded-full py-3.5 text-[15px] font-black mt-4" style={{ background: '#d4f53c', color: '#17240a', opacity: !confirmed || busy || !emailReady ? 0.55 : 1, minHeight: 50 }}>
           {busy ? 'Sending…' : `Send ${count} ${count === 1 ? 'reminder' : 'reminders'}`}

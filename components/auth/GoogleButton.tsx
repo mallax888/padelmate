@@ -1,5 +1,5 @@
 'use client'
-// "Continue with Google", on sign-up and log in. Shown only once Google is set up for PadelMate (NEXT_PUBLIC_GOOGLE_SIGNIN
+// "Continue with Google", on sign-up and log in. Shown only once Google is set up for PadelTech (NEXT_PUBLIC_GOOGLE_SIGNIN
 // is "on"), so nobody meets a button that can't work yet. A first sign-in makes the account and goes through the usual
 // welcome steps (name, level, home club, mobile); after that it is one tap. Wherever they were going (an invite, a
 // club's booking page) is kept.

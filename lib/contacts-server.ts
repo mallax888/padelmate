@@ -28,7 +28,7 @@ export async function loadContacts(admin: Admin, slug: string): Promise<Contact[
   return ((data ?? []) as any[]).map(toContact)
 }
 
-// Which of these emails already have a PadelMate account (email -> user id), and which are already this club's contacts.
+// Which of these emails already have a PadelTech account (email -> user id), and which are already this club's contacts.
 export async function knownFor(admin: Admin, slug: string, emails: string[]): Promise<Known> {
   const profiles = new Map<string, string>(), contacts = new Set<string>()
   for (const part of chunks(Array.from(new Set(emails)), 150)) {

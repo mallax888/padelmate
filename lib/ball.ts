@@ -1,4 +1,4 @@
-// The one PadelMate ball (mockup option 3): lime, two curved seams across the top and bottom, thick white lines. Shared by the React
+// The one PadelTech ball (mockup option 3): lime, two curved seams across the top and bottom, thick white lines. Shared by the React
 // ball (components/ui/BrandMark.tsx), the poster and the picture the emails use (public/brand/ball-*.png).
 export const BALL = {
   stops: [[0, '#eeff8a'], [0.55, '#d4f53c'], [1, '#a3c41a']] as [number, string][],

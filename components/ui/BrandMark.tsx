@@ -1,4 +1,4 @@
-// The PadelMate ball and name. One ball everywhere (the logo, the front page, "You're booked!", the poster, the desk
+// The PadelTech ball and name. One ball everywhere (the logo, the front page, "You're booked!", the poster, the desk
 // sheet; the emails use a picture of the same ball): lime, two seams across the top and bottom, and white lines
 // thick enough to read at logo size. The drawing lives in lib/ball.ts so pages that build HTML by hand
 // (the poster) use exactly the same shapes.
@@ -32,14 +32,14 @@ export default function BrandMark({ size = 14, stacked = false, onBlue = false }
     return (
       <div className="flex flex-col items-center" style={{ gap: 8 }}>
         <PadelBall size={size * 1.8} />
-        <div style={{ fontSize: size, fontWeight: 900, letterSpacing: '-0.01em', userSelect: 'none' }}>PADEL<span style={{ color: mate }}>MATE</span></div>
+        <div style={{ fontSize: size, fontWeight: 900, letterSpacing: '-0.01em', userSelect: 'none' }}>PADEL<span style={{ color: mate }}>TECH</span></div>
       </div>
     )
   }
   return (
     <span className="inline-flex items-center" style={{ gap: 8, fontWeight: 900, letterSpacing: '0.14em', fontSize: size, userSelect: 'none' }}>
       <PadelBall size={Math.round(size * 1.6)} />
-      <span>PADEL<span style={{ color: mate }}>MATE</span></span>
+      <span>PADEL<span style={{ color: mate }}>TECH</span></span>
     </span>
   )
 }

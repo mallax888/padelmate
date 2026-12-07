@@ -5,7 +5,7 @@ import { platformAdminEmails } from '@/lib/fee-changes'
 
 export type ClubOwner = { id: string; email: string | null; name: string | null }
 
-// Owners given this club (or its country). Owners with no limit (the people running PadelMate) are left out, and so,
+// Owners given this club (or its country). Owners with no limit (the people running PadelTech) are left out, and so,
 // when `skipNamed`, are the people named in PLATFORM_ADMIN_EMAILS.
 export async function clubOwners(admin: any, venueSlug: string, opts: { skipNamed?: boolean } = {}): Promise<ClubOwner[]> {
   const { data } = await admin.from('profiles').select('id, email, full_name, nickname, managed_venue_slug, managed_country').eq('role', 'admin')

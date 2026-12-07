@@ -13,7 +13,7 @@ export default function Landing() {
       <nav className={styles.nav}>
         <div className={styles.brand}>
           <span className={styles.brandball} style={{ display: 'inline-flex' }}><PadelBall size={38} /></span>
-          <div className={styles.brandword} aria-label="PadelMate">PADEL<span className={styles.brandclub}>MATE</span></div>
+          <div className={styles.brandword} aria-label="PadelTech">PADEL<span className={styles.brandclub}>TECH</span></div>
         </div>
         <div className={styles.navActions}>
           <Link href="/auth/login" className={`${styles.btn} ${styles.btnLime} ${styles.btnNav}`} data-testid="landing-signin">Log in</Link>
@@ -21,7 +21,7 @@ export default function Landing() {
       </nav>
 
       <div className={styles.wrap}>
-        <section style={{ padding: '36px 0 44px', textAlign: 'center', color: 'var(--ink)' }} id="choose" aria-label="Choose how you use PadelMate" data-testid="two-doors">
+        <section style={{ padding: '36px 0 44px', textAlign: 'center', color: 'var(--ink)' }} id="choose" aria-label="Choose how you use PadelTech" data-testid="two-doors">
           <h1 style={{ fontSize: 'clamp(30px, 5vw, 46px)', lineHeight: 1.1, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>Padel, made simple.<br /><span style={{ color: 'var(--lime)' }}>Who are you today?</span></h1>
           <p style={{ opacity: 0.75, margin: '12px auto 28px', maxWidth: 480 }}>Pick one and we&apos;ll show you what&apos;s in it for you.</p>
           <RoleDoors />
