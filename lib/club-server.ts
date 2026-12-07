@@ -1,6 +1,6 @@
 // Server-only helpers for club requests and team invites (service-role client).
 import { resend, emailFrom } from '@/lib/resend'
-import { renderEmailShell } from '@/lib/email-template'
+import { renderEmailShell, emailTip } from '@/lib/email-template'
 import { getAppUrl } from '@/lib/env'
 import { hashToken, inviteState, type InviteState } from '@/lib/club-access'
 
@@ -13,12 +13,14 @@ export const tableMissing = (error: any): boolean =>
 const esc = (s: string): string => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 
 // Best effort: a failed email never loses the request or invite (the link is also shown to whoever created it).
-export async function sendClubEmail(o: { to: string; subject: string; heading: string; intro: string; ctaText?: string; ctaUrl?: string; footer: string }): Promise<boolean> {
+export async function sendClubEmail(o: { to: string; subject: string; heading: string; intro: string; ctaText?: string; ctaUrl?: string; footer: string
+  rows?: { label: string; value: string }[]; tip?: string; note?: string; preheader?: string }): Promise<boolean> {
   if (!process.env.RESEND_API_KEY) return false
   try {
     await resend.emails.send({
       from: emailFrom(), to: o.to, subject: o.subject,
-      html: renderEmailShell({ heading: esc(o.heading), intro: o.intro, ctaText: o.ctaText, ctaUrl: o.ctaUrl, footer: esc(o.footer) }),
+      html: renderEmailShell({ heading: esc(o.heading), intro: o.intro, ctaText: o.ctaText, ctaUrl: o.ctaUrl, footer: esc(o.footer),
+        rows: (o.rows ?? []).map(r => ({ label: esc(r.label), value: esc(r.value) })), extraHtml: o.tip ? emailTip(o.tip) : '', note: o.note ? esc(o.note) : undefined, preheader: o.preheader }),
     })
     return true
   } catch (e) {

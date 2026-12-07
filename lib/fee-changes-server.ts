@@ -5,7 +5,15 @@ import { clubOwners } from '@/lib/owner-notes-server'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { getVenue } from '@/lib/venues'
 import { resend, emailFrom } from '@/lib/resend'
-import { renderEmailShell } from '@/lib/email-template'
+import { renderEmailShell, emailTip, emailRows } from '@/lib/email-template'
+
+// Now and the new fee, side by side, for the fee change email.
+const feeCents = (paidCents: number, f: FeeSetting) => Math.round(paidCents * f.percent / 100) + Math.round(f.fixed * 100)
+function feeCompareHtml(from: FeeSetting, to: FeeSetting, startsOn: string): string {
+  const box = (label: string, value: string, warm: boolean) =>
+    `<td width="46%" style="background:${warm ? '#FFF3D6' : '#F1F3F6'};border-radius:12px;padding:12px;text-align:center"><div style="font-size:12px;font-weight:700;color:${warm ? '#8A5A00' : '#6B7480'}">${label}</div><div style="font-size:22px;font-weight:800;color:#0F151C;margin-top:2px">${value}</div></td>`
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr>${box('Now', feeText(from), false)}<td width="8%" style="text-align:center;color:#8A929C;font-weight:800">›</td>${box(`From ${dayText(startsOn)}`, feeText(to), true)}</tr></table>`
+}
 import { dayText, feeText, noticeText } from '@/lib/fee-changes'
 import type { FeeSetting } from '@/lib/connect-rules'
 
@@ -69,11 +77,17 @@ export async function scheduleFeeChange(admin: any, o: { venueSlug: string; from
     if (p.email && process.env.RESEND_API_KEY) {
       try {
         await resend.emails.send({ from: emailFrom(), to: p.email, subject: notice.title,
-          html: renderEmailShell({ heading: notice.title, intro: `${p.name ? `Hi ${p.name}, ` : ''}${notice.body}`,
-            rows: [{ label: 'Now', value: feeText(o.from) }, { label: `From ${dayText(o.startsOn)}`, value: feeText(o.to) }],
-            extraHtml: o.note ? `<p style="font-size:14px">${o.note.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' } as any)[c])}</p>` : '',
+          html: renderEmailShell({ heading: notice.title, intro: `${p.name ? `Hi ${p.name}, here's` : "Here's"} what's changing for ${club}. You don't need to do anything.`,
+            preheader: `From ${dayText(o.startsOn)}: ${feeText(o.to)} (now ${feeText(o.from)})`,
+            extraHtml: feeCompareHtml(o.from, o.to, o.startsOn)
+              + emailRows([
+                { label: 'On an $80 booking', value: `$${(feeCents(8000, o.to) / 100).toFixed(2)} (was $${(feeCents(8000, o.from) / 100).toFixed(2)})` },
+                { label: `Payments before ${dayText(o.startsOn)}`, value: `Stay at ${feeText(o.from)}` },
+              ])
+              + (o.note ? emailTip(o.note.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' } as any)[c])) : ''),
             ctaText: 'See it in Club settings', ctaUrl: `${o.origin}/admin/setup?venue=${encodeURIComponent(o.venueSlug)}#payouts`,
-            footer: 'You get this because you own a club on PadelMate. Fee changes are always announced before they start.' }) } as any)
+            note: 'Fee changes are always announced at least 30 days before a rise starts.',
+            footer: 'You get this because you own a club on PadelMate.' }) } as any)
       } catch (err) { console.error('Fee change email failed', p.id, err) }
     }
   }

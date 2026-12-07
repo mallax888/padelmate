@@ -328,6 +328,7 @@ export async function POST(request: Request) {
               appUrl: getAppUrl(request),
               specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, booking.date) : [],
               venueLabel: venue ? `PadelMate · ${venue.name}, ${venue.region}` : 'PadelMate',
+              venueName: venue?.name,
               // The club's own cancellation rule, the same words as the booking screen.
               cancelLine: await loadRule(supabase, venueSlug).then(r => `${freeUntilLine(r)}. ${afterText(r)}`).catch(() => undefined),
             })

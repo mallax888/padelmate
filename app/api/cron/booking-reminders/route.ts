@@ -3,6 +3,45 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { sendPushToUser } from '@/lib/push'
 import { venueInstant, timezoneForVenueSlug } from '@/lib/timezone'
+import { fmtClockRange } from '@/lib/clock'
+import { resend, emailFrom } from '@/lib/resend'
+import { renderEmailShell } from '@/lib/email-template'
+import { getVenue } from '@/lib/venues'
+import { getAppUrl } from '@/lib/env'
+
+// The "your game is in 2 hours" email: the game at a glance, who's playing, whether everyone has paid, and directions.
+// Best effort: a failed email never stops the reminder being marked sent.
+async function emailReminder(admin: any, b: any, appUrl: string): Promise<void> {
+  if (!process.env.RESEND_API_KEY) return
+  try {
+    const { data: who } = await admin.from('profiles').select('email, full_name, nickname').eq('id', b.user_id).maybeSingle()
+    if (!who?.email) return
+    const { data: splits } = await admin.from('booking_splits').select('status, profiles!booking_splits_user_id_fkey ( full_name, nickname )').eq('booking_id', b.id)
+    const name = (p: any) => (p?.nickname ?? p?.full_name ?? '').trim()
+    const others = ((splits ?? []) as any[]).map(s => name(s.profiles)).filter(Boolean)
+    const unpaid = ((splits ?? []) as any[]).filter(s => s.status === 'pending').length
+    const venue = b.courts?.venue_slug ? getVenue(b.courts.venue_slug) : null
+    const me = name(who) || 'there'
+    await resend.emails.send({
+      from: emailFrom(), to: who.email, subject: `In 2 hours: padel at ${fmtClock(b.start_time)} 🎾`,
+      html: renderEmailShell({
+        preheader: `${b.courts?.name ?? 'Your court'}${venue ? ` at ${venue.name}` : ''} · ${fmtClock(b.start_time)}`,
+        heading: `Game on, ${me.split(' ')[0]}!`,
+        intro: 'Your game starts in about 2 hours. Here it is at a glance.',
+        ticket: {
+          kicker: 'In 2 hours',
+          title: `${fmtClockRange(b.start_time, b.end_time)} · ${b.courts?.name ?? 'Your court'}`,
+          sub: venue ? `${venue.name} · ${venue.address}` : undefined,
+          people: [me, ...others],
+          ...(splits && splits.length ? { rowLabel: unpaid ? 'Still to pay' : "Everyone's paid", rowValue: unpaid ? `${unpaid} ${unpaid === 1 ? 'player' : 'players'}` : `${splits.length + 1} of ${splits.length + 1} ✓`, rowAccent: !unpaid } : {}),
+        },
+        ctaText: 'See your booking', ctaUrl: `${appUrl}/mybookings`,
+        ...(venue ? { secondText: 'Get directions', secondUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.name}, ${venue.address}`)}` } : {}),
+        footer: '',
+      }),
+    })
+  } catch (err) { console.error('Reminder email failed', b.id, err) }
+}
 
 // The UTC calendar date `days` away from this instant, as 'YYYY-MM-DD'.
 const isoDateOffset = (from: Date, days: number) =>
@@ -34,7 +73,7 @@ export async function GET(request: Request) {
 
   const { data: bookings, error } = await admin
     .from('bookings')
-    .select('id, user_id, date, start_time, courts(name, type, venue_slug)')
+    .select('id, user_id, date, start_time, end_time, courts(name, type, venue_slug)')
     .eq('status', 'confirmed')
     .is('reminder_sent_at', null)
     .not('user_id', 'is', null)
@@ -69,6 +108,7 @@ export async function GET(request: Request) {
       body: `${court?.name ?? 'Your court'}${court?.type ? ' — ' + court.type : ''} at ${fmtClock(b.start_time)}`,
       url: '/mybookings',
     })
+    await emailReminder(admin, b, getAppUrl(request))
     await admin.from('bookings').update({ reminder_sent_at: new Date().toISOString() }).eq('id', b.id)
   }
 
