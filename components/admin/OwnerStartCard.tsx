@@ -30,6 +30,7 @@ export default function OwnerStartCard({ plan, links }: { plan: StartPlan; links
       <div className="rounded-[20px] px-5 py-4" style={CARD}>
         <div className="text-[16px] font-extrabold" style={{ color: 'var(--text-primary)' }} data-testid="start-theirs-title">{plan.theirsTitle}</div>
         <div className="flex flex-col" style={{ borderTop: '1px solid var(--border)', marginTop: 8 }}>{plan.theirs.map(s => <Row key={s.key} s={s} />)}</div>
+        {links.starter && <Link href={links.starter} className="inline-block mt-1.5 text-[13px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }} data-testid="start-starter-pack">Get your starter pack: poster, launch message, first week ›</Link>}
       </div>
     </section>
   )

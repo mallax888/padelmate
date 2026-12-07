@@ -65,6 +65,9 @@ const ICONS: Record<string, JSX.Element> = {
   '/admin/suggestions': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
   ),
+  '/admin/starter': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-3-5-4-5-1.5S10 8 12 8zM12 8c1.5-3 5-4 5-1.5S14 8 12 8z"/></svg>
+  ),
   '/admin/team': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
   ),
@@ -133,6 +136,8 @@ const MANAGER_TAB_ITEMS: ClubItem[] = [
 // Courts, hours, prices and coaches: the parts of Club settings a manager looks after; and the team (managers only).
 const MANAGER_SETUP_ITEM: ClubItem = { href: '/admin/setup', label: 'Courts, hours & prices', tab: null }
 const MANAGER_TEAM_ITEM: ClubItem = { href: '/admin/team', label: 'Team', tab: null }
+// The club's starter pack (poster, launch message, first week): owners and managers both.
+const STARTER_ITEM: ClubItem = { href: '/admin/starter', label: 'Starter pack', tab: null }
 // A manager the owner lets see today's money gets Money in Players' place (Players moves under More).
 const MONEY_ITEM: ClubItem = { href: '/admin/money', label: 'Money', tab: null }
 const MANAGER_MONEY_TAB_ITEMS: ClubItem[] = [...MANAGER_TAB_ITEMS.slice(0, 3), MONEY_ITEM]
@@ -144,6 +149,7 @@ const OWNER_TAB_ITEMS: ClubItem[] = [
   { href: '/admin/team',           label: 'Team',      tab: null },
 ]
 const OWNER_MORE_ITEMS: ClubItem[] = [
+  STARTER_ITEM,
   { href: '/admin?tab=xero',       label: 'Xero',      tab: 'xero' },
 ]
 const MANAGER_CLUB_ITEMS = NAV_ITEMS.filter(i => ['/players', '/tournaments', '/ladders'].includes(i.href))
@@ -446,6 +452,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                   <div className="flex flex-col gap-0.5" data-testid="manager-setup-link">
                     <SidebarLink href={MANAGER_SETUP_ITEM.href} label={MANAGER_SETUP_ITEM.label} active={pathname.startsWith(MANAGER_SETUP_ITEM.href)} />
                     <SidebarLink href={MANAGER_TEAM_ITEM.href} label={MANAGER_TEAM_ITEM.label} active={pathname.startsWith(MANAGER_TEAM_ITEM.href)} />
+                    <SidebarLink href={STARTER_ITEM.href} label={STARTER_ITEM.label} active={pathname.startsWith(STARTER_ITEM.href)} />
                   </div>
                 </>
               )}
@@ -525,7 +532,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                       ? [{ label: null as string | null, items: OWNER_MORE_ITEMS }]
                       : [
                           { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => withMoney || i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
-                          { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM] },
+                          { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM] },
                         ]),
                     ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }] }] : []),
                   ]
