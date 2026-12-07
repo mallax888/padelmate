@@ -23,8 +23,7 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, price
       className="w-full flex items-center gap-3 rounded-[20px] p-4 text-left transition-colors"
       style={on ? { background: 'var(--today-block-bg)', border: '1px solid transparent', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', opacity: dim ? 0.7 : 1 }}
       onMouseEnter={e => { if (!on) e.currentTarget.style.borderColor = 'var(--brand-primary)' }} onMouseLeave={e => { if (!on) e.currentTarget.style.borderColor = 'var(--border)' }}>
-      {/* priceBig (How long?): the same look as the court picker. A white tile with the number in blue, the length beside it, and a plain white price on the right. */}
-      {/* How long? on a phone: the minutes sit in a blue button. On a computer: a white tile like the court picker (blue once picked). */}
+      {/* priceBig (How long?): the minutes in the same blue tile as the dates, and the price on the right. */}
       <span aria-hidden className={`shrink-0 flex flex-col items-center justify-center${priceBig ? ' len-tile' : ''}`} data-on={priceBig ? (on ? 'true' : 'false') : undefined}
         style={priceBig ? { width: 48, height: 48, borderRadius: 14 } : { width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
         <span className={`font-black${priceBig ? ' len-lbl' : ''}`} style={{ fontSize: 8, letterSpacing: '0.12em', color: priceBig ? undefined : '#cfe0ff' }}>{label}</span>
