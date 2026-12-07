@@ -1,3 +1,4 @@
+import { loadFeeHistory } from '@/lib/fee-changes-server'
 import { NextResponse } from 'next/server'
 import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -51,7 +52,12 @@ export async function GET(request: Request) {
     live = false
   }
   const state = connectState(row)
-  const out: any = { ...base, state, due: describeDue(row.requirements_due), fee: feeOf(row), live, payoutsEnabled: row.payouts_enabled }
+  // Fee changes (database 058): any one waiting, and the history, so the owner always knows what's coming.
+  const history = (await loadFeeHistory(admin, slug)) ?? []
+  const waiting = history.find(h => !h.appliedAt && !h.cancelledAt) ?? null
+  const out: any = { ...base, state, due: describeDue(row.requirements_due), fee: feeOf(row), live, payoutsEnabled: row.payouts_enabled,
+    feeWaiting: waiting ? { to: waiting.to, startsOn: waiting.startsOn } : null,
+    feeHistory: history.filter(h => !h.cancelledAt).map(h => ({ from: h.from, to: h.to, startsOn: h.startsOn, started: !!h.appliedAt })) }
 
   if (state === 'ready' && live) {
     try {

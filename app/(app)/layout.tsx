@@ -4,7 +4,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { cookies } from 'next/headers'
 import Navbar from '@/components/ui/Navbar'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { splitOn } from '@/lib/club-access'
+import { isPlatformAdmin, splitOn } from '@/lib/club-access'
 import { VIEW_COOKIE, modesFor, resolveViewMode } from '@/lib/view-mode'
 
 export default async function AppLayout({
@@ -39,7 +39,7 @@ export default async function AppLayout({
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg-base)' }}>
       <LaunchHome />
-      <Navbar viewMode={resolveViewMode((profile as any)?.role, cookies().get(VIEW_COOKIE)?.value, splitOn())} modes={modesFor((profile as any)?.role, splitOn())} managerMoney={managerMoney} isPlatform={(profile as any)?.role === 'admin' && !(profile as any)?.managed_venue_slug && !(profile as any)?.managed_country} />
+      <Navbar viewMode={resolveViewMode((profile as any)?.role, cookies().get(VIEW_COOKIE)?.value, splitOn())} modes={modesFor((profile as any)?.role, splitOn())} managerMoney={managerMoney} isPlatform={isPlatformAdmin({ role: (profile as any)?.role, reach: { venueSlug: (profile as any)?.managed_venue_slug ?? null, country: (profile as any)?.managed_venue_slug ? null : (profile as any)?.managed_country ?? null }, email: session!.user.email ?? null })} />
       {/* md:ml offsets the fixed desktop sidebar; the inner wrapper keeps the
           content width, centred on every screen so no page sits to one side, however wide it is. */}
       <main className="md:ml-[220px] px-3 sm:px-4 md:px-8 pt-6 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-6 overflow-x-hidden">

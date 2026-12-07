@@ -53,6 +53,7 @@ NEXT_PUBLIC_GOOGLE_SIGNIN=on
 RESEND_API_KEY=re_dummy
 SMS_PROVIDER=log
 CRON_SECRET=cron_test_padelmate
+PLATFORM_ADMIN_EMAILS=owner@test.nz
 ENV
 fuser -k 3000/tcp >/dev/null 2>&1 || true
 cd "$ROOT"

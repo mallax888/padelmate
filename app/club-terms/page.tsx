@@ -20,7 +20,7 @@ export default function ClubTermsPage() {
       </UL>
 
       <H2>3. Our fee</H2>
-      <P>We charge a platform fee on each payment taken through {BUSINESS.tradingName}: a percentage, plus a fixed amount if one is set for your club. The fee that applies to your club is shown to you in the app under <B>Clubs and fees</B> before you connect. It is taken from each payment as it happens. If a payment is refunded in full, our fee on it is refunded too. We will tell you before any change to your fee, and a change does not apply to payments already made.</P>
+      <P>We charge a platform fee on each payment taken through {BUSINESS.tradingName}: a percentage, plus a fixed amount if one is set for your club. The fee that applies to your club is shown to you in the app under <B>Club settings › Payouts</B> before you connect, and every month&apos;s fees are listed in your <B>Fee statement</B>. It is taken from each payment as it happens. If a payment is refunded in full, our fee on it is refunded too. Our fee is never more than 10% of a payment. We will give you at least 30 days&apos; notice, by email and in the app, before any increase to your fee; a reduction can start straight away. A change never applies to payments already made.</P>
 
       <H2>4. Your responsibilities</H2>
       <UL>

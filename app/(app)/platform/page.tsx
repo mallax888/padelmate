@@ -10,6 +10,9 @@ import { clubStates } from '@/lib/live-clubs'
 import { waitingCounts } from '@/lib/club-waitlist'
 import { connectState } from '@/lib/connect-rules'
 import { getVenue } from '@/lib/venues'
+import { applyDueFeeChanges, loadFeeHistory } from '@/lib/fee-changes-server'
+import { canChangeFees } from '@/lib/fee-changes'
+import { venueClock } from '@/lib/today'
 
 export const metadata = { title: 'Clubs and fees' }
 export const dynamic = 'force-dynamic'
@@ -27,10 +30,15 @@ export default async function PlatformPage() {
     // The club the form named, if it is already in the list.
     suggestedSlug: VENUES.find(v => v.name.toLowerCase() === String(r.club_name).trim().toLowerCase())?.slug ?? '',
   }))
+  // Any scheduled fee change whose day has come starts now, so the fees below are the ones in force.
+  await applyDueFeeChanges(createAdminClient() as any, null)
   const { data: acctRows } = await (createAdminClient() as any).from('club_stripe_accounts').select('*').order('created_at')
-  const fees: ClubFee[] = (acctRows ?? []).map((a: any) => ({
+  const histories = await Promise.all(((acctRows ?? []) as any[]).map(a => loadFeeHistory(createAdminClient() as any, a.venue_slug)))
+  const historyReady = histories.every(h => h !== null)
+  const fees: ClubFee[] = (acctRows ?? []).map((a: any, i: number) => ({
     venueSlug: a.venue_slug, name: getVenue(a.venue_slug).name, state: connectState(a),
-    percent: Number(a.fee_percent), fixed: Number(a.fee_fixed),
+    percent: Number(a.fee_percent), fixed: Number(a.fee_fixed), today: venueClock(a.venue_slug, Date.now()).date,
+    history: histories[i] ?? [], waiting: (histories[i] ?? []).find(h => !h.appliedAt && !h.cancelledAt) ?? null,
   }))
   const venues = VENUES.map(v => ({ slug: v.slug, name: v.name })).sort((a, b) => a.name.localeCompare(b.name))
   // Clubs on PadelMate: each club's switch, courts and card payments, for the on/off list.
@@ -68,7 +76,7 @@ export default async function PlatformPage() {
           </div>
         </div>
       </div>
-      <div className="mt-8"><ClubFees clubs={fees} /></div>
+      <div className="mt-8"><ClubFees clubs={fees} canChange={canChangeFees(caller.email)} historyReady={historyReady} /></div>
     </div>
   )
 }
