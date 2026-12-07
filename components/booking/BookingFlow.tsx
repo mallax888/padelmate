@@ -1064,7 +1064,7 @@ export default function BookingFlow({
 
   // The open question's card. `back` is only for moving between the three Where screens.
   const askCard = (children: React.ReactNode, o: { title: string; subtitle?: string; back?: boolean } = { title: groupLabel[groupNow] }) => (
-    <div className="rounded-[20px] p-5 sm:p-6 animate-fade-in" data-testid="open-question" style={{ background: 'var(--bg-surface)', border: '1.5px solid var(--brand-primary)', boxShadow: '0 0 0 4px var(--brand-primary-muted)' }}>
+    <div className="rounded-[20px] p-5 sm:p-6 animate-fade-in" data-testid="open-question" data-panel-end style={{ background: 'var(--bg-surface)', border: '1.5px solid var(--brand-primary)', boxShadow: '0 0 0 4px var(--brand-primary-muted)' }}>
       <div className="flex items-start gap-3 mb-4">
         {o.back && (
           <button onClick={() => { goBack(); playBackSound() }} aria-label="Back"
@@ -1092,7 +1092,8 @@ export default function BookingFlow({
           <PanelCard title="Your booking" testId="booking-summary">
             <PanelRow label="Club" value={venue?.name ?? 'Not chosen yet'} />
             <PanelRow label="Day" value={date ? formatDate(date) : '–'} />
-            <PanelRow label="Length" value={duration ? durationLabel(duration) : '–'} />
+            {/* 60 minutes is only a starting choice: show it once the player has got to the length question. */}
+            <PanelRow label="Length" value={duration && visibleSteps.indexOf(step) >= visibleSteps.indexOf('duration') ? durationLabel(duration) : '–'} />
             <PanelRow label="Time" value={time ? fmtClockRange(time, endTimeNow) : '–'} />
             <PanelRow label="Court" value={assignedCourt?.name ?? '–'} />
             <div className="pt-2.5 mt-1 flex justify-between items-baseline" style={{ borderTop: '1px solid var(--border)' }}>
@@ -1101,7 +1102,7 @@ export default function BookingFlow({
             </div>
           </PanelCard>
           <PanelCard title="Good to know">
-            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>On the last step you can add friends: each pays their own share, and free seats are yours to give.</p>
+            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>On the last step you can add friends, and everyone pays their own share. Got a spot nobody&apos;s taken yet? Share an invite link and whoever you send it to can grab it.</p>
           </PanelCard>
         </div>
       }>
