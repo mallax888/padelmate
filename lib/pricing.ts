@@ -31,5 +31,9 @@ export function computeCourtPrice(
   discount: number,
   tests?: PriceTest[] | null,
 ): number {
-  return Math.round(basePricePerHour(court, dateStr, timeStr, tests) * (1 - discount) * durationHours)
+  return toCents(basePricePerHour(court, dateStr, timeStr, tests) * (1 - discount) * durationHours)
 }
+
+// Prices are worked out to the cent (a $70/hr court with 15% off is $59.50 an hour, not $60), so a price is never
+// rounded up or down by up to 50c and every length adds up.
+export const toCents = (n: number): number => Math.round(n * 100) / 100

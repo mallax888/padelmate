@@ -18,7 +18,7 @@ import { weeksPhrase } from '@/lib/regular-pay'
 import { planWeeks, seriesDates, weekdayPlural, WEEK_OPTIONS, type DatedBusy } from '@/lib/regulars-rules'
 import { CLOSED_SHORT, closedLine, isOpenForBooking, weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
-import { isPeakTime, computeCourtPrice, basePricePerHour } from '@/lib/pricing'
+import { isPeakTime, computeCourtPrice, basePricePerHour, toCents } from '@/lib/pricing'
 import type { PriceTest } from '@/lib/price-tests'
 import PayButton from '@/components/ui/PayButton'
 import { giftToApply } from '@/lib/gift-cards'
@@ -560,9 +560,10 @@ export default function BookingFlow({
   const isSlotAvailable = (t: string) => freeCourtsAt(t).length > 0
 
   // The price beside each length: the lowest court price for that many hours on the chosen day, at the off-peak rate.
+  // The club's own price: a member's discount only comes off when they pay.
   const fromPrice = (hours: number): string | null => {
     if (!date || selectableCourts.length === 0) return null
-    const lowest = Math.min(...selectableCourts.map(c => Math.round(c.price_per_hour * (1 - discount) * hours)))
+    const lowest = Math.min(...selectableCourts.map(c => toCents(c.price_per_hour * hours)))
     return Number.isFinite(lowest) ? formatPrice(lowest, currency) : null
   }
 
@@ -667,6 +668,15 @@ export default function BookingFlow({
   }
   const confirmOffer = offerAt(assignedCourt, time)
   const courtPrice = assignedCourt && date && time && duration ? (confirmOffer ? confirmOffer.price : computeCourtPrice(assignedCourt, date, time, duration, discount, priceTests)) : 0
+  // Prices are the club's own until the player pays: the discount (their plan, or a deal) is shown, and taken off, on
+  // the Check and pay step only. courtPrice is what is charged; listPrice is the club's price before any discount.
+  const listPrice = assignedCourt && date && time && duration ? computeCourtPrice(assignedCourt, date, time, duration, 0, priceTests) : 0
+  const saving = toCents(listPrice - courtPrice)
+  const atPay = step === 'confirm' && confirmStage === 'pay'
+  const shownPrice = atPay ? courtPrice : listPrice
+  const discountLabel = confirmOffer
+    ? `Deal · ${confirmOffer.offer.discount_percent}% off`
+    : `${planOf(effectivePlans(plans, homeSlug), tier).name} member · ${Math.round(discount * 100)}% off`
 
   // Everyone the court is split with besides the booker: people picked from the
   // member list plus seats held open by link. Every price on this screen, and
@@ -1034,7 +1044,7 @@ export default function BookingFlow({
   if (step === 'confirm' && assignedCourt && date && time) {
     const playersDone = done('players')
     const regularDone = !!askRegular && done('regular')
-    const yourShare = seatCount > 0 ? bookerShareCents(courtPrice, seatCount + 1) / 100 : courtPrice
+    const yourShare = seatCount > 0 ? bookerShareCents(shownPrice, seatCount + 1) / 100 : shownPrice
     const friendWords = [...splitNames, ...(inviteSeats > 0 ? [`${inviteSeats} invite link${inviteSeats === 1 ? '' : 's'}`] : [])]
     answeredRows.push(
       <BookingTicket key="ticket" courtName={assignedCourt.name} dateLabel={formatDate(date)} time={fmtClock(time)} endTime={fmtUntil(time, endTimeNow)} lengthLabel={durationLabel(duration!)}
@@ -1042,7 +1052,7 @@ export default function BookingFlow({
         who={playersDone ? (seatCount > 0 ? `You + ${friendWords.join(', ') || `${seatCount} other${seatCount === 1 ? '' : 's'}`}` : 'Just you') : undefined}
         weekly={regularDone ? (regular && date ? `Every ${weekdayPlural(date).slice(0, -1)} for ${regularWeeks} weeks${prepayActive ? ', all paid now' : ''}` : 'Just this once') : undefined}
         priceLabel={playersDone && seatCount > 0 ? 'You pay' : 'Price'} price={formatPrice(playersDone ? yourShare : courtPrice, currency)}
-        courtTotal={playersDone && seatCount > 0 ? formatPrice(courtPrice, currency) : undefined}
+        courtTotal={playersDone && seatCount > 0 ? formatPrice(shownPrice, currency) : undefined}
         courtPicked={!!pickedCourt} onChangeCourt={courtChoice ? () => { setStep('court'); playBackSound() } : undefined}
         onEdit={() => { setStep('time'); playBackSound() }} onChangeVenue={changeWhere}
         onChangePlayers={() => { setConfirmStage('players'); playBackSound() }} onChangeWeekly={() => { setConfirmStage('regular'); playBackSound() }} />,
@@ -1099,7 +1109,7 @@ export default function BookingFlow({
             <PanelRow label="Court" value={assignedCourt?.name ?? '–'} />
             <div className="pt-2.5 mt-1 flex justify-between items-baseline" style={{ borderTop: '1px solid var(--border)' }}>
               <span className="text-[14px] font-bold" style={{ color: 'var(--text-muted)' }}>Court price</span>
-              <span className="text-[22px] font-black" data-testid="booking-summary-price" style={{ color: 'var(--text-primary)' }}>{courtPrice ? formatPrice(courtPrice, currency) : '–'}</span>
+              <span className="text-[22px] font-black" data-testid="booking-summary-price" style={{ color: 'var(--text-primary)' }}>{shownPrice ? formatPrice(shownPrice, currency) : '–'}</span>
             </div>
           </PanelCard>
           <PanelCard title="Good to know">
@@ -1505,7 +1515,7 @@ export default function BookingFlow({
       {step === 'court' && venue && date && time && duration && (
         <CourtPicker courts={selectableCourts} listed={VENUES.find(v => v.slug === venue.slug)?.courts ?? null}
           freeIds={new Set(freeAtTime.map(c => c.id))} timeLabel={fmtClock(time)} pickedId={pickedCourt?.id ?? null}
-          priceLabel={id => { const c = selectableCourts.find(x => x.id === id); if (!c) return ''; const o = offerAt(c, time); return formatPrice(o ? o.price : computeCourtPrice(c, date, time, duration, discount, priceTests), currency) }}
+          priceLabel={id => { const c = selectableCourts.find(x => x.id === id); if (!c) return ''; return formatPrice(computeCourtPrice(c, date, time, duration, 0, priceTests), currency) }}
           onPick={id => { setPickedCourtId(id); playSelectionSound() }}
           onContinue={() => { setStep('confirm'); playSelectionSound() }} />
       )}
@@ -1805,7 +1815,6 @@ export default function BookingFlow({
               ['Time', time && duration ? fmtClockRange(time, addHoursDecimal(time, duration)) : ''],
               ['Duration', duration ? durationLabel(duration) : ''],
               ['Pricing', isPeak ? '⚡ Peak rate' : '✓ Off-peak rate'],
-              ...(confirmOffer ? [['Deal', confirmOffer.offer.discount_percent + '% off']] : discount > 0 ? [['Discount', (discount * 100).toFixed(0) + '% off']] : []),
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between py-2 text-sm"
                 style={{ borderBottom: '1px solid var(--border)' }}>
@@ -1813,6 +1822,16 @@ export default function BookingFlow({
                 <span className="font-semibold text-right ml-4" style={{ color: 'var(--text-primary)' }}>{value}</span>
               </div>
             ))}
+            {saving > 0 && <>
+              <div className="flex justify-between py-2 text-sm" style={{ borderBottom: '1px solid var(--border)' }} data-testid="pay-list-price">
+                <span className="font-semibold" style={{ color: 'var(--label-blue)' }}>Court price</span>
+                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{formatPrice(listPrice, currency)}</span>
+              </div>
+              <div className="flex justify-between py-2 text-sm" style={{ borderBottom: '1px solid var(--border)' }} data-testid="pay-discount">
+                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{discountLabel}</span>
+                <span className="font-extrabold" style={{ color: 'var(--go-text)' }}>−{formatPrice(saving, currency)}</span>
+              </div>
+            </>}
             <div className="flex justify-between pt-3">
               <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{seatCount > 0 ? 'Court total' : 'Total'}</span>
               <span className="text-xl price-figure" style={{ color: seatCount > 0 ? 'var(--text-muted)' : 'var(--brand-primary-text)'}}>{formatPrice(courtPrice, currency)}</span>
