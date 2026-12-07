@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
+import { firstName, noteOwners } from '@/lib/owner-notes-server'
 
-// Rename a court, say whether it is indoor, or close / reopen it. Owners and managers, inside their reach. Never the
-// price (that stays in the owner's Club settings). A court can't be closed while it has games coming up.
+// Rename a court, say whether it is indoor, change its prices, or close / reopen it. Owners and managers, inside their
+// reach; when a manager changes a price, the club's owners get a note. A court can't be closed while it has games
+// coming up.
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
@@ -13,7 +15,7 @@ export async function POST(request: Request) {
   if (typeof b?.courtId !== 'string') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
 
   const admin = createAdminClient() as any
-  const { data: court } = await admin.from('courts').select('id, name, venue_slug').eq('id', b.courtId).maybeSingle()
+  const { data: court } = await admin.from('courts').select('id, name, venue_slug, price_per_hour, price_per_hour_peak').eq('id', b.courtId).maybeSingle()
   if (!court) return NextResponse.json({ error: 'We could not find that court.' }, { status: 404 })
   if (!covers(caller.reach, { kind: 'club', venueSlug: court.venue_slug })) return NextResponse.json({ error: 'That club is outside your reach.' }, { status: 403 })
 
@@ -29,6 +31,16 @@ export async function POST(request: Request) {
     if (typeof b.isIndoor !== 'boolean') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     update.is_indoor = b.isIndoor
   }
+  if (b.pricePerHour !== undefined) {
+    const p = Number(b.pricePerHour)
+    if (!Number.isFinite(p) || p <= 0 || p > 10000) return NextResponse.json({ error: 'Enter a price per hour.' }, { status: 400 })
+    update.price_per_hour = Math.round(p * 100) / 100
+  }
+  if (b.pricePerHourPeak !== undefined) {
+    const k = b.pricePerHourPeak === null || b.pricePerHourPeak === '' ? null : Number(b.pricePerHourPeak)
+    if (k !== null && (!Number.isFinite(k) || k <= 0 || k > 10000)) return NextResponse.json({ error: 'Check the peak price.' }, { status: 400 })
+    update.price_per_hour_peak = k === null ? null : Math.round(k * 100) / 100
+  }
   if (b.isActive !== undefined) {
     if (typeof b.isActive !== 'boolean') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     if (b.isActive === false) {
@@ -43,5 +55,11 @@ export async function POST(request: Request) {
   if (!Object.keys(update).length) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 })
   const { error } = await admin.from('courts').update(update).eq('id', court.id)
   if (error) { console.error('Could not change court', court.id, error); return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 }) }
+  const priceMoved = ('price_per_hour' in update && Number(update.price_per_hour) !== Number(court.price_per_hour))
+    || ('price_per_hour_peak' in update && (update.price_per_hour_peak == null ? null : Number(update.price_per_hour_peak)) !== (court.price_per_hour_peak == null ? null : Number(court.price_per_hour_peak)))
+  if (caller.role === 'staff' && priceMoved) {
+    const off = Number(update.price_per_hour ?? court.price_per_hour), peak = 'price_per_hour_peak' in update ? update.price_per_hour_peak : court.price_per_hour_peak
+    await noteOwners(admin, court.venue_slug, `${firstName(caller.name)} changed ${court.name}'s price to $${off.toFixed(2)}/hr${peak != null ? `, $${Number(peak).toFixed(2)} at peak` : ''}.`, { type: 'price_change', byId: caller.id })
+  }
   return NextResponse.json({ ok: true })
 }

@@ -71,10 +71,13 @@ export type InvitePlan =
 // someone who already has an account (a player account must not be quietly turned into a
 // club account; they should use a different email, or be added from the existing list).
 export function planInvite(input: { caller: { role: string; reach: Reach }; email: unknown; role: unknown; scope: unknown; emailHasAccount: boolean }): InvitePlan {
-  if (input.caller.role !== 'admin') return { ok: false, status: 403, error: 'Only an owner can invite team members.' }
+  // Owners invite anyone; a manager invites other managers (never an owner), into their own club.
+  if (input.caller.role !== 'admin' && input.caller.role !== 'staff') return { ok: false, status: 403, error: 'Only the club team can invite team members.' }
   const email = normalEmail(input.email)
   if (!isEmail(email)) return { ok: false, status: 400, error: 'Enter a valid email address.' }
   if (!isTeamRole(input.role)) return { ok: false, status: 400, error: 'Choose Owner or Manager.' }
+  if (input.caller.role === 'staff' && !input.caller.reach.venueSlug) return { ok: false, status: 403, error: 'Ask an owner to add team members.' }
+  if (input.caller.role === 'staff' && input.role !== 'staff') return { ok: false, status: 403, error: 'Only an owner can add an owner.' }
   if (!isValidScope(input.scope)) return { ok: false, status: 400, error: 'Choose which clubs they cover.' }
   if (!covers(input.caller.reach, input.scope as TeamScope)) return { ok: false, status: 403, error: 'You can only give access to clubs you cover yourself.' }
   if (input.emailHasAccount) return { ok: false, status: 409, error: 'That email already has a PadelMate account. Ask them to use a different email, or add them from the existing accounts below.' }

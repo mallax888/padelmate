@@ -13,13 +13,14 @@ import { roleLabel } from '@/lib/view-mode'
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can manage the team.' }, { status: 403 })
+  if (caller.role !== 'admin' && !(caller.role === 'staff' && caller.reach.venueSlug)) return NextResponse.json({ error: 'Only the club team can manage the team.' }, { status: 403 })
   const b = await request.json().catch(() => ({}))
   if (typeof b?.id !== 'string') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
   const admin = createAdminClient() as any
   const { data: inv } = await admin.from('team_invites').select('id, email, role, managed_venue_slug, managed_country, used_at, cancelled_at').eq('id', b.id).maybeSingle()
   if (!inv) return NextResponse.json({ error: 'We could not find that invite.' }, { status: 404 })
   if (!covers(caller.reach, scopeOf(inv))) return NextResponse.json({ error: 'That invite is outside your reach.' }, { status: 403 })
+  if (caller.role === 'staff' && inv.role !== 'staff') return NextResponse.json({ error: 'Only an owner can change an owner invite.' }, { status: 403 })
   if (inv.used_at) return NextResponse.json({ error: 'They have already joined.' }, { status: 409 })
   if (inv.cancelled_at) return NextResponse.json({ error: 'That invite was cancelled. Send a new one instead.' }, { status: 409 })
 

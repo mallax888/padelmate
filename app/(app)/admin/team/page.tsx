@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { COUNTRIES, VENUES } from '@/lib/venues'
 import { isManagerRole, isOwnerRole } from '@/lib/view-mode'
-import { covers, scopeLabel, scopeOf, type TeamScope } from '@/lib/team'
+import { covers, reachOf, scopeLabel, scopeOf, type TeamScope } from '@/lib/team'
 import TeamView from '@/components/admin/TeamView'
 import InviteTeam, { type PendingInvite } from '@/components/admin/InviteTeam'
 
@@ -14,8 +14,9 @@ export const dynamic = 'force-dynamic'
 export default async function TeamPage() {
   const caller = await loadTeamCaller()
   if (!caller || !isManagerRole(caller.role)) redirect('/')
-  // Managers never see the team.
-  if (!isOwnerRole(caller.role)) redirect('/admin/today')
+  // A manager of one club sees their club's team and can add, invite and remove other managers (never owners).
+  const asManager = !isOwnerRole(caller.role)
+  if (asManager && !caller.reach.venueSlug) redirect('/admin/today')
 
   // The service-role client only after the caller has been checked as an owner:
   // the team list needs everyone's role, which an ordinary session can't read
@@ -32,7 +33,9 @@ export default async function TeamPage() {
   const members = ((data ?? []) as any[])
     .map(p => ({ p, scope: scopeOf(p) as TeamScope }))
     // An owner for one club or country only sees the people inside their reach.
-    .filter(({ p, scope }) => p.id === caller.id || covers(caller.reach, scope))
+    .filter(({ p, scope }) => p.id === caller.id || covers(caller.reach, scope)
+      // A manager also sees the club's own owners (locked), but not the people who run PadelMate.
+      || (asManager && p.role === 'admin' && scope.kind !== 'all' && covers(reachOf(p), { kind: 'club', venueSlug: caller.reach.venueSlug! })))
     .map(({ p, scope }) => ({
       id: p.id as string,
       name: (p.nickname ?? p.full_name ?? 'Unnamed') as string,
@@ -60,19 +63,19 @@ export default async function TeamPage() {
     .is('used_at', null).is('cancelled_at', null).gt('expires_at', new Date().toISOString())
     .order('created_at', { ascending: false })
   const invites: PendingInvite[] = ((inviteRows ?? []) as any[])
-    .filter(r => covers(caller.reach, scopeOf(r)))
+    .filter(r => covers(caller.reach, scopeOf(r)) && (!asManager || r.role === 'staff'))
     .map(r => ({ id: r.id, email: r.email, role: r.role, scopeLabel: scopeLabel(scopeOf(r)), expiresAt: r.expires_at }))
-  const canGrantAll = !caller.reach.venueSlug && !caller.reach.country
+  const canGrantAll = !asManager && !caller.reach.venueSlug && !caller.reach.country
 
   return (
     // On a computer the team list takes the width and the invite panel sits beside it; on a phone
     // they stack as before (invite first).
     <div className="w-full">
       <h1 className="text-2xl font-semibold">Team</h1>
-      <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Who can run your clubs in the app</p>
+      <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk. The owner gets a note when the team changes.' : 'Who can run your clubs in the app'}</p>
       <div className="mt-6">
-        <TeamView members={members} clubs={clubs} countries={countries} canGrantAll={canGrantAll} defaultClub={defaultClub || (clubs[0]?.slug ?? '')} invites={invites}
-          aside={<InviteTeam clubs={clubs} canGrantAll={canGrantAll} defaultClub={defaultClub} invites={invites} ready={!inviteError} />} />
+        <TeamView members={members} clubs={clubs} countries={countries} canGrantAll={canGrantAll} defaultClub={defaultClub || (clubs[0]?.slug ?? '')} invites={invites} asManager={asManager}
+          aside={<InviteTeam clubs={clubs} canGrantAll={canGrantAll} defaultClub={defaultClub} invites={invites} ready={!inviteError} asManager={asManager} />} />
       </div>
     </div>
   )

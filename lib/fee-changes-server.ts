@@ -1,12 +1,12 @@
 // Server-only: scheduled fee changes (database 058). A change waits in club_fee_changes until its start day, then is
 // switched on the first time anything reads the club's fee (every payment does), so it starts exactly on time with no
 // scheduled job. Every change stays in the table as the club's fee history.
-import { covers, reachOf } from '@/lib/team'
+import { clubOwners } from '@/lib/owner-notes-server'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { getVenue } from '@/lib/venues'
 import { resend, emailFrom } from '@/lib/resend'
 import { renderEmailShell } from '@/lib/email-template'
-import { dayText, feeText, noticeText, platformAdminEmails } from '@/lib/fee-changes'
+import { dayText, feeText, noticeText } from '@/lib/fee-changes'
 import type { FeeSetting } from '@/lib/connect-rules'
 
 export type FeeChange = {
@@ -45,15 +45,6 @@ export async function loadFeeHistory(admin: any, venueSlug: string): Promise<Fee
   return ((data ?? []) as any[]).map(r => toChange(r, localDay(r.starts_at, venueSlug)))
 }
 
-// The club's owners (not the platform admins themselves).
-async function clubOwners(admin: any, venueSlug: string): Promise<{ id: string; email: string | null; name: string | null }[]> {
-  const { data } = await admin.from('profiles').select('id, email, full_name, nickname, managed_venue_slug, managed_country').eq('role', 'admin')
-  const named = platformAdminEmails()
-  return ((data ?? []) as any[])
-    .filter(p => (p.managed_venue_slug || p.managed_country) && covers(reachOf(p), { kind: 'club', venueSlug }) && !named.includes(String(p.email ?? '').toLowerCase()))
-    .map(p => ({ id: p.id, email: p.email ?? null, name: p.nickname ?? p.full_name?.split(' ')[0] ?? null }))
-}
-
 export async function scheduleFeeChange(admin: any, o: { venueSlug: string; from: FeeSetting; to: FeeSetting; startsOn: string; now: boolean; by: string; note: string | null; origin: string }):
   Promise<{ ok: true; change: FeeChange; told: number } | { ok: false; status: number; error: string }> {
   const startsAt = o.now ? new Date().toISOString() : venueInstant(o.startsOn, '00:00:00', timezoneForVenueSlug(o.venueSlug)).toISOString()
@@ -72,7 +63,7 @@ export async function scheduleFeeChange(admin: any, o: { venueSlug: string; from
   // Tell the club's owners straight away: in the app, and by email.
   const club = getVenue(o.venueSlug).name
   const notice = noticeText({ club, from: o.from, to: o.to, startsOn: o.startsOn })
-  const owners = await clubOwners(admin, o.venueSlug)
+  const owners = await clubOwners(admin, o.venueSlug, { skipNamed: true })
   for (const p of owners) {
     await admin.from('notifications').insert({ user_id: p.id, type: 'fee_change', message: `${notice.title}. ${notice.body}` }).then(() => {}, () => {})
     if (p.email && process.env.RESEND_API_KEY) {
