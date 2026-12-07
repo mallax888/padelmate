@@ -19,6 +19,7 @@ import { currencyForRegion, formatPrice, sumByCurrency, formatMultiCurrency } fr
 const currencyForVenueSlug = (venueSlug: string | null | undefined) =>
   currencyForRegion(venueSlug ? getVenue(venueSlug).region : undefined)
 import XeroSettingsPanel from '@/components/admin/XeroSettingsPanel'
+import SidePanelLayout, { PanelCard } from '@/components/ui/SidePanelLayout'
 import ClubAnalytics from '@/components/admin/ClubAnalytics'
 import MoneyDemand from '@/components/admin/MoneyDemand'
 import type { OfferRow } from '@/lib/offers'
@@ -705,7 +706,7 @@ export default function AdminDashboard({
       ) : null}
 
 {/* Members and Xero are not about one club's courts, but they open the same way as every other tab: a line saying whose they are. */}
-      {(tab === 'members' || tab === 'xero') && (
+      {tab === 'members' && (
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4 min-h-[37px]">
           <div className="text-sm font-medium px-1" style={{ color: 'var(--text-primary)' }}>
             {managedVenueSlug ? `${getVenue(managedVenueSlug).name} — ${getVenue(managedVenueSlug).region}` : managedCountry ? `All ${managedCountry} clubs` : 'All clubs'}
@@ -1022,9 +1023,16 @@ export default function AdminDashboard({
         </div>
       </>) })()}
 
-      {tab === 'xero' && (<>
-        <XeroSettingsPanel />
-      </>)}
+      {tab === 'xero' && (
+        <SidePanelLayout anchor="[data-testid^=xero-]" panel={<>
+          <PanelCard title="What goes into Xero">
+            {['Paid bookings, lessons and split payments', 'Credit packs and memberships', 'Refunds, as money going out'].map(t => <p key={t} className="text-[13.5px] flex gap-2" style={{ color: 'var(--text-primary)' }}><span style={{ color: '#34D399', fontWeight: 800 }}>✓</span>{t}</p>)}
+            <p className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Each one with the player&apos;s name and the club, for {managedVenueSlug ? getVenue(managedVenueSlug).name : managedCountry ? `all your ${managedCountry} clubs` : 'all your clubs'}.</p>
+          </PanelCard>
+        </>}>
+          <XeroSettingsPanel />
+        </SidePanelLayout>
+      )}
 
       {/* Block a court */}
       {showBlock && (() => {

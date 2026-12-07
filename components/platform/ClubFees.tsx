@@ -15,17 +15,19 @@ const MUTED = { color: 'var(--text-muted)' } as const
 
 // PadelMate's fee for each club that has started connecting Stripe. Changes are scheduled with notice, confirmed before
 // saving, and kept as history. `canChange` false: this person isn't named in PLATFORM_ADMIN_EMAILS.
-export default function ClubFees({ clubs, canChange, historyReady }: { clubs: ClubFee[]; canChange: boolean; historyReady: boolean }) {
+export default function ClubFees({ clubs, canChange, historyReady, myEmail = null, namesSet = false }: { clubs: ClubFee[]; canChange: boolean; historyReady: boolean; myEmail?: string | null; namesSet?: boolean }) {
   return (
-    <div className="mt-8" data-testid="club-fees">
-      <h2 className="text-lg font-extrabold mb-1" style={{ color: 'var(--text-primary)' }}>PadelMate&apos;s fee</h2>
+    <div data-testid="club-fees">
+      <h2 className="text-[11.5px] font-extrabold uppercase mb-1.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', border: 0, padding: 0 }}>PadelMate&apos;s fee, per club</h2>
       <p className="text-xs mb-3 leading-relaxed" style={MUTED}>
         Taken from each card payment to a club; the club pays Stripe&apos;s own card fee. A higher fee needs {NOTICE_DAYS} days&apos; notice and the owner is told straight away; a lower fee can start today. Never more than {MAX_FEE_PERCENT}%.
       </p>
       {!historyReady && <p className="text-sm rounded-2xl p-4 mb-3" style={{ ...card, ...MUTED }}>Fee changes are switched off until database update 058 is run.</p>}
       {historyReady && !canChange && (
         <p className="text-sm rounded-2xl p-4 mb-3" data-testid="fees-locked" style={{ background: 'var(--amber-muted)', border: '1px solid rgba(245,158,11,.45)', color: 'var(--text-primary)' }}>
-          Fees are locked. To change them, add your email to <b>PLATFORM_ADMIN_EMAILS</b> in Vercel (Settings › Environment Variables) and redeploy.
+          <b>Fees are locked.</b> {namesSet
+            ? <>PLATFORM_ADMIN_EMAILS is set in Vercel, but it doesn&apos;t include the email you&apos;re logged in with{myEmail ? <> (<b>{myEmail}</b>)</> : null}. Check the spelling matches exactly, save, then Redeploy.</>
+            : <>Add your email{myEmail ? <> (<b>{myEmail}</b>)</> : null} as <b>PLATFORM_ADMIN_EMAILS</b> in Vercel (Settings › Environment Variables), then Redeploy. Until a redeploy, the new setting isn&apos;t used.</>}
         </p>
       )}
       {clubs.length === 0

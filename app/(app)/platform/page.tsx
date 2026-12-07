@@ -76,7 +76,7 @@ export default async function PlatformPage() {
           </div>
         </div>
       </div>
-      <div className="mt-8"><ClubFees clubs={fees} canChange={canChangeFees(caller.email)} historyReady={historyReady} /></div>
+      <div className="mt-8"><ClubFees clubs={fees} canChange={canChangeFees(caller.email)} historyReady={historyReady} myEmail={caller.email} namesSet={!!(process.env.PLATFORM_ADMIN_EMAILS ?? '').trim()} /></div>
     </div>
   )
 }

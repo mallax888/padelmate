@@ -108,7 +108,7 @@ export default function XeroSettingsPanel() {
   // Owners never see setup details here: before PadelMate has switched Xero on, it just says so.
   if (!status?.configured) {
     return (
-      <div className="rounded-[20px] p-6 max-w-xl" style={card} data-testid="xero-not-ready">
+      <div className="rounded-[20px] p-6" style={card} data-testid="xero-not-ready">
         <XeroTile />
         <div className="text-[17px] font-black mt-3" style={{ color: 'var(--text-primary)' }}>Xero is coming soon</div>
         <p className="text-[13.5px] leading-relaxed mt-1.5" style={{ color: 'var(--text-muted)' }}>
@@ -120,7 +120,7 @@ export default function XeroSettingsPanel() {
 
   if (!status.connected) {
     return (
-      <div className="rounded-[20px] p-6 max-w-xl" style={card} data-testid="xero-connect">
+      <div className="rounded-[20px] p-6" style={card} data-testid="xero-connect">
         <XeroTile />
         <div className="text-[17px] font-black mt-3" style={{ color: 'var(--text-primary)' }}>Connect your Xero</div>
         <p className="text-[13.5px] leading-relaxed mt-1.5 mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -144,7 +144,7 @@ export default function XeroSettingsPanel() {
   )
 
   return (
-    <div className="space-y-5 max-w-3xl" data-testid="xero-connected">
+    <div className="space-y-5" data-testid="xero-connected">
       <div className="rounded-[20px] p-5 md:p-6 text-white" style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)', boxShadow: '0 14px 30px rgba(29,63,141,.28)' }}>
         <div className="flex items-center justify-between gap-3">
           <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }}>Xero</span>
