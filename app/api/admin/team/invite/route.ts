@@ -32,9 +32,15 @@ export async function POST(request: Request) {
   const link = joinLink(request, token)
   const where = scopeLabel(scopeOf(plan.columns))
   const emailed = await sendClubEmail({
-    to: plan.email, subject: `${caller.name ?? 'An owner'} invited you to PadelMate`, heading: 'You have been invited',
-    intro: `${escapeHtml(caller.name ?? 'An owner')} invited you to join as <b>${roleLabel(plan.role)}</b> (${escapeHtml(where)}). Set a password to open the club dashboard.`,
-    ctaText: 'Set my password', ctaUrl: link, footer: 'This link works once and expires in 7 days. If you do not know the person who invited you, ignore this email and nothing happens.',
+    to: plan.email, subject: `${caller.name ?? 'An owner'} invited you to ${plan.role === 'admin' ? 'own' : 'manage'} a club`, heading: `Welcome to the team`,
+    intro: `${escapeHtml(caller.name ?? 'An owner')} invited you to join <b>${escapeHtml(where)}</b> on PadelMate.`,
+    rows: [{ label: 'Your role', value: roleLabel(plan.role) ?? 'Manager' }, { label: 'Your club', value: where }],
+    tip: plan.role === 'admin'
+      ? '<b>Your first jobs:</b> connect your bank so players can pay by card, and invite your manager. They do the rest.'
+      : '<b>Your first jobs:</b> add the courts and their prices, set the opening hours, then invite your players. Your starter pack has a poster and a ready-made message.',
+    ctaText: 'Set my password', ctaUrl: link, note: 'This link works once and expires in 7 days.',
+    footer: 'If you do not know the person who invited you, ignore this email and nothing happens.',
+    preheader: `Join ${where} on PadelMate`,
   })
   if (caller.role === 'staff' && caller.reach.venueSlug) await noteOwners(admin, caller.reach.venueSlug, `${firstName(caller.name)} invited ${plan.email} to join as a manager.`, { type: 'team_change', byId: caller.id })
   return NextResponse.json({ ok: true, emailed, link })

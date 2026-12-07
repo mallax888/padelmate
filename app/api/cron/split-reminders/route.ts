@@ -268,21 +268,27 @@ async function nudge(
     await resend.emails.send({
       from: emailFrom(),
       to: email,
-      subject: isLastCall ? `Last call — ${amount} for ${date}` : `${organizer} booked you in — ${amount}`,
+      subject: isLastCall ? `Last call: ${amount} for your game ${date}` : `${organizer} invited you to padel 🎾`,
       html: renderEmailShell({
-        heading: isLastCall ? '⏰ Your game is coming up' : '🎾 You owe a share',
+        preheader: `${date} at ${time} · your share is ${amount}`,
+        heading: isLastCall ? 'Last call for your spot ⏰' : `${organizer} wants you on court 🎾`,
         intro: isLastCall
-          ? `Hi ${player}, your game is on ${date} and your ${amount} share is still outstanding.`
-          : `Hi ${player}, ${organizer} booked a court and put you down for ${amount}.`,
-        rows: [
-          { label: 'Court', value: court },
-          { label: 'Date', value: date },
-          { label: 'Time', value: time },
-          { label: 'Your share', value: amount },
-        ],
-        ctaText: `Pay ${amount}`,
+          ? `Hi ${player}, your game is coming up and your share is still to pay. Pay now so your spot is safe.`
+          : `Hi ${player}, ${organizer} booked a game and saved you a spot. Pay your share to lock it in.`,
+        ticket: {
+          kicker: venue?.name ?? 'Your game',
+          title: `${date} · ${time}`,
+          sub: court,
+          rowLabel: 'Your share',
+          rowValue: amount,
+          rowAccent: true,
+        },
+        ctaText: `Pay ${amount} and I'm in`,
         ctaUrl: `${appUrl}${url}`,
-        footer: venue ? `PadelMate · ${venue.name}, ${venue.region}` : 'PadelMate',
+        secondText: "I can't make it",
+        secondUrl: `${appUrl}${url}`,
+        note: 'Apple Pay and Google Pay welcome.',
+        footer: '',
       }),
     })
   } catch (err) {

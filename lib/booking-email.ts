@@ -28,6 +28,7 @@ export async function sendPaidBookingEmail(admin: any, bookingId: string, appUrl
       appUrl,
       specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, b.date) : [],
       venueLabel: venue ? `PadelMate · ${venue.name}, ${venue.region}` : 'PadelMate',
+      venueName: venue?.name,
       cancelLine: await loadRule(admin, venueSlug).then(r => `${freeUntilLine(r)}. ${afterText(r)}`).catch(() => undefined),
     })
   } catch (err) {

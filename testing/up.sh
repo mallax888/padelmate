@@ -54,6 +54,7 @@ RESEND_API_KEY=re_dummy
 SMS_PROVIDER=log
 CRON_SECRET=cron_test_padelmate
 PLATFORM_ADMIN_EMAILS=owner@test.nz
+EMAIL_OUTBOX_DIR=/tmp/padelmate-outbox
 ENV
 fuser -k 3000/tcp >/dev/null 2>&1 || true
 cd "$ROOT"

@@ -5,10 +5,23 @@ let _resend: Resend | undefined
 // Constructed lazily so importing this module (which Next.js does for every
 // API route during build-time page-data collection) doesn't crash the build
 // when RESEND_API_KEY isn't set in a given deployment's environment.
+// Test kit only: with EMAIL_OUTBOX_DIR set, emails are saved there as JSON files instead of being sent, so the tests
+// can read and photograph exactly what a player would get. Never set on Vercel.
+function outbox(dir: string): Resend {
+  const save = async (m: any) => {
+    const fs = await import('node:fs'); const path = await import('node:path')
+    fs.mkdirSync(dir, { recursive: true })
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ to: m.to, from: m.from, subject: m.subject, html: m.html }))
+    return { data: { id }, error: null }
+  }
+  return { emails: { send: save }, batch: { send: async (ms: any[]) => ({ data: { data: await Promise.all(ms.map(save)) }, error: null }) } } as any
+}
+
 export const resend = new Proxy({} as Resend, {
   get(_target, prop, receiver) {
     if (!_resend) {
-      _resend = new Resend(process.env.RESEND_API_KEY)
+      _resend = process.env.EMAIL_OUTBOX_DIR ? outbox(process.env.EMAIL_OUTBOX_DIR) : new Resend(process.env.RESEND_API_KEY)
     }
     return Reflect.get(_resend, prop, receiver)
   },

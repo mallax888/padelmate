@@ -1,66 +1,141 @@
-// Shared shell for every transactional email. Previously each email (booking
-// confirmation vs. the four find-a-game notifications) hand-rolled its own
-// HTML with a different accent color and background -- an emerald-green
-// light-mode design, a cyan/teal dark-mode design, and neither matched the
-// app's actual court-blue-on-slate brand (--brand-primary in app/globals.css; a lighter blue here because the email is dark).
-// One shell now, matching the real brand, used everywhere.
+// Shared shell for every email PadelMate sends: light, clean, the PadelMate name at the top, one card with a big
+// friendly heading, an optional "ticket" for a game (club, day, time, court, players, your share), one lime button
+// and a quieter second one, and a footer saying who runs PadelMate. Light on purpose: dark emails render badly in many
+// mail apps, and every mail app can darken a light email itself.
+//
+// Email HTML is old-fashioned on purpose (tables, inline styles, system fonts): Gmail, Outlook and Apple Mail all
+// read it the same way.
+import { BUSINESS } from '@/lib/business'
+
 const BRAND = {
-  bg: '#262B31',
-  surface: '#30363D',
-  border: '#454C55',
-  text: '#F7F8FA',
-  textMuted: '#BBC3CC',
-  textSubtle: '#A2ABB5',
-  primary: '#3D8BE0',
-  primaryOn: '#021226',
-  crimson: '#FF4D6D',
+  bg: '#F1F3F6',          // the page around the card
+  surface: '#FFFFFF',     // the card
+  border: '#E3E7EC',
+  text: '#0F151C',
+  textMuted: '#4B5562',
+  textSubtle: '#8A929C',
+  primary: '#1F5FB5',     // links and accents
+  primaryOn: '#FFFFFF',
+  lime: '#D4F53C',        // the main button
+  limeOn: '#17240A',
+  ticket: '#0F151C',      // the dark game ticket
+  ticketMuted: '#9AA4B1',
+  crimson: '#C8102E',
+  green: '#13834F',
 }
 
 export type EmailRow = { label: string; value: string }
+export type EmailTicket = {
+  kicker: string                    // "PACIFIC PADEL TAKAPUNA" or "IN 2 HOURS"
+  title: string                     // "Saturday 13 Dec · 9:00–10:30"
+  sub?: string                      // "Court 2 · Indoor"
+  people?: string[]                 // names of the players (shown as initials)
+  rowLabel?: string                 // "Your share"
+  rowValue?: string                 // "$16.00 · paid ✓"
+  rowAccent?: boolean               // lime value (an amount still to pay)
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
+const FONT = `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`
+const AVATAR = ['#1F5FB5', '#13834F', '#8A5A00', '#7C3AED', '#C2410C', '#0E7490']
+const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('') || '?'
+
+function ticketHtml(t: EmailTicket): string {
+  const people = (t.people ?? []).filter(Boolean).slice(0, 6)
+  return `
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;background:${BRAND.ticket};border-radius:14px">
+        <tr><td style="padding:16px 18px">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:${BRAND.ticketMuted};text-transform:uppercase">${esc(t.kicker)}</div>
+          <div style="font-size:20px;font-weight:800;color:#FFFFFF;margin-top:3px">${esc(t.title)}</div>
+          ${t.sub ? `<div style="font-size:13.5px;color:#C9D0D8;margin-top:3px">${esc(t.sub)}</div>` : ''}
+          ${people.length ? `<div style="margin-top:12px">${people.map((p, i) => `<span title="${esc(p)}" style="display:inline-block;width:30px;height:30px;line-height:30px;border-radius:15px;background:${AVATAR[i % AVATAR.length]};color:#FFFFFF;font-size:11px;font-weight:800;text-align:center;margin-right:4px">${esc(initials(p))}</span>`).join('')}</div>` : ''}
+          ${t.rowLabel ? `
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;border-top:1px dashed rgba(255,255,255,0.22)">
+            <tr><td style="padding-top:11px;font-size:13.5px;color:#C9D0D8">${esc(t.rowLabel)}</td>
+            <td style="padding-top:11px;font-size:${t.rowAccent ? '18px' : '14px'};font-weight:800;text-align:right;color:${t.rowAccent ? BRAND.lime : '#FFFFFF'}">${esc(t.rowValue ?? '')}</td></tr>
+          </table>` : ''}
+        </td></tr>
+      </table>`
+}
+
+const button = (text: string, url: string, main: boolean) => `
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${main ? 18 : 8}px"><tr><td align="center" style="border-radius:12px;${main ? `background:${BRAND.lime}` : `border:1.5px solid #D5DAE1`}">
+        <a href="${url}" style="display:block;padding:${main ? 14 : 11}px 18px;font-size:${main ? 15 : 13.5}px;font-weight:800;color:${main ? BRAND.limeOn : BRAND.text};text-decoration:none;font-family:${FONT}">${text}</a>
+      </td></tr></table>`
 
 export function renderEmailShell({
-  accentColor = BRAND.primary,
-  accentOn = BRAND.primaryOn,
   heading,
   intro,
   rows = [],
+  ticket,
   extraHtml = '',
   ctaText,
   ctaUrl,
+  secondText,
+  secondUrl,
+  note,
   footer,
+  settingsUrl,
+  settingsText = 'Email settings',
+  preheader,
 }: {
+  // Kept for older callers; the new design has one accent everywhere.
   accentColor?: string
   accentOn?: string
   heading: string
   intro: string
   rows?: EmailRow[]
+  ticket?: EmailTicket
   extraHtml?: string
   ctaText?: string
   ctaUrl?: string
+  secondText?: string
+  secondUrl?: string
+  note?: string            // a small line under the card, e.g. the cancellation rule
   footer: string
+  settingsUrl?: string
+  settingsText?: string
+  preheader?: string       // the grey preview line mail apps show next to the subject
 }): string {
-  const rowsHtml = rows.map((r, i) => `
-              <tr><td style="padding:8px 0;color:${BRAND.textMuted};font-size:14px;${i < rows.length - 1 ? `border-bottom:1px solid ${BRAND.border}` : ''}">${r.label}</td><td style="padding:8px 0;font-weight:500;font-size:14px;${i < rows.length - 1 ? `border-bottom:1px solid ${BRAND.border}` : ''}text-align:right;color:${BRAND.text}">${r.value}</td></tr>`).join('')
-
-  const ctaHtml = ctaText && ctaUrl ? `
-            <div style="margin-top:20px;text-align:center">
-              <a href="${ctaUrl}" style="background:${accentColor};color:${accentOn};padding:10px 24px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:700">${ctaText}</a>
-            </div>` : ''
-
-  return `
-      <div style="font-family:system-ui;max-width:500px;margin:0 auto;padding:24px;background:${BRAND.bg}">
-        <div style="background:${BRAND.surface};padding:20px 24px;border-radius:10px 10px 0 0;border-bottom:2px solid ${accentColor}">
-          <h1 style="color:${accentColor};margin:0;font-size:20px">${heading}</h1>
-        </div>
-        <div style="background:${BRAND.surface};padding:24px;border-radius:0 0 10px 10px;border:1px solid ${BRAND.border};border-top:none">
-          <p style="color:${BRAND.text};margin:0 0 16px">${intro}</p>
-          ${rows.length > 0 ? `<table style="width:100%;border-collapse:collapse">${rowsHtml}</table>` : ''}
+  const rowsHtml = emailRows(rows)
+  const company = `${BUSINESS.tradingName} is run by ${BUSINESS.legalName}${BUSINESS.address ? ` · ${esc(BUSINESS.address)}` : ''}`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"></head>
+<body style="margin:0;padding:0;background:${BRAND.bg}">
+  ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>` : ''}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.bg};font-family:${FONT}">
+    <tr><td align="center" style="padding:24px 14px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
+        <tr><td style="padding:0 4px 14px;font-size:14px;font-weight:800;letter-spacing:0.08em;color:${BRAND.text}">
+          <span style="display:inline-block;width:18px;height:18px;border-radius:9px;background:#C6EF2F;vertical-align:-3px;margin-right:7px"></span>PADEL<span style="color:${BRAND.primary}">MATE</span>
+        </td></tr>
+        <tr><td style="background:${BRAND.surface};border:1px solid ${BRAND.border};border-radius:16px;padding:24px 22px">
+          <h1 style="margin:0;font-size:24px;line-height:1.2;font-weight:800;color:${BRAND.text}">${heading}</h1>
+          <p style="margin:9px 0 0;font-size:15px;line-height:1.55;color:${BRAND.textMuted}">${intro}</p>
+          ${ticket ? ticketHtml(ticket) : ''}
+          ${rowsHtml}
           ${extraHtml}
-          ${ctaHtml}
-        </div>
-        <p style="color:${BRAND.textSubtle};font-size:12px;text-align:center;margin-top:16px">${footer}</p>
-      </div>
-  `
+          ${ctaText && ctaUrl ? button(ctaText, ctaUrl, true) : ''}
+          ${secondText && secondUrl ? button(secondText, secondUrl, false) : ''}
+        </td></tr>
+        <tr><td style="padding:14px 10px 0;text-align:center;font-size:12px;line-height:1.6;color:${BRAND.textSubtle}">
+          ${note ? `${note}<br>` : ''}${footer ? `${footer}<br>` : ''}${company}${settingsUrl ? `<br><a href="${settingsUrl}" style="color:${BRAND.textMuted};text-decoration:underline">${settingsText}</a>` : ''}
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`
 }
+
+// Label · value lines, for anywhere in the card (the shell puts `rows` straight after the ticket).
+export function emailRows(rows: EmailRow[]): string {
+  return rows.length ? `
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px">
+        ${rows.map(r => `<tr><td style="padding:9px 0;border-top:1px solid ${BRAND.border};font-size:14px;color:${BRAND.textMuted}">${r.label}</td><td style="padding:9px 0;border-top:1px solid ${BRAND.border};font-size:14px;font-weight:700;text-align:right;color:${BRAND.text}">${r.value}</td></tr>`).join('')}
+      </table>` : ''
+}
+
+// A small box for a short list or tip inside the card (e.g. "Your first jobs").
+export const emailTip = (html: string) =>
+  `<div style="margin-top:16px;background:#F4F8FE;border-radius:12px;padding:13px 15px;font-size:13.5px;line-height:1.55;color:#1B3D6B">${html}</div>`
 
 export const EMAIL_BRAND = BRAND
