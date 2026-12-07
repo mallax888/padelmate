@@ -167,7 +167,7 @@ try {
   ok('Front desk can\'t read gift card figures', deskStatus === 403, String(deskStatus))
   ok('Players can\'t either', playerStatus === 403, String(playerStatus))
   // ── 9. The owner can switch gift cards off for their club ──
-  await visit(op, `/admin/setup?venue=${CLUB}`)
+  await visit(op, `/admin/setup?venue=${CLUB}&open=gifts`)
   const setting = op.locator('[data-testid=gift-cards-setting]')
   ok('Club settings: a Gift cards switch, on', await setting.isVisible() && (await setting.getByRole('switch').getAttribute('aria-checked')) === 'true')
   await setting.getByRole('switch').click()
@@ -190,7 +190,7 @@ try {
   ok('Off: cards already sold still count', (await bp.evaluate(async () => (await (await fetch('/api/gift-cards')).json()).balances)).length === 1)
   const deskFlip = await d.page.evaluate(async c => (await fetch('/api/admin/venue-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c, giftCards: true }) })).status, CLUB)
   ok('Front desk can\'t flip the switch', deskFlip === 403, String(deskFlip))
-  await visit(op, `/admin/setup?venue=${CLUB}`)
+  await visit(op, `/admin/setup?venue=${CLUB}&open=gifts`)
   await op.locator('[data-testid=gift-cards-setting]').getByRole('switch').click()
   await op.waitForFunction(() => document.querySelector('[data-testid=gift-cards-setting] [role=switch]')?.getAttribute('aria-checked') === 'true', null, { timeout: 10000 }).catch(() => {})
   ok('Switched back on', sql(`select gift_cards_on from venue_settings where venue_slug = '${CLUB}'`) === 't')

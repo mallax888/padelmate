@@ -71,7 +71,8 @@ try {
   ok('Owner: Hide this card hides it', await p.locator('[data-testid=getting-started]').count() === 0)
 
   // Club settings: the booking link card links the desk guide.
-  await visit(p, `/admin/setup?venue=${CLUB}`)
+  await visit(p, `/admin/setup?venue=${CLUB}&open=booking-link`)
+  await p.waitForSelector('[data-testid=desk-sheet-link-card]', { timeout: 5000 }).catch(() => {})
   ok('Club settings: Desk guide next to the posters', await p.locator('[data-testid=desk-sheet-link-card]').count() >= 1)
 
   // Nobody else.

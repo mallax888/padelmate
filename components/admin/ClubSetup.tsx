@@ -1,7 +1,7 @@
 'use client'
 
 import { fmtClock } from '@/lib/clock'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -21,6 +21,7 @@ import type { BriefingSettings as BriefingSettingsValue } from '@/lib/briefing'
 import type { Plan } from '@/lib/plan-rules'
 import type { PlanStats } from '@/lib/club-plans'
 import ClubPicker from '@/components/ui/ClubPicker'
+import { SettingsDrawer, SettingsTiles, type TileGroup } from '@/components/admin/SettingsBoard'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, describeWeek, fromMinutes, toMinutes, type DayKey, type WeekHours } from '@/lib/venue-hours'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
@@ -70,7 +71,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, giftCards = null, coaches = null }: {
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, giftCards = null, coaches = null, payouts = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -96,9 +97,23 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   // This club's running costs (for the breakeven line on Reports). Null when the 042 database change hasn't been run.
   runningCosts?: RunningCosts | null
   // Where this club is on the map for "clubs near me". Null when the 031 database change hasn't been run.
+  // Card payments to the club's bank: connected, started but not finished, or not started (null: payments are off here).
+  payouts?: 'connected' | 'started' | 'none' | null
 }) {
   const router = useRouter()
   const [step, setStep] = useState<Step>(stripeReturn ? 'live' : 'home')
+  // Which setting is open in the drawer (layout A). Coming back from Stripe opens Get paid; a link ending #payouts or
+  // #running-costs (from Money and the fee notices) opens that one; ?open=<tile> opens any.
+  const [panel, setPanel] = useState<string | null>(stripeReturn ? 'payouts' : null)
+  useEffect(() => {
+    const read = () => {
+      const asked = new URLSearchParams(window.location.search).get('open') ?? window.location.hash.replace('#', '')
+      if (asked) setPanel(asked)
+    }
+    read()
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [])
   const [busy, setBusy] = useState(false)
   const [capText, setCapText] = useState(regulars?.peakCap != null ? String(regulars.peakCap) : '')
   const [week, setWeek] = useState<WeekHours>(savedHours ?? defaultWeek())
@@ -168,7 +183,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   const inputStyle = { minHeight: 46, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
   const first = courts[0]
   const next: Step = !hoursDone ? 'hours' : !courtsDone ? 'courts' : 'live'
-  const eff: Step = step === 'home' ? next : step
+  // A club that is already open goes straight to its settings board, even if a step (like hours) was never saved.
+  const eff: Step = step === 'home' ? (isOpen && courtsDone ? 'live' : next) : step
   type Q = 'hours' | 'courts' | 'live'
   const order: Q[] = ['hours', 'courts', 'live']
   const qLabel: Record<Q, string> = { hours: 'What are your opening hours?', courts: 'Courts and prices', live: isOpen ? 'Open for booking' : 'Ready to open?' }
@@ -195,6 +211,71 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   const stack = 'flex flex-col gap-4 [&>*]:mt-0'
   // A club that is open gets the bento board. Setting one up (or closed) keeps the one-question-at-a-time flow.
   const bento = eff === 'live' && isOpen
+  const hoursBody = <>
+        <div className="rounded-[20px] overflow-hidden mt-4" style={card}>
+            {DAY_KEYS.map(d => {
+              const h = week[d]
+              return (
+                <div key={d} className="flex items-center gap-2 px-3.5 py-2.5" style={{ minHeight: 58, borderBottom: '1px solid var(--border)' }}>
+                  <span className="w-10 text-[13px] font-extrabold shrink-0" style={{ color: 'var(--text-primary)' }}>{DAY_NAMES[d]}</span>
+                  {h ? (
+                    <>
+                      <select aria-label={`${DAY_NAMES[d]} opens`} value={h.open} onChange={e => setOpenTime(d, e.target.value)} className="min-w-0 flex-1 rounded-[10px] px-1.5 text-[13px] font-bold" style={selectStyle}>
+                        {TIME_CHOICES.filter(t => t !== '24:00').map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
+                      </select>
+                      <span aria-hidden style={{ color: 'var(--text-subtle)' }}>–</span>
+                      <select aria-label={`${DAY_NAMES[d]} closes`} value={h.close} onChange={e => setDay(d, { open: h.open, close: e.target.value })} className="min-w-0 flex-1 rounded-[10px] px-1.5 text-[13px] font-bold" style={selectStyle}>
+                        {TIME_CHOICES.filter(t => toMinutes(t) > toMinutes(h.open)).map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
+                      </select>
+                    </>
+                  ) : <span className="text-[12.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>Closed</span>}
+                  <span className="ml-auto"><Switch on={!!h} label={`${DAY_NAMES[d]} open`} onClick={() => setDay(d, h ? null : { open: '07:00', close: '22:00' })} /></span>
+                </div>
+              )
+            })}
+          </div>
+          {week.mon && <Ghost onClick={copyMonday}>Copy Monday to all weekdays</Ghost>}
+          <Primary disabled={busy} onClick={async () => { if (await run('/api/admin/venue-settings', { venueSlug: venue.slug, hours: week }, 'Opening hours saved')) { if (bento) setPanel(null); else setStep('courts') } }}>
+            {busy ? 'Saving…' : bento ? 'Save' : 'Save and continue'}
+          </Primary>
+</>
+  const courtsBody = <>        <div className="flex gap-2.5 mt-4">
+          {([['Price per hour', price, setPrice, '48'], ['Peak price', peak, setPeak, 'same']] as const).map(([label, val, set, ph]) => (
+            <label key={label} className="flex-1 block">
+              <span className="block text-[11px] font-extrabold uppercase mb-1.5" style={sectionLabel}>{label}</span>
+              <span className="flex items-center gap-1.5 rounded-xl px-3.5" style={inputStyle}>
+                <span style={{ color: 'var(--text-subtle)' }}>{symbol}</span>
+                <input inputMode="decimal" value={val} onChange={e => set(e.target.value.replace(/[^0-9.]/g, ''))} placeholder={ph}
+                  className="w-full bg-transparent text-[15px] font-bold outline-none" style={{ color: 'var(--text-primary)' }} aria-label={label} />
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="text-[11.5px] mt-2 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>Peak is weekends and 5&ndash;9pm. Leave the peak price empty to charge the normal price all week.</p>
+        {toAdd.length > 0 && (
+          <Primary disabled={busy} onClick={() => addCourts(toAdd)}>
+            {busy ? 'Adding…' : courts.length === 0 ? `Add all ${toAdd.length} ${toAdd.length === 1 ? 'court' : 'courts'}` : `Add the other ${toAdd.length} listed ${toAdd.length === 1 ? 'court' : 'courts'}`}
+          </Primary>
+        )}
+        {courts.length > 0 && (
+          <>
+            <div className="text-[11px] font-extrabold uppercase mt-5 mb-2 px-0.5" style={sectionLabel}>Courts added</div>
+            <div className="rounded-[20px] overflow-hidden" style={card}>
+              {courts.map(c => (
+                <Link key={c.id} href={`/admin?tab=courts&venue=${encodeURIComponent(venue.slug)}`} className="flex items-center gap-3 px-3.5 py-3" style={{ minHeight: 64, borderBottom: '1px solid var(--border)' }}>
+                  <span className="min-w-0"><span className="block text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{c.name}</span><span className="block text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{c.type}</span></span>
+                  <span className="ml-auto text-right text-[13px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{formatPrice(c.pricePerHour, currency)}/hr
+                    {c.pricePerHourPeak != null && <span className="block text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>{formatPrice(c.pricePerHourPeak, currency)} peak</span>}</span>
+                  <span aria-hidden className="text-lg" style={{ color: 'var(--text-subtle)' }}>›</span>
+                </Link>
+              ))}
+            </div>
+            <p className="text-[11.5px] mt-2 px-1" style={{ color: 'var(--text-subtle)' }}>Tap a court to rename it or change its price.</p>
+          </>
+        )}
+        <Ghost onClick={() => { void addAnother() }}>+ Add another court</Ghost>
+        {!bento && <Primary disabled={courts.length === 0} onClick={() => setStep('home')}>Continue</Primary>}
+</>
   const regularsCard = regulars ? (
 <div className="rounded-[20px] p-5" style={card} data-testid="regulars-rules">
           <div className="flex items-center gap-3">
@@ -241,6 +322,51 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     </div>
   ) : null
 
+
+  // ------------------------------------------------------------- layout A: tiles and the drawer
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+  const weekLines = hoursDone ? describeWeek(savedHours) : []
+  const everyDay = weekLines.length === 1
+  const hoursTile = !hoursDone
+    ? { value: 'Not set', sub: 'Players see 7:00 am–10:00 pm', flag: { text: 'To do', tone: 'todo' as const } }
+    : everyDay ? { value: weekLines[0].replace(/^\S+\s/, ''), sub: 'Every day' } : { value: weekLines[0], sub: weekLines.slice(1).join(' · ') }
+  const activePlans = memberships ? memberships.plans.filter(pl => pl.active) : []
+  const tileGroups: TileGroup[] = [
+    { title: 'The club', tiles: [
+      { key: 'hours', label: 'Opening hours', ...hoursTile, action: 'Change' },
+      { key: 'courts', label: 'Courts & prices', value: plural(courts.length, 'court', 'courts'), sub: courtsText.replace(/^\d+ courts? · /, '') || 'Add your courts', action: 'Change' },
+      ...(coaches ? [{ key: 'coaches', label: 'Coaches', value: coaches.length === 0 ? 'None yet' : plural(coaches.length, 'coach', 'coaches'), sub: coaches.length === 0 ? 'Players book lessons with them' : coaches.slice(0, 3).map(c => c.name).join(' · '), action: coaches.length === 0 ? 'Add a coach' : 'Change', flag: coaches.length === 0 ? { text: 'Add', tone: 'add' as const } : null }] : []),
+    ] },
+    { title: 'Booking rules', tiles: [
+      ...(cancellation ? [{ key: 'cancellation', label: 'Cancellations', value: `${cancellation.freeHours} hours`, sub: cancellation.after === 'half' ? 'Then half back as credit' : 'Then no refund', action: 'Change' }] : []),
+      ...(regulars ? [{ key: 'regulars', label: 'Weekly regulars', value: !regulars.enabled ? 'Off' : regulars.peakCap != null ? `Up to ${regulars.peakCap}` : 'No limit', sub: regulars.enabled ? 'Same time every week' : 'One court at a time', action: 'Change' }] : []),
+      ...(giftCards !== null ? [{ key: 'gifts', label: 'Gift cards', value: giftCards ? 'On' : 'Off', sub: giftCards ? 'Christmas card on Home' : 'Nobody can buy one', action: 'Change', flag: giftCards ? { text: 'Selling', tone: 'on' as const } : null }] : []),
+    ] },
+    { title: 'Money', tiles: [
+      ...(payouts ? [{ key: 'payouts', label: 'Get paid', value: payouts === 'connected' ? 'Connected' : payouts === 'started' ? 'Almost there' : 'Not connected', sub: payouts === 'connected' ? 'Card payments go to your bank' : 'Card payments to your bank', action: payouts === 'connected' ? 'See payouts' : payouts === 'started' ? 'Finish' : 'Connect', flag: payouts === 'connected' ? null : { text: 'To do', tone: 'todo' as const } }] : []),
+      ...(memberships ? [{ key: 'plans', label: 'Memberships', value: plural(activePlans.length, 'plan', 'plans'), sub: activePlans.slice(0, 3).map(pl => pl.price === 0 ? pl.name : `${pl.name} ${formatPrice(pl.price, currency)}`).join(' · ') || 'No plans yet', action: 'Edit plans' }] : []),
+      ...(runningCosts ? [{ key: 'running-costs', label: 'Running costs', value: runningCosts.monthly > 0 ? `${formatPrice(runningCosts.monthly, currency)}/month` : 'Not set', sub: runningCosts.monthly > 0 ? 'For "making money?" on Money' : 'So Money can say if you’re making money', action: runningCosts.monthly > 0 ? 'Change' : 'Set', flag: runningCosts.monthly > 0 ? null : { text: 'To do', tone: 'todo' as const } }] : []),
+    ] },
+    { title: 'Getting players in', tiles: [
+      ...(bookingLink ? [{ key: 'booking-link', label: 'Booking link & QR', value: bookingLink.summary ? `${bookingLink.summary.joined30} joined` : 'Share it', sub: bookingLink.summary ? 'Last 30 days' : 'Your club’s own link', action: 'Share' }] : []),
+      ...(briefing ? [{ key: 'briefing', label: 'Morning briefing', value: briefing.enabled ? fmtClock(`${String(briefing.hour).padStart(2, '0')}:00`) : 'Off', sub: briefing.enabled ? [briefing.push && 'By phone', briefing.email && 'email'].filter(Boolean).join(' and ').replace(/^email$/, 'By email') || 'Nowhere yet' : 'No morning summary', action: 'Change' }] : []),
+      { key: 'starter', label: 'Starter pack', value: 'Open it', sub: 'Poster, launch message, first week', action: 'Open', href: `/admin/starter?venue=${encodeURIComponent(venue.slug)}` },
+    ] },
+  ]
+  const PANELS: Record<string, { title: string; body: React.ReactNode }> = {
+    hours: { title: 'Opening hours', body: <><p className="text-xs -mt-2" style={{ color: 'var(--text-muted)' }}>The hours players can book. Times outside them aren&apos;t offered.</p>{hoursBody}</> },
+    courts: { title: 'Courts & prices', body: courtsBody },
+    ...(coaches ? { coaches: { title: 'Coaches', body: <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} /> } } : {}),
+    cancellation: { title: 'Cancellations', body: <CancellationSettings venueSlug={venue.slug} rule={cancellation} /> },
+    ...(regularsCard ? { regulars: { title: 'Weekly regulars', body: regularsCard } } : {}),
+    ...(giftCard ? { gifts: { title: 'Gift cards', body: giftCard } } : {}),
+    payouts: { title: 'Get paid', body: <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} /> },
+    ...(memberships ? { plans: { title: 'Memberships', body: <MembershipPlans venueSlug={venue.slug} currency={currency} plans={memberships.plans} stats={memberships.stats} examplePrice={memberships.examplePrice} /> } } : {}),
+    'running-costs': { title: 'Running costs', body: <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} /> },
+    ...(bookingLink ? { 'booking-link': { title: 'Booking link & QR', body: <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} /> } } : {}),
+    briefing: { title: 'Morning briefing', body: <BriefingSettings venueSlug={venue.slug} settings={briefing} /> },
+  }
+
   return (
     <div className="w-full flex flex-col">
       <Header />
@@ -257,77 +383,12 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         {!bento && hoursDone && eff !== 'hours' && answered('hours', 'Opening hours', hoursText, () => setStep('hours'))}
         {!bento && courtsDone && eff !== 'courts' && answered('courts', 'Courts and prices', courtsText, () => setStep('courts'))}
 
-        {eff === 'hours' && ask(qLabel.hours, "The hours players can book. Times outside them aren't offered.", <>
-        <div className="rounded-[20px] overflow-hidden mt-4" style={card}>
-            {DAY_KEYS.map(d => {
-              const h = week[d]
-              return (
-                <div key={d} className="flex items-center gap-2 px-3.5 py-2.5" style={{ minHeight: 58, borderBottom: '1px solid var(--border)' }}>
-                  <span className="w-10 text-[13px] font-extrabold shrink-0" style={{ color: 'var(--text-primary)' }}>{DAY_NAMES[d]}</span>
-                  {h ? (
-                    <>
-                      <select aria-label={`${DAY_NAMES[d]} opens`} value={h.open} onChange={e => setOpenTime(d, e.target.value)} className="min-w-0 flex-1 rounded-[10px] px-1.5 text-[13px] font-bold" style={selectStyle}>
-                        {TIME_CHOICES.filter(t => t !== '24:00').map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
-                      </select>
-                      <span aria-hidden style={{ color: 'var(--text-subtle)' }}>–</span>
-                      <select aria-label={`${DAY_NAMES[d]} closes`} value={h.close} onChange={e => setDay(d, { open: h.open, close: e.target.value })} className="min-w-0 flex-1 rounded-[10px] px-1.5 text-[13px] font-bold" style={selectStyle}>
-                        {TIME_CHOICES.filter(t => toMinutes(t) > toMinutes(h.open)).map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
-                      </select>
-                    </>
-                  ) : <span className="text-[12.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>Closed</span>}
-                  <span className="ml-auto"><Switch on={!!h} label={`${DAY_NAMES[d]} open`} onClick={() => setDay(d, h ? null : { open: '07:00', close: '22:00' })} /></span>
-                </div>
-              )
-            })}
-          </div>
-          {week.mon && <Ghost onClick={copyMonday}>Copy Monday to all weekdays</Ghost>}
-          <Primary disabled={busy} onClick={async () => { if (await run('/api/admin/venue-settings', { venueSlug: venue.slug, hours: week }, 'Opening hours saved')) setStep('courts') }}>
-            {busy ? 'Saving…' : 'Save and continue'}
-          </Primary>
-        </>)}
+        {eff === 'hours' && ask(qLabel.hours, "The hours players can book. Times outside them aren't offered.", <>{hoursBody}</>)}
 
-        {eff === 'courts' && ask(qLabel.courts, listed.length > 0 ? `${venue.name} lists ${listed.length} ${listed.length === 1 ? 'court' : 'courts'}. Add ${listed.length === 1 ? 'it' : 'them'} in one go, then set the prices.` : 'Set the price, then add your courts.', <>
-        <div className="flex gap-2.5 mt-4">
-          {([['Price per hour', price, setPrice, '48'], ['Peak price', peak, setPeak, 'same']] as const).map(([label, val, set, ph]) => (
-            <label key={label} className="flex-1 block">
-              <span className="block text-[11px] font-extrabold uppercase mb-1.5" style={sectionLabel}>{label}</span>
-              <span className="flex items-center gap-1.5 rounded-xl px-3.5" style={inputStyle}>
-                <span style={{ color: 'var(--text-subtle)' }}>{symbol}</span>
-                <input inputMode="decimal" value={val} onChange={e => set(e.target.value.replace(/[^0-9.]/g, ''))} placeholder={ph}
-                  className="w-full bg-transparent text-[15px] font-bold outline-none" style={{ color: 'var(--text-primary)' }} aria-label={label} />
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="text-[11.5px] mt-2 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>Peak is weekends and 5&ndash;9pm. Leave the peak price empty to charge the normal price all week.</p>
-        {toAdd.length > 0 && (
-          <Primary disabled={busy} onClick={() => addCourts(toAdd)}>
-            {busy ? 'Adding…' : courts.length === 0 ? `Add all ${toAdd.length} ${toAdd.length === 1 ? 'court' : 'courts'}` : `Add the other ${toAdd.length} listed ${toAdd.length === 1 ? 'court' : 'courts'}`}
-          </Primary>
-        )}
-        {courts.length > 0 && (
-          <>
-            <div className="text-[11px] font-extrabold uppercase mt-5 mb-2 px-0.5" style={sectionLabel}>Courts added</div>
-            <div className="rounded-[20px] overflow-hidden" style={card}>
-              {courts.map(c => (
-                <Link key={c.id} href={`/admin?tab=courts&venue=${encodeURIComponent(venue.slug)}`} className="flex items-center gap-3 px-3.5 py-3" style={{ minHeight: 64, borderBottom: '1px solid var(--border)' }}>
-                  <span className="min-w-0"><span className="block text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{c.name}</span><span className="block text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{c.type}</span></span>
-                  <span className="ml-auto text-right text-[13px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{formatPrice(c.pricePerHour, currency)}/hr
-                    {c.pricePerHourPeak != null && <span className="block text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>{formatPrice(c.pricePerHourPeak, currency)} peak</span>}</span>
-                  <span aria-hidden className="text-lg" style={{ color: 'var(--text-subtle)' }}>›</span>
-                </Link>
-              ))}
-            </div>
-            <p className="text-[11.5px] mt-2 px-1" style={{ color: 'var(--text-subtle)' }}>Tap a court to rename it or change its price.</p>
-          </>
-        )}
-        <Ghost onClick={() => { void addAnother() }}>+ Add another court</Ghost>
-        <Primary disabled={courts.length === 0} onClick={() => setStep('home')}>Continue</Primary>
-        </>)}
+        {eff === 'courts' && ask(qLabel.courts, listed.length > 0 ? `${venue.name} lists ${listed.length} ${listed.length === 1 ? 'court' : 'courts'}. Add ${listed.length === 1 ? 'it' : 'them'} in one go, then set the prices.` : 'Set the price, then add your courts.', <>{courtsBody}</>)}
 
         {bento && (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)] lg:items-start">
-            <div className="flex flex-col gap-4 min-w-0">
+          <div className="flex flex-col gap-5">
               {/* Open for booking: the big blue card */}
               <section className="rounded-[20px] p-5 lg:p-6 flex items-center gap-4" data-testid="open-hero" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff' }}>
                 <div className="min-w-0 flex-1">
@@ -338,48 +399,12 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
                 <Switch on={isOpen} label="Open for booking" disabled={busy || courts.length === 0}
                   onClick={() => { void run('/api/admin/venue-settings', { venueSlug: venue.slug, isOpen: !isOpen }, !isOpen ? `${venue.name} is open for booking` : 'Closed to players') }} />
               </section>
-
-              <div className="grid gap-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                {/* Opening hours: the week at a glance */}
-                <div className="rounded-[20px] p-5" style={card} data-testid="answered-hours">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Opening hours</div>
-                    <button type="button" onClick={() => setStep('hours')} className="text-[13px] font-bold" style={{ color: 'var(--link-change)' }} aria-label="Change Opening hours">Change</button>
-                  </div>
-                  <div className="flex items-end gap-2 mt-4" style={{ height: 64 }} aria-hidden>
-                    {DAY_KEYS.map(d => {
-                      const h = savedHours?.[d] ?? null
-                      const hours = h ? Math.max(0, (toMinutes(h.close) - toMinutes(h.open)) / 60) : 0
-                      return <div key={d} className="flex-1" style={{ height: h ? `${Math.max(18, Math.min(100, (hours / 16) * 100))}%` : '12%', borderRadius: '6px 6px 3px 3px', background: h ? 'linear-gradient(180deg, #5b8fe6, var(--brand-primary))' : 'var(--bg-raised)' }} />
-                    })}
-                  </div>
-                  <div className="flex gap-2 mt-2.5" aria-hidden>{DAY_KEYS.map(d => <span key={d} className="flex-1 text-center text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>{DAY_NAMES[d].slice(0, 3)}</span>)}</div>
-                  <div className="text-[12.5px] mt-4 font-bold leading-relaxed" style={{ color: 'var(--text-primary)' }}>{hoursDone ? describeWeek(savedHours).map(l => <div key={l} className="whitespace-nowrap">{l}</div>) : 'Not set (7:00 am–10:00 pm)'}</div>
-                </div>
-                {/* Courts and prices */}
-                <div className="rounded-[20px] p-5" style={card} data-testid="answered-courts">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Courts and prices</div>
-                    <button type="button" onClick={() => setStep('courts')} className="text-[13px] font-bold" style={{ color: 'var(--link-change)' }} aria-label="Change Courts and prices">Change</button>
-                  </div>
-                  <div className="font-black leading-none mt-3 text-[34px]" style={{ letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>{courts.length} <span className="text-[15px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{courts.length === 1 ? 'court' : 'courts'}</span></div>
-                  <div className="text-[12.5px] mt-2 font-bold" style={{ color: 'var(--text-primary)' }}>{courtsText.replace(/^\d+ courts? · /, '')}</div>
-                </div>
-              </div>
-
-              {memberships && <MembershipPlans venueSlug={venue.slug} currency={currency} plans={memberships.plans} stats={memberships.stats} examplePrice={memberships.examplePrice} />}
-            </div>
-
-            <div className="flex flex-col gap-4 min-w-0">
-              {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}
-              {regularsCard}
-              {giftCard}
-              {coaches && <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} />}
-              <BriefingSettings venueSlug={venue.slug} settings={briefing} />
-              <CancellationSettings venueSlug={venue.slug} rule={cancellation} />
-              <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} />
-              <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} />
-            </div>
+            <SettingsTiles groups={tileGroups} open={panel} onOpen={setPanel} />
+            {panel && PANELS[panel] && (
+              <SettingsDrawer title={PANELS[panel].title} onClose={() => setPanel(null)}>
+                {PANELS[panel].body}
+              </SettingsDrawer>
+            )}
           </div>
         )}
 

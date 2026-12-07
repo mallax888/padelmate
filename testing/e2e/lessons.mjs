@@ -10,6 +10,7 @@ const b = await chromium.launch()
 try {
   const o = await open(b, 'owner'); const op = o.page
   await visit(op, `/admin/setup?venue=${CLUB}`)
+  await op.click('[data-testid=setting-coaches]')
   await op.click('[data-testid=coach-add]')
   await op.fill('[data-testid=coach-name]', 'Test Coach'); await op.fill('[data-testid=coach-focus]', 'Beginners and juniors')
   await op.fill('[data-testid=coach-p60]', '90'); await op.fill('[data-testid=coach-p90]', '130')
