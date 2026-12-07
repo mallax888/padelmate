@@ -114,7 +114,7 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
         owed={{ count: owed.count, total: owed.total, lines: owed.rows.slice(0, 8).map(r => ({ id: r.id, who: r.playerName, court: r.courtName, date: r.date, time: r.startTime, amount: r.amount })) }}
         idea={idea} mode={mode} modes={modesFor(caller.role, splitOn())} today={today}
         start={startPlan && !startPlan.allDone ? <OwnerStartCard plan={startPlan} links={{
-          'run-by': `/admin/welcome?venue=${encodeURIComponent(slug)}`, bank: `/admin/setup?venue=${encodeURIComponent(slug)}#payouts`, manager: `/admin/team`,
+          'run-by': `/admin/welcome?venue=${encodeURIComponent(slug)}`, bank: `/admin/setup?venue=${encodeURIComponent(slug)}#payouts`, manager: `/admin/team`, starter: `/admin/starter?venue=${encodeURIComponent(slug)}`,
         }} /> : null}
       />
     </>
