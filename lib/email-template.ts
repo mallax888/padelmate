@@ -35,13 +35,14 @@ export type EmailTicket = {
   rowAccent?: boolean               // lime value (an amount still to pay)
 }
 
-// The PadelTech ball (public/brand/ball-96.png, the same drawing as lib/ball.ts) as a picture: most mail apps won't
-// draw SVG. Without a known web address, a plain lime dot stands in.
-function ballImg(): string {
+// The PadelTech logo as a picture (most mail apps won't draw SVG): dark words for the light emails, white words for
+// the dark header bars (briefing, monthly report). Without a known web address, the name in plain text stands in.
+export function logoImg(tone: 'light' | 'dark' = 'light', height = 44): string {
   const base = (process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/$/, '')
+  const width = Math.round(height * 800 / 318)
   return base
-    ? `<img src="${base}/brand/ball-96.png" width="20" height="20" alt="" style="display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:7px;border:0">`
-    : `<span style="display:inline-block;width:18px;height:18px;border-radius:9px;background:#C6EF2F;vertical-align:-3px;margin-right:7px"></span>`
+    ? `<img src="${base}/brand/logo-${tone}.png" width="${width}" height="${height}" alt="PadelTech" style="display:block;width:${width}px;height:${height}px;border:0">`
+    : `<span style="font-weight:800;color:${tone === 'light' ? '#0F151C' : '#FFFFFF'}">Padel<span style="color:#9BC21A">Tech</span></span>`
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
@@ -115,7 +116,7 @@ export function renderEmailShell({
     <tr><td align="center" style="padding:24px 14px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
         <tr><td style="padding:0 4px 14px;font-size:14px;font-weight:800;letter-spacing:0.08em;color:${BRAND.text}">
-          ${ballImg()}PADEL<span style="color:${BRAND.primary}">TECH</span>
+          ${logoImg('light', 44)}
         </td></tr>
         <tr><td style="background:${BRAND.surface};border:1px solid ${BRAND.border};border-radius:16px;padding:24px 22px">
           <h1 style="margin:0;font-size:24px;line-height:1.2;font-weight:800;color:${BRAND.text}">${heading}</h1>

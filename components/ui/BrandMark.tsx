@@ -26,20 +26,26 @@ export function PadelBall({ size = 24, tick = false, tickClassName }: { size?: n
   )
 }
 
-export default function BrandMark({ size = 14, stacked = false, onBlue = false }: { size?: number; stacked?: boolean; onBlue?: boolean }) {
-  const mate = onBlue ? '#cfe0ff' : 'var(--brand-primary-text)'
-  if (stacked) {
-    return (
-      <div className="flex flex-col items-center" style={{ gap: 8 }}>
-        <PadelBall size={size * 1.8} />
-        <div style={{ fontSize: size, fontWeight: 900, letterSpacing: '-0.01em', userSelect: 'none' }}>PADEL<span style={{ color: mate }}>TECH</span></div>
-      </div>
-    )
-  }
+// The PadelTech logo: the words, the lime swooshes and its ball. Two pictures of it: white words for dark screens and
+// dark words for light ones. tone="auto" follows light/dark mode; "dark" or "light" is for a surface that is always
+// one or the other (the blue sign-in panel, the poster). The app icon is the TP mark (public/icons).
+export const LOGO_RATIO = 800 / 318
+export function Logo({ height = 40, tone = 'auto', className = '' }: { height?: number; tone?: 'auto' | 'dark' | 'light'; className?: string }) {
+  const width = Math.round(height * LOGO_RATIO)
+  const img = (src: string, cls: string) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="PadelTech" width={width} height={height} className={cls} style={{ height, width: 'auto', maxWidth: '100%' }} draggable={false} />
+  )
+  if (tone === 'dark') return <span className={`inline-flex ${className}`} data-testid="logo">{img('/brand/logo-dark.png', '')}</span>
+  if (tone === 'light') return <span className={`inline-flex ${className}`} data-testid="logo">{img('/brand/logo-light.png', '')}</span>
   return (
-    <span className="inline-flex items-center" style={{ gap: 8, fontWeight: 900, letterSpacing: '0.14em', fontSize: size, userSelect: 'none' }}>
-      <PadelBall size={Math.round(size * 1.6)} />
-      <span>PADEL<span style={{ color: mate }}>TECH</span></span>
+    <span className={`inline-flex ${className}`} data-testid="logo">
+      {img('/brand/logo-light.png', 'logo-for-light')}
+      {img('/brand/logo-dark.png', 'logo-for-dark')}
     </span>
   )
+}
+
+export default function BrandMark({ size = 14, stacked = false, onBlue = false }: { size?: number; stacked?: boolean; onBlue?: boolean }) {
+  return <Logo height={Math.min(80, Math.round(size * (stacked ? 3.4 : 2.6)))} tone={onBlue ? 'dark' : 'auto'} />
 }

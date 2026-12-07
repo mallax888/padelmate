@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Manrope } from 'next/font/google'
 import styles from './Landing.module.css'
-import { PadelBall } from '@/components/ui/BrandMark'
+import { Logo } from '@/components/ui/BrandMark'
 import RoleDoors from './RoleDoors'
 import { BUSINESS, LEGAL_LINKS } from '@/lib/business'
 
@@ -12,8 +12,7 @@ export default function Landing() {
     <div className={`${styles.field} ${manrope.className}`}>
       <nav className={styles.nav}>
         <div className={styles.brand}>
-          <span className={styles.brandball} style={{ display: 'inline-flex' }}><PadelBall size={38} /></span>
-          <div className={styles.brandword} aria-label="PadelTech">PADEL<span className={styles.brandclub}>TECH</span></div>
+          <Logo height={52} tone="dark" className={styles.brandlogo} />
         </div>
         <div className={styles.navActions}>
           <Link href="/auth/login" className={`${styles.btn} ${styles.btnLime} ${styles.btnNav}`} data-testid="landing-signin">Log in</Link>

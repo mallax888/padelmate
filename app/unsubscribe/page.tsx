@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase-admin'
+import { Logo } from '@/components/ui/BrandMark'
 import { getVenue } from '@/lib/venues'
 import { maskEmail, verifyUnsub } from '@/lib/unsubscribe'
 import UnsubscribeButton from '@/components/club/UnsubscribeButton'
@@ -18,7 +19,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
   return (
     <main className="min-h-screen px-4 py-10 flex justify-center" style={{ background: 'radial-gradient(circle at 50% 0%, var(--brand-primary-muted), var(--bg-base) 60%)', color: 'var(--text-primary)' }}>
       <div className="w-full" style={{ maxWidth: 440 }}>
-        <div className="text-[13px] font-extrabold mb-3" style={{ color: 'var(--text-subtle)' }}>PADEL<span style={{ color: 'var(--brand-primary-text)' }}>TECH</span></div>
+        <div className="mb-3"><Logo height={36} /></div>
         <div className="rounded-[22px] p-6" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="unsub-page">
           {!contact ? (
             <>

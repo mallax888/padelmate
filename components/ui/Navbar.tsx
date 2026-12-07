@@ -1,4 +1,6 @@
 'use client'
+
+import { Logo } from '@/components/ui/BrandMark'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from './AuthProvider'
@@ -341,12 +343,9 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
             </button>
           )}
-          <Link href={homeHref} className="flex items-center gap-2 font-bold text-sm shrink-0"
+          <Link href={homeHref} className="flex items-center shrink-0" aria-label="PadelTech home"
             onClick={() => setMenuOpen(false)}>
-            <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#d4f53c', boxShadow: '0 0 8px #d4f53c99' }} />
-            <span style={{ color: 'var(--text-primary)', letterSpacing: '2px' }}>
-              PADEL<span style={{ color: 'var(--brand-primary-text)' }}>TECH</span>
-            </span>
+            <Logo height={38} />
           </Link>
           </span>
           <div className="flex items-center gap-2 shrink-0">
@@ -412,11 +411,8 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
         <div className="sidebar-scroll px-3 py-4 flex flex-col h-full overflow-y-auto">
           {/* Logo, then light/dark and the bell up top, like most apps */}
           <div className="flex items-center gap-1 mb-5">
-            <Link href={homeHref} className="flex items-center gap-2 font-bold text-sm px-1.5 min-w-0 mr-auto">
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#d4f53c', boxShadow: '0 0 8px #d4f53c99' }} />
-              <span style={{ color: 'var(--text-primary)', letterSpacing: '2px' }}>
-                PADEL<span style={{ color: 'var(--brand-primary-text)' }}>TECH</span>
-              </span>
+            <Link href={homeHref} className="flex items-center px-1 min-w-0 mr-auto" aria-label="PadelTech home">
+              <Logo height={42} />
             </Link>
             <span className="sidebar-icon-btn" data-testid="sidebar-theme"><ThemeToggle /></span>
             {profile && <span className="sidebar-icon-btn" data-testid="sidebar-bell"><NotificationBell userId={profile.id} panelPosition="flyout" /></span>}
