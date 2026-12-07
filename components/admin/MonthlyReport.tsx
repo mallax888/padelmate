@@ -39,7 +39,7 @@ export type MonthlyReportProps = {
 }
 
 export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months, report: r, ideas, nextMonthLabel, hasCourts }: MonthlyReportProps) {
-  const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(Math.round(n)).toLocaleString('en-NZ')}`
+  const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const parts = ([['Fill-it offers', r.wonBack.offers], ['waitlist', r.wonBack.waitlist], ['unpaid shares chased', r.wonBack.chased]] as const).filter(([, v]) => v > 0)
   const lowCourt = r.courtNote ? [...r.courts].sort((a, b) => a.takings - b.takings)[0]?.id : null
   const q = encodeURIComponent(venueSlug)

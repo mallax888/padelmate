@@ -26,7 +26,7 @@ const o = await open(b, 'owner'); const p = o.page
 await visit(p, `/admin/suggestions?venue=${CLUB}`)
 ok('Owner: Suggestions opens', await p.locator('[data-testid=suggestions]').count() === 1)
 const quietTitle = (await p.locator('[data-testid=suggestion-quiet]').textContent().catch(() => '')) ?? ''
-ok('Quiet weekday time: a lower price, with Now and Likely', /Weekdays \d+ (am|pm) – \d+ (am|pm): \$\d+ → \$\d+/.test(quietTitle) && /Now\$[\d,]+\/mo.*Likely\$[\d,]+\/mo/.test(quietTitle), quietTitle.slice(0, 160))
+ok('Quiet weekday time: a lower price, with Now and Likely', /Weekdays \d+ (am|pm) – \d+ (am|pm): \$\d+ → \$\d+/.test(quietTitle) && /Now\$[\d,.]+\/mo.*Likely\$[\d,.]+\/mo/.test(quietTitle), quietTitle.slice(0, 160))
 const fullTitle = (await p.locator('[data-testid=suggestion-full]').textContent().catch(() => '')) ?? ''
 ok('Always full: Saturday mornings a little dearer', /Saturdays 8 am – 12 pm: \$\d+ → \$\d+/.test(fullTitle) && /100% full/.test(fullTitle), fullTitle.slice(0, 160))
 ok('The court that earns least: a cheaper price', await p.locator('[data-testid=suggestion-court]').count() === 1)
@@ -71,9 +71,9 @@ ok('Not now hides it for 30 days', await p.locator('[data-testid=suggestion-cour
 // The monthly report.
 await visit(p, `/admin/report?venue=${CLUB}`)
 const month = sql(`select to_char(date_trunc('month', current_date) - interval '1 month', 'YYYY-MM')`)
-const takings = Number(sql(`select coalesce(round(sum(price_nzd)), 0) from bookings b join courts c on c.id = b.court_id where c.venue_slug = '${CLUB}' and b.status in ('confirmed', 'completed') and to_char(b.date, 'YYYY-MM') = '${month}'`))
+const takings = Number(sql(`select coalesce(round(sum(price_nzd), 2), 0) from bookings b join courts c on c.id = b.court_id where c.venue_slug = '${CLUB}' and b.status in ('confirmed', 'completed') and to_char(b.date, 'YYYY-MM') = '${month}'`))
 const shown = (await p.textContent('[data-testid=report-takings]'))?.trim()
-ok('Report: last month\'s takings', shown === `$${takings.toLocaleString('en-NZ')}`, `${shown} vs ${takings}`)
+ok('Report: last month\'s takings', shown === `$${takings.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, `${shown} vs ${takings}`)
 ok('Report: six months to pick from, last month picked', await p.locator('[data-testid=report-months] a').count() === 6 && await p.locator(`[data-testid=report-month-${month}][aria-current=true]`).count() === 1)
 const courtsN = Number(sql(`select count(*) from courts where venue_slug = '${CLUB}' and is_active`))
 ok('Report: a bar for every court, the quiet one picked out', await p.locator('[data-testid=report-court]').count() === courtsN && /earned \d+% less than the others/.test((await p.textContent('[data-testid=report-courts]')) ?? ''))

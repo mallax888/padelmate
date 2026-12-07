@@ -7,7 +7,7 @@ const PAGES = {
 }
 const measure = () => {
   const isCard = el => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect()
-    return parseFloat(cs.borderTopLeftRadius) >= 14 && (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none') && r.width >= 120 && r.height >= 56 && el.offsetParent !== null && el.tagName !== 'BUTTON' && el.tagName !== 'A' && !el.closest('[role=dialog]') }
+    return parseFloat(cs.borderTopLeftRadius) >= 14 && (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none') && r.width >= 120 && r.height >= 56 && el.offsetParent !== null && el.tagName !== 'BUTTON' && !el.closest('[role=dialog]') }
   const cards = [...document.querySelectorAll('main *')].filter(isCard)
   const outer = cards.filter(c => !cards.some(o => o !== c && o.contains(c)))
   const name = el => el.getAttribute('data-testid') || (el.innerText || '').trim().split('\n')[0].slice(0, 28)
@@ -30,22 +30,31 @@ const measure = () => {
     if (Math.abs(ra.top - rc.top) > 8 || ra.width < 300 || rc.width < 200) return
     const ba = lowest(a), bc = lowest(c); if (ba && bc && Math.abs(ba - bc) > 6) cols.push(`${g.getAttribute('data-testid') || 'two columns'}: ${ba} vs ${bc}`)
   })
-  return { rows, cols }
+  // Phone: a card alone on its row is the full width, like the cards above and below it.
+  const narrow = []
+  if (window.innerWidth < 600) {
+    const boxes = outer.map(c => ({ c, r: c.getBoundingClientRect() }))
+    const full = Math.max(...boxes.map(x => Math.round(x.r.width)))
+    for (const x of boxes) if (boxes.filter(y => Math.abs(y.r.top - x.r.top) <= 6).length === 1 && full - x.r.width > 6) narrow.push(`${name(x.c)} ${Math.round(x.r.width)} of ${full}`)
+  }
+  return { rows, cols, narrow }
 }
 const b = await chromium.launch()
 for (const [vw, vh] of [[1280, 900], [390, 844]]) {
-  const rowsBad = [], colsBad = []
+  const rowsBad = [], colsBad = [], narrowBad = []
   for (const [who, paths] of Object.entries(PAGES)) {
     const o = await open(b, who, { viewport: { width: vw, height: vh } })
     for (const path of paths) {
       await visit(o.page, path); await o.page.waitForTimeout(1000)
       const r = await o.page.evaluate(measure)
       r.rows.forEach(x => rowsBad.push(`${path}: ${x}`))
+      r.narrow.forEach(x => narrowBad.push(`${path}: ${x}`))
       if (vw > 1024) r.cols.forEach(x => colsBad.push(`${path}: ${x}`))
     }
     await o.ctx.close()
   }
   ok(`${vw === 390 ? 'Phone' : 'Computer'}: cards side by side are the same height on every page`, rowsBad.length === 0, rowsBad.join(' | '))
   if (vw > 1024) ok('Computer: main and side columns end level on every page', colsBad.length === 0, colsBad.join(' | '))
+  else ok('Phone: no card is left half-width on its own', narrowBad.length === 0, narrowBad.join(' | '))
 }
 await done(b)

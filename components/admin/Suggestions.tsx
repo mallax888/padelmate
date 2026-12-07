@@ -30,7 +30,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
   const [busy, setBusy] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Suggestion | null>(null)
   const [message, setMessage] = useState<number | null>(null)
-  const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(n).toLocaleString('en-NZ')}`
+  const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
   async function call(method: 'POST' | 'PATCH', url: string, body: object, ok: string, id: string) {
     setBusy(id)

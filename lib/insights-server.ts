@@ -25,7 +25,7 @@ async function fetchAll<T>(make: () => any): Promise<{ rows: T[]; error: any }> 
 }
 
 export const moneySign = (c: CurrencyCode) => (c === 'zar' ? 'R' : '$')
-export const wholeMoney = (n: number, c: CurrencyCode) => `${n < 0 ? '−' : ''}${moneySign(c)}${Math.abs(Math.round(n)).toLocaleString('en-NZ')}`
+export const wholeMoney = (n: number, c: CurrencyCode) => `${n < 0 ? '−' : ''}${moneySign(c)}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export async function loadCourts(admin: any, slug: string): Promise<InCourt[]> {
   const { data } = await admin.from('courts').select('id, name, type, price_per_hour, price_per_hour_peak').eq('venue_slug', slug).eq('is_active', true).order('name')

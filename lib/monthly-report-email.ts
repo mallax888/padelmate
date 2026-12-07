@@ -4,7 +4,7 @@ import { esc } from '@/lib/escape'
 import type { MonthlyReport } from '@/lib/insights'
 
 export function monthlyReportEmail(r: MonthlyReport, ideas: { title: string; sub: string }[], o: { name: string; venueName: string; sign: string; reportUrl: string; suggestionsUrl: string; nextMonthLabel: string }): { subject: string; html: string } {
-  const money = (n: number) => `${n < 0 ? '−' : ''}${o.sign}${Math.abs(Math.round(n)).toLocaleString('en-NZ')}`
+  const money = (n: number) => `${n < 0 ? '−' : ''}${o.sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const change = r.diff === 0 ? `The same as ${r.prevLabel}` : `${r.diff > 0 ? '▲' : '▼'} ${money(Math.abs(r.diff))}${r.diffPct != null ? ` (${Math.abs(r.diffPct)}%)` : ''} on ${r.prevLabel}`
   const subject = `${r.label} at ${o.venueName}: ${money(r.takings)}`
   const tile = (label: string, big: string, small: string, colour: string) =>
@@ -34,7 +34,7 @@ ${ideaRows ? `<div style="font-size:11px;letter-spacing:.14em;font-weight:800;co
 }
 
 export const monthlyReportPush = (r: MonthlyReport, venueName: string, sign: string, url: string) => {
-  const money = (n: number) => `${sign}${Math.abs(Math.round(n)).toLocaleString('en-NZ')}`
+  const money = (n: number) => `${sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const change = r.diff === 0 || r.diffPct == null ? '' : `, ${r.diff > 0 ? 'up' : 'down'} ${Math.abs(r.diffPct)}% on ${r.prevLabel}`
   return { title: `Your ${r.label} report`, body: `${venueName} took ${money(r.takings)}${change}. ${r.wonBack.total > 0 ? `PadelTech won back ${money(r.wonBack.total)}.` : 'See what to try next.'}`, url }
 }

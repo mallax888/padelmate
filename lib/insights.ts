@@ -348,7 +348,7 @@ const order = (k: Suggestion['kind']) => ['quiet', 'full', 'court', 'players'].i
 // The report's "ideas": the suggestions in a line each.
 export function ideaLine(s: Suggestion, S = '$'): { title: string; sub: string } {
   if (s.kind === 'players') return { title: `Message the ${s.players ?? 0} drifting players`, sub: 'A friendly "we miss you" nudge brings some back' }
-  return { title: s.title, sub: s.gain > 0 ? `Estimated +${S}${s.gain.toLocaleString('en-NZ')} a month` : s.body.split('. ')[0] + '.' }
+  return { title: s.title, sub: s.gain > 0 ? `Estimated +${S}${s.gain.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} a month` : s.body.split('. ')[0] + '.' }
 }
 
 // ---------------------------------------------------------------- how a test is going
