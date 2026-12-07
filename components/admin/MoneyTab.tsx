@@ -20,10 +20,10 @@ const Dot = ({ colour }: { colour: string }) => <span aria-hidden className="inl
 
 type OwedLine = { id: string; who: string; court: string; date: string; time: string; amount: number }
 
-export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, tab: t, periods, owed, idea, mode, modes, today }: {
+export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, tab: t, periods, owed, idea, mode, modes, today, start = null }: {
   owner: boolean; clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; currency: CurrencyCode
   tab: Tab; periods: Period[]; owed: { count: number; total: number; lines: OwedLine[] }; idea: { title: string; sub: string } | null
-  mode: ViewMode; modes: ViewMode[]; today: string
+  mode: ViewMode; modes: ViewMode[]; today: string; start?: React.ReactNode
 }) {
   const sign = currency === 'zar' ? 'R' : '$'
   const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(Math.round(n)).toLocaleString('en-NZ')}`
@@ -53,6 +53,9 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
         </div>
       </div>
       {clubs.length > 1 ? <div className="mt-3"><ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/money?p=${t.period}&venue=`} /></div> : <p className="text-[13px] font-bold mt-1 mb-4" style={MUTED}>{clubName}</p>}
+
+      {/* A new club: the owner's set-up card, until the club is up and running */}
+      {start}
 
       {/* Owners: the answer first */}
       {owner && (

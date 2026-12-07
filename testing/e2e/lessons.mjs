@@ -55,10 +55,11 @@ try {
   const d = await open(b, 'desk')
   const wk = { mon: { open: '09:00', close: '12:00' }, tue: null, wed: null, thu: null, fri: null, sat: null, sun: null }
   const r3 = await d.page.evaluate(async ([c, w]) => (await fetch('/api/admin/coaches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c, name: 'Manager Added', price60: 10, hours: w }) })).status, [CLUB, wk])
-  ok('A manager can add a coach, but not price them', r3 === 200 && sql(`select coalesce(price_60::text, 'none') from coaches where name = 'Manager Added'`) === 'none', String(r3))
+  ok('A manager can add a coach with a price', r3 === 200 && sql(`select coalesce(price_60::text, 'none') from coaches where name = 'Manager Added'`) === '10.00', String(r3))
+  sql(`insert into coaches (venue_slug, name, hours, active) values ('${CLUB}', 'No Price Coach', '${JSON.stringify(wk)}', true)`)
   await visit(a.page, '/lessons')
-  ok('Players don\'t see a coach without a price', !(await a.page.locator('main').innerText()).includes('Manager Added'))
-  sql(`delete from coaches where name = 'Manager Added'`)
+  ok('Players don\'t see a coach without a price', !(await a.page.locator('main').innerText()).includes('No Price Coach'))
+  sql(`delete from coaches where name in ('Manager Added', 'No Price Coach')`)
   ok('Errors: none', [o, a, n].every(x => x.errors.length === 0), [o, a, n].flatMap(x => x.errors).join(' | '))
 } finally { clean() }
 await done(b)

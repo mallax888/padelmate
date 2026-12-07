@@ -13,5 +13,6 @@ run npx -y tsx@4.19.2 testing/unit/money-tab.test.ts
 run npx -y tsx@4.19.2 testing/unit/sms.test.ts
 run npx -y tsx@4.19.2 testing/unit/fee-changes.test.ts
 run npx -y tsx@4.19.2 testing/unit/fee-statement.test.ts
-for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money lessons roles money-tab manager-setup texts page-widths fee-safety; do run node testing/e2e/$t.mjs; done
+run npx -y tsx@4.19.2 testing/unit/owner-start.test.ts
+for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money lessons roles money-tab manager-setup texts page-widths fee-safety two-doors; do run node testing/e2e/$t.mjs; done
 exit $fails

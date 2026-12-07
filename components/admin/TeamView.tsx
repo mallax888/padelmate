@@ -146,8 +146,10 @@ async function send(body: object): Promise<string | null> {
   }
 }
 
-export default function TeamView({ members, clubs, countries, canGrantAll, defaultClub, invites, aside }: {
-  members: Member[]; clubs: Club[]; countries: string[]; canGrantAll: boolean; defaultClub: string; invites: PendingInvite[]; aside: React.ReactNode
+// `asManager`: a manager's view. They add, invite and remove other managers at their club; owners are locked, and
+// only an owner can switch money on.
+export default function TeamView({ members, clubs, countries, canGrantAll, defaultClub, invites, aside, asManager = false }: {
+  members: Member[]; clubs: Club[]; countries: string[]; canGrantAll: boolean; defaultClub: string; invites: PendingInvite[]; aside: React.ReactNode; asManager?: boolean
 }) {
   const router = useRouter()
   const defaultScope: TeamScope = clubs.length > 0 ? { kind: 'club', venueSlug: defaultClub } : canGrantAll ? { kind: 'all' } : { kind: 'country', country: countries[0] ?? '' }
@@ -240,8 +242,8 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
     )
     const cls = 'flex items-center gap-3 px-3.5 py-3 w-full'
     const style = { minHeight: 68, borderBottom: '1px solid var(--border)' } as const
-    return m.isMe
-      ? <div className={cls} style={style}>{inner}</div>
+    return m.isMe || (asManager && m.role === 'admin')
+      ? <div className={cls} style={style} data-testid={asManager && m.role === 'admin' ? 'owner-locked' : undefined}>{inner}</div>
       : <button type="button" className={cls} style={style} onClick={() => { setEditing(m); setRole(m.role); setScope(m.scope); setConfirmRemove(false) }}>{inner}</button>
   }
 
@@ -257,13 +259,13 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
             <div className="flex items-baseline gap-2 mt-1"><span className="text-[44px] font-extrabold leading-none">{owners.length}</span><span className="text-base font-bold" style={{ color: '#ffffff', opacity: 0.9 }}>{owners.length === 1 ? 'person' : 'people'}</span></div>
             <div className="text-[13px] mt-1.5" style={{ opacity: 0.85 }}>Everything, including money and settings</div>
           </div>
-          <button type="button" className={addBtn} style={{ background: '#ffffff', color: '#1d3f8d' }} onClick={() => openAdd('admin')}>+ Add owner</button>
+          {!asManager && <button type="button" className={addBtn} style={{ background: '#ffffff', color: '#1d3f8d' }} onClick={() => openAdd('admin')}>+ Add owner</button>}
         </div>
         <div className={tile} style={{ background: 'linear-gradient(160deg, var(--bg-raised), var(--bg-surface))', border: '1px solid var(--border)' }} data-testid="role-desk">
           <div className="min-w-0">
             <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', color: 'var(--text-muted)' }}>MANAGERS</div>
             <div className="flex items-baseline gap-2 mt-1"><span className="text-[44px] font-extrabold leading-none" style={{ color: 'var(--text-primary)' }}>{desk.length}</span><span className="text-base font-bold" style={{ color: 'var(--text-muted)' }}>{desk.length === 1 ? 'person' : 'people'}</span></div>
-            <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>Runs the day. Money only if you allow it</div>
+            <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk' : 'Runs the club. Money only if you allow it'}</div>
           </div>
           <button type="button" className={addBtn} style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }} onClick={() => openAdd('staff')}>+ Add manager</button>
         </div>
@@ -291,7 +293,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
             <button type="button" onClick={() => cancelInvite(i.id)} className="shrink-0 text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }} data-testid="cancel-invite-row">Cancel</button>
           </div>
         ))}
-        <p className="text-xs px-5 py-3.5 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>Already have a PadelMate account? Use Add owner or Add manager and search by name. No account yet? Send an invite by email.</p>
+        <p className="text-xs px-5 py-3.5 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>{asManager ? 'Already have a PadelMate account? Use Add manager and search by name. No account yet? Send an invite by email.' : 'Already have a PadelMate account? Use Add owner or Add manager and search by name. No account yet? Send an invite by email.'}</p>
       </div>
 
       <div className="lg:hidden">
@@ -307,7 +309,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
       <div className="rounded-[20px] overflow-hidden" style={card}>{desk.length > 0 ? desk.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No front-desk staff yet. Add someone above.</div>}</div>
 
       <p className="text-xs mt-3 px-1 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>
-        Owners see everything, including money and settings. Managers run the day but never see money. Already have a PadelMate account? Use Add team member. No account yet? Send an invite.
+        Owners see everything, including money and settings. Managers run the club, and see money only if an owner allows it. Already have a PadelMate account? Use Add team member. No account yet? Send an invite.
       </p>
       </div>
       </div>
@@ -346,8 +348,8 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
           )}
           {picked && (
             <>
-              <Label>Their role</Label><RolePicker role={role} setRole={setRole} />
-              <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} />
+              {!asManager && <><Label>Their role</Label><RolePicker role={role} setRole={setRole} />
+              <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} /></>}
               <button type="button" disabled={busy} onClick={() => finish({ action: 'add', userId: picked.id, role, scope }, `${picked.name} added as ${ROLE_TEXT[role].title}`)}
                 className="flex items-center justify-center w-full rounded-2xl mt-4 text-[14.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 48, background: '#d4f53c', color: '#17240a' }}>
                 {busy ? 'Adding…' : `Add ${picked.name.split(' ')[0]} as ${ROLE_TEXT[role].title}`}
@@ -359,6 +361,9 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
 
       {editing && (
         <Sheet title={<span>{editing.name}<span className="block text-xs font-normal mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-body), sans-serif' }}>{editing.email}</span></span>} onClose={closeAll}>
+          {asManager ? (
+            <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Manager · {editing.scopeLabel}{editing.seesMoney ? ' · Sees money' : ''}. Only the owner can change who sees money.</p>
+          ) : <>
           <Label>Role</Label><RolePicker role={role} setRole={setRole} />
           <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} />
           {editing.role === 'staff' && role === 'staff' && (
@@ -368,6 +373,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
             className="btn-main mt-4">
             {busy ? 'Saving…' : 'Save changes'}
           </button>
+          </>}
           {!confirmRemove ? (
             <button type="button" onClick={() => setConfirmRemove(true)} className="flex items-center justify-center w-full rounded-2xl mt-2.5 text-sm font-extrabold"
               style={{ minHeight: 48, background: 'var(--brand-crimson-muted)', border: '1px solid var(--brand-crimson)', color: 'var(--brand-crimson)' }}>Remove from team</button>

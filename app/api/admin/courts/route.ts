@@ -4,13 +4,13 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { VENUES } from '@/lib/venues'
+import { firstName, noteOwners } from '@/lib/owner-notes-server'
 
 const MAX_PER_CALL = 20
 
-// Add courts to a club in one go (the setup screen's "Add all courts"). Owners, inside their own reach. Managers
-// can add a court too, but never set its price: theirs copies the price of the club's first court. The insert runs as the caller, not the service
-// role, so the database's own court policy (and its venue and country scoping)
-// still applies on top of these checks.
+// Add courts to a club in one go (the setup screen's "Add all courts"). Owners and managers, inside their own reach,
+// with prices. An owner's insert runs as them, so the database's own court policy still applies on top of these
+// checks; a manager's is written by the server, and the club's owners get a note.
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
@@ -21,12 +21,7 @@ export async function POST(request: Request) {
   if (typeof slug !== 'string' || !VENUES.some(v => v.slug === slug)) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })
   if (!covers(caller.reach, { kind: 'club', venueSlug: slug })) return NextResponse.json({ error: 'That club is outside your reach.' }, { status: 403 })
 
-  let list = Array.isArray(body.courts) ? body.courts : []
-  if (caller.role === 'staff') {
-    const { data: firstCourt } = await createServerClient().from('courts').select('price_per_hour, price_per_hour_peak').eq('venue_slug', slug).eq('is_active', true).order('name').limit(1).maybeSingle()
-    if (!firstCourt) return NextResponse.json({ error: 'Ask the owner to add the first court and its price.' }, { status: 403 })
-    list = list.map((c: any) => ({ ...c, pricePerHour: (firstCourt as any).price_per_hour, pricePerHourPeak: (firstCourt as any).price_per_hour_peak }))
-  }
+  const list = Array.isArray(body.courts) ? body.courts : []
   if (list.length === 0 || list.length > MAX_PER_CALL) return NextResponse.json({ error: `Add between 1 and ${MAX_PER_CALL} courts at a time.` }, { status: 400 })
 
   const rows: any[] = []
@@ -44,8 +39,8 @@ export async function POST(request: Request) {
     rows.push({ venue_slug: slug, name, type, price_per_hour: price, price_per_hour_peak: peak, is_indoor: c?.isIndoor !== false, is_active: true, description: null })
   }
 
-  // Owners write as themselves (the courts policy applies on top); a manager's court, already checked above and
-  // priced from the club's first court, is written by the server.
+  // Owners write as themselves (the courts policy applies on top); a manager's court, already checked above, is
+  // written by the server.
   const supabase: any = caller.role === 'staff' ? createAdminClient() : createServerClient()
   const { data: existing } = await supabase.from('courts').select('name').eq('venue_slug', slug)
   const have = new Set(((existing ?? []) as any[]).map(c => String(c.name).toLowerCase()))
@@ -56,6 +51,10 @@ export async function POST(request: Request) {
   if (error) {
     console.error('Could not add courts', slug, error)
     return NextResponse.json({ error: 'Could not add the courts. Please try again.' }, { status: 500 })
+  }
+  if (caller.role === 'staff') {
+    const what = rows.map(r => `${r.name} at $${r.price_per_hour.toFixed(2)}/hr${r.price_per_hour_peak != null ? ` ($${r.price_per_hour_peak.toFixed(2)} peak)` : ''}`).join(', ')
+    await noteOwners(createAdminClient(), slug, `${firstName(caller.name)} added ${what}.`, { type: 'price_change', byId: caller.id })
   }
   return NextResponse.json({ ok: true, added: rows.length })
 }

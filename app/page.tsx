@@ -4,6 +4,9 @@ import { createServerClient } from '@/lib/supabase-server'
 import { splitOn } from '@/lib/club-access'
 import Landing from '@/components/marketing/Landing'
 import { VIEW_COOKIE, homePathFor, resolveViewMode } from '@/lib/view-mode'
+import { createAdminClient } from '@/lib/supabase-admin'
+import { loadRunBy } from '@/lib/owner-start-server'
+import { modeForRunBy } from '@/lib/owner-start'
 
 export default async function Home() {
   const supabase = createServerClient()
@@ -12,8 +15,15 @@ export default async function Home() {
   if (session) {
     // Players go to booking; managers go to their Today screen unless they
     // have chosen to look at the app as a player.
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', session.user.id).single()
-    redirect(homePathFor(resolveViewMode((profile as any)?.role, cookies().get(VIEW_COOKIE)?.value, splitOn())))
+    const { data: profile } = await supabase.from('profiles').select('role, managed_venue_slug, home_venue_slug').eq('id', session.user.id).single()
+    const role = (profile as any)?.role
+    const remembered = cookies().get(VIEW_COOKIE)?.value
+    // An owner who runs the desk themselves (their set-up answer, database 059) opens on Today until they pick a mode.
+    if (role === 'admin' && !remembered) {
+      const club = (profile as any)?.managed_venue_slug ?? (profile as any)?.home_venue_slug
+      if (club && (await loadRunBy(createAdminClient() as any, club)).runBy === 'me') redirect(homePathFor(modeForRunBy('me')))
+    }
+    redirect(homePathFor(resolveViewMode(role, remembered, splitOn())))
   }
 
   return <Landing />

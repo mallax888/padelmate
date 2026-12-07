@@ -5,8 +5,9 @@ import { inviteExpiry, newInviteToken, planInvite } from '@/lib/club-access'
 import { MIGRATION_MESSAGE, emailHasAccount, escapeHtml, joinLink, sendClubEmail, tableMissing } from '@/lib/club-server'
 import { scopeLabel, scopeOf } from '@/lib/team'
 import { roleLabel } from '@/lib/view-mode'
+import { firstName, noteOwners } from '@/lib/owner-notes-server'
 
-// An owner invites a new team member by email. The invite is the only way to get a club
+// An owner invites a new team member by email (a manager may invite another manager; the owner gets a note). The invite is the only way to get a club
 // account: the person sets a password from the emailed link and lands on the club dashboard.
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
@@ -35,5 +36,6 @@ export async function POST(request: Request) {
     intro: `${escapeHtml(caller.name ?? 'An owner')} invited you to join as <b>${roleLabel(plan.role)}</b> (${escapeHtml(where)}). Set a password to open the club dashboard.`,
     ctaText: 'Set my password', ctaUrl: link, footer: 'This link works once and expires in 7 days. If you do not know the person who invited you, ignore this email and nothing happens.',
   })
+  if (caller.role === 'staff' && caller.reach.venueSlug) await noteOwners(admin, caller.reach.venueSlug, `${firstName(caller.name)} invited ${plan.email} to join as a manager.`, { type: 'team_change', byId: caller.id })
   return NextResponse.json({ ok: true, emailed, link })
 }

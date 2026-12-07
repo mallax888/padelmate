@@ -78,8 +78,14 @@ export function planTeamChange(input: {
 }): PlanResult {
   const { action, caller, target } = input
   // The owner check comes first: nothing below should leak to anyone else.
-  if (caller.role !== 'admin') return fail(403, 'Only an owner can manage the team.')
+  // Owners manage everyone in their reach. A manager manages other managers only: never an owner, never making one.
+  if (caller.role !== 'admin' && caller.role !== 'staff') return fail(403, 'Only an owner can manage the team.')
   if (!target) return fail(404, 'We could not find that person.')
+  if (caller.role === 'staff') {
+    if (!caller.reach.venueSlug) return fail(403, 'Ask an owner to change the team.')
+    if (target.role === 'admin') return fail(403, 'Only an owner can change an owner.')
+    if (action !== 'remove' && input.role !== 'staff') return fail(403, 'Only an owner can add an owner.')
+  }
   if (target.id === caller.id) return fail(400, "You can't change your own role. Ask another owner.")
 
   const onTeam = target.role === 'admin' || target.role === 'staff'

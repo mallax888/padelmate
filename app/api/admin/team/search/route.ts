@@ -3,12 +3,12 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { countryOfVenue, searchTerm } from '@/lib/team'
 
-// Find a player to add to the team, by name or email. Owners only, and a club
+// Find a player to add to the team, by name or email. Owners, and managers of one club, and a club
 // or country owner only finds players whose home club is inside their own reach.
 export async function GET(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can manage the team.' }, { status: 403 })
+  if (caller.role !== 'admin' && !(caller.role === 'staff' && caller.reach.venueSlug)) return NextResponse.json({ error: 'Only the club team can manage the team.' }, { status: 403 })
 
   const q = searchTerm(new URL(request.url).searchParams.get('q') ?? '')
   if (q.length < 2) return NextResponse.json({ results: [] })

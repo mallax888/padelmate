@@ -20,6 +20,9 @@ import { splitOn } from '@/lib/club-access'
 import MoneyTab from '@/components/admin/MoneyTab'
 import PlayerPageNotice from '@/components/admin/PlayerPageNotice'
 import { PLAYER_PAGES } from '@/lib/club-guard'
+import { loadStartFacts } from '@/lib/owner-start-server'
+import { ownerStart } from '@/lib/owner-start'
+import OwnerStartCard from '@/components/admin/OwnerStartCard'
 
 export const metadata = { title: 'Money' }
 export const dynamic = 'force-dynamic'
@@ -54,7 +57,8 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
   const { data: courtRows } = await admin.from('courts').select('id, venue_slug').eq('is_active', true)
   const withCourts = new Set(((courtRows ?? []) as any[]).map(c => c.venue_slug as string))
   const clubs = VENUES.filter(v => withCourts.has(v.slug) && covers(caller.reach, { kind: 'club', venueSlug: v.slug })).map(v => ({ slug: v.slug, name: v.name }))
-  if (clubs.length === 0) redirect(isOwnerRole(caller.role) ? '/admin/setup' : '/admin/today')
+  // A brand-new club has no courts yet: the owner goes through their set-up, a manager to Today.
+  if (clubs.length === 0) redirect(isOwnerRole(caller.role) ? '/admin/welcome' : '/admin/today')
   const slug = await pickAdminClub(clubs.map(c => c.slug), { wanted: searchParams?.venue, managed: caller.reach.venueSlug, home: caller.homeVenueSlug })
 
   const periods = owner ? OWNER_PERIODS : MANAGER_PERIODS
@@ -68,6 +72,11 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
   const monday = addDays(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7))
   const prevMonthStart = addDays(today.slice(0, 8) + '01', -1).slice(0, 8) + '01'
   const from = [prevMonthStart, addDays(monday, -7)].sort()[0]
+
+  // The owner's set-up (database 059): asked once, before the club's first booking; then a small card until it's running.
+  const start = owner ? await loadStartFacts(admin, slug, await loadVenueSettings(admin)) : null
+  if (start?.ready && !start.runBy && !start.firstBooking) redirect(`/admin/welcome?venue=${encodeURIComponent(slug)}`)
+  const startPlan = start?.ready ? ownerStart(start) : null
 
   const [bookings, settings, costs, unpaidRes, idea, viaRes] = await Promise.all([
     loadBookings(admin, courtIds, from, today),
@@ -104,6 +113,9 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
         owner={owner} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab} periods={periods}
         owed={{ count: owed.count, total: owed.total, lines: owed.rows.slice(0, 8).map(r => ({ id: r.id, who: r.playerName, court: r.courtName, date: r.date, time: r.startTime, amount: r.amount })) }}
         idea={idea} mode={mode} modes={modesFor(caller.role, splitOn())} today={today}
+        start={startPlan && !startPlan.allDone ? <OwnerStartCard plan={startPlan} links={{
+          'run-by': `/admin/welcome?venue=${encodeURIComponent(slug)}`, bank: `/admin/setup?venue=${encodeURIComponent(slug)}#payouts`, manager: `/admin/team`,
+        }} /> : null}
       />
     </>
   )

@@ -17,7 +17,7 @@ const formOf = (c: Coach): Form => {
 }
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 
-// `canPrice` false: a manager. They add and change coaches but never see or set prices (the owner does).
+// `canPrice` false hides prices. Owners and managers both set them now (the owner gets a note when a manager does).
 export default function CoachesSettings({ venueSlug, coaches, currency, canPrice = true }: { venueSlug: string; coaches: Coach[]; currency: CurrencyCode; canPrice?: boolean }) {
   const router = useRouter()
   const [form, setForm] = useState<Form | null>(null)
@@ -48,7 +48,7 @@ export default function CoachesSettings({ venueSlug, coaches, currency, canPrice
           <button key={c.id} type="button" onClick={() => setForm(formOf(c))} className="w-full flex items-center gap-3 py-2.5 text-left" style={{ borderTop: '1px solid var(--border)', opacity: c.active ? 1 : 0.55 }} data-testid="coach-row">
             <span className="shrink-0 w-9 h-9 rounded-full grid place-items-center text-[12px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>{initials(c.name)}</span>
             <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold" style={{ color: 'var(--text-primary)' }}>{c.name}{c.active ? '' : ' · off'}</span>
-              <span className="block text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>{[c.focus, c.price_30 == null && c.price_60 == null && c.price_90 == null ? 'Waiting for the owner to set a price' : canPrice ? [money(c.price_30) && `30 min ${money(c.price_30)}`, money(c.price_60) && `60 min ${money(c.price_60)}`, money(c.price_90) && `90 min ${money(c.price_90)}`].filter(Boolean).join(' · ') : null].filter(Boolean).join(' · ')}</span></span>
+              <span className="block text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>{[c.focus, c.price_30 == null && c.price_60 == null && c.price_90 == null ? 'No price yet' : canPrice ? [money(c.price_30) && `30 min ${money(c.price_30)}`, money(c.price_60) && `60 min ${money(c.price_60)}`, money(c.price_90) && `90 min ${money(c.price_90)}`].filter(Boolean).join(' · ') : null].filter(Boolean).join(' · ')}</span></span>
             <span aria-hidden style={{ color: 'var(--text-subtle)' }}>›</span>
           </button>
         ))}</div>}

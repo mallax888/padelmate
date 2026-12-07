@@ -38,19 +38,20 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
     supabase.from('courts').select('id, name, type, venue_slug, price_per_hour, price_per_hour_peak, is_indoor, is_active').order('name'),
     loadVenueSettings(supabase),
   ])
-  // Managers: their part of Club settings (hours, courts, coaches), never prices, payouts or the owner's switches.
+  // Managers: their part of Club settings (hours, courts and prices, coaches), never payouts or the owner's switches.
   if (!owner) {
     // Closed courts too (players' access only shows open ones), so a manager can reopen them.
-    const { data: allRows } = await (createAdminClient() as any).from('courts').select('id, name, venue_slug, is_indoor, is_active').in('venue_slug', inReach.map(v => v.slug)).order('name')
+    const { data: allRows } = await (createAdminClient() as any).from('courts').select('id, name, venue_slug, is_indoor, is_active, price_per_hour, price_per_hour_peak').in('venue_slug', inReach.map(v => v.slug)).order('name')
     const all = (allRows ?? []) as any[]
     const withCourts = new Set(all.map(c => c.venue_slug as string))
-    const mine = inReach.filter(v => withCourts.has(v.slug)).map(v => ({ slug: v.slug, name: v.name }))
+    // Their own club even before it has a court: the manager adds the first one.
+    const mine = inReach.filter(v => withCourts.has(v.slug) || v.slug === caller.reach.venueSlug).map(v => ({ slug: v.slug, name: v.name }))
     if (mine.length === 0) redirect('/admin/today')
     const mslug = await pickAdminClub(mine.map(c => c.slug), { wanted: searchParams?.venue, managed: caller.reach.venueSlug, home: caller.homeVenueSlug })
     const admin = createAdminClient()
     return (
       <ManagerSetup clubs={mine} venue={{ slug: mslug, name: getVenue(mslug).name }} hours={settings[mslug]?.hours ?? null} currency={currencyForVenueSlug(mslug)}
-        courts={all.filter(c => c.venue_slug === mslug).map(c => ({ id: c.id as string, name: c.name as string, isIndoor: c.is_indoor !== false, isActive: c.is_active !== false }))}
+        courts={all.filter(c => c.venue_slug === mslug).map(c => ({ id: c.id as string, name: c.name as string, isIndoor: c.is_indoor !== false, isActive: c.is_active !== false, price: Number(c.price_per_hour), peak: c.price_per_hour_peak == null ? null : Number(c.price_per_hour_peak) }))}
         coaches={await loadCoaches(admin, mslug, true)} />
     )
   }

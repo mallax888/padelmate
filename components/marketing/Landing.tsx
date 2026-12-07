@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Manrope } from 'next/font/google'
 import styles from './Landing.module.css'
+import RoleDoors from './RoleDoors'
 import { BUSINESS, LEGAL_LINKS } from '@/lib/business'
 
 const manrope = Manrope({ subsets: ['latin'], weight: ['500', '700', '800'] })
@@ -28,34 +29,9 @@ export default function Landing() {
 
       <div className={styles.wrap}>
         <section style={{ padding: '36px 0 44px', textAlign: 'center', color: 'var(--ink)' }} id="choose" aria-label="Choose how you use PadelMate" data-testid="two-doors">
-          <h1 style={{ fontSize: 'clamp(28px, 5vw, 44px)', lineHeight: 1.12, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>Padel, made simple.<br /><span className={styles.accent}>Which one are you?</span></h1>
-          <p style={{ opacity: 0.8, margin: '12px auto 26px', maxWidth: 480 }}>One app for players and for the clubs that run the courts.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 16, maxWidth: 860, margin: '0 auto' }}>
-            <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 20, padding: 24, textAlign: 'left' }} data-testid="door-player">
-              <div style={{ width: 44, height: 44, borderRadius: 13, display: 'grid', placeItems: 'center', fontSize: 22, marginBottom: 12, background: 'rgba(47,112,204,0.22)' }} aria-hidden="true">🎾</div>
-              <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 4px', color: 'var(--ink)' }}>I&apos;m a player</h2>
-              <p style={{ opacity: 0.8, fontSize: 14, margin: '0 0 14px' }}>Find a club near you and get on court.</p>
-              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 18px', fontSize: 13, opacity: 0.85 }}>
-                <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Book courts in seconds</li>
-                <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Find a game at your level</li>
-                <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Split the bill with friends</li>
-              </ul>
-              <Link href="/auth/signup" className={`${styles.btn} ${styles.btnLg}`} style={{ display: 'block', textAlign: 'center', background: 'var(--lime)', color: 'var(--lime-ink)' }}>Sign up as a player</Link>
-              <p style={{ fontSize: 13, opacity: 0.75, marginTop: 12, textAlign: 'center' }}>Have an account? <Link href="/auth/login" style={{ textDecoration: 'underline', fontWeight: 600 }}>Log in</Link></p>
-            </div>
-            <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,212,0,0.35)', borderRadius: 20, padding: 24, textAlign: 'left' }} data-testid="door-club">
-              <div style={{ width: 44, height: 44, borderRadius: 13, display: 'grid', placeItems: 'center', fontSize: 22, marginBottom: 12, background: 'rgba(255,212,0,0.16)' }} aria-hidden="true">🏟️</div>
-              <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 4px', color: 'var(--ink)' }}>I manage a club</h2>
-              <p style={{ opacity: 0.8, fontSize: 14, margin: '0 0 14px' }}>Run courts, members and money in one place.</p>
-              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 18px', fontSize: 13, opacity: 0.85 }}>
-                <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Bookings, members and reports</li>
-                <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Fill empty courts with offers</li>
-                <li style={{ padding: '3px 0' }}><span style={{ color: '#34D399', fontWeight: 700 }}>✓</span>&nbsp; Invite your managers</li>
-              </ul>
-              <Link href="/club" className={`${styles.btn} ${styles.btnLg}`} style={{ display: 'block', textAlign: 'center', background: '#FFD400', color: '#1b1f24' }}>Sign up as a club manager</Link>
-              <p style={{ fontSize: 13, opacity: 0.75, marginTop: 12, textAlign: 'center' }}>On a club team? <Link href="/club/login" style={{ textDecoration: 'underline', fontWeight: 600 }}>Club log in</Link></p>
-            </div>
-          </div>
+          <h1 style={{ fontSize: 'clamp(30px, 5vw, 46px)', lineHeight: 1.1, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>Padel, made simple.<br /><span style={{ color: 'var(--lime)' }}>Who are you today?</span></h1>
+          <p style={{ opacity: 0.75, margin: '12px auto 28px', maxWidth: 480 }}>Pick one and we&apos;ll show you what&apos;s in it for you.</p>
+          <RoleDoors />
           <p style={{ marginTop: 22, fontSize: 13, opacity: 0.75 }}><a href="#everything" style={{ textDecoration: 'none' }}>See how it works ↓</a></p>
         </section>
 

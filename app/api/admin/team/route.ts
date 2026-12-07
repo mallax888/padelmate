@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { planTeamChange, scopeOf, type TeamAction } from '@/lib/team'
+import { firstName, noteOwners } from '@/lib/owner-notes-server'
 
 // Add, change or remove a member of the team. The rules live in lib/team.ts
 // (planTeamChange) so they can be tested on their own; this route only
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient()
   const { data: row } = await admin
     .from('profiles')
-    .select('id, role, managed_venue_slug, managed_country')
+    .select('id, role, managed_venue_slug, managed_country, full_name, nickname')
     .eq('id', body.userId)
     .maybeSingle()
   const target = row ? { id: (row as any).id as string, role: (row as any).role as string, scope: scopeOf(row as any) } : null
@@ -49,5 +50,11 @@ export async function POST(request: Request) {
   }
   // A new manager never starts with money showing (database 056; quietly skipped without it).
   if (action === 'add' || plan.update.role !== 'staff') await (admin as any).from('profiles').update({ sees_money: false }).eq('id', body.userId).then(() => {}, () => {})
+  // A manager changed the team: tell the club's owners, so nothing happens behind their back.
+  if (caller.role === 'staff' && caller.reach.venueSlug) {
+    const who = ((row as any)?.nickname ?? (row as any)?.full_name ?? 'someone') as string
+    const what = action === 'add' ? `added ${who} as a manager` : action === 'remove' ? `removed ${who} from the team` : `changed ${who}'s clubs`
+    await noteOwners(admin, caller.reach.venueSlug, `${firstName(caller.name)} ${what}.`, { type: 'team_change', byId: caller.id })
+  }
   return NextResponse.json({ ok: true })
 }
