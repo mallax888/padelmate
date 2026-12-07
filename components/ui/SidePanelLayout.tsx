@@ -12,7 +12,7 @@ import { useEffect, useRef } from 'react'
 // list), they're left alone, so a full bookings list never stretches the panel into a tall empty box.
 // How far either side may grow to meet the other. Past these, the sides are simply different lengths (a long list).
 const GROW_PANEL = 360
-const GROW_MAIN = 240
+const GROW_MAIN = 480
 
 export default function SidePanelLayout({ children, panel, panelFirstOnPhone = false, anchor = '[data-panel-anchor]' }: {
   children: React.ReactNode
