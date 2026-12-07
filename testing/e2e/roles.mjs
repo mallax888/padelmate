@@ -20,6 +20,8 @@ ok('Owner menu: Money, Suggestions, Club settings, Team', await p.locator('aside
 sql(`delete from club_running_costs where venue_slug = '${CLUB}'`)
 await visit(p, `/admin/money?venue=${CLUB}`)
 ok('No running costs yet: asks for them', await p.locator('[data-testid=money-answer]').getAttribute('data-answer') === 'set-costs' && await p.locator('[data-testid=money-set-costs]').count() === 1)
+// One paid game today, so this month has money in whatever the date (early in a month the test data has none yet).
+sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes) select 'a0000000-0000-0000-0000-000000000005', id, (now() at time zone 'Pacific/Auckland')::date, '06:00', '07:00', 60, 'confirmed', 60, 'card', 'roles-test' from courts where venue_slug = '${CLUB}' and name = 'Court 2' limit 1`)
 sql(`insert into club_running_costs (venue_slug, monthly_cost, show_line) values ('${CLUB}', 1, true)`)
 await visit(p, `/admin/money?venue=${CLUB}`)
 ok('Tiny costs: Yes', await p.locator('[data-testid=money-answer]').getAttribute('data-answer') === 'yes', await p.locator('[data-testid=money-answer]').innerText())
@@ -27,6 +29,7 @@ sql(`update club_running_costs set monthly_cost = 900000 where venue_slug = '${C
 await visit(p, `/admin/money?venue=${CLUB}`)
 ok('Huge costs: Not yet', await p.locator('[data-testid=money-answer]').getAttribute('data-answer') === 'not-yet')
 sql(`delete from club_running_costs where venue_slug = '${CLUB}'`)
+sql(`delete from bookings where notes = 'roles-test'`)
 
 // Owner switches to Manager: no money anywhere they can go
 await p.locator('aside [data-testid=view-manager]').click(); await p.waitForURL(/\/admin\/today/)

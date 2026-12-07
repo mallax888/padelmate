@@ -68,9 +68,9 @@ export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, r
           {!asManager && <><SheetLabel>Invite as</SheetLabel>
           {/* Two equal choices, each saying what it allows, instead of a squashed switch. */}
           <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Invite as">
-            {([['staff', 'Manager', 'Runs the club: bookings, players, courts, hours, prices and coaches. Money only if you allow it.'], ['admin', 'Owner', 'Everything, money and settings too.']] as const).map(([v, l, sub]) => (
+            {([['staff', 'Manager', 'Runs the club day to day. Money only if you allow it.'], ['admin', 'Owner', 'Everything, money and settings too.']] as const).map(([v, l, sub]) => (
               <button key={v} type="button" aria-pressed={role === v} data-testid={`invite-role-${v}`} onClick={() => setRole(v)}
-                className="rounded-[16px] px-3.5 py-3 text-left" style={role === v ? PICKED : PLAIN}>
+                className="rounded-[16px] px-3.5 py-3 text-left flex flex-col justify-start" style={role === v ? PICKED : PLAIN}>
                 <span className="block text-[14.5px] font-black">{l}</span>
                 <span className="block text-[12px] mt-0.5 leading-snug" style={{ opacity: role === v ? 0.85 : 0.7 }}>{sub}</span>
               </button>

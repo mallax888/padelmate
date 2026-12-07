@@ -6,6 +6,7 @@ import { isManagerRole, isOwnerRole } from '@/lib/view-mode'
 import { covers, reachOf, scopeLabel, scopeOf, type TeamScope } from '@/lib/team'
 import TeamView from '@/components/admin/TeamView'
 import InviteTeam, { type PendingInvite } from '@/components/admin/InviteTeam'
+import { pickAdminClub } from '@/lib/admin-club-server'
 
 export const metadata = { title: 'Team' }
 
@@ -51,10 +52,9 @@ export default async function TeamPage() {
     .map(v => ({ slug: v.slug, name: v.name }))
     .sort((a, b) => a.name.localeCompare(b.name))
   const countries = caller.reach.venueSlug ? [] : caller.reach.country ? [caller.reach.country] : COUNTRIES.map(c => c.name)
-  const defaultClub =
-    (caller.reach.venueSlug && clubs.some(c => c.slug === caller.reach.venueSlug) ? caller.reach.venueSlug : null)
-    ?? (caller.homeVenueSlug && clubs.some(c => c.slug === caller.homeVenueSlug) ? caller.homeVenueSlug : null)
-    ?? (clubs.length === 1 ? clubs[0].slug : '')
+  // The club the invite box starts on: their own, else the one they last worked on (or a live one), never just the first
+  // club in the alphabet.
+  const defaultClub = clubs.length ? await pickAdminClub(clubs.map(c => c.slug), { managed: caller.reach.venueSlug, home: caller.homeVenueSlug }) : ''
 
   // Waiting invites inside this owner's reach. A missing table (database change 033 not run yet) just means "not switched on".
   const { data: inviteRows, error: inviteError } = await createAdminClient()

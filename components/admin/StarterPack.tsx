@@ -66,7 +66,7 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
           <div className="text-[11px] font-extrabold uppercase" style={KICK}>1 · For the club wall</div>
           <h2 className="text-[18px] font-extrabold mt-1" style={{ ...TEXT, border: 0, padding: 0 }}>Your poster</h2>
           <div className="grid gap-4 mt-3 items-center sm:grid-cols-[140px_1fr]">
-            <div className="rounded-[8px] p-3 flex flex-col items-center justify-between text-center w-[140px] mx-auto sm:mx-0" style={{ aspectRatio: '210 / 297', background: '#1b2230', color: '#fff', boxShadow: '0 10px 24px rgba(0,0,0,.25)' }} aria-hidden>
+            <div className="rounded-[8px] p-3 flex flex-col items-center justify-between text-center w-[140px] mx-auto sm:mx-0" style={{ aspectRatio: '210 / 297', background: '#1b2230', color: '#fff', border: '1px solid rgba(255,255,255,.14)', boxShadow: '0 10px 24px rgba(0,0,0,.25)' }} aria-hidden>
               <div className="text-[9px] font-extrabold" style={{ letterSpacing: '.1em', opacity: 0.75 }}>{venue.name.toUpperCase()}</div>
               <div className="text-[14px] font-extrabold leading-tight">Book it. Split it.<br /><span style={{ color: '#d4f53c' }}>Play it.</span></div>
               <div className="bg-white rounded-[6px] p-1.5 w-[70px] h-[70px]" dangerouslySetInnerHTML={{ __html: qrSvg }} />
@@ -77,7 +77,7 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
               {!live && <p className="text-[12.5px] mt-2 font-bold" style={{ color: 'var(--busy-amber)' }} data-testid="poster-not-live">Your poster prints once your club is switched on for bookings.</p>}
               <div className="flex gap-2 flex-wrap mt-3">
                 <button type="button" disabled={!live} onClick={() => open(posters.dark, 'poster')} className="rounded-[12px] px-4 text-[14px] font-extrabold disabled:opacity-50" style={LIME} data-testid="print-poster">Print A4 poster</button>
-                <button type="button" disabled={!live} onClick={() => open(posters.light, 'poster')} className="rounded-[12px] px-4 text-[14px] font-extrabold disabled:opacity-50" style={GHOST} data-testid="print-poster-light">White poster (saves ink)</button>
+                <button type="button" disabled={!live} onClick={() => open(posters.light, 'poster')} className="rounded-[12px] px-4 text-[14px] font-extrabold disabled:opacity-50" style={GHOST} data-testid="print-poster-light">White poster</button>
                 <button type="button" disabled={!live} onClick={() => open(posters.a5, 'poster')} className="rounded-[12px] px-4 text-[14px] font-extrabold disabled:opacity-50" style={GHOST} data-testid="print-desk-card">Desk card (A5)</button>
                 <a href={posters.desk} target="_blank" rel="noreferrer" className="rounded-[12px] px-4 inline-flex items-center text-[14px] font-extrabold" style={GHOST} data-testid="print-desk-guide">Desk guide</a>
               </div>
@@ -95,7 +95,7 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
             ))}
           </div>
           <textarea value={message} onChange={e => setTexts(t => ({ ...t, [channel]: e.target.value }))} rows={channel === 'email' ? 11 : 6} aria-label="Launch message, you can change it"
-            className="w-full rounded-[14px] p-3.5 text-[13.5px] leading-relaxed" style={{ background: 'var(--brand-green-muted)', border: '1px solid var(--border)', color: 'var(--text-primary)', resize: 'vertical' }} data-testid="launch-text" />
+            className="w-full rounded-[14px] p-3.5 text-[13.5px] leading-relaxed" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)', resize: 'vertical' }} data-testid="launch-text" />
           <p className="text-[12px] mt-1.5" style={{ color: 'var(--text-subtle)' }}>Change anything you like. Tip: add a welcome treat, like a free drink with a first booking.</p>
           <div className="flex gap-2 flex-wrap mt-3">
             <button type="button" onClick={copy} className="rounded-[12px] px-4 text-[14px] font-extrabold" style={LIME} data-testid="copy-launch">Copy message</button>
@@ -127,8 +127,8 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
             <h2 className="text-[18px] font-extrabold mt-1" style={{ ...TEXT, border: 0, padding: 0 }}>How money works</h2>
             <div className="grid grid-cols-4 gap-1.5 my-3 text-center">
               {([['Player pays', money.paid, false], ['PadelMate fee', money.fee, false], ['Stripe card fee*', money.stripe, false], ['Your bank', money.toClub, true]] as const).map(([l, v, mine]) => (
-                <div key={l} className="rounded-[14px] px-1.5 py-2.5" style={{ background: mine ? 'var(--brand-green-muted)' : 'var(--brand-primary-muted)' }}>
-                  <div className="text-[11.5px] font-bold" style={MUTED}>{l}</div><div className="text-[17px] font-extrabold" style={TEXT} data-testid={mine ? 'money-to-club' : undefined}>{v}</div>
+                <div key={l} className="rounded-[14px] px-1.5 py-2.5" style={mine ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-raised)' }}>
+                  <div className="text-[11.5px] font-bold" style={mine ? { opacity: 0.8 } : MUTED}>{l}</div><div className="text-[17px] font-extrabold" style={mine ? undefined : TEXT} data-testid={mine ? 'money-to-club' : undefined}>{v}</div>
                 </div>
               ))}
             </div>
