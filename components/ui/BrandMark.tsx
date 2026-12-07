@@ -1,20 +1,27 @@
-// The PadelMate ball and name, used on the public pages (a club's page, log in, sign up). `size` is the text size in px;
-// the ball scales with it. `stacked` puts a bigger ball above the name, for the middle of a log-in screen.
+// The PadelMate ball and name. One ball everywhere (the logo, the front page, "You're booked!", the poster, the desk
+// sheet; the emails use a picture of the same ball): lime, two seams across the top and bottom, and white lines
+// thick enough to read at logo size. The drawing lives in lib/ball.ts so pages that build HTML by hand
+// (the poster) use exactly the same shapes.
 import { useId } from 'react'
+import { BALL } from '@/lib/ball'
 
-export function PadelBall({ size = 24 }: { size?: number }) {
+export function PadelBall({ size = 24, tick = false, tickClassName }: { size?: number; tick?: boolean; tickClassName?: string }) {
   const id = useId().replace(/:/g, '')
+  const small = size < 30
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0, colorScheme: 'light' }}>
       <defs>
         <radialGradient id={`pb${id}`} cx="35%" cy="30%" r="75%">
-          <stop offset="0" stopColor="#f4ff8a" />
-          <stop offset="1" stopColor="#9bc41a" />
+          {BALL.stops.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
         </radialGradient>
+        <clipPath id={`pc${id}`}><circle cx="50" cy="50" r="47" /></clipPath>
       </defs>
-      <circle cx="50" cy="50" r="46" fill={`url(#pb${id})`} />
-      <path d="M 50 4 C 20 20, 20 40, 50 50 C 80 60, 80 80, 50 96" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" transform="rotate(25 50 50)" />
-      <ellipse cx="34" cy="28" rx="14" ry="9" fill="white" opacity="0.3" transform="rotate(-25 34 28)" />
+      <circle cx="50" cy="50" r="47" fill={`url(#pb${id})`} />
+      <g clipPath={`url(#pc${id})`} fill="none" stroke="#fff" strokeWidth={small ? BALL.seamSmall : BALL.seam} strokeLinecap="round" transform={`rotate(${BALL.tilt} 50 50)`}>
+        {BALL.seams.map(d => <path key={d} d={d} />)}
+      </g>
+      {!small && <ellipse cx="36" cy="26" rx="12" ry="7" fill="#fff" opacity="0.25" transform="rotate(-25 36 26)" />}
+      {tick && <path className={tickClassName} d={BALL.tick} fill="none" stroke="#17240a" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   )
 }

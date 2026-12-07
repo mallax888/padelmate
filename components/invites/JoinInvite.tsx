@@ -180,7 +180,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
                   ['Where', `${preview.venueName}${preview.region ? `, ${preview.region}` : ''}`],
                   ['Court', preview.courtName],
                   ['When', `${preview.dateLabel} · ${preview.timeLabel}`],
-                  ...(preview.free ? [['Cost', `Nothing to pay · it's on ${organiser}`]] : preview.seatCount > 1 ? [['Split', `${preview.seatCount} ways · ${SPLIT_WORD[preview.seatCount] ?? `1/${preview.seatCount}`} of the ${formatPrice(preview.price, preview.currency).replace(/\.00$/, '')} court`]] : []),
+                  ...(preview.free ? [['Cost', `Nothing to pay · it's on ${organiser}`]] : preview.seatCount > 1 ? [['Split', `${preview.seatCount} ways · ${SPLIT_WORD[preview.seatCount] ?? `1/${preview.seatCount}`} of the ${formatPrice(preview.price, preview.currency)} court`]] : []),
                 ].map(([label, value]) => (
                   // The split sits on its own line under the game's details: why the share is what it is. The amount
                   // itself is on the PAY button, once.

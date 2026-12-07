@@ -22,6 +22,9 @@ export const normalGiftCode = (raw: unknown): string | null => {
   return /^[A-Z0-9]{8}$/.test(body) ? `PM-${body.slice(0, 4)}-${body.slice(4)}` : null
 }
 
+// Phone keyboards often put a comma or a space in an email ("jo@hotmail,com"). Fix those before checking it.
+export const tidyEmail = (raw: string): string => raw.trim().toLowerCase().replace(/\s+/g, '').replace(/,/g, '.').replace(/\.{2,}/g, '.')
+
 export function validGiftAmount(dollars: unknown): number | null {
   const n = typeof dollars === 'string' ? Number(dollars) : dollars
   if (typeof n !== 'number' || !Number.isFinite(n)) return null

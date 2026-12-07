@@ -27,7 +27,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
   const [time, setTime] = useState<string | null>(null)
   const [step, setStep] = useState<'list' | 'time' | 'pay'>('list')
   const [busy, setBusy] = useState(false)
-  const money = (n: number) => formatPrice(n, currency).replace(/\.00$/, '')
+  const money = (n: number) => formatPrice(n, currency)
 
   useEffect(() => {
     if (!coach || step === 'list') return
@@ -120,7 +120,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
         {[['Club', clubName], ['Court', 'Booked for you when you pay'], ['Length', `${mins} min`]].map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 py-2.5 text-[14px]" style={{ borderBottom: '1px solid var(--border)' }}><span className="font-semibold" style={{ color: 'var(--label-blue)' }}>{k}</span><span className="font-semibold text-right" style={{ color: 'var(--text-primary)' }}>{v}</span></div>
         ))}
-        <div className="flex justify-between items-baseline py-3"><span className="font-bold" style={{ color: 'var(--text-primary)' }}>Total</span><span className="text-[22px] font-extrabold" style={{ color: 'var(--brand-primary-text)', fontFamily: 'var(--font-display), Manrope, sans-serif' }} data-testid="lesson-total">{formatPrice(price ?? 0, currency)}</span></div>
+        <div className="flex justify-between items-baseline py-3"><span className="font-bold" style={{ color: 'var(--text-primary)' }}>Total</span><span className="text-[22px] price-figure" style={{ color: 'var(--brand-primary-text)' }} data-testid="lesson-total">{formatPrice(price ?? 0, currency)}</span></div>
       </div>
       <p className="text-[12.5px] mt-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>{cancelLine} If the coach can&apos;t make it, you&apos;re refunded in full.</p>
       <div className="mt-4"><PayButton amount={formatPrice(price ?? 0, currency)} onClick={pay} busy={busy} testId="lesson-pay" /></div>

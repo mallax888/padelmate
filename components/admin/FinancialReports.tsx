@@ -168,7 +168,7 @@ export default function FinancialReports({
   const lineOn = hasCosts && (flipped[venueSlug] ?? costs!.show)
   const be = lineOn ? breakevenView(summary.byDay, costs!.monthly, today) : null
   const max = Math.max(1, ...summary.byDay.map(x => x.revenue), be?.daily ?? 0)
-  const whole = (n: number) => money(n).replace(/\.00$/, '')
+  const whole = (n: number) => money(n)
   const flipLine = async () => {
     const next = !lineOn
     setFlipped(f => ({ ...f, [venueSlug]: next })); setFlipping(true)

@@ -156,6 +156,8 @@
 }
 
 @layer components {
+  /* Every money amount in the app looks the same: the body font at its heaviest, numbers lined up. */
+  .price-figure { font-family: var(--font-body), Inter, system-ui, sans-serif; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   /* The money colour rule's bubble (components/ui/MoneyBubble.tsx): white text, solid on the light theme, soft and outlined on the dark. */
   .money-bubble { background: var(--mb-hex); border: 1px solid var(--mb-hex); color: #ffffff; }
   .dark .money-bubble { background: var(--mb-soft); }

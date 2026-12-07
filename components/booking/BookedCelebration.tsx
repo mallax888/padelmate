@@ -1,16 +1,25 @@
 'use client'
 
 import BookingTicket from '@/components/booking/BookingTicket'
+import { PadelBall } from '@/components/ui/BrandMark'
 
 // "You're booked!": shown on My bookings when Stripe sends the player back after paying. The ball drops, squashes, bounces
 // twice more, and then the tick draws itself. No confetti and no sound. With reduced motion the ball just sits there, ticked.
-export default function BookedCelebration({ firstName, ticket, onDone }: {
+// Under the ticket: the two things worth doing next (tell your group on WhatsApp, add it to your calendar), and a small
+// ✕ to put the card away. There's no "Done" button: it did nothing a player needed.
+export default function BookedCelebration({ firstName, ticket, onDone, shareText, calendar }: {
   firstName: string
+  shareText?: string | null
+  calendar?: React.ReactNode
   ticket: { courtName: string; dateLabel: string; time: string; endTime: string; lengthLabel: string; venueName: string; you: string; price: string } | null
   onDone: () => void
 }) {
   return (
-    <section data-testid="booked-celebration" aria-label="Booking confirmed" className="flex flex-col items-center text-center mb-5">
+    <section data-testid="booked-celebration" aria-label="Booking confirmed" className="relative flex flex-col items-center text-center mb-5">
+      <button type="button" onClick={onDone} data-testid="booked-done" aria-label="Hide this" className="absolute right-0 top-0 grid place-items-center rounded-full"
+        style={{ width: 36, height: 36, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
       <style>{`
         @keyframes pc-drop{0%{transform:translateY(-120px) scale(1,1);opacity:0;animation-timing-function:ease-in}6%{opacity:1}26%{transform:translateY(0) scale(1,1)}30%{transform:translateY(6px) scale(1.22,.74);animation-timing-function:ease-out}38%{transform:translateY(-46px) scale(.95,1.06);animation-timing-function:ease-in}48%{transform:translateY(0) scale(1.1,.88)}53%{transform:translateY(0) scale(1,1);animation-timing-function:ease-out}60%{transform:translateY(-16px) scale(.99,1.02);animation-timing-function:ease-in}68%,100%{transform:translateY(0) scale(1,1)}}
         @keyframes pc-shadow{0%{transform:scaleX(.3);opacity:.05}26%{transform:scaleX(1);opacity:.35}38%{transform:scaleX(.7);opacity:.2}48%{transform:scaleX(1);opacity:.35}60%{transform:scaleX(.88);opacity:.28}68%,100%{transform:scaleX(1);opacity:.32}}
@@ -22,15 +31,7 @@ export default function BookedCelebration({ firstName, ticket, onDone }: {
       `}</style>
       <div className="relative" style={{ width: 108, height: 124, marginTop: 6 }}>
         <div className="pc-ball" style={{ width: 96, height: 96, margin: '0 auto' }} aria-hidden>
-          <svg width="96" height="96" viewBox="0 0 78 78">
-            <defs>
-              <radialGradient id="pc-g" cx="35%" cy="30%" r="75%"><stop offset="0" stopColor="#eaff7a" /><stop offset="0.55" stopColor="#d4f53c" /><stop offset="1" stopColor="#a8c81d" /></radialGradient>
-              <clipPath id="pc-c"><circle cx="39" cy="39" r="39" /></clipPath>
-            </defs>
-            <circle cx="39" cy="39" r="39" fill="url(#pc-g)" />
-            <g clipPath="url(#pc-c)" fill="none" stroke="#f3ffa8" strokeOpacity="0.9" strokeWidth="2.4" strokeLinecap="round"><path d="M-4 10 C 20 24, 20 54, -4 68" /><path d="M82 10 C 58 24, 58 54, 82 68" /></g>
-            <path className="pc-tick" d="M24 41 L35 52 L56 28" fill="none" stroke="#17240a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <PadelBall size={96} tick tickClassName="pc-tick" />
         </div>
         <div className="pc-shadow" style={{ position: 'absolute', left: 14, right: 14, top: 108, height: 10, borderRadius: '50%', background: '#000' }} aria-hidden />
       </div>
@@ -44,7 +45,15 @@ export default function BookedCelebration({ firstName, ticket, onDone }: {
             venueName={ticket.venueName} you={ticket.you} friends={[]} priceLabel="You paid" price={ticket.price} />
         </div>
       )}
-      <button type="button" onClick={onDone} data-testid="booked-done" className="btn-main mt-4 w-full">Done</button>
+      {(shareText || calendar) && (
+        <div className="pc-ticket grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 w-full" data-testid="booked-next">
+          {shareText && (
+            <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" data-testid="booked-share"
+              className="btn-main btn-main-lime inline-flex items-center justify-center gap-2" style={{ minHeight: 48 }}>💬 Tell your group</a>
+          )}
+          {calendar && <div className="[&>*]:!min-h-[48px] [&>*]:!text-[14.5px] [&>*]:!font-extrabold [&>*]:!rounded-[14px]">{calendar}</div>}
+        </div>
+      )}
     </section>
   )
 }

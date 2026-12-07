@@ -21,13 +21,14 @@ export default function PayButton({ label = 'Pay', amount, suffix, onClick, busy
   }
   return (
     <button type="button" onClick={onClick} disabled={busy || disabled} data-testid={testId} aria-label={ariaLabel ?? (amount ? `${label} ${amount}` : label)}
-      className={`w-full rounded-[16px] px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 transition-all disabled:opacity-60 ${className}`}
+      className={`w-full rounded-[16px] px-3.5 py-2.5 flex flex-nowrap items-center justify-center gap-x-2.5 transition-all disabled:opacity-60 ${className}`}
       style={{ minHeight: 60, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
       {busy ? <span className="text-lg font-extrabold">{busyText}</span> : amount ? (
         <>
           {/* The amount is what someone is deciding on, so it leads; the label steps back. */}
-          <span className="text-[18px] leading-none font-extrabold uppercase whitespace-nowrap" style={{ letterSpacing: '0.12em', opacity: 0.95 }}>{label}</span>
-          <span className="leading-none whitespace-nowrap" style={{ fontSize: 32, fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, letterSpacing: '-0.03em' }}>
+          <span className="leading-none font-extrabold uppercase whitespace-nowrap" style={{ fontSize: suffix ? 16 : 18, letterSpacing: '0.1em', opacity: 0.95 }}>{label}</span>
+          {/* A little smaller with "/month" after it, so PAY, the amount and the arrow always fit on one line. */}
+          <span className="leading-none whitespace-nowrap price-figure" style={{ fontSize: suffix ? 27 : 32 }}>
             {amount}{suffix && <span className="text-[14px] font-bold" style={{ letterSpacing: 0, opacity: 0.8 }}>{suffix}</span>}
           </span>
           <span className="text-[22px] leading-none font-extrabold" aria-hidden>→</span>

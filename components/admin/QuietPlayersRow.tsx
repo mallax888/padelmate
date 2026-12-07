@@ -16,7 +16,7 @@ export default function QuietPlayersRow({ venueSlug, club, count, names, booked,
         <span aria-hidden className="inline-flex items-center justify-center rounded-[11px] font-extrabold shrink-0" style={{ width: 34, height: 34, background: 'var(--amber-muted)', color: 'var(--busy-amber)' }}>↺</span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{count} {count === 1 ? 'player hasn’t' : 'players haven’t'} played in 30 days</span>
-          <span className="block text-[12.5px] mt-0.5 font-semibold" style={{ color: 'var(--text-muted)' }}>{who}{booked > 0 ? ` · ${formatPrice(booked, currency).replace(/\.00$/, '')} booked with you so far` : ''}</span>
+          <span className="block text-[12.5px] mt-0.5 font-semibold" style={{ color: 'var(--text-muted)' }}>{who}{booked > 0 ? ` · ${formatPrice(booked, currency)} booked with you so far` : ''}</span>
         </span>
         <button type="button" onClick={() => setOpen(true)} data-testid="quiet-message" className="shrink-0 rounded-[11px] px-3.5 text-[12.5px] font-black" style={{ minHeight: 38, background: '#d4f53c', color: '#17240a' }}>Message them</button>
       </div>

@@ -7,7 +7,7 @@ import { getVenue, VENUES } from '@/lib/venues'
 import { getAppUrl } from '@/lib/env'
 import { isClubLive } from '@/lib/live-clubs'
 import { venueClock } from '@/lib/today'
-import { christmasFor, validGiftAmount } from '@/lib/gift-cards'
+import { christmasFor, tidyEmail, validGiftAmount } from '@/lib/gift-cards'
 import { giftBalances, giftClubsOff, giftTablesMissing, makeGiftCode } from '@/lib/gift-cards-server'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const amount = validGiftAmount(body.amount)
   if (amount === null) return NextResponse.json({ error: 'Pick an amount between $5 and $1,000' }, { status: 400 })
   const toName = String(body.toName ?? '').trim().slice(0, 60)
-  const toEmail = String(body.toEmail ?? '').trim().toLowerCase().slice(0, 200)
+  const toEmail = tidyEmail(String(body.toEmail ?? '')).slice(0, 200)
   const message = String(body.message ?? '').trim().slice(0, 300) || null
   if (!toName) return NextResponse.json({ error: 'Who is it for?' }, { status: 400 })
   if (!EMAIL.test(toEmail)) return NextResponse.json({ error: 'That email doesn’t look right' }, { status: 400 })

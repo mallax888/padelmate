@@ -30,7 +30,7 @@ const eyebrow = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as cons
 
 const LIME = { background: '#d4f53c', color: '#17240a' } as const
 const cardEyebrow = { fontSize: 11, letterSpacing: '0.14em', fontWeight: 800, color: 'var(--text-subtle)' } as const
-const bigTotal = { fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--text-primary)' } as const
+const bigTotal = { fontFamily: 'var(--font-body), Inter, system-ui, sans-serif', fontWeight: 900, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' } as const
 const WK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
@@ -249,7 +249,7 @@ function BestSlotsCard({ venueSlug, courts, bookings, now, currency, week, onFil
     )
   }
   const best = bestSlotsToFill(e.slots, 5)
-  const whole = (n: number) => formatPrice(Math.round(n), currency).replace(/\.00$/, '')
+  const whole = (n: number) => formatPrice(Math.round(n), currency)
   const sellable = e.peak.sellable + e.quiet.sellable
   const bookedPct = sellable > 0 ? Math.round(((sellable - e.emptyHours) / sellable) * 100) : 0
   const bestWorth = best.reduce((t, g) => t + g.potential, 0)

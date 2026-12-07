@@ -6,7 +6,7 @@ import toast from 'react-hot-toast'
 import ClubPicker from '@/components/ui/ClubPicker'
 import PayButton from '@/components/ui/PayButton'
 import { Choice, SheetLabel } from '@/components/ui/Sheet'
-import { GIFT_AMOUNTS, GIFT_MAX, GIFT_MIN, validGiftAmount } from '@/lib/gift-cards'
+import { GIFT_AMOUNTS, GIFT_MAX, GIFT_MIN, tidyEmail, validGiftAmount } from '@/lib/gift-cards'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import type { TreeClub } from '@/lib/club-tree'
 
@@ -31,12 +31,15 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
     if (!club) return toast.error('Pick a club')
     if (amount === null) return toast.error(`Pick an amount from ${formatPrice(GIFT_MIN, currency).replace(/\.00$/, '')} to ${formatPrice(GIFT_MAX, currency).replace(/\.00$/, '')}`)
     if (!toName.trim()) return toast.error('Who is it for?')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(toEmail.trim())) return toast.error('Add their email, so we can send it')
+    const email = tidyEmail(toEmail)
+    if (email !== toEmail) setToEmail(email)
+    if (!email) return toast.error('Add their email, so we can send it')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return toast.error('Check their email — it should look like name@hotmail.com')
     if (when === 'day' && !day) return toast.error('Pick the day it arrives')
     setBusy(true)
     const res = await fetch('/api/gift-cards', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ venueSlug: club, amount, toName, toEmail, message, when, sendOn: day }),
+      body: JSON.stringify({ venueSlug: club, amount, toName, toEmail: email, message, when, sendOn: day }),
     }).catch(() => null)
     const body = res ? await res.json().catch(() => ({})) : {}
     if (res?.ok && body.url) { window.location.href = body.url; return }
@@ -62,7 +65,7 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
       <SheetLabel>Who it&apos;s for</SheetLabel>
       <div className="grid gap-2.5">
         <input className="input" placeholder="Their name" value={toName} onChange={e => setToName(e.target.value)} maxLength={60} aria-label="Their name" data-testid="gift-to-name" />
-        <input className="input" type="email" placeholder="Their email" value={toEmail} onChange={e => setToEmail(e.target.value)} maxLength={200} aria-label="Their email" data-testid="gift-to-email" />
+        <input className="input" type="email" placeholder="Their email" value={toEmail} onChange={e => setToEmail(e.target.value)} onBlur={() => setToEmail(tidyEmail(toEmail))} maxLength={200} aria-label="Their email" data-testid="gift-to-email" />
         <textarea className="input" rows={2} placeholder="A message (optional)" value={message} onChange={e => setMessage(e.target.value)} maxLength={300} aria-label="A message" data-testid="gift-message" />
       </div>
 

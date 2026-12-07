@@ -33,7 +33,7 @@ export default async function RedeemPage({ searchParams }: { searchParams?: { co
     )
   }
   const venue = getVenue(card.venue_slug)
-  const amount = formatPrice(card.amount_cents / 100, currencyForVenueSlug(card.venue_slug)).replace(/\.00$/, '')
+  const amount = formatPrice(card.amount_cents / 100, currencyForVenueSlug(card.venue_slug))
   const from = card.buyer_name?.trim() || 'A friend'
   const state = !card.redeemed_by ? 'open' : session && card.redeemed_by === session.user.id ? 'mine' : 'taken'
   const next = `${here}&club=${card.venue_slug}`

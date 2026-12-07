@@ -9,6 +9,7 @@ import { giftBalances, giftClubsOff } from '@/lib/gift-cards-server'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import PageTitle from '@/components/ui/PageTitle'
 import GiftBuy from '@/components/gift/GiftBuy'
+import GiftShare from '@/components/gift/GiftShare'
 import GiftCardFace from '@/components/gift/GiftCardFace'
 import { AddGiftCode, GiftBalances } from '@/components/gift/GiftWallet'
 
@@ -66,8 +67,10 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
           <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
             ✓ {justBought.send_on ? `It's paid. ${justBought.to_name} gets it by email on the morning of ${new Intl.DateTimeFormat('en-NZ', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(justBought.send_on + 'T00:00:00Z'))}.` : `Sent to ${justBought.to_name}.`}
           </div>
-          <div className="text-[13px] mt-1 mb-3" style={{ color: 'var(--text-muted)' }}>We email the card to {justBought.to_email}. If it goes missing, the code below works too.</div>
-          <GiftCardFace small amount={formatPrice(justBought.amount_cents / 100, currencyForVenueSlug(justBought.venue_slug)).replace(/\.00$/, '')} club={getVenue(justBought.venue_slug).name} code={justBought.code} />
+          <div className="text-[13px] mt-1 mb-3" style={{ color: 'var(--text-muted)' }}>We email the card to {justBought.to_email}. Want to hand it over yourself? Send it on WhatsApp or copy the link.</div>
+          <GiftCardFace small amount={formatPrice(justBought.amount_cents / 100, currencyForVenueSlug(justBought.venue_slug))} club={getVenue(justBought.venue_slug).name} code={justBought.code} />
+          <GiftShare code={justBought.code} toName={justBought.to_name ?? 'there'} club={getVenue(justBought.venue_slug).name}
+            amount={formatPrice(justBought.amount_cents / 100, currencyForVenueSlug(justBought.venue_slug))} />
         </div>
       )}
       {ownOff && (
