@@ -6,7 +6,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { reachOf, type Reach } from '@/lib/team'
 
-export type TeamCaller = { id: string; role: string; reach: Reach; homeVenueSlug: string | null; name: string | null; seesMoney: boolean }
+export type TeamCaller = { id: string; role: string; reach: Reach; homeVenueSlug: string | null; name: string | null; seesMoney: boolean; email: string | null }
 
 export async function loadTeamCaller(): Promise<TeamCaller | null> {
   const supabase = createServerClient()
@@ -27,6 +27,7 @@ export async function loadTeamCaller(): Promise<TeamCaller | null> {
   }
   return {
     seesMoney,
+    email: session.user.email ?? null,
     id: session.user.id,
     role: (p as any).role,
     reach: reachOf(p as any),

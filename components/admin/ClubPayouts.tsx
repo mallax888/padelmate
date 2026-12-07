@@ -1,5 +1,6 @@
 'use client'
 
+import { dayText, feeText } from '@/lib/fee-changes'
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
@@ -12,6 +13,8 @@ type Status = {
   on: boolean; supported: boolean; country: string | null; currency: CurrencyCode
   state: 'not_started' | 'needs_info' | 'checking' | 'ready'
   due: string[]; fee: { percent: number; fixed: number }; live?: boolean; money?: Money
+  feeWaiting?: { to: { percent: number; fixed: number }; startsOn: string } | null
+  feeHistory?: { from: { percent: number; fixed: number }; to: { percent: number; fixed: number }; startsOn: string; started: boolean }[]
 }
 
 const day = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -44,7 +47,7 @@ export default function ClubPayouts({ venueSlug, returning }: { venueSlug: strin
   }
 
   const shell = (children: React.ReactNode, pill?: { text: string; tone: 'ok' | 'warn' | 'mute' }) => (
-    <div className="rounded-[20px] p-5" style={card} data-testid="club-payouts">
+    <div className="rounded-[20px] p-5 scroll-mt-24" style={card} data-testid="club-payouts" id="payouts">
       <div className="flex items-center gap-3">
         <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Get paid directly</span>
         {pill && (
@@ -129,6 +132,22 @@ export default function ClubPayouts({ venueSlug, returning }: { venueSlug: strin
       <p className="text-[12px] mt-3 leading-relaxed" style={{ color: 'var(--text-subtle)' }} data-testid="fee-line">
         Players&apos; payments go straight to your Stripe account. PadelMate&apos;s fee is {s.fee.percent}%{s.fee.fixed > 0 ? ` plus ${formatPrice(s.fee.fixed, s.currency)}` : ''} of each payment, taken automatically. Stripe&apos;s card fee comes out of each payment too.
       </p>
+      {s.feeWaiting && (
+        <p className="text-[13px] mt-2 rounded-xl px-3 py-2.5" data-testid="fee-waiting-owner" style={{ background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)', color: 'var(--text-primary)' }}>
+          From <b>{dayText(s.feeWaiting.startsOn)}</b>, PadelMate&apos;s fee becomes <b>{feeText(s.feeWaiting.to, s.currency === 'zar' ? 'R' : '$')}</b>. Payments before then keep today&apos;s fee.
+        </p>
+      )}
+      {(s.feeHistory ?? []).length > 0 && (
+        <details className="mt-2" data-testid="fee-history-owner">
+          <summary className="text-[12px] font-bold cursor-pointer" style={{ color: 'var(--text-muted)' }}>Fee history</summary>
+          {(s.feeHistory ?? []).map((h, i) => (
+            <div key={i} className="flex justify-between gap-3 py-1.5 text-[12.5px]" style={{ borderTop: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+              <span>{feeText(h.from)} → {feeText(h.to)}</span><span style={{ color: 'var(--text-muted)' }}>{h.started ? 'from' : 'starts'} {dayText(h.startsOn)}</span>
+            </div>
+          ))}
+        </details>
+      )}
+      <a href={`/admin/fees?venue=${encodeURIComponent(venueSlug)}`} className="block text-[12.5px] font-bold mt-2" data-testid="fee-statement-link" style={{ color: 'var(--brand-primary-text)' }}>Monthly fee statement ›</a>
       <a href="https://dashboard.stripe.com" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center w-full rounded-2xl mt-3 text-sm font-bold" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Open Stripe dashboard ↗</a>
     </div>, { text: 'Connected', tone: 'ok' })
 }

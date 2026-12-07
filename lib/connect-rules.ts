@@ -17,7 +17,7 @@ export const connectOn = (env: Record<string, string | undefined> = process.env)
 
 // ---------------------------------------------------------------- the fee
 export const DEFAULT_FEE_PERCENT = 3
-export const MAX_FEE_PERCENT = 20
+export const MAX_FEE_PERCENT = 10
 export const MAX_FEE_FIXED = 5 // per payment, in the club's own currency
 
 export type FeeSetting = { percent: number; fixed: number }

@@ -2,6 +2,7 @@
 // directly (a direct charge on its own account, PadelMate's fee taken as it happens); every
 // other payment goes to PadelMate's own Stripe account exactly as before. The rules live in
 // lib/connect-rules.ts; this file is the part that touches Stripe and the database.
+import { applyDueFeeChanges } from '@/lib/fee-changes-server'
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -13,6 +14,8 @@ export type StoredAccount = NonNullable<AccountRow> & { venue_slug: string; fee_
 // The club's stored account, or null when it hasn't started connecting (or the 034 database
 // change hasn't been run, in which case nothing about Connect is active).
 export async function loadClubAccount(admin: any, venueSlug: string | null | undefined): Promise<StoredAccount | null> {
+  // A scheduled fee change whose day has come starts now, before the fee is read (database 058; a no-op without it).
+  if (venueSlug) await applyDueFeeChanges(admin, venueSlug).catch(() => 0)
   if (!venueSlug) return null
   const { data, error } = await admin.from('club_stripe_accounts').select('*').eq('venue_slug', venueSlug).maybeSingle()
   if (error || !data) return null

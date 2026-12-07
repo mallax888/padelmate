@@ -85,6 +85,11 @@ export const validPassword = (p: unknown): p is string => typeof p === 'string' 
 
 // ---------------------------------------------------------------- platform admin
 // The platform admin is an owner with no club or country limit: the person who runs
-// PadelMate itself. Only they see the club requests.
-export const isPlatformAdmin = (caller: { role: string; reach: Reach } | null): boolean =>
-  !!caller && caller.role === 'admin' && caller.reach.venueSlug === null && caller.reach.country === null
+// PadelMate itself. Only they see the club requests. Once PLATFORM_ADMIN_EMAILS is set (in Vercel), they must also be
+// named there, so an owner given "All clubs" in Team can never become one by accident. (Changing fees always needs
+// the name: lib/fee-changes.ts canChangeFees.)
+export const isPlatformAdmin = (caller: { role: string; reach: Reach; email?: string | null } | null, env: Record<string, string | undefined> = process.env): boolean => {
+  if (!caller || caller.role !== 'admin' || caller.reach.venueSlug !== null || caller.reach.country !== null) return false
+  const named = (env.PLATFORM_ADMIN_EMAILS ?? '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
+  return named.length === 0 || (!!caller.email && named.includes(caller.email.trim().toLowerCase()))
+}

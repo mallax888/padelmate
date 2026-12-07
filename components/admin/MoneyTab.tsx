@@ -194,6 +194,7 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
                 ['What each court earns', `/admin?tab=courts&${q()}`],
                 ['Top players, gift cards, Excel and PDF', `/admin?tab=reports&${q()}`],
                 ['Monthly report', `/admin/report?${q()}`],
+                ['Fee statement', `/admin/fees?${q()}`],
               ] as const).map(([label, href]) => (
                 <Link key={href} href={href} className="flex items-center justify-between py-2.5 text-[14px] font-bold" style={{ ...TEXT, borderTop: '1px solid var(--border)' }}>{label}<span aria-hidden style={{ color: 'var(--text-subtle)' }}>›</span></Link>
               ))}
