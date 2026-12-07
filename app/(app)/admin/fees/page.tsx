@@ -16,7 +16,7 @@ const monthName = (m: string) => new Intl.DateTimeFormat('en-NZ', { month: 'long
 const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 const MUTED = { color: 'var(--text-muted)' } as const
 
-// A club's monthly fee statement: every card payment, PadelMate's fee, Stripe's card fee and what reached the club.
+// A club's monthly fee statement: every card payment, PadelTech's fee, Stripe's card fee and what reached the club.
 export default async function FeesPage({ searchParams }: { searchParams?: { venue?: string; month?: string } }) {
   const admin = createAdminClient() as any
   const { clubs, slug } = await ownerClubs(admin, searchParams?.venue)
@@ -30,7 +30,7 @@ export default async function FeesPage({ searchParams }: { searchParams?: { venu
   return (
     <div className="w-full" data-testid="fee-statement">
       <h1 className="text-2xl font-semibold">Fee statement</h1>
-      <p className="text-sm mt-1 mb-4" style={MUTED}>Every card payment to {getVenue(slug).name}, what PadelMate took, and what reached you.</p>
+      <p className="text-sm mt-1 mb-4" style={MUTED}>Every card payment to {getVenue(slug).name}, what PadelTech took, and what reached you.</p>
       {clubs.length > 1 && <ClubPicker choices={clubs} current={slug} hrefPrefix={`/admin/fees?month=${month}&venue=`} />}
       <div className="flex gap-2 flex-wrap mb-4" data-testid="statement-months">
         {months.slice(0, 6).map(m => (
@@ -42,7 +42,7 @@ export default async function FeesPage({ searchParams }: { searchParams?: { venu
         <PanelCard title={monthName(month)} testId="statement-totals">
           <PanelRow label="Payments" value={s?.totals.payments ?? 0} />
           <PanelRow label="Players paid" value={$(s?.totals.paid ?? 0)} />
-          <PanelRow label="PadelMate fee" value={$(s?.totals.fee ?? 0)} />
+          <PanelRow label="PadelTech fee" value={$(s?.totals.fee ?? 0)} />
           <PanelRow label="Stripe card fees" value={$(s?.totals.stripeFee ?? 0)} />
           <div className="pt-2.5 mt-1 flex justify-between items-baseline" style={{ borderTop: '1px solid var(--border)' }}>
             <span className="text-[14px] font-bold" style={MUTED}>To your club</span>
@@ -51,7 +51,7 @@ export default async function FeesPage({ searchParams }: { searchParams?: { venu
           <a href={`/api/admin/fee-statement?venue=${encodeURIComponent(slug)}&month=${month}`} data-testid="statement-csv" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Download spreadsheet (CSV)</a>
         </PanelCard>
         <PanelCard title="Your fee">
-          <p className="text-[13.5px] leading-relaxed" style={MUTED}>PadelMate&apos;s fee is {feeText(feeOf(account), cur === 'zar' ? 'R' : '$')} of each card payment. If a payment is refunded in full, our fee on it is refunded too. Any change is announced at least 30 days ahead.</p>
+          <p className="text-[13.5px] leading-relaxed" style={MUTED}>PadelTech&apos;s fee is {feeText(feeOf(account), cur === 'zar' ? 'R' : '$')} of each card payment. If a payment is refunded in full, our fee on it is refunded too. Any change is announced at least 30 days ahead.</p>
         </PanelCard>
       </>}>
         <div className="rounded-[20px] overflow-x-auto" style={CARD} data-testid="statement-table">
@@ -61,7 +61,7 @@ export default async function FeesPage({ searchParams }: { searchParams?: { venu
               <table className="w-full text-[13.5px]" style={{ color: 'var(--text-primary)' }}>
                 <thead><tr className="text-left text-[11px] uppercase" style={{ ...MUTED, letterSpacing: '0.08em' }}>
                   <th className="px-4 py-3 font-extrabold">Date</th><th className="px-2 py-3 font-extrabold">Payment</th>
-                  <th className="px-2 py-3 font-extrabold text-right">Paid</th><th className="px-2 py-3 font-extrabold text-right">PadelMate</th>
+                  <th className="px-2 py-3 font-extrabold text-right">Paid</th><th className="px-2 py-3 font-extrabold text-right">PadelTech</th>
                   <th className="px-2 py-3 font-extrabold text-right">Stripe</th><th className="px-4 py-3 font-extrabold text-right">To you</th>
                 </tr></thead>
                 <tbody>{s.lines.map(l => (

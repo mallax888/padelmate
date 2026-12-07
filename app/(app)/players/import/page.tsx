@@ -26,7 +26,7 @@ export default async function ImportPage({ searchParams }: { searchParams?: { ve
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Import players</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Bring your existing players across, then invite them to book on PadelMate</p>
+        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Bring your existing players across, then invite them to book on PadelTech</p>
       </div>
       {available ? (
         <ImportPlayers key={slug} venueSlug={slug} club={getVenue(slug)!.name} pending={summary?.toInvite ?? 0} startAtInvite={searchParams?.step === 'invite'} emailReady={!!process.env.RESEND_API_KEY} />

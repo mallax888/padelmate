@@ -1,6 +1,6 @@
 import NotFoundCard from '@/components/ui/NotFoundCard'
 
-export const metadata = { title: 'Page not found | PadelMate' }
+export const metadata = { title: 'Page not found | PadelTech' }
 
 // Any link that leads nowhere.
 export default function NotFound() {

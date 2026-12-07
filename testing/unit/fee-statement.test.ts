@@ -1,4 +1,4 @@
-// Monthly fee statement (lib/fee-statement.ts): payments by the club's own month, PadelMate's and Stripe's fees, what
+// Monthly fee statement (lib/fee-statement.ts): payments by the club's own month, PadelTech's and Stripe's fees, what
 // reached the club, totals, and the CSV.
 // Run: npx -y tsx@4.19.2 testing/unit/fee-statement.test.ts
 import assert from 'node:assert/strict'

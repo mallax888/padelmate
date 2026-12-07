@@ -105,14 +105,14 @@ export default function XeroSettingsPanel() {
     return <div className="rounded-[20px] text-center py-12 text-sm" style={{ ...card, color: 'var(--text-muted)' }}>Loading…</div>
   }
 
-  // Owners never see setup details here: before PadelMate has switched Xero on, it just says so.
+  // Owners never see setup details here: before PadelTech has switched Xero on, it just says so.
   if (!status?.configured) {
     return (
       <div className="rounded-[20px] p-6" style={card} data-testid="xero-not-ready">
         <XeroTile />
         <div className="text-[17px] font-black mt-3" style={{ color: 'var(--text-primary)' }}>Xero is coming soon</div>
         <p className="text-[13.5px] leading-relaxed mt-1.5" style={{ color: 'var(--text-muted)' }}>
-          Card payments, refunds and pack sales will go straight into your books, each with the player&apos;s name. PadelMate is switching it on; chat with us if you&apos;d like it sooner.
+          Card payments, refunds and pack sales will go straight into your books, each with the player&apos;s name. PadelTech is switching it on; chat with us if you&apos;d like it sooner.
         </p>
       </div>
     )

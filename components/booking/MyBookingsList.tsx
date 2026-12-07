@@ -225,14 +225,14 @@ const AddToCalendarButton = ({ booking, courtLabel, venueAddress, full = false }
   <a
     href={buildBookingIcsDataUri({
       uid: booking.id,
-      title: `${courtLabel} — PadelMate`,
+      title: `${courtLabel} — PadelTech`,
       description: 'Padel court booking',
       location: venueAddress,
       date: booking.date,
       startTime: booking.start_time,
       endTime: booking.end_time,
     })}
-    download={`padelmate-${booking.date}.ics`}
+    download={`padeltech-${booking.date}.ics`}
     className={`inline-flex items-center justify-center gap-1.5 text-xs font-medium py-2 rounded-xl transition-all whitespace-nowrap ${full ? 'w-full px-3 min-h-[40px]' : 'px-4'}`}
     style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}
     onClick={e => e.stopPropagation()}

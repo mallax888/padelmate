@@ -1,4 +1,4 @@
-// Clubs on PadelMate: players only see and book clubs that are switched on; the platform admin switches clubs on and
+// Clubs on PadelTech: players only see and book clubs that are switched on; the platform admin switches clubs on and
 // off in Clubs and fees; approving a club's sign-up request switches it on; the database refuses bookings elsewhere.
 import { chromium, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
@@ -20,8 +20,8 @@ ok('Book: offers Takapuna', /Pacific Padel Takapuna/.test(book))
 ok('Book: no clubs that are off', !/Indoor Padel Browns Bay|Padel House NZ|Padel360|Tribe Padel|South Africa|Australia/.test(book))
 ok('Club link: Takapuna works', (await visit(c.page, '/c/auckland-takapuna')).status === 200)
 await visit(c.page, '/c/auckland-brownsbay')
-ok('Club link: a club that is off says so by name, with somewhere to book instead', await c.page.isVisible('[data-testid=club-off-page]') && /Indoor Padel Browns Bay isn.t on PadelMate right now/.test(await c.page.innerText('body')) && !!(await c.page.getAttribute('[data-testid=not-found-action]', 'href')))
-ok('Club link: an unknown club gets the PadelMate not-found page', (await visit(c.page, '/c/no-such-club')).status === 404 && await c.page.isVisible('[data-testid=not-found]') && /We couldn.t find that page/.test(await c.page.innerText('body')))
+ok('Club link: a club that is off says so by name, with somewhere to book instead', await c.page.isVisible('[data-testid=club-off-page]') && /Indoor Padel Browns Bay isn.t on PadelTech right now/.test(await c.page.innerText('body')) && !!(await c.page.getAttribute('[data-testid=not-found-action]', 'href')))
+ok('Club link: an unknown club gets the PadelTech not-found page', (await visit(c.page, '/c/no-such-club')).status === 404 && await c.page.isVisible('[data-testid=not-found]') && /We couldn.t find that page/.test(await c.page.innerText('body')))
 ok('Poster: a club that is off has none', (await visit(c.page, '/c/auckland-brownsbay/poster')).status === 404)
 
 // The database itself refuses a player's booking at a club that is off.

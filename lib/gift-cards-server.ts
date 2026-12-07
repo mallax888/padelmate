@@ -110,13 +110,13 @@ export function giftEmailHtml(card: GiftCardRow, appUrl: string): string {
   const lime = '#d4f53c'
   const cardHtml = `
     <div style="margin:4px 0 18px;border-radius:16px;padding:22px 22px 18px;background:linear-gradient(140deg,#1d3f8d,#2f6fe0);color:#fff">
-      <div style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.8">PadelMate gift card</div>
+      <div style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.8">PadelTech gift card</div>
       <div style="font-size:40px;font-weight:900;margin:8px 0 2px">${esc(amount)}</div>
       <div style="font-size:14px;font-weight:600;opacity:.9">to play at ${esc(venue.name)}</div>
       <div style="margin-top:16px;font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:700;letter-spacing:.08em">${esc(card.code)}</div>
     </div>
     ${card.message ? `<div style="border-left:3px solid ${lime};padding:4px 0 4px 12px;margin:0 0 6px;color:${EMAIL_BRAND.text};font-size:15px;font-style:italic">“${esc(card.message)}”</div><div style="color:${EMAIL_BRAND.textMuted};font-size:13px;margin-bottom:6px">— ${esc(from)}</div>` : ''}
-    <p style="color:${EMAIL_BRAND.textMuted};font-size:13px;margin:14px 0 0">Add it to your PadelMate account and it comes off your next booking at ${esc(venue.name)}. ${card.expires_on ? `Valid until ${niceDate(card.expires_on)}.` : 'Valid for 3 years.'}</p>`
+    <p style="color:${EMAIL_BRAND.textMuted};font-size:13px;margin:14px 0 0">Add it to your PadelTech account and it comes off your next booking at ${esc(venue.name)}. ${card.expires_on ? `Valid until ${niceDate(card.expires_on)}.` : 'Valid for 3 years.'}</p>`
   return renderEmailShell({
     heading: `${from} sent you padel 🎁`,
     intro: `Hi ${esc(card.to_name)}, here's ${esc(amount)} to play at ${esc(venue.name)}.`,
@@ -125,7 +125,7 @@ export function giftEmailHtml(card: GiftCardRow, appUrl: string): string {
     ctaUrl: `${appUrl}/gift/redeem?code=${encodeURIComponent(card.code)}`,
     accentColor: lime,
     accentOn: '#10210a',
-    footer: `PadelMate · ${venue.name}, ${venue.region}. No account yet? The button signs you up first.`,
+    footer: `PadelTech · ${venue.name}, ${venue.region}. No account yet? The button signs you up first.`,
   })
 }
 

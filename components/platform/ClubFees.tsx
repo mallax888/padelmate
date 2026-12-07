@@ -13,12 +13,12 @@ const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)
 const input = { minHeight: 42, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 const MUTED = { color: 'var(--text-muted)' } as const
 
-// PadelMate's fee for each club that has started connecting Stripe. Changes are scheduled with notice, confirmed before
+// PadelTech's fee for each club that has started connecting Stripe. Changes are scheduled with notice, confirmed before
 // saving, and kept as history. `canChange` false: this person isn't named in PLATFORM_ADMIN_EMAILS.
 export default function ClubFees({ clubs, canChange, historyReady, myEmail = null, namesSet = false }: { clubs: ClubFee[]; canChange: boolean; historyReady: boolean; myEmail?: string | null; namesSet?: boolean }) {
   return (
     <div data-testid="club-fees">
-      <h2 className="text-[11.5px] font-extrabold uppercase mb-1.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', border: 0, padding: 0 }}>PadelMate&apos;s fee, per club</h2>
+      <h2 className="text-[11.5px] font-extrabold uppercase mb-1.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', border: 0, padding: 0 }}>PadelTech&apos;s fee, per club</h2>
       <p className="text-xs mb-3 leading-relaxed" style={MUTED}>
         Taken from each card payment to a club; the club pays Stripe&apos;s own card fee. A higher fee needs {NOTICE_DAYS} days&apos; notice and the owner is told straight away; a lower fee can start today. Never more than {MAX_FEE_PERCENT}%.
       </p>

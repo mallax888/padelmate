@@ -21,7 +21,7 @@ import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-card
 export async function POST(request: Request) {
   const body = await request.text()
   const sig = request.headers.get('stripe-signature')!
-  // Two endpoints point here: PadelMate's own account, and (once Connect is switched on) the
+  // Two endpoints point here: PadelTech's own account, and (once Connect is switched on) the
   // clubs' connected accounts. Each has its own signing secret. An event is only treated as a
   // club's if it verified against the connected-accounts secret.
   let event: any
@@ -327,7 +327,7 @@ export async function POST(request: Request) {
               total: formatPrice(booking.price_nzd, currencyForRegion(venue?.region)),
               appUrl: getAppUrl(request),
               specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, booking.date) : [],
-              venueLabel: venue ? `PadelMate · ${venue.name}, ${venue.region}` : 'PadelMate',
+              venueLabel: venue ? `PadelTech · ${venue.name}, ${venue.region}` : 'PadelTech',
               venueName: venue?.name,
               // The club's own cancellation rule, the same words as the booking screen.
               cancelLine: await loadRule(supabase, venueSlug).then(r => `${freeUntilLine(r)}. ${afterText(r)}`).catch(() => undefined),

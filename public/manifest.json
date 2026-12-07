@@ -1,6 +1,6 @@
 {
-  "name": "PadelMate",
-  "short_name": "PadelMate",
+  "name": "PadelTech",
+  "short_name": "PadelTech",
   "description": "Players: book courts and find a game. Clubs: run bookings, payments and your team from one dashboard.",
   "start_url": "/",
   "display": "standalone",

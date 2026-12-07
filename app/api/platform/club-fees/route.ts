@@ -8,7 +8,7 @@ import { loadClubAccount, feeOf } from '@/lib/club-payments'
 import { venueClock } from '@/lib/today'
 import { getAppUrl } from '@/lib/env'
 
-// PadelMate's fee for one club. Only the people named in PLATFORM_ADMIN_EMAILS can change it, and never on the spot:
+// PadelTech's fee for one club. Only the people named in PLATFORM_ADMIN_EMAILS can change it, and never on the spot:
 // a change is scheduled (a rise at least 30 days out), the club's owners are told straight away, and it starts by
 // itself on its day. A waiting change can be cancelled. Owners never see an editable fee.
 export async function POST(request: Request) {

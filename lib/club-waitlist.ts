@@ -34,15 +34,15 @@ export async function tellClubWaitlist(admin: any, slug: string, origin: string)
   if (error || !data?.length) return 0
   const venue = getVenue(slug)
   const url = `${origin.replace(/\/$/, '')}/c/${slug}`
-  const message = `${venue.name} is now on PadelMate. Book your first court.`
+  const message = `${venue.name} is now on PadelTech. Book your first court.`
   const users = Array.from(new Set((data as any[]).map(r => r.user_id).filter(Boolean)))
   if (users.length) await admin.from('notifications').insert(users.map(user_id => ({ user_id, type: 'club_open', message })))
   if (process.env.RESEND_API_KEY) {
     for (const r of data as any[]) {
       try {
         await resend.emails.send({
-          from: emailFrom(), to: r.email, subject: `${venue.name} is now on PadelMate`,
-          html: renderEmailShell({ heading: `${venue.name} is open`, intro: `You asked us to tell you when <b>${venue.name}</b> opened on PadelMate. It has: you can book a court now.`, ctaText: 'Book a court', ctaUrl: url, footer: `PadelMate · ${venue.name}, ${venue.region}` }),
+          from: emailFrom(), to: r.email, subject: `${venue.name} is now on PadelTech`,
+          html: renderEmailShell({ heading: `${venue.name} is open`, intro: `You asked us to tell you when <b>${venue.name}</b> opened on PadelTech. It has: you can book a court now.`, ctaText: 'Book a court', ctaUrl: url, footer: `PadelTech · ${venue.name}, ${venue.region}` }),
         })
       } catch (e) { console.error('Could not email', r.id, e) }
     }

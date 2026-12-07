@@ -85,7 +85,7 @@ export default function LoginPage() {
   return (
     <AuthShell centered title="Welcome back" subtitle="Log in to book your next game" club={club}
       footer={<>
-        <p>New to PadelMate? <Link href={`/auth/signup${signupQuery}`} style={authLink}>Create a free account</Link></p>
+        <p>New to PadelTech? <Link href={`/auth/signup${signupQuery}`} style={authLink}>Create a free account</Link></p>
         <p>On a club team? <Link href="/club/login" style={authLink}>Club log in</Link></p>
       </>}>
       {checkEmail !== null && (

@@ -1,5 +1,5 @@
 'use client'
-// Clubs on PadelMate: every club in the app's list, grouped by country and city, each with an on/off switch. Only
+// Clubs on PadelTech: every club in the app's list, grouped by country and city, each with an on/off switch. Only
 // clubs that are on can be found and booked by players. The platform admin only (Clubs and fees).
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
@@ -58,7 +58,7 @@ export default function ClubsLive({ clubs: initial, ready, soonReady = true }: {
 
   return (
     <section data-testid="clubs-live">
-      <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={LABEL}>Clubs on PadelMate</div>
+      <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={LABEL}>Clubs on PadelTech</div>
       {!ready && (
         <p className="text-sm mb-3 rounded-2xl px-4 py-3" style={{ ...PILL, color: 'var(--text-muted)' }} data-testid="clubs-live-not-ready">
           The on/off switch needs the database update 048. Until it is run, every club in the list counts as live.

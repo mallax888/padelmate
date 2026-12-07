@@ -22,7 +22,7 @@ export const PAY_LABEL: Record<PayKind, string> = { card: 'Card in the app', gif
 
 export const SOURCES = ['app', 'regulars', 'link', 'open', 'lessons', 'offers', 'walkin'] as const
 export type Source = typeof SOURCES[number]
-export const SOURCE_LABEL: Record<Source, string> = { app: 'PadelMate app', regulars: 'Regulars', link: 'Club booking link', open: 'Open play', lessons: 'Lessons', offers: 'Fill-it offers', walkin: 'Walk-ins' }
+export const SOURCE_LABEL: Record<Source, string> = { app: 'PadelTech app', regulars: 'Regulars', link: 'Club booking link', open: 'Open play', lessons: 'Lessons', offers: 'Fill-it offers', walkin: 'Walk-ins' }
 
 export type Range = { from: string; to: string; days: number }
 export type Bar = { label: string; now: number; before: number; partial: boolean }

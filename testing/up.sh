@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start a full local copy of PadelMate for testing: a fresh Postgres database built from every update file in
+# Start a full local copy of PadelTech for testing: a fresh Postgres database built from every update file in
 # supabase/migrations, the real PostgREST in front of it, a small stand-in for Supabase's login service, and the
 # app itself (production build) on http://localhost:3000. Test data: testing/db/seed.sql.
 #   testing/up.sh            rebuild the database and the app, then start everything

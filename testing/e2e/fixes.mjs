@@ -13,7 +13,7 @@ ok('Today (PC): chat is in the sidebar', await o.page.isVisible('[data-testid=si
 ok('Today (PC): no chat button floating over the page', !(await o.page.isVisible('.support-chat-float')))
 const g = await o.page.locator('[data-testid=court-revenue-graph]').count()
 ok('Today (PC): Graph switch is there to click', g === 1)
-ok('Sidebar: the PADELMATE logo is not cut off', await o.page.evaluate(() => { const a = document.querySelector('aside a'); return !!a && a.scrollWidth <= a.clientWidth + 1 }))
+ok('Sidebar: the PADELTECH logo is not cut off', await o.page.evaluate(() => { const a = document.querySelector('aside a'); return !!a && a.scrollWidth <= a.clientWidth + 1 }))
 if (g) { await o.page.click('[data-testid=court-revenue-graph]'); ok('Today (PC): Graph switch works', (await o.page.getAttribute('[data-testid=court-revenue-graph]', 'aria-pressed')) === 'true') }
 const s = await open(b, null)
 await visit(s.page, '/c/auckland-takapuna')

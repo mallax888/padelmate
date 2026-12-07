@@ -11,7 +11,7 @@ import PrintButton from '@/components/club/PrintButton'
 import { PadelBall } from '@/components/ui/BrandMark'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Club poster | PadelMate' }
+export const metadata = { title: 'Club poster | PadelTech' }
 
 // The club's wall poster (A4) or desk card (A5): club name, "Book it. Split it. Play it.", a big QR code to the club's
 // booking link, three steps and the opening hours. Looks: dark (default), lime, or light (white paper, saves ink).
@@ -40,7 +40,7 @@ export default async function Poster({ params, searchParams }: { params: { slug:
       <div className="poster" data-testid="poster" data-look={look} data-size={a5 ? 'a5' : 'a4'}
         style={{ width: `min(100%, ${a5 ? 440 : 560}px)`, aspectRatio: '210 / 297', margin: '0 auto', background: c.bg, color: c.ink, borderRadius: 12, padding: '7% 7%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', border: look === 'light' ? '1px solid #d5dae1' : 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 900, letterSpacing: '0.06em', fontSize: 15 * k }}>
-          <PadelBall size={Math.round(24 * k)} />PADEL<span style={{ color: look === 'dark' ? '#d4f53c' : c.accent }}>MATE</span>
+          <PadelBall size={Math.round(24 * k)} />PADEL<span style={{ color: look === 'dark' ? '#d4f53c' : c.accent }}>TECH</span>
         </div>
         <div style={{ marginTop: '5%', fontSize: 13 * k, fontWeight: 900, letterSpacing: '0.16em', textTransform: 'uppercase', color: c.club }}>{venue.name}</div>
         <h1 style={{ border: 0, padding: 0, color: 'inherit', fontSize: 46 * k, lineHeight: 1.02, fontWeight: 900, marginTop: 10 }}>Book it. Split it.<br /><span style={{ color: c.accent }}>Play it.</span></h1>

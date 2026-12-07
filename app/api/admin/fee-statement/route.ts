@@ -15,5 +15,5 @@ export async function GET(request: Request) {
   const s = await loadStatement(createAdminClient() as any, who.slug, month)
   if (!s) return NextResponse.json({ error: 'Could not load the statement.' }, { status: 500 })
   return new NextResponse(statementCsv(s, getVenue(who.slug).name), { headers: {
-    'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="padelmate-fees-${who.slug}-${month}.csv"` } })
+    'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="padeltech-fees-${who.slug}-${month}.csv"` } })
 }

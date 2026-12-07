@@ -1,5 +1,5 @@
 // Importing a club's own player list from a spreadsheet: finding the columns, tidying each row, and sorting rows into
-// "ready to invite", "already on PadelMate", "already imported", duplicates and bad emails. Pure functions, so the
+// "ready to invite", "already on PadelTech", "already imported", duplicates and bad emails. Pure functions, so the
 // browser (to show the check) and the server (to do it for real, never trusting the browser) use the same rules.
 
 export const MAX_ROWS = 5000

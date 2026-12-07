@@ -84,7 +84,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
     when: `${dateParts(next.date).short} at ${fmtClock(next.start_time)}`, currency: cur,
   } : null
   const calendarHref = next ? buildBookingIcsDataUri({
-    uid: next.id, title: `Padel at ${nextVenue?.name ?? 'PadelMate'}`, description: `${next.courts?.name ?? 'Court'} · booked with PadelMate`,
+    uid: next.id, title: `Padel at ${nextVenue?.name ?? 'PadelTech'}`, description: `${next.courts?.name ?? 'Court'} · booked with PadelTech`,
     location: nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : '', date: next.date, startTime: next.start_time, endTime: next.end_time ?? next.start_time,
   }) : ''
 

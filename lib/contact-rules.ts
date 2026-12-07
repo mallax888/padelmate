@@ -44,14 +44,14 @@ export type Copy = { subject: string; heading: string; intro: string; cta: strin
 export function emailCopy(kind: 'invite' | 'remind', club: string, ownerLine = ''): Copy {
   const line = cleanIntro(ownerLine)
   if (kind === 'remind') return {
-    subject: `Reminder: book at ${club} on PadelMate`,
-    heading: `${club} is on PadelMate`,
-    intro: `${line ? line + ' ' : ''}A quick reminder that you can book courts at ${club} on PadelMate. This is the only reminder we will send.`,
+    subject: `Reminder: book at ${club} on PadelTech`,
+    heading: `${club} is on PadelTech`,
+    intro: `${line ? line + ' ' : ''}A quick reminder that you can book courts at ${club} on PadelTech. This is the only reminder we will send.`,
     cta: 'Set up my account',
   }
   return {
-    subject: `${club} now takes bookings on PadelMate`,
-    heading: `${club} now takes bookings on PadelMate`,
+    subject: `${club} now takes bookings on PadelTech`,
+    heading: `${club} now takes bookings on PadelTech`,
     intro: `${line ? line + ' ' : ''}Book courts in 30 seconds, join open games and see your history. ${club} has you as a customer, so we have set up an invite for you.`,
     cta: 'Set up my account',
   }

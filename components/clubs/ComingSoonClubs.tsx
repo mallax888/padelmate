@@ -1,5 +1,5 @@
 'use client'
-// Clubs that are coming soon to PadelMate: shown under the clubs you can book, greyed, each with "Tell me", which puts
+// Clubs that are coming soon to PadelTech: shown under the clubs you can book, greyed, each with "Tell me", which puts
 // the player on that club's list (they get an email and an app alert the day it opens).
 import { useState } from 'react'
 import toast from 'react-hot-toast'
@@ -26,7 +26,7 @@ export default function ComingSoonClubs({ clubs, waits }: { clubs: SoonClub[]; w
   if (!clubs.length) return null
   return (
     <div className="mt-5" data-testid="coming-soon">
-      <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Coming soon to PadelMate</div>
+      <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Coming soon to PadelTech</div>
       <div className="rounded-[20px] overflow-hidden" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
         {clubs.map((c, i) => (
           <div key={c.slug} className="flex items-center gap-3.5 px-4 py-3.5" style={i ? { borderTop: '1px solid var(--border)' } : undefined} data-testid={`soon-club-${c.slug}`}>

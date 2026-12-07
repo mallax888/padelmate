@@ -10,7 +10,7 @@ import { PadelBall } from '@/components/ui/BrandMark'
 import PrintButton from '@/components/club/PrintButton'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Desk guide | PadelMate' }
+export const metadata = { title: 'Desk guide | PadelTech' }
 
 const INK = '#0f151c', MUTED = '#4A5663', BLUE = '#2f5fb8', LINE = 'rgba(15,21,28,.12)', SOFT = '#F1F3F6'
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
@@ -76,14 +76,14 @@ export default async function DeskSheet({ params }: { params: { slug: string } }
       <div className="sheet" data-testid="desk-sheet" style={{ width: 'min(100%, 794px)', margin: '0 auto', background: '#fff', color: INK, borderRadius: 12, padding: 'clamp(20px,5vw,44px) clamp(18px,5vw,48px)', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-body), sans-serif' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottom: `3px solid ${INK}`, paddingBottom: 14 }}>
           <span style={{ ...display, display: 'inline-flex', alignItems: 'center', gap: 9, fontWeight: 900, letterSpacing: '0.14em', fontSize: 17 }}>
-            <PadelBall size={27} /><span>PADEL<span style={{ color: '#5b8fe8' }}>MATE</span></span>
+            <PadelBall size={27} /><span>PADEL<span style={{ color: '#5b8fe8' }}>TECH</span></span>
           </span>
           <div style={{ textAlign: 'right' }}>
             <div style={{ ...display, fontSize: 17, fontWeight: 800 }} data-testid="desk-sheet-club">{venue.name}</div>
             <div style={{ fontSize: 12.5, fontWeight: 700, color: MUTED }}>Desk guide</div>
           </div>
         </div>
-        <h1 style={{ ...display, border: 0, padding: 0, color: INK, fontSize: 'clamp(26px,5vw,34px)', lineHeight: 1.1, fontWeight: 800, marginTop: 20 }}>Running your club on PadelMate</h1>
+        <h1 style={{ ...display, border: 0, padding: 0, color: INK, fontSize: 'clamp(26px,5vw,34px)', lineHeight: 1.1, fontWeight: 800, marginTop: 20 }}>Running your club on PadelTech</h1>
         <p style={{ color: MUTED, fontSize: 14.5, marginTop: 6 }}>Keep this by the desk. Everything below takes a minute or less.</p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 22, marginTop: 20 }}>
@@ -113,7 +113,7 @@ export default async function DeskSheet({ params }: { params: { slug: string } }
         <div style={{ marginTop: 'auto', paddingTop: 22 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', borderTop: `1px solid ${LINE}`, paddingTop: 12, fontSize: 12.5, color: MUTED }}>
             <span>Stuck? <b style={{ color: INK }}>{site}/contact</b></span>
-            <span>PadelMate</span>
+            <span>PadelTech</span>
           </div>
         </div>
       </div>

@@ -27,7 +27,7 @@ export function buildBookingIcsDataUri({
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//PadelMate//Booking//EN',
+    'PRODID:-//PadelTech//Booking//EN',
     'BEGIN:VEVENT',
     `UID:${uid}@padelmate`,
     `DTSTAMP:${dtstamp}`,
