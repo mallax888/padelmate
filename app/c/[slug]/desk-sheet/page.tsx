@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import { Logo } from '@/components/ui/BrandMark'
 import PrintButton from '@/components/club/PrintButton'
+import BackLink from '@/components/ui/BackLink'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Desk guide | PadelTech' }
@@ -72,6 +73,7 @@ export default async function DeskSheet({ params }: { params: { slug: string } }
   return (
     <main style={{ background: '#1c2025', minHeight: '100vh', padding: 16 }} className="sheet-wrap">
       <style>{`@page{size:A4;margin:0}@media print{.sheet-wrap{background:#fff!important;padding:0!important}.no-print{display:none!important}.sheet{width:210mm!important;min-height:297mm!important;border-radius:0!important;box-shadow:none!important}}`}</style>
+      <div className="no-print" style={{ maxWidth: 760, margin: '0 auto 10px' }}><BackLink fallback="/admin/starter" /></div>
       <div className="no-print" style={{ textAlign: 'center', marginBottom: 14 }}><PrintButton label="Print the desk guide" testId="desk-sheet-print" /></div>
       <div className="sheet" data-testid="desk-sheet" style={{ width: 'min(100%, 794px)', margin: '0 auto', background: '#fff', color: INK, borderRadius: 12, padding: 'clamp(20px,5vw,44px) clamp(18px,5vw,48px)', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-body), sans-serif' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottom: `3px solid ${INK}`, paddingBottom: 14 }}>

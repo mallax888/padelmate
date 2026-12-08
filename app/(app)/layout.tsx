@@ -28,6 +28,11 @@ export default async function AppLayout({
   if (profile && !profile.onboarding_completed) {
     redirect('/onboarding')
   }
+  // Everyone has a mobile (it is asked for when they join). An account from before then is asked once, here, before the app.
+  {
+    const { data: ph, error: phErr } = await (createAdminClient() as any).from('profiles').select('phone').eq('id', session!.user.id).maybeSingle()
+    if (profile && !phErr && ph && !ph.phone) redirect('/add-mobile')
+  }
 
   // "Can see today's money" (database 056), for a manager's Money tab. Read on its own so the app works before that change.
   let managerMoney = false

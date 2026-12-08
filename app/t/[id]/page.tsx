@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadShared } from '@/lib/share-server'
+import BackLink from '@/components/ui/BackLink'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +20,7 @@ export default async function SharedTournament({ params }: { params: { id: strin
   return (
     <main className="min-h-screen px-4 py-8" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
       <div className="mx-auto w-full" style={{ maxWidth: 560 }}>
+        <div className="mb-4"><BackLink fallback="/tournaments" /></div>
         <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{s.club}</div>
         <h1 className="text-3xl font-semibold mt-1" data-testid="shared-title">{s.name}</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{s.date} · {s.summary.detail}</p>

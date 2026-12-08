@@ -3,6 +3,7 @@
 // now (it names the club, and points to the live clubs nearby).
 import Link from 'next/link'
 import BrandMark from '@/components/ui/BrandMark'
+import BackLink from '@/components/ui/BackLink'
 
 export type NearbyClub = { slug: string; name: string; region: string }
 
@@ -11,7 +12,7 @@ export default function NotFoundCard({ icon, kicker, title, text, action, nearby
 }) {
   return (
     <main className="min-h-screen px-4 pt-5 pb-10 md:px-10 md:pt-7 flex flex-col" style={{ background: 'radial-gradient(90% 50% at 50% 0%, var(--brand-primary-muted), var(--bg-base) 65%)', color: 'var(--text-primary)' }}>
-      <div className="mx-auto w-full max-w-[440px]"><BrandMark size={13} /></div>
+      <div className="mx-auto w-full max-w-[440px]"><div className="mb-3"><BackLink /></div><BrandMark size={13} /></div>
       <div className="mx-auto w-full max-w-[440px] my-auto py-10 text-center" data-testid={testId}>
         <div aria-hidden className="mx-auto mb-4 flex items-center justify-center rounded-[24px] text-[34px]"
           style={{ width: 76, height: 76, background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)', boxShadow: '0 10px 30px rgba(44,95,196,.35)' }}>{icon}</div>

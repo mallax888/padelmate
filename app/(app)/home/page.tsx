@@ -103,13 +103,9 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   const first = ((profile as any)?.nickname ?? (profile as any)?.full_name ?? '').toString().split(' ')[0] || null
   const notices = (await loadNotices(createAdminClient() as any, homeSlug, nowMs)).map(n => ({ id: n.id, club: VENUES.find(v => v.slug === n.venue_slug)?.name ?? 'your club', title: n.title, body: n.body, age: ageLabel(n.created_at, nowMs) }))
   const giftsOff = await giftClubsOff(createAdminClient())
-  // Skipped the mobile number when joining: Home asks for it, in one small card (the number is read with the service
-  // client, as players can't read that column).
-  const { data: phoneRow } = await (createAdminClient() as any).from('profiles').select('phone').eq('id', userId).maybeSingle()
-  const needsMobile = !!phoneRow && !phoneRow.phone
   // The Christmas card is for the player's own club: their home club, else the club of their next game. When that club
   // has gift cards switched off, there's no card. (A player with neither still sees it, for any club that sells them.)
   const giftClub = homeSlug ?? next?.courts?.venue_slug ?? null
   const giftsOn = giftClub ? !giftsOff.has(giftClub) : giftsOff.size < VENUES.length
-  return <HomeView roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} needsMobile={needsMobile} giftsOn={giftsOn} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  return <HomeView roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }

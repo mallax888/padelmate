@@ -12,6 +12,7 @@ import AskHost from '@/components/ui/AskHost'
 import ThemeColorSync from '@/components/ui/ThemeColorSync'
 import ClubsRegistry from '@/components/ClubsRegistry'
 import { syncClubs } from '@/lib/clubs-sync'
+import NavDepth from '@/components/ui/NavDepth'
 
 // --font-body lets a style ask for Inter by name: the font loads under a made-up family name, so a plain 'Inter' falls back to Arial.
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' })
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <SupportChatButton />
             <AskHost />
             <SamsungTip />
+            <NavDepth />
           </AuthProvider>
         </ThemeProvider>
       </body>

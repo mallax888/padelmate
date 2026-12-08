@@ -34,34 +34,21 @@ try {
   ok('…and Home doesn\'t ask again', await p.locator('[data-testid=add-mobile-card]').count() === 0)
   await ctx.close()
 
-  // 2. An older account without a number: one slim line on Home.
+  // 2. An older account without a number: asked once, at log in, on its own page (no card on Home), then never again.
   for (const [w, h, label] of [[1280, 900, 'computer'], [390, 844, 'phone']]) {
+    sql(`update profiles set phone = null where id = '${OLD}'`)
     const c = await b.newContext({ viewport: { width: w, height: h } }); const q = await c.newPage()
     q.on('pageerror', e => errors.push(String(e).slice(0, 200)))
     await login(q, 'older@test.nz'); await q.waitForURL(u => !u.pathname.startsWith('/auth'), { timeout: 30000 })
     await q.goto(BASE + '/home', { waitUntil: 'networkidle' })
-    const box = await q.locator('[data-testid=add-mobile-card]').boundingBox()
-    const gift = await q.locator('[data-testid=give-padel]').boundingBox().catch(() => null)
-    if (gift) {
-      // December: a small tile at the bottom, beside the gift card on a computer (gift 2/3, mobile 1/3), under it on a phone.
-      const beside = label === 'computer'
-        ? Math.abs(box.y - gift.y) < 4 && Math.abs(box.width / (box.width + gift.width) - 1 / 3) < 0.06
-        : box.y > gift.y + gift.height - 2 && Math.abs(box.width - gift.width) < 4
-      ok(`Older account (${label}): Home asks in a small tile ${label === 'computer' ? 'beside' : 'under'} the gift card`, !!box && beside && await q.locator('[data-testid=add-mobile-input]').count() === 0, JSON.stringify({ box, gift }))
-    } else {
-      ok(`Older account (${label}): Home asks in one slim line`, !!box && box.height <= (label === 'phone' ? 80 : 60) && await q.locator('[data-testid=add-mobile-input]').count() === 0, JSON.stringify(box))
-    }
-    const next = await q.locator('[data-testid=next-game], [data-testid=next-game-desktop]').first().boundingBox().catch(() => null)
-    ok(`…not above the next game (${label})`, !next || box.y > next.y, JSON.stringify({ box: box?.y, next: next?.y }))
-    if (label === 'phone') {
-      await q.click('[data-testid=add-mobile-open]')
-      ok('…"Add" opens the number box in place', await q.locator('[data-testid=add-mobile-input]').isVisible())
-      await q.fill('[data-testid=add-mobile-input]', '021 555 0124'); await q.click('[data-testid=add-mobile-save]')
-      await q.locator('[data-testid=add-mobile-card]').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {})
-      ok('…saves it, and the line goes', await q.locator('[data-testid=add-mobile-card]').count() === 0 && sql(`select coalesce(phone, '') from profiles where id = '${OLD}'`) !== '')
-      await q.goto(BASE + '/home', { waitUntil: 'networkidle' })
-      ok('…and stays gone', await q.locator('[data-testid=add-mobile-card]').count() === 0)
-    }
+    ok(`Older account (${label}): asked for a mobile before the app`, new URL(q.url()).pathname === '/add-mobile' && await q.locator('[data-testid=add-mobile-page]').isVisible(), q.url())
+    await q.fill('[data-testid=add-mobile-input]', '09 123 4567'); await q.click('[data-testid=add-mobile-save]'); await q.waitForTimeout(1200)
+    ok(`…a landline is turned away (${label})`, new URL(q.url()).pathname === '/add-mobile')
+    await q.fill('[data-testid=add-mobile-input]', '021 555 0124'); await q.click('[data-testid=add-mobile-save]')
+    await q.waitForURL(u => u.pathname !== '/add-mobile', { timeout: 15000 }).catch(() => {})
+    ok(`…saves it and goes on into the app (${label})`, new URL(q.url()).pathname !== '/add-mobile' && sql(`select coalesce(phone, '') from profiles where id = '${OLD}'`) !== '', q.url())
+    await q.goto(BASE + '/home', { waitUntil: 'networkidle' })
+    ok(`…Home has no add-your-mobile card and doesn't ask again (${label})`, new URL(q.url()).pathname === '/home' && await q.locator('[data-testid=add-mobile-card]').count() === 0)
     await c.close()
   }
   ok('No page errors', errors.length === 0, errors.join(' | '))
