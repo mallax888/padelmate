@@ -49,7 +49,11 @@ const ph = await open(b, 'owner', { viewport: { width: 390, height: 844 } })
 await visit(ph.page, '/admin/money')
 const tabs = await ph.page.locator('[data-testid=tab-bar]').innerText()
 ok('Phone, Owner mode: Money · Ideas · Settings · Team · More', /Money[\s\S]*Ideas[\s\S]*Settings[\s\S]*Team[\s\S]*More/.test(tabs), tabs.replace(/\s+/g, ' '))
-ok('Phone, Owner mode: the switch is on the page', await ph.page.locator('main [data-testid=view-owner]').count() === 1)
+ok('Phone, Owner mode: the page shows the Owner tag', (await ph.page.locator('main [data-testid=role-tag]').innerText()).trim().toLowerCase() === 'owner')
+await ph.page.locator('[data-testid=me-button]').click()
+ok('Phone, Owner mode: the switch is under your initials', await ph.page.locator('[data-testid=me-menu] [data-testid=view-owner]').count() === 1)
+await ph.page.locator('[data-testid=me-menu] [data-testid=view-player]').click(); await ph.page.waitForURL(/\/home/)
+ok('Phone: picking Player from your initials opens Home', ph.page.url().includes('/home'), ph.page.url())
 
 // Manager
 sql(`update profiles set sees_money = false where email = 'desk@test.nz'`)

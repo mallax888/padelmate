@@ -180,7 +180,10 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start" data-testid="court-day">
       {/* the day in one blue card */}
-      <section className="order-1 lg:col-start-1 lg:row-start-1 rounded-[20px] p-5 lg:p-6" style={{ background: 'var(--board-card)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)', color: 'var(--text-primary)' }} aria-label="Today so far">
+      <section className="order-1 lg:col-start-1 lg:row-start-1 rounded-[24px] p-5 lg:p-6" data-testid="day-card" aria-label="Today so far"
+        // The same blue as a player's game ticket, white writing on it (its parts read these colours).
+        style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', boxShadow: 'var(--shadow-float)', color: '#ffffff',
+          ['--text-primary' as any]: '#ffffff', ['--text-muted' as any]: '#d6e4ff', ['--text-subtle' as any]: '#c4d6fb', ['--board-cell' as any]: 'rgba(255,255,255,.18)', ['--go-text' as any]: '#b9f6d6' }}>
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-block text-[11px] font-extrabold uppercase rounded-xl px-3 py-1.5" style={{ letterSpacing: '0.1em', background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }}>{isNow ? `Today so far · ${clock12(nowMinutes)}` : 'Your club at'}</span>
           {isNow && none && showMoney && <MoneyBubble kind="gain" size={12} testId="map-soldout">{day.finished ? 'Today is finished' : 'Sold out from now'}</MoneyBubble>}

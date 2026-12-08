@@ -5,7 +5,7 @@ import { pickAdminClub } from '@/lib/admin-club-server'
 import { covers } from '@/lib/team'
 import { VENUES, getVenue } from '@/lib/venues'
 import { currencyForVenueSlug } from '@/lib/currency'
-import { venueClock } from '@/lib/today'
+import { venueClock, greetingFor } from '@/lib/today'
 import { loadCostsFor } from '@/lib/running-costs-server'
 import { mapUnpaidShares, unpaidSharesQuery } from '@/lib/unpaid-shares'
 import { summariseUnpaidShares } from '@/lib/money-demand'
@@ -113,6 +113,8 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
         owner={owner} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab} periods={periods}
         owed={{ count: owed.count, total: owed.total, lines: owed.rows.slice(0, 8).map(r => ({ id: r.id, who: r.playerName, court: r.courtName, date: r.date, time: r.startTime, amount: r.amount })) }}
         idea={idea} mode={mode} modes={modesFor(caller.role, splitOn())} today={today}
+        hello={{ greeting: greetingFor(venueClock(slug, nowMs).hour), name: (caller.name ?? '').split(' ')[0] || null,
+          date: new Intl.DateTimeFormat('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(today + 'T12:00:00Z')) }}
         start={startPlan && !startPlan.allDone ? <OwnerStartCard plan={startPlan} links={{
           'run-by': `/admin/welcome?venue=${encodeURIComponent(slug)}`, bank: `/admin/setup?venue=${encodeURIComponent(slug)}#payouts`, manager: `/admin/team`, starter: `/admin/starter?venue=${encodeURIComponent(slug)}`,
         }} /> : null}

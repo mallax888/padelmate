@@ -11,12 +11,15 @@ import { comingUp, distinctPeople, monthSummary, nextGame, savedLast30, shareSum
 import HomeView from '@/components/home/HomeView'
 import { giftClubsOff } from '@/lib/gift-cards-server'
 import { syncClubs } from '@/lib/clubs-sync'
+import { getVenue } from '@/lib/venues'
+import { modesFor } from '@/lib/view-mode'
+import { splitOn } from '@/lib/club-access'
 
 export const metadata = { title: 'Home' }
 
 // The first screen a player sees: what is coming up, one tap to book their usual, and the games
 // and deals that suit them. Everything here is read-only; each card links to where it is done.
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams?: { [key: string]: string | string[] | undefined } }) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/home')
@@ -26,9 +29,17 @@ export default async function HomePage() {
 
   const [{ data: bookingRows }, { data: profile }] = await Promise.all([
     supabase.from('bookings').select('*, courts(*)').eq('user_id', userId).order('date', { ascending: true }).order('start_time', { ascending: true }),
-    supabase.from('profiles').select('full_name, nickname, home_venue_slug, skill_rating').eq('id', userId).maybeSingle(),
+    supabase.from('profiles').select('full_name, nickname, home_venue_slug, skill_rating, role').eq('id', userId).maybeSingle(),
   ])
-  const bookings = ((bookingRows ?? []) as any[]) as (HomeBooking & Record<string, any>)[]
+  const allBookings = ((bookingRows ?? []) as any[]) as (HomeBooking & Record<string, any>)[]
+  // Games at more than one club: a picker to see one club's (the next game, what's coming up, the numbers).
+  const firstUpcoming = nextGame(allBookings, nowMs)
+  const comingClubs = Array.from(new Set([firstUpcoming, ...comingUp(allBookings, firstUpcoming, nowMs)].map(b => b?.courts?.venue_slug).filter((x): x is string => !!x)))
+  const asked = typeof searchParams?.club === 'string' ? searchParams.club : null
+  const clubFilter = asked && comingClubs.includes(asked) ? asked : null
+  const bookings = clubFilter ? allBookings.filter(b => b.courts?.venue_slug === clubFilter) : allBookings
+  const clubChoices = comingClubs.length > 1 ? comingClubs.map(slug => ({ slug, name: getVenue(slug).name })) : null
+  const roleTag = modesFor((profile as any)?.role, splitOn()).length > 1 ? 'Player' : null
   const next = nextGame(bookings, nowMs)
   const usual = usualOf(bookings, nowMs)
   const saved = savedLast30(bookings, nowMs)
@@ -100,5 +111,5 @@ export default async function HomePage() {
   // has gift cards switched off, there's no card. (A player with neither still sees it, for any club that sells them.)
   const giftClub = homeSlug ?? next?.courts?.venue_slug ?? null
   const giftsOn = giftClub ? !giftsOff.has(giftClub) : giftsOff.size < VENUES.length
-  return <HomeView needsMobile={needsMobile} giftsOn={giftsOn} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  return <HomeView roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} needsMobile={needsMobile} giftsOn={giftsOn} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }
