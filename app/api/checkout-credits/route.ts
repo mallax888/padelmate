@@ -5,8 +5,10 @@ import { createServerClient } from '@/lib/supabase-server'
 import { CREDIT_PACKS } from '@/lib/creditPacks'
 import { getAppUrl } from '@/lib/env'
 import { currencyForVenueSlug, localPriceFromNzd } from '@/lib/currency'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   try {
     const supabase = createServerClient()
     const { data: { session } } = await supabase.auth.getSession()

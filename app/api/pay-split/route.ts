@@ -7,8 +7,10 @@ import { verifyAndCorrectBookingPrice } from '@/lib/booking-price'
 import { currencyForRegion } from '@/lib/currency'
 import { getVenue } from '@/lib/venues'
 import { getAppUrl } from '@/lib/env'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   try {
     const supabase = createServerClient()
     const { data: { session } } = await supabase.auth.getSession()

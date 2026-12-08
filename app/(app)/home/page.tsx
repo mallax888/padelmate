@@ -10,12 +10,14 @@ import { rankForYou, type GameLite } from '@/lib/matchmaking'
 import { comingUp, distinctPeople, monthSummary, nextGame, savedLast30, shareSummary, usualOf, type HomeBooking } from '@/lib/home-rules'
 import HomeView from '@/components/home/HomeView'
 import { giftClubsOff } from '@/lib/gift-cards-server'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Home' }
 
 // The first screen a player sees: what is coming up, one tap to book their usual, and the games
 // and deals that suit them. Everything here is read-only; each card links to where it is done.
 export default async function HomePage() {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/home')
   const { data: { session } } = await supabase.auth.getSession()

@@ -6,6 +6,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { formatDate } from '@/lib/utils'
 import { getVenue } from '@/lib/venues'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // Previously this trusted a client-supplied `accepted` boolean and raw
 // playerEmail/name/court/date/time with no auth check -- anyone could make
@@ -14,6 +15,7 @@ import { getVenue } from '@/lib/venues'
 // an accept or a decline is read back from the actual open_match_players
 // row rather than trusted from the request body.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {

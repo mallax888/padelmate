@@ -11,6 +11,7 @@ import { formatDate } from '@/lib/utils'
 import { getAppUrl } from '@/lib/env'
 import { shareText, shortWhen } from '@/lib/sms'
 import { stopUrl, textPlayer } from '@/lib/sms-server'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // Chases the people who owe a share of someone else's booking.
 //
@@ -81,6 +82,7 @@ const firstName = (p: { full_name?: string | null; nickname?: string | null } | 
   p?.nickname ?? p?.full_name?.split(' ')[0] ?? null
 
 export async function GET(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   if (!process.env.CRON_SECRET) {
     console.error('CRON_SECRET is not set on this deployment — split reminders cannot run')
     return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET is not set' }, { status: 500 })

@@ -28,6 +28,7 @@ import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { dayHours } from '@/lib/venue-hours'
 import { loadGettingStarted } from '@/lib/getting-started-server'
 import { allDone, deskTips, ownerSteps } from '@/lib/getting-started'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Today' }
 
@@ -39,6 +40,7 @@ const shortWeekday = (d: string) =>
   new Intl.DateTimeFormat('en-NZ', { weekday: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))
 
 export default async function TodayPage({ searchParams }: { searchParams?: { venue?: string; act?: string; player?: string } }) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   const { data: profile } = await supabase

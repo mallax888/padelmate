@@ -9,12 +9,14 @@ import { getAppUrl } from '@/lib/env'
 import { prepayReady } from '@/lib/regulars'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { encodeParts, MAX_PREPAY_WEEKS, prepayTotalCents, weekCents, weeksPhrase, type PrepayWeek } from '@/lib/regular-pay'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // One card payment for every week of a regular that is still to be paid: this
 // week and the held weeks after it. Each week's own slice is recorded when the
 // payment lands (see the Stripe webhook), so a skipped week gives back just its
 // slice. Where friends split a week, the booker's slice is their share of it.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   try {
     const supabase = createServerClient()
     const { data: { session } } = await supabase.auth.getSession()

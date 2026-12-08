@@ -4,11 +4,13 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES, getVenue } from '@/lib/venues'
 import { MAX_RATING, MIN_RATING } from '@/lib/matchmaking'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // How many players near a club are inside a level range, so someone starting a
 // game can see who it will reach. A count only: no names, no ratings. "Near" is
 // players whose home club is in the same region as the club the game is at.
 export async function GET(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })

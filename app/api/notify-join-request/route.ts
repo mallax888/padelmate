@@ -6,6 +6,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { formatDate } from '@/lib/utils'
 import { getVenue } from '@/lib/venues'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // Previously this route trusted every field (organizerEmail, playerName,
 // court, date, time, matchUrl) straight from the request body with no
@@ -16,6 +17,7 @@ import { getVenue } from '@/lib/venues'
 // about; every value in the email is looked up server-side instead of
 // trusted from the client.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {

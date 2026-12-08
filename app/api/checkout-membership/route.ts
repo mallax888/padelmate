@@ -8,11 +8,13 @@ import { currencyForVenueSlug, localPriceFromNzd } from '@/lib/currency'
 import { getVenue } from '@/lib/venues'
 import { effectivePlans } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // Buying a plan. What is charged comes from the plan the member's home club has
 // set (or the standard plan if the club hasn't changed it), looked up here on the
 // server, never from anything the browser sends beyond which plan was chosen.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   try {
     const supabase = createServerClient()
     const { data: { session } } = await supabase.auth.getSession()

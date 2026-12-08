@@ -5,10 +5,12 @@ import { formatDate } from '@/lib/utils'
 import { formatName } from '@/lib/tournament-formats'
 import { NumTile, SectionLabel } from '@/components/ui/BoardBits'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Tournaments' }
 
 export default async function TournamentsPage() {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', session!.user.id).single()

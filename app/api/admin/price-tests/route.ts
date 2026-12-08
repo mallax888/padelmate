@@ -4,12 +4,14 @@ import { ownerForClub } from '@/lib/owner-route'
 import { loadSuggestions } from '@/lib/insights-server'
 import { addDays, newTestDates } from '@/lib/insights'
 import { venueClock } from '@/lib/today'
+import { syncClubs } from '@/lib/clubs-sync'
 
 const NOT_READY = NextResponse.json({ error: "Price tests aren't switched on yet. Run the 050 database change first." }, { status: 503 })
 
 // "Try it for 4 weeks": starts the price test behind one of the club's suggestions. The test is worked out again
 // here from the club's own bookings (only the suggestion's key comes from the browser), so a made-up price can't be sent.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const body = await request.json().catch(() => ({}))
   const who = await ownerForClub(body?.venueSlug)
   if ('error' in who) return who.error
@@ -26,6 +28,7 @@ export async function POST(request: Request) {
 
 // Keep a test's price for good, or stop it (prices go back from today).
 export async function PATCH(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const body = await request.json().catch(() => ({}))
   const who = await ownerForClub(body?.venueSlug)
   if ('error' in who) return who.error

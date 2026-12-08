@@ -1,3 +1,4 @@
+import { countryOfRegion } from '@/lib/venues'
 ﻿import { getVenue } from '@/lib/venues'
 
 export type CurrencyCode = 'nzd' | 'aud' | 'zar'
@@ -10,7 +11,9 @@ export function currencyForRegion(region: string | undefined | null): CurrencyCo
   if (!region) return 'nzd'
   if (AU_REGIONS.includes(region)) return 'aud'
   if (ZA_REGIONS.includes(region)) return 'zar'
-  return 'nzd'
+  // A city added with a new club: its country's money.
+  const country = countryOfRegion(region)
+  return country === 'Australia' ? 'aud' : country === 'South Africa' ? 'zar' : 'nzd'
 }
 
 export function currencyForVenueSlug(venueSlug: string | null | undefined): CurrencyCode {

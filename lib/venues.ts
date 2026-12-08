@@ -1,4 +1,6 @@
-﻿export type VenueCourt = {
+import NEW_CLUBS_AT_BUILD from './new-clubs.json'
+
+export type VenueCourt = {
   id: string
   name: string
   type: string
@@ -972,3 +974,46 @@ export const VENUES: Venue[] = [
 export function getVenue(slug: string): Venue {
   return VENUES.find(v => v.slug === slug) ?? VENUES[0]
 }
+
+// ── New clubs ─────────────────────────────────────────────
+// Clubs approved from "Start a club" requests are saved in the database (new_clubs, database update 063), not typed
+// in above. Each app update copies them into new-clubs.json (scripts/new-clubs.mjs runs before the build) and they
+// are added to the lists here, so the whole app knows them. Between updates, the server tops up from the database
+// (lib/clubs-sync.ts) and passes them to phones (components/ClubsRegistry.tsx), so a club approved a minute ago works.
+
+export type NewClub = { slug: string; name: string; country: string; region: string; address: string; courts: number }
+const BUILT_IN = new Set(VENUES.map(v => v.slug))
+
+// Add (or update) new clubs in VENUES, and their city in COUNTRIES. A built-in club is never replaced, and a club in a
+// country PadelTech isn't in is skipped. Safe to call again with the same clubs.
+export function addClubs(rows: NewClub[] | null | undefined): void {
+  for (const r of rows ?? []) {
+    if (!r?.slug || !r.name || BUILT_IN.has(r.slug)) continue
+    const country = COUNTRIES.find(c => c.name === r.country)
+    if (!country || !r.region) continue
+    if (!country.regions.includes(r.region)) country.regions.push(r.region)
+    const n = Math.max(0, Math.min(40, Math.floor(Number(r.courts) || 0)))
+    const venue: Venue = {
+      slug: r.slug, name: r.name, region: r.region, address: r.address || r.region, isLive: false,
+      courts: Array.from({ length: n }, (_, i) => ({ id: `${r.slug}-${i + 1}`, name: `Court ${i + 1}`, type: 'Doubles', isIndoor: true, x: i % 3, y: Math.floor(i / 3) })),
+      amenities: [],
+    }
+    const at = VENUES.findIndex(v => v.slug === r.slug)
+    if (at >= 0) VENUES[at] = venue
+    else VENUES.push(venue)
+  }
+}
+export const isBuiltInClub = (slug: string): boolean => BUILT_IN.has(slug)
+
+// The full, current list of new clubs (from the database): adds them, and drops any new club no longer there.
+export function setNewClubs(rows: NewClub[] | null | undefined): void {
+  const keep = new Set((rows ?? []).map(r => r?.slug))
+  for (let i = VENUES.length - 1; i >= 0; i--) if (!BUILT_IN.has(VENUES[i].slug) && !keep.has(VENUES[i].slug)) VENUES.splice(i, 1)
+  addClubs(rows)
+}
+
+// The country a city is in (a new club's city is added to its country above).
+export const countryOfRegion = (region: string | null | undefined): string | null =>
+  (region && COUNTRIES.find(c => c.regions.includes(region))?.name) || null
+
+addClubs(NEW_CLUBS_AT_BUILD as NewClub[])
