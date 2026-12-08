@@ -21,7 +21,8 @@ const measure = () => {
     for (const [, row] of tops) if (row.length > 1) { const hs = row.map(c => Math.round(c.getBoundingClientRect().height)); if (Math.max(...hs) - Math.min(...hs) > 4) rows.push(row.map((c, i) => `${name(c)}=${hs[i]}`).join(', ')) }
   }
   // Two columns side by side: both end level.
-  const lowest = root => { let m = 0; root.querySelectorAll('*').forEach(e => { if (isCard(e)) m = Math.max(m, e.getBoundingClientRect().bottom) }); return Math.round(m) }
+  // A column that is itself a card ends where the card ends (not where its last inner row does).
+  const lowest = root => { if (isCard(root)) return Math.round(root.getBoundingClientRect().bottom); let m = 0; root.querySelectorAll('*').forEach(e => { if (isCard(e)) m = Math.max(m, e.getBoundingClientRect().bottom) }); return Math.round(m) }
   const cols = []
   document.querySelectorAll('main *').forEach(g => {
     const cs = getComputedStyle(g); if (cs.display !== 'grid' || cs.gridTemplateColumns.split(' ').length !== 2) return

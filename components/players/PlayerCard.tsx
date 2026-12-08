@@ -40,7 +40,7 @@ export default function PlayerCard({ player, index }: { player: any; index: numb
               </div>
             )}
             <div className="text-xs capitalize" style={{ color: 'var(--text-muted)' }}>
-              {player.member_number != null ? `#${player.member_number} · ` : ''}{skillLabelForRating(player.skill_rating)} · {player.membership_tier ?? 'casual'}
+              {player.member_number != null ? `Member #${player.member_number} · ` : ''}{skillLabelForRating(player.skill_rating)} · {player.membership_tier ?? 'casual'}
             </div>
           </div>
           {index < 3 && (player.ranking_points ?? 0) > 0 && (

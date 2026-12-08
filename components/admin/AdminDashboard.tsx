@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { venueClock } from '@/lib/today'
 import PageTitle from '@/components/ui/PageTitle'
 import { ask } from '@/components/ui/AskHost'
 import { fmtClock, fmtClockRange, fmtHour } from '@/lib/clock'
@@ -288,7 +289,9 @@ export default function AdminDashboard({
 
   const [today, setToday] = useState(todayStr ?? localDateStr())
   useEffect(() => {
-    const t = localDateStr()
+    // The club's own date (its time zone), not the browser's: a manager whose phone is on another time zone, or the
+    // server drawing the page in UTC, would otherwise see yesterday until midday.
+    const t = initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()
     setToday(t)
     setBoardDate(d => (d === (todayStr ?? t) ? t : d))
     // eslint-disable-next-line react-hooks/exhaustive-deps

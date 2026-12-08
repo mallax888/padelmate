@@ -19,6 +19,7 @@ import { planWeeks, seriesDates, weekdayPlural, WEEK_OPTIONS, type DatedBusy } f
 import { CLOSED_SHORT, closedLine, isOpenForBooking, weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { isPeakTime, computeCourtPrice, basePricePerHour, toCents } from '@/lib/pricing'
+import { venueClock } from '@/lib/today'
 import type { PriceTest } from '@/lib/price-tests'
 import PayButton from '@/components/ui/PayButton'
 import { giftToApply } from '@/lib/gift-cards'
@@ -182,7 +183,9 @@ export default function BookingFlow({
   // Onboarding asked where they play and saved it. Walking them through
   // country -> region -> venue again on every booking, to arrive at the club
   // they already named, was three taps of pure ceremony.
-  const homeVenue = LIVE_VENUES.find(v => v.slug === (profile as any)?.home_venue_slug) ?? null
+  // With only one club taking bookings there's nothing to choose either: start at that club (Where still has Change,
+  // which shows the clubs coming soon).
+  const homeVenue = LIVE_VENUES.find(v => v.slug === (profile as any)?.home_venue_slug) ?? (LIVE_VENUES.length === 1 ? LIVE_VENUES[0] : null)
   const homeCountry = homeVenue
     ? COUNTRIES.find(c => c.regions.includes(homeVenue.region))?.name ?? null
     : null
@@ -200,7 +203,8 @@ export default function BookingFlow({
   const homeSlug: string | null = (profile as any)?.home_venue_slug ?? null
   const discount = memberDiscount(plans, { tier, homeSlug, bookingSlug: venue?.slug ?? homeSlug })
   const [baseDay, setBaseDay] = useState(todayStr ?? localDateStr())
-  useEffect(() => { setBaseDay(localDateStr()) }, [])
+  // Days run on the club's own clock (its time zone), so a player whose phone is set elsewhere still sees the club's today.
+  useEffect(() => { setBaseDay(venue ? venueClock(venue.slug, Date.now()).date : localDateStr()) }, [venue?.slug])
   const addDaysStr = (d: string, n: number) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) }
   const dates = Array.from({ length: memberWindowDays(plans, { tier, homeSlug, venueSlug: venue?.slug ?? homeSlug }) }, (_, i) => addDaysStr(baseDay, i))
   const [date, setDate] = useState<string | null>(null)
