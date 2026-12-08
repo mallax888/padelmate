@@ -33,6 +33,13 @@ http.createServer(async (req, res) => {
       return send(401, { msg: 'no user' })
     }
     if (url.pathname === '/auth/v1/logout') { res.writeHead(204); return res.end() }
+    // A player signing up (email confirmation off, as on the live project): the account and a session straight away.
+    if (url.pathname === '/auth/v1/signup' && req.method === 'POST') {
+      const esc = v => String(v ?? '').replace(/'/g, "''")
+      if (q(`select id from auth.users where lower(email) = lower('${esc(b.email)}')`)) return send(422, { code: 'user_already_exists', msg: 'User already registered' })
+      const id = q(`insert into auth.users (email, encrypted_password, raw_user_meta_data) values ('${esc(b.email)}', '${esc(b.password)}', '${esc(JSON.stringify(b.data ?? {}))}'::jsonb) returning id`).split('\n')[0]
+      return send(200, session({ id, email: b.email }))
+    }
     // Account made by the server (a club invite being accepted), like Supabase's admin createUser.
     if (url.pathname === '/auth/v1/admin/users' && req.method === 'POST') {
       const esc = v => String(v ?? '').replace(/'/g, "''")

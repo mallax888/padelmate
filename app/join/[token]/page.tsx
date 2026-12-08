@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { invitePreview, inviteState, loadInvite } from '@/lib/invites'
+import { invitePreview, inviteState, loadInvite, nextOpenSeat } from '@/lib/invites'
 import JoinInvite from '@/components/invites/JoinInvite'
 
 export const metadata = { title: 'Join a game' }
@@ -37,7 +37,21 @@ export default async function JoinPage({ params }: { params: { token: string } }
   // -- they are not on it yet -- and the token is the credential. What comes
   // back to the page is deliberately thin: a first name, the court, the time and
   // the share. No email, no phone number, nobody else on the booking.
-  const { record, featureMissing } = await loadInvite(createAdminClient(), params.token)
+  const admin = createAdminClient()
+  const { record, featureMissing } = await loadInvite(admin, params.token)
+
+  // One link for the whole group: someone already in this game sees their own spot; anyone else, if this spot has
+  // gone, gets the next open spot on the same game.
+  if (record && record.claimedBy && record.claimedBy !== session?.user.id) {
+    const { data: mine } = session
+      ? await (admin.from('booking_splits') as any).select('invite_token').eq('booking_id', record.bookingId).eq('user_id', session.user.id).neq('status', 'cancelled').limit(1)
+      : { data: [] }
+    if (mine?.[0]?.invite_token) redirect(`/join/${mine[0].invite_token}`)
+    if (!mine?.length && inviteState(record) === 'claimed') {
+      const other = await nextOpenSeat(admin, record.bookingId, record.splitId)
+      if (other) redirect(`/join/${other}`)
+    }
+  }
 
   if (featureMissing) {
     return <JoinInvite token={params.token} state="unavailable" preview={null} signedIn={!!session} isOwnBooking={false} alreadyJoined={false} />
