@@ -201,3 +201,63 @@
 .trustItem svg { color: var(--lime-text); }
 .brandlogo img { display: block; }
 @media (max-width: 420px) { .brandlogo img { height: 42px !important; } }
+
+/* ---- How it works (option A): one column on a phone, the three steps side by side on a computer ---- */
+.how { max-width: 980px; margin: 0 auto; padding: 8px 0 0; }
+.kicker { font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--lime); }
+.howTitle { font-size: clamp(27px, 4vw, 38px); font-weight: 800; letter-spacing: -.03em; line-height: 1.08; margin: 8px 0 0; color: var(--ink); border: none; padding: 0; }
+.howLead { font-size: 15px; line-height: 1.5; color: var(--ink-muted); margin: 10px 0 0; }
+.steps { display: grid; gap: 12px; margin-top: 22px; }
+@media (min-width: 860px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+.step { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.stepNum { width: 34px; height: 34px; border-radius: 17px; background: var(--lime); color: var(--lime-ink); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.stepBody { min-width: 0; display: flex; flex-direction: column; }
+.stepBody > b { font-size: 16px; color: var(--ink); }
+.stepBody > span { font-size: 15px; line-height: 1.45; color: var(--ink-muted); margin-top: 3px; }
+.stepBody > .stepTicket { margin-top: 12px; background: linear-gradient(160deg,#2c5fc4,#1d3f8d); border-radius: 14px; padding: 10px 12px; font-size: 13px; color: #fff; }
+.stepTicket b { color: #fff; }
+.btnBlock { display: flex !important; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin-top: 22px; font-size: 16px; font-weight: 800; border-radius: 16px; }
+@media (min-width: 860px) { .btnBlock { width: auto; display: inline-flex !important; padding: 0 40px; } }
+.rule { height: 1px; background: rgba(255,255,255,.1); margin: 34px 0; }
+.trustRow { display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 8px 18px; font-size: 13px; color: var(--ink-muted); }
+
+/* Tighter hero (one column, no phone pictures) */
+.hero { grid-template-columns: 1fr !important; padding: 8px 0 34px; gap: 0; max-width: 980px; margin: 0 auto; }
+.heroTitle { font-size: clamp(42px, 9vw, 56px); color: var(--ink); border: none; padding: 0; margin: 0; }
+.heroSub { margin: 12px 0 22px; font-size: 15px; }
+.heroCtas { margin-bottom: 22px; }
+.featGrid { max-width: 560px; }
+.featText b { color: var(--ink); }
+/* On a computer: the title and buttons on the left, the four tiles on the right, so the space is used. */
+@media (min-width: 900px) {
+  .hero > div { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 48px; align-items: center; }
+  .hero > div > * { grid-column: 1; }
+  .hero > div > .eyebrow { justify-self: start; }
+  .hero > div > .heroSub { margin-bottom: 0; }
+  .hero > div > .featGrid { grid-column: 2; grid-row: 1 / span 4; max-width: none; }
+  .how { max-width: 980px; }
+}
+/* For clubs: stands out (blue card, lime button) */
+.clubCard { background: linear-gradient(160deg, #2c5fc4, #1d3f8d); border-radius: 24px; padding: 24px 20px; box-shadow: 0 24px 50px -24px rgba(29, 63, 141, .8); }
+@media (min-width: 860px) { .clubCard { padding: 34px 36px; } }
+.clubLead { font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .85); margin: 10px 0 0; }
+.clubTicks { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.clubTicks li { font-size: 15px; color: #fff; padding-left: 28px; position: relative; }
+.clubTicks li::before { content: '✓'; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 10px; background: var(--lime); color: var(--lime-ink); font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.clubCard .btnBlock { box-shadow: 0 8px 22px rgba(212, 245, 60, .3); }
+/* Footer: centred, one size (13px), one weight, muted; links a touch brighter */
+.footer { margin-top: 34px; padding: 22px 0 28px; border-top: 1px solid rgba(255,255,255,.1); text-align: center; font-size: 13px; font-weight: 500; line-height: 1.6; color: var(--ink-subtle); display: grid; gap: 10px; }
+.footTrust { color: var(--ink-subtle); }
+.footLinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
+.footLink { color: var(--ink-muted) !important; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.footLink:hover { color: var(--ink) !important; }
+.footCo { color: var(--ink-subtle); }
+/* Bigger feature tiles: the same text sizes as the rest of the page (16px title, 14px line) */
+.feat { gap: 14px; padding: 18px; border-radius: 18px; }
+.featIcon { width: 42px; height: 42px; }
+.featIcon svg { width: 19px; height: 19px; }
+.featText b { font-size: 16px; }
+.featText span { font-size: 14px; margin-top: 4px; color: var(--ink-muted); }
+.featGrid { gap: 12px; }
+/* On a phone the tiles are narrow: icon on top, text full width under it */
+@media (max-width: 600px) { .feat { flex-direction: column; gap: 10px; padding: 16px; } }

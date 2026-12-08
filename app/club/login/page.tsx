@@ -46,8 +46,16 @@ export default function ClubLogin() {
       </div>
       <div className="note-under text-center space-y-1">
         <p><Link href="/auth/forgot-password" className="font-semibold" style={{ color: 'var(--brand-primary-text)' }}>Forgot your password?</Link></p>
-        <p>Running a club that is not here yet? <Link href="/club" className="font-semibold" style={{ color: 'var(--brand-primary-text)' }}>Start a club</Link></p>
       </div>
+      {/* Starting a club is the most important thing here for a new owner: a blue card with a lime button, as on the front page. */}
+      <Link href="/club" data-testid="start-club-card" className="mt-5 flex items-center gap-3 rounded-[20px] p-4"
+        style={{ background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)', color: '#fff', boxShadow: '0 18px 40px -22px rgba(29,63,141,.8)' }}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-extrabold">Club not on PadelTech yet?</span>
+          <span className="block text-[14px] mt-0.5" style={{ color: 'rgba(255,255,255,.85)' }}>No monthly fee. Set up in about 5 minutes.</span>
+        </span>
+        <span className="shrink-0 rounded-[14px] px-4 py-3 text-[14px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>Start your club →</span>
+      </Link>
     </ClubShell>
   )
 }
