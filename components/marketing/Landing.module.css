@@ -261,3 +261,8 @@
 .featGrid { gap: 12px; }
 /* On a phone the tiles are narrow: icon on top, text full width under it */
 @media (max-width: 600px) { .feat { flex-direction: column; gap: 10px; padding: 16px; } }
+/* The four features: one list, top to bottom, in the order you use the app (book, invite, pay, track). One colour for
+   every icon (the brand lime, softly), so the colour doesn't suggest a meaning it doesn't have. */
+.featGrid { grid-template-columns: 1fr !important; gap: 10px; }
+.feat { flex-direction: row !important; align-items: center; padding: 16px 18px; }
+.featIcon { background: rgba(212, 245, 60, .14); color: var(--lime); box-shadow: none; border: 1px solid rgba(212, 245, 60, .28); }
