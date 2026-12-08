@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import ClubShell, { clubCard } from '@/components/club/ClubShell'
 
@@ -11,6 +11,9 @@ export default function StartClubForm() {
   const [error, setError] = useState<{ field?: string; message: string } | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement>) => setF(p => ({ ...p, [k]: e.target.value }))
+
+  // A missed or wrong field: its message sits right under it, and the cursor goes there.
+  useEffect(() => { if (error?.field) document.getElementById(`f-${error.field}`)?.focus() }, [error])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError(null)
@@ -38,7 +41,9 @@ export default function StartClubForm() {
   const field = (k: keyof typeof empty, label: string, props: any = {}) => (
     <div>
       <label className="label" htmlFor={`f-${k}`}>{label}</label>
-      <input id={`f-${k}`} className="input" value={f[k]} onChange={set(k)} aria-invalid={error?.field === k} {...props} />
+      <input id={`f-${k}`} className="input" value={f[k]} onChange={set(k)} aria-invalid={error?.field === k}
+        aria-describedby={error?.field === k ? `f-${k}-error` : undefined} {...props} />
+      {error?.field === k && <p id={`f-${k}-error`} role="alert" className="text-sm mt-1.5" style={{ color: 'var(--brand-crimson)' }} data-testid="request-error">{error.message}</p>}
     </div>
   )
   return (
@@ -47,14 +52,14 @@ export default function StartClubForm() {
         <h1 className="text-xl font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>Start your club</h1>
         <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>Tell us about your club. We check every new club and email you within one working day.</p>
         <form onSubmit={submit} className="space-y-4" noValidate>
-          {field('clubName', 'Club name', { autoComplete: 'organization', required: true, placeholder: 'Pacific Padel Takapuna' })}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{field('country', 'Country', { required: true, placeholder: 'New Zealand' })}{field('city', 'City', { required: true, placeholder: 'Auckland' })}</div>
-          {field('address', 'Club address', { autoComplete: 'street-address', placeholder: '12 Main Street, Takapuna' })}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{field('courts', 'Number of courts', { inputMode: 'numeric', placeholder: '4' })}{field('phone', 'Your phone', { type: 'tel', autoComplete: 'tel', placeholder: '021 123 4567' })}</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{field('contactName', 'Your name', { autoComplete: 'name', required: true, placeholder: 'Jo Patel' })}{field('email', 'Work email', { type: 'email', autoComplete: 'email', required: true, placeholder: 'you@yourclub.com' })}</div>
+          {field('clubName', 'Club name', { autoComplete: 'organization', required: true, placeholder: 'e.g. Harbourside Padel' })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{field('country', 'Country', { required: true, placeholder: 'e.g. New Zealand' })}{field('city', 'City', { required: true, placeholder: 'e.g. Auckland' })}</div>
+          {field('address', 'Club address', { autoComplete: 'street-address', placeholder: 'e.g. 12 Main Street, Takapuna' })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{field('courts', 'Number of courts', { inputMode: 'numeric', placeholder: 'e.g. 4' })}{field('phone', 'Your phone', { type: 'tel', autoComplete: 'tel', placeholder: 'e.g. 021 123 4567' })}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{field('contactName', 'Your name', { autoComplete: 'name', required: true, placeholder: 'e.g. Jo Patel' })}{field('email', 'Work email', { type: 'email', autoComplete: 'email', required: true, placeholder: 'e.g. you@yourclub.com' })}</div>
           {/* A field only bots fill in. */}
           <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }}><label>Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} /></label></div>
-          {error && <p role="alert" className="text-sm" style={{ color: 'var(--brand-crimson)' }} data-testid="request-error">{error.message}</p>}
+          {error && !error.field && <p role="alert" className="text-sm" style={{ color: 'var(--brand-crimson)' }} data-testid="request-error">{error.message}</p>}
           <button type="submit" disabled={busy} className="btn-main">{busy ? 'Sending…' : 'Send request'}</button>
           <p className="text-xs" style={{ color: 'var(--text-subtle)' }}>No password yet. You set it when we approve your club.</p>
         </form>

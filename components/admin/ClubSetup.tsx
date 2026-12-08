@@ -71,7 +71,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, giftCards = null, coaches = null, payouts = null }: {
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, giftCards = null, coaches = null, payouts = null, listing = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -99,6 +99,9 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   // Where this club is on the map for "clubs near me". Null when the 031 database change hasn't been run.
   // Card payments to the club's bank: connected, started but not finished, or not started (null: payments are off here).
   payouts?: 'connected' | 'started' | 'none' | null
+  // Whether players can find the club (off, coming soon or live), and how many asked to hear when it opens. A new
+  // club waits on coming soon until its owner opens it for booking, which makes it live and tells them.
+  listing?: { state: 'off' | 'soon' | 'live'; waiting: number } | null
 }) {
   const router = useRouter()
   const [step, setStep] = useState<Step>(stripeReturn ? 'live' : 'home')
@@ -136,6 +139,20 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     toast.success(ok)
     router.refresh()
     return true
+  }
+
+  // Open for booking (or close). Opening a coming-soon club makes it live and tells everyone waiting.
+  const openOrClose = async () => {
+    setBusy(true)
+    try {
+      const res = await fetch('/api/admin/venue-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: venue.slug, isOpen: !isOpen }) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(data.error ?? 'Could not save.'); return }
+      toast.success(isOpen ? 'Closed to players'
+        : data.live && data.told > 0 ? `${venue.name} is open! We've told the ${data.told} ${data.told === 1 ? 'person' : 'people'} waiting.`
+        : `${venue.name} is open for booking`)
+      router.refresh()
+    } catch { toast.error('Could not save. Check your connection and try again.') } finally { setBusy(false) }
   }
 
   const setDay = (d: DayKey, v: WeekHours[DayKey]) => setWeek(w => ({ ...w, [d]: v }))
@@ -355,7 +372,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     ] },
   ]
   const PANELS: Record<string, { title: string; body: React.ReactNode }> = {
-    hours: { title: 'Opening hours', body: <><p className="text-xs -mt-2" style={{ color: 'var(--text-muted)' }}>The hours players can book. Times outside them aren&apos;t offered.</p>{hoursBody}</> },
+    hours: { title: 'Opening hours', body: <><p className="text-xs" style={{ color: 'var(--text-muted)' }}>The hours players can book. Times outside them aren&apos;t offered.</p>{hoursBody}</> },
     courts: { title: 'Courts & prices', body: courtsBody },
     ...(coaches ? { coaches: { title: 'Coaches', body: <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} /> } } : {}),
     cancellation: { title: 'Cancellations', body: <CancellationSettings venueSlug={venue.slug} rule={cancellation} /> },
@@ -398,7 +415,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
                   <div className="text-[13px] mt-1" style={{ color: '#cfe0ff' }}>{isOpen ? 'Players can see and book your courts' : 'Players see "Not taking bookings right now" until you switch this on'}</div>
                 </div>
                 <Switch on={isOpen} label="Open for booking" disabled={busy || courts.length === 0}
-                  onClick={() => { void run('/api/admin/venue-settings', { venueSlug: venue.slug, isOpen: !isOpen }, !isOpen ? `${venue.name} is open for booking` : 'Closed to players') }} />
+                  onClick={() => { void openOrClose() }} />
               </section>
             <SettingsTiles groups={tileGroups} open={panel} onOpen={setPanel} />
             {panel && PANELS[panel] && (
@@ -432,9 +449,22 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         </span>
         <span className="ml-auto">
           <Switch on={isOpen} label="Open for booking" disabled={busy || courts.length === 0}
-            onClick={() => { void run('/api/admin/venue-settings', { venueSlug: venue.slug, isOpen: !isOpen }, !isOpen ? `${venue.name} is open for booking` : 'Closed to players') }} />
+            onClick={() => { void openOrClose() }} />
         </span>
       </div>
+      {!isOpen && listing?.state === 'soon' && (
+        <p className="text-[13px] mt-3 px-0.5" style={{ color: 'var(--text-muted)' }} data-testid="listing-soon">
+          Players can find {venue.name} as <b style={{ color: 'var(--text-primary)' }}>coming soon</b>.{' '}
+          {listing.waiting > 0
+            ? <><b style={{ color: 'var(--text-primary)' }}>{listing.waiting} {listing.waiting === 1 ? 'person is' : 'people are'} waiting</b> to hear when you open, and they’ll get an email the moment you switch this on.</>
+            : 'Anyone who asks to hear when you open gets an email the moment you switch this on.'}
+        </p>
+      )}
+      {listing?.state === 'off' && (
+        <p className="text-[13px] mt-3 px-0.5" style={{ color: 'var(--text-muted)' }} data-testid="listing-off">
+          {venue.name} isn’t listed on PadelTech yet, so players can’t find it even when it’s open. Set everything up now, and we’ll list it.
+        </p>
+      )}
 
           </>)}
         </>}

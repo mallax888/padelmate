@@ -33,6 +33,13 @@ http.createServer(async (req, res) => {
       return send(401, { msg: 'no user' })
     }
     if (url.pathname === '/auth/v1/logout') { res.writeHead(204); return res.end() }
+    // Account made by the server (a club invite being accepted), like Supabase's admin createUser.
+    if (url.pathname === '/auth/v1/admin/users' && req.method === 'POST') {
+      const esc = v => String(v ?? '').replace(/'/g, "''")
+      if (q(`select id from auth.users where lower(email) = lower('${esc(b.email)}')`)) return send(422, { code: 'email_exists', msg: 'A user with this email address has already been registered' })
+      const id = q(`insert into auth.users (email, encrypted_password, raw_user_meta_data) values ('${esc(b.email)}', '${esc(b.password)}', '${esc(JSON.stringify(b.user_metadata ?? {}))}'::jsonb) returning id`).split('\n')[0]
+      return send(200, { ...session({ id, email: b.email }).user, user_metadata: b.user_metadata ?? {} })
+    }
     return send(200, {})
   }
   res.writeHead(404); res.end()

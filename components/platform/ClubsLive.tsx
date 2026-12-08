@@ -1,7 +1,7 @@
 'use client'
 // Clubs on PadelTech: every club in the app's list, grouped by country and city, each with an on/off switch. Only
 // clubs that are on can be found and booked by players. The platform admin only (Clubs and fees).
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { clubTree } from '@/lib/club-tree'
 
@@ -27,6 +27,8 @@ function Segment({ state, busy, onPick, name, slug, soonReady }: { state: ClubSt
 
 export default function ClubsLive({ clubs: initial, ready, soonReady = true }: { clubs: LiveClub[]; ready: boolean; soonReady?: boolean }) {
   const [clubs, setClubs] = useState(initial)
+  // Fresh from the server after anything else on the page changes a club (approving a request lists it as coming soon).
+  useEffect(() => { setClubs(initial) }, [initial])
   const [show, setShow] = useState<'all' | ClubState>('all')
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState<string | null>(null)

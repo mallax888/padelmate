@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
-import { setClubLive } from '@/lib/live-clubs'
+import { clubStates, setClubState } from '@/lib/live-clubs'
 import { isPlatformAdmin, newInviteToken, inviteExpiry } from '@/lib/club-access'
 import { emailHasAccount, escapeHtml, joinLink, sendClubEmail } from '@/lib/club-server'
 import { VENUES } from '@/lib/venues'
@@ -48,8 +48,13 @@ export async function POST(request: Request) {
   if (inviteError) { console.error('Could not create the owner invite', inviteError); return NextResponse.json({ error: 'Could not save that. Please try again.' }, { status: 500 }) }
   const { error } = await admin.from('club_requests').update({ status: 'approved', venue_slug: venue.slug, decided_by: caller.id, decided_at: new Date().toISOString() }).eq('id', req.id)
   if (error) return NextResponse.json({ error: 'Could not save that. Please try again.' }, { status: 500 })
-  // Approving switches the club on: players can find it and book (Clubs on PadelTech). Before 048 there is no switch.
-  await setClubLive(admin, venue.slug, true)
+  // Approving lists the club as coming soon, not open: players can find it and ask to hear when it opens, and the
+  // owner sets up hours, courts and prices, then opens it themselves (that tells everyone waiting). Gift cards start
+  // off until then. A club that is already live (a new owner for a running club) is left exactly as it is.
+  if ((await clubStates())[venue.slug] !== 'live') {
+    const listed = await setClubState(admin, venue.slug, 'soon') || await setClubState(admin, venue.slug, 'off')
+    if (listed) await admin.from('venue_settings').update({ is_open_for_booking: false, gift_cards_on: false }).eq('venue_slug', venue.slug)
+  }
 
   const link = joinLink(request, token)
   const emailed = await sendClubEmail({
