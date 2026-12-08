@@ -114,7 +114,6 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
       ))}
 
 
-      {needsMobile && <AddMobileCard />}
 
       {next ? (
         <>
@@ -393,18 +392,23 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
           )}
         </div>
       </div>
-      {/* From 1 December to Christmas Day: give padel. After that, gift cards live under More › Gift cards. */}
-      {giftsOn && christmasFor(todayDate) && (
-        <Link href="/gift" data-testid="give-padel" className="rounded-[20px] p-4 flex items-center justify-between gap-4 text-white"
-          style={{ background: 'radial-gradient(110% 120% at 100% 0%, rgba(212,245,60,.22), transparent 55%), linear-gradient(150deg, #1f9a5f, #0f5f3b)' }}>
-          <span className="min-w-0">
-            <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cdeedd' }}>This Christmas</span>
-            <span className="block text-[19px] font-black leading-tight mt-1">Gift padel 🎁</span>
-            <span className="block text-[13px] mt-1" style={{ color: '#dff5e9' }}>A gift card{homeName ? ` for ${homeName}` : ''}, emailed on Christmas morning.</span>
-          </span>
-          <span className="shrink-0 rounded-full px-3.5 text-[12.5px] font-black inline-flex items-center whitespace-nowrap" style={{ minHeight: 36, background: BALL, color: INK }}>Buy a gift card</span>
-        </Link>
-      )}
+      {/* From 1 December to Christmas Day: give padel. After that, gift cards live under More › Gift cards. An account
+          with no mobile number gets a small tile beside it (gift two thirds, mobile one third; stacked on a phone), or
+          one slim line on its own. */}
+      {giftsOn && christmasFor(todayDate) ? (
+        <div className={needsMobile ? 'grid gap-4 md:grid-cols-[2fr_1fr] items-stretch' : 'contents'} data-testid="home-bottom-row">
+          <Link href="/gift" data-testid="give-padel" className="rounded-[20px] p-4 flex items-center justify-between gap-4 text-white"
+            style={{ background: 'radial-gradient(110% 120% at 100% 0%, rgba(212,245,60,.22), transparent 55%), linear-gradient(150deg, #1f9a5f, #0f5f3b)' }}>
+            <span className="min-w-0">
+              <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cdeedd' }}>This Christmas</span>
+              <span className="block text-[19px] font-black leading-tight mt-1">Gift padel 🎁</span>
+              <span className="block text-[13px] mt-1" style={{ color: '#dff5e9' }}>A gift card{homeName ? ` for ${homeName}` : ''}, emailed on Christmas morning.</span>
+            </span>
+            <span className="shrink-0 rounded-full px-3.5 text-[12.5px] font-black inline-flex items-center whitespace-nowrap" style={{ minHeight: 36, background: BALL, color: INK }}>Buy a gift card</span>
+          </Link>
+          {needsMobile && <AddMobileCard tile />}
+        </div>
+      ) : needsMobile ? <AddMobileCard /> : null}
     </div>
   )
 }

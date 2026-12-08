@@ -112,7 +112,10 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
       i = j
     }
     const upcoming = nextBookings(bookings, c.id, at)
-    const headline = `${c.name} has ${bookingsWord(c.today)} today, ${comparison(c.today - c.lastWeek, weekdayShort)}. ${gapSentence(r, day.finished)}`
+    // No bookings today and none this day last week: no comparison ("the same as last Tuesday" says nothing).
+    const headline = c.today === 0 && c.lastWeek === 0
+      ? `${c.name} has no bookings today. ${gapSentence(r, day.finished)}`
+      : `${c.name} has ${bookingsWord(c.today)} today, ${comparison(c.today - c.lastWeek, weekdayShort)}. ${gapSentence(r, day.finished)}`
     const statusLine = st.state === 'playing' ? `${st.who ?? 'A booking'} until ${fmtMinutes(st.until!)}` : st.state === 'blocked' ? `Blocked until ${fmtMinutes(st.until!)}` : st.next ? `Next booking ${fmtMinutes(st.next.start)}${st.next.who ? ` · ${st.next.who}` : ''}` : 'Nothing more today'
     return (
       <div data-testid={testid}>
@@ -220,7 +223,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
                   </>
                 )
               })()}
-              <div className="text-[13px] font-bold mt-2.5 lg:hidden" style={{ color: soft }}><span data-testid="map-number">{bookingsToday}</span> {bookingsToday === 1 ? 'booking' : 'bookings'} · <span data-testid="map-compare">{comparison(bookingsToday - bookingsLastWeek, weekdayShort)}</span></div>
+              <div className="text-[13px] font-bold mt-2.5 lg:hidden" style={{ color: soft }}><span data-testid="map-number">{bookingsToday}</span> {bookingsToday === 1 ? 'booking' : 'bookings'}{(bookingsToday > 0 || bookingsLastWeek > 0) && <> · <span data-testid="map-compare">{comparison(bookingsToday - bookingsLastWeek, weekdayShort)}</span></>}</div>
             </div>
           )
         })() : (
@@ -239,7 +242,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
         {isNow && (
           <div className="hidden lg:grid grid-cols-3 gap-2.5" data-testid="map-tiles">
             {[
-              { k: 'Bookings today', v: String(bookingsToday), b: <MoneyBubble kind="wait" size={11}>{comparison(bookingsToday - bookingsLastWeek, weekdayShort)}</MoneyBubble> },
+              { k: 'Bookings today', v: String(bookingsToday), b: bookingsToday > 0 || bookingsLastWeek > 0 ? <MoneyBubble kind="wait" size={11}>{comparison(bookingsToday - bookingsLastWeek, weekdayShort)}</MoneyBubble> : null },
               { k: 'Court-hours booked', v: bookedPct !== null ? `${bookedPct}%` : '—', b: <MoneyBubble kind="wait" size={11}>{stillToPlay > 0 ? `${stillToPlay} still to play` : 'none left to play'}</MoneyBubble> },
               { k: 'Courts right now', v: `${playing} playing`, b: <MoneyBubble kind="none" size={11}>{free} free</MoneyBubble> },
             ].map(t => (

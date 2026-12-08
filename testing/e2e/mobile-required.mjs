@@ -41,7 +41,18 @@ try {
     await login(q, 'older@test.nz'); await q.waitForURL(u => !u.pathname.startsWith('/auth'), { timeout: 30000 })
     await q.goto(BASE + '/home', { waitUntil: 'networkidle' })
     const box = await q.locator('[data-testid=add-mobile-card]').boundingBox()
-    ok(`Older account (${label}): Home asks in one slim line`, !!box && box.height <= (label === 'phone' ? 80 : 60) && await q.locator('[data-testid=add-mobile-input]').count() === 0, JSON.stringify(box))
+    const gift = await q.locator('[data-testid=give-padel]').boundingBox().catch(() => null)
+    if (gift) {
+      // December: a small tile at the bottom, beside the gift card on a computer (gift 2/3, mobile 1/3), under it on a phone.
+      const beside = label === 'computer'
+        ? Math.abs(box.y - gift.y) < 4 && Math.abs(box.width / (box.width + gift.width) - 1 / 3) < 0.06
+        : box.y > gift.y + gift.height - 2 && Math.abs(box.width - gift.width) < 4
+      ok(`Older account (${label}): Home asks in a small tile ${label === 'computer' ? 'beside' : 'under'} the gift card`, !!box && beside && await q.locator('[data-testid=add-mobile-input]').count() === 0, JSON.stringify({ box, gift }))
+    } else {
+      ok(`Older account (${label}): Home asks in one slim line`, !!box && box.height <= (label === 'phone' ? 80 : 60) && await q.locator('[data-testid=add-mobile-input]').count() === 0, JSON.stringify(box))
+    }
+    const next = await q.locator('[data-testid=next-game], [data-testid=next-game-desktop]').first().boundingBox().catch(() => null)
+    ok(`…not above the next game (${label})`, !next || box.y > next.y, JSON.stringify({ box: box?.y, next: next?.y }))
     if (label === 'phone') {
       await q.click('[data-testid=add-mobile-open]')
       ok('…"Add" opens the number box in place', await q.locator('[data-testid=add-mobile-input]').isVisible())
