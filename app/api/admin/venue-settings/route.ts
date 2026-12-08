@@ -5,6 +5,8 @@ import { covers } from '@/lib/team'
 import { VENUES } from '@/lib/venues'
 import { validateWeek } from '@/lib/venue-hours'
 import { isMissingTable } from '@/lib/venue-settings'
+import { clubStates, setClubState } from '@/lib/live-clubs'
+import { tellClubWaitlist } from '@/lib/club-waitlist'
 
 // Save a club's opening hours and/or switch it on for booking. Owners, and managers for the opening hours only
 // (opening the club and the gift card switch are the owner's); only for clubs inside their own reach. Written with the service role after the
@@ -69,5 +71,13 @@ export async function POST(request: Request) {
     console.error('Could not save venue settings', slug, error)
     return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
   }
-  return NextResponse.json({ ok: true })
+  // A new club waits on "coming soon" after it's approved. The owner opening it for booking makes it live, and
+  // everyone who asked to hear about it is told (as when the platform admin switches a club live). A club the
+  // platform has switched off stays off.
+  let told = 0, nowLive = false
+  if (body.isOpen === true && (await clubStates())[slug] === 'soon') {
+    nowLive = await setClubState(admin, slug, 'live')
+    if (nowLive) told = await tellClubWaitlist(admin, slug, process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin)
+  }
+  return NextResponse.json({ ok: true, ...(nowLive ? { live: true, told } : {}) })
 }

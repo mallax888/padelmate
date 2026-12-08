@@ -52,7 +52,7 @@ const main = async () => {
   })
   await check('Taken half-hours per court', () => {
     const busy = busyByCourtFrom([{ court_id: 'a', start_time: '10:00', duration_minutes: 90 }], ['a', 'b'])
-    assert.deepEqual([...busy.a], [600, 630, 660])
+    assert.deepEqual(Array.from(busy.a), [600, 630, 660])
     assert.equal(busy.b.size, 0)
   })
   await check('Quiet/Busy: share of the day booked across the courts', () => {

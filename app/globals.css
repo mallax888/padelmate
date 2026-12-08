@@ -548,3 +548,10 @@ body.has-sidebar .support-chat-float { display: none !important; }
 .logo-for-dark { display: none; }
 .dark .logo-for-dark { display: inline-block; }
 .dark .logo-for-light { display: none; }
+
+/* Pop-up messages on a phone: full width and just above the bottom menu bar (on a computer they sit bottom right,
+   clear of the chat button). */
+@media (max-width: 767px) {
+  .app-toaster { left: 12px !important; right: 12px !important; bottom: calc(78px + env(safe-area-inset-bottom)) !important; }
+  .app-toaster > div { justify-content: center !important; }
+}

@@ -1,5 +1,5 @@
 // Clubs on PadelTech: players only see and book clubs that are switched on; the platform admin switches clubs on and
-// off in Clubs and fees; approving a club's sign-up request switches it on; the database refuses bookings elsewhere.
+// off in Clubs and fees; approving a club's sign-up request lists it; the database refuses bookings elsewhere.
 import { chromium, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
@@ -52,12 +52,12 @@ ok('Search: "perth" shows only Perth clubs', await o.page.locator('[data-testid^
 await o.page.fill('[data-testid=clubs-search]', ''); await o.page.click('[data-testid=clubs-show-live]')
 ok('Live filter: only Takapuna', await o.page.locator('[data-testid^=club-live-row-]').count() === 1)
 
-// Approving a club's sign-up request switches it on.
+// Approving a club's sign-up request lists it as coming soon (the owner opens it); a club that's already live stays live.
 sql(`insert into club_requests (club_name, country, city, courts, contact_name, email, status) values ('Padel House NZ', 'New Zealand', 'Wellington', 3, 'Test Owner', 'newowner@test.nz', 'pending')`)
 await visit(o.page, '/platform')
-ok('Request: shown with "Approve and switch on"', /Approve and switch on/.test(await o.page.innerText('[data-testid=request-row]')))
+ok('Request: shown with "Approve: list as coming soon"', /Approve: list as coming soon/.test(await o.page.innerText('[data-testid=request-row]')))
 await o.page.click('[data-testid=approve]'); await o.page.waitForTimeout(2000)
-ok('Request: approving switches Wellington on', live('wellington'))
+ok('Request: approving leaves Wellington (already live) live', live('wellington'))
 ok('No page errors', o.errors.length === 0 && c.errors.length === 0, [...o.errors, ...c.errors].join(' | '))
 
 // Only the platform admin.

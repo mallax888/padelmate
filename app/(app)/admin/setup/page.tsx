@@ -20,7 +20,7 @@ import { NO_COSTS } from '@/lib/running-costs'
 import { loadCostsFor } from '@/lib/running-costs-server'
 import { headers } from 'next/headers'
 import { linkSummary } from '@/lib/club-link'
-import { isClubLive } from '@/lib/live-clubs'
+import { isClubLive, clubStates } from '@/lib/live-clubs'
 import { loadClubPlayers } from '@/lib/club-players-server'
 import { loadClubAccount } from '@/lib/club-payments'
 import { canTakePayments, connectOn } from '@/lib/connect-rules'
@@ -121,9 +121,17 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
     if (connectOn()) { const acct = await loadClubAccount(admin, slug); payouts = acct ? (canTakePayments(acct as any) ? 'connected' : 'started') : 'none' }
   } catch { payouts = null }
 
+  // Whether players can find the club (Clubs on PadelTech), and how many asked to hear when it opens: a new club
+  // waits on "coming soon" until its owner opens it, which tells them.
+  const state = (await clubStates())[slug] ?? 'off'
+  const { count: waiting } = state === 'soon'
+    ? await (admin as any).from('club_waitlist').select('id', { count: 'exact', head: true }).eq('venue_slug', slug).is('notified_at', null)
+    : { count: 0 }
+
   return (
     <ClubSetup
       payouts={payouts}
+      listing={{ state, waiting: waiting ?? 0 }}
       key={slug}
       clubs={clubs}
       venue={{ slug, name: venue.name, address: venue.address.split(',').slice(0, 2).join(','), region: venue.region }}
