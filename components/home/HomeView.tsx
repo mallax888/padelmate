@@ -1,4 +1,3 @@
-import AddMobileCard from '@/components/home/AddMobileCard'
 import PageHello from '@/components/ui/PageHello'
 import ClubPicker from '@/components/ui/ClubPicker'
 import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
@@ -48,11 +47,10 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, needsMobile = false, roleTag = null, clubChoices = null, clubFilter = null }: {
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, roleTag = null, clubChoices = null, clubFilter = null }: {
   roleTag?: string | null // 'Player', for someone who also manages or owns a club
   // The clubs their coming games are at (when more than one): a picker to see one club's games. clubFilter: the one chosen.
   clubChoices?: { slug: string; name: string }[] | null; clubFilter?: string | null
-  needsMobile?: boolean // skipped the mobile number when joining: a small card asks for it
   name: string | null; fullName?: string | null; homeSlug: string | null; tz: string; nowMs: number
   next: (HomeBooking & { id: string }) | null
   shares: { paid: string[]; waiting: string[]; guests?: string[] }
@@ -290,16 +288,24 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                     const v = b.courts?.venue_slug ? getVenue(b.courts.venue_slug) : null
                     const owes = !b.stripe_payment_id && !!b.pay_by
                     return (
-                      <Link key={b.id} href="/mybookings" className="flex-1 flex items-center gap-4 px-4 py-3.5" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                      <Link key={b.id} href="/mybookings" className={`${later.length >= 3 ? 'flex-1 ' : ''}flex items-center gap-4 px-4`} style={{ minHeight: 62, borderTop: i ? '1px solid var(--border)' : 'none' }}>
                         <span className="shrink-0 w-[112px]"><span data-testid="coming-up-date" className="inline-block rounded-full px-3.5 py-1 text-[14px] font-extrabold whitespace-nowrap" style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>{dateParts(b.date).short}</span></span>
                         <span className="min-w-0 flex-1 truncate text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                          {b.courts?.name ?? 'Court'} <span className="font-semibold" style={{ color: 'var(--text-subtle)' }}>· {b.regular_id ? 'Every week · ' : ''}{fmtClock(b.start_time)}{v && v.slug !== homeSlug ? ` · ${v.name}` : ''}</span>
+                          {b.courts?.name ?? 'Court'} <span className="font-semibold" style={{ color: 'var(--text-subtle)' }}>· {b.regular_id ? 'Every week · ' : ''}{fmtClock(b.start_time)}{v && v.slug !== homeSlug ? ` · ${v.name.split(' ').slice(-1)[0]}` : ''}</span>
                         </span>
                         {owes && <span className="shrink-0 text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" style={DUE_CHIP}>Pay your share</span>}
                         <span className="shrink-0 text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="coming-up-in">{inDays(b.date, todayDate)}</span>
                       </Link>
                     )
                   })}
+                  {/* One or two games: the space under them invites the next one, instead of a lonely row in a big box. */}
+                  {later.length < 3 && (
+                    <Link href="/book" data-testid="coming-up-more" className="flex-1 flex items-center justify-center gap-2 m-3 rounded-[14px] text-[14px] font-extrabold"
+                      style={{ minHeight: 56, border: '1.5px dashed var(--border-strong, var(--border))', color: 'var(--text-muted)' }}>
+                      <span aria-hidden className="inline-grid place-items-center rounded-full" style={{ width: 24, height: 24, background: BALL, color: INK, fontSize: 16, lineHeight: 1 }}>+</span>
+                      Book another game
+                    </Link>
+                  )}
                 </div>
                 <div className="rounded-[20px] p-5 flex flex-col" style={card} data-testid="week-panel">
                   <h4 className="text-[11px] font-extrabold uppercase mb-3 flex items-baseline justify-between gap-2" style={label}><span>This week</span>{weekVenue && <span className="normal-case font-semibold tracking-normal text-[11.5px]" style={{ color: 'var(--text-muted)', letterSpacing: 0 }}>tap a day to book it</span>}</h4>
@@ -387,11 +393,10 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
           )}
         </div>
       </div>
-      {/* From 1 December to Christmas Day: give padel. After that, gift cards live under More › Gift cards. An account
-          with no mobile number gets a small tile beside it (gift two thirds, mobile one third; stacked on a phone), or
-          one slim line on its own. */}
+      {/* From 1 December to Christmas Day: give padel. After that, gift cards live under More › Gift cards. (No "add your
+          mobile" card: everyone has a number, as an account without one is asked for it once at log in.) */}
       {giftsOn && christmasFor(todayDate) ? (
-        <div className={needsMobile ? 'grid gap-4 md:grid-cols-[2fr_1fr] items-stretch' : 'contents'} data-testid="home-bottom-row">
+        <div className="contents" data-testid="home-bottom-row">
           <Link href="/gift" data-testid="give-padel" className="rounded-[20px] p-4 flex items-center justify-between gap-4 text-white"
             style={{ background: 'radial-gradient(110% 120% at 100% 0%, rgba(212,245,60,.22), transparent 55%), linear-gradient(150deg, #1f9a5f, #0f5f3b)' }}>
             <span className="min-w-0">
@@ -401,9 +406,8 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
             </span>
             <span className="shrink-0 rounded-full px-3.5 text-[12.5px] font-black inline-flex items-center whitespace-nowrap" style={{ minHeight: 36, background: BALL, color: INK }}>Buy a gift card</span>
           </Link>
-          {needsMobile && <AddMobileCard tile />}
         </div>
-      ) : needsMobile ? <AddMobileCard /> : null}
+      ) : null}
     </div>
   )
 }

@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import ViewSwitch from '@/components/ui/ViewSwitch'
 import { homePathFor, roleLabel, type ViewMode } from '@/lib/view-mode'
 import { tierLabel } from '@/lib/plan-rules'
+import { goBackOr } from '@/lib/back'
 
 const ICONS: Record<string, JSX.Element> = {
   '/book': (
@@ -326,8 +327,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   const onTabPage = manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href))
   const goBack = () => {
     setMenuOpen(false)
-    const fromHere = typeof document !== 'undefined' && document.referrer.startsWith(window.location.origin)
-    if (fromHere && window.history.length > 1) router.back(); else router.push(homeHref)
+    goBackOr(router, homeHref)
   }
 
   return (

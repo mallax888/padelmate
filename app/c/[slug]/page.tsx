@@ -17,6 +17,7 @@ import { myClubWaits } from '@/lib/club-waitlist'
 import SoonSignup from '@/components/clubs/SoonSignup'
 import BrandMark from '@/components/ui/BrandMark'
 import NotFoundCard from '@/components/ui/NotFoundCard'
+import BackLink from '@/components/ui/BackLink'
 
 export const dynamic = 'force-dynamic'
 
@@ -174,6 +175,7 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
     <main className="min-h-screen px-4 pt-5 pb-10 md:px-10 md:pt-7" style={{ background: 'radial-gradient(90% 50% at 50% 0%, var(--brand-primary-muted), var(--bg-base) 65%)', color: 'var(--text-primary)' }}>
       <RememberClub slug={venue.slug} />
       <div className="mx-auto w-full max-w-[460px] md:max-w-[1180px]" data-testid="club-link-page">
+        <div className="mb-3"><BackLink /></div>
         <div className="flex items-center justify-between mb-4 md:mb-6">
           <BrandMark size={13} />
           {!session && (
@@ -221,6 +223,7 @@ async function ComingSoonPage({ slug, states }: { slug: string; states: Record<s
   return (
     <main className="min-h-screen px-4 pt-5 pb-10 md:px-10 md:pt-7" style={{ background: 'radial-gradient(90% 50% at 50% 0%, var(--brand-primary-muted), var(--bg-base) 65%)', color: 'var(--text-primary)' }}>
       <div className="mx-auto w-full max-w-[460px]" data-testid="club-soon-page">
+        <div className="mb-3"><BackLink /></div>
         <div className="flex items-center justify-between mb-4"><BrandMark size={13} /></div>
         <div className="rounded-[26px] p-6" style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)', color: '#fff', boxShadow: '0 14px 30px rgba(29,63,141,.30)' }}>
           <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }}>{venue.name}</span>

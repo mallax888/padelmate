@@ -9,6 +9,7 @@ import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { hoursLine } from '@/lib/starter-pack'
 import PrintButton from '@/components/club/PrintButton'
+import BackLink from '@/components/ui/BackLink'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Club poster | PadelTech' }
@@ -36,6 +37,7 @@ export default async function Poster({ params, searchParams }: { params: { slug:
   return (
     <main style={{ background: '#1c2025', minHeight: '100vh', padding: 16 }} className="poster-wrap">
       <style>{`@page{size:${a5 ? 'A5' : 'A4'};margin:0}@media print{.poster-wrap{background:#fff!important;padding:0!important}.no-print{display:none!important}.poster{width:${a5 ? '148mm' : '210mm'}!important;height:${a5 ? '210mm' : '297mm'}!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}`}</style>
+      <div className="no-print" style={{ maxWidth: 560, margin: '0 auto 10px' }}><BackLink fallback="/admin/starter" /></div>
       <div className="no-print" style={{ textAlign: 'center', marginBottom: 14 }}><PrintButton /></div>
       <div className="poster" data-testid="poster" data-look={look} data-size={a5 ? 'a5' : 'a4'}
         style={{ width: `min(100%, ${a5 ? 440 : 560}px)`, aspectRatio: '210 / 297', margin: '0 auto', background: c.bg, color: c.ink, borderRadius: 12, padding: '7% 7%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', border: look === 'light' ? '1px solid #d5dae1' : 'none', containerType: 'inline-size' }}>

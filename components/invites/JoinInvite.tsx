@@ -8,6 +8,7 @@ import { formatPrice } from '@/lib/currency'
 import { forgetInvite, rememberInvite } from '@/lib/return-to'
 import type { InvitePreview } from '@/lib/invites'
 import PayButton from '@/components/ui/PayButton'
+import BackLink from '@/components/ui/BackLink'
 
 const SPLIT_WORD: Record<number, string> = { 2: 'half', 3: 'a third', 4: 'a quarter' }
 
@@ -147,6 +148,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
     <div className="min-h-screen flex items-center justify-center px-4 py-10"
       style={{ background: 'radial-gradient(circle at 50% 0%, var(--brand-primary-muted), var(--bg-base) 60%)' }}>
       <div className="w-full max-w-sm">
+        <div className="mb-4"><BackLink /></div>
         <div className="flex items-center justify-center gap-2.5 mb-7">
           <span className="inline-flex items-center justify-center rounded-full text-xl"
             style={{ width: 40, height: 40, background: 'var(--brand-primary)', boxShadow: 'var(--glow-primary)' }}>🎾</span>
