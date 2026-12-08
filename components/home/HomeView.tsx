@@ -1,12 +1,14 @@
 import AddMobileCard from '@/components/home/AddMobileCard'
+import PageHello from '@/components/ui/PageHello'
+import ClubPicker from '@/components/ui/ClubPicker'
+import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
 import Link from 'next/link'
 import { InviteMateButton, type InviteInfo } from '@/components/home/InviteMate'
 import { christmasFor } from '@/lib/gift-cards'
 import { VENUES, getVenue } from '@/lib/venues'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
-import { buildBookingIcsDataUri } from '@/lib/ics'
 import { fmtClock, fmtHour, fmtUntil } from '@/lib/clock'
-import { countdownLabel, dayWord, greetingFor, inDays, weekStrip, levelText, mapsUrl, nextOccurrence, shareChips, startsAtMs, usualLink, dayLink, type HomeBooking, type Usual } from '@/lib/home-rules'
+import { countdownLabel, dayWord, greetingFor, inDays, weekStrip, levelText, nextOccurrence, shareChips, startsAtMs, usualLink, dayLink, type HomeBooking, type Usual } from '@/lib/home-rules'
 import { Avatars, CourtTile } from '@/components/booking/BookingTicket'
 import GameCountdown from '@/components/home/GameCountdown'
 import NextGameCourt from '@/components/home/NextGameCourt'
@@ -46,7 +48,10 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, needsMobile = false }: {
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, needsMobile = false, roleTag = null, clubChoices = null, clubFilter = null }: {
+  roleTag?: string | null // 'Player', for someone who also manages or owns a club
+  // The clubs their coming games are at (when more than one): a picker to see one club's games. clubFilter: the one chosen.
+  clubChoices?: { slug: string; name: string }[] | null; clubFilter?: string | null
   needsMobile?: boolean // skipped the mobile number when joining: a small card asks for it
   name: string | null; fullName?: string | null; homeSlug: string | null; tz: string; nowMs: number
   next: (HomeBooking & { id: string }) | null
@@ -63,7 +68,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
 }) {
   const hour = Number(new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', hour12: false }).format(new Date(nowMs)).replace(/\D/g, '')) % 24
   const todayDate = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowMs))
-  const today = dateParts(todayDate).short
+  const today = dateParts(todayDate).long
   const homeName = homeSlug ? VENUES.find(v => v.slug === homeSlug)?.name : null
   const nextVenue = next?.courts?.venue_slug ? getVenue(next.courts.venue_slug) : null
   const cur = currencyForRegion(nextVenue?.region)
@@ -85,25 +90,19 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
     bookingId: next.id, court: next.courts?.name ?? 'the court', venueName: nextVenue?.name ?? 'the club',
     when: `${dateParts(next.date).short} at ${fmtClock(next.start_time)}`, currency: cur,
   } : null
-  const calendarHref = next ? buildBookingIcsDataUri({
-    uid: next.id, title: `Padel at ${nextVenue?.name ?? 'PadelTech'}`, description: `${next.courts?.name ?? 'Court'} · booked with PadelTech`,
-    location: nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : '', date: next.date, startTime: next.start_time, endTime: next.end_time ?? next.start_time,
-  }) : ''
 
   return (
     <div className="w-full flex flex-col gap-4" data-testid="home">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }} data-testid="greeting">{greetingFor(hour)}{name ? `, ${name}` : ''}</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{today}{homeName ? ` · ${homeName}` : ''}</p>
-        </div>
-        <div className="hidden md:flex items-center shrink-0">
+      <PageHello greeting={greetingFor(hour)} name={name} date={today} role={roleTag} right={
+        <span className="hidden md:inline-flex">
           {/* One button: the player's usual slot if they have one, otherwise Book a court. */}
           <Link href={usual && usualDate ? usualLink(usual, usualDate) : '/book'} data-testid="book-court" className="rounded-full px-5 text-[14px] font-black uppercase inline-flex items-center" style={{ minHeight: 44, letterSpacing: '0.04em', background: BALL, color: INK }}>
             {usual && usualDate ? `Book your usual · ${usual.weekdayName.slice(0, 3)} ${fmtClock(usual.startTime)} →` : 'Book a court →'}
           </Link>
-        </div>
-      </div>
+        </span>} />
+      {clubChoices && clubChoices.length > 1 && (
+        <ClubPicker choices={[{ slug: 'all', name: 'All your clubs' }, ...clubChoices]} current={clubFilter ?? 'all'} hrefPrefix="/home?club=" />
+      )}
 
       {notices.map(n => (
         <div key={n.id} data-testid="club-notice" className="rounded-[20px] p-4" style={{ border: '1px solid var(--brand-primary)', background: 'linear-gradient(160deg, var(--brand-primary-muted), var(--bg-surface))' }}>
@@ -127,6 +126,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                     <div className="text-[11px] font-extrabold uppercase whitespace-nowrap truncate" style={{ letterSpacing: '0.12em', color: SOFT }}>Next game · {dateParts(next.date).short}</div>
                     <h2 className="font-black leading-none" style={{ fontSize: 38, letterSpacing: '-0.03em', color: '#ffffff' }}>{fmtClock(next.start_time)}</h2>
                     <div className="text-[14px] font-bold mt-1.5" style={{ color: SOFT }}>until {fmtUntil(next.start_time, next.end_time ?? next.start_time)}{next.duration_minutes ? ` · ${next.duration_minutes} min` : ''}</div>
+                    {nextVenue && <div className="text-[13.5px] font-extrabold mt-1.5 truncate" style={{ color: '#ffffff' }} data-testid="next-game-club">📍 {nextVenue.name}</div>}
                   </div>
                 </div>
                 <div className="relative" style={{ height: 0 }} aria-hidden>
@@ -144,16 +144,11 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                     <Link href="/mybookings" aria-label="Edit booking" className="ml-auto rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('edit', 32)}><ActIcon k="edit" />Edit</Link>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    {nextVenue && <a href={mapsUrl(nextVenue.address)} target="_blank" rel="noopener noreferrer" data-testid="directions"
-                      className="rounded-full px-3 text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap" style={actStyle('directions', 38)}><ActIcon k="directions" />Directions</a>}
-                    <a href={calendarHref} download={`padel-${next.date}.ics`} data-testid="add-to-calendar" aria-label="Add to calendar"
-                      className={`rounded-full px-3 text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap${nextVenue ? '' : ' col-span-2'}`} style={actStyle('calendar', 38)}><ActIcon k="calendar" />Add to calendar</a>
+                    {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket full minHeight={38} />}
+                    <span className={nextVenue ? '' : 'col-span-2'}><CalendarButton booking={{ id: next.id, date: next.date, start_time: next.start_time, end_time: next.end_time ?? next.start_time }} courtLabel={next.courts?.name ?? 'Court'} venueAddress={nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : ''} onTicket full minHeight={38} /></span>
                   </div>
                 </div>
               </section>
-              <div className="px-1.5 pt-2.5">
-                <span className="text-[13px] block truncate" style={{ color: 'var(--text-muted)' }}>{nextVenue?.name ?? ''}<span className="sr-only">{next.courts?.name ? ` · ${next.courts.name}` : ''}</span></span>
-              </div>
               {chips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 px-1.5 pt-2" data-testid="share-chips">
                   {chips.map(c => (
@@ -185,14 +180,14 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
             <div className="relative flex flex-wrap items-center gap-6 p-6 xl:px-7">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 mb-4 w-0 min-w-full" data-testid="kickoff-row">
-                  <span className="text-[14px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>Kick-off in · {dateParts(next.date).short} · {next.courts?.name ?? 'Court'}</span>
+                  <span className="text-[14px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>Kick-off in · {dateParts(next.date).short} · {next.courts?.name ?? 'Court'}{nextVenue ? <> · <span style={{ color: '#ffffff' }} data-testid="next-game-club-desktop">{nextVenue.name}</span></> : null}</span>
                   <span className="text-[14px] font-black rounded-full px-3.5 py-1.5 whitespace-nowrap" style={{ background: BALL, color: INK }}>{fmtClock(next.start_time)} – {fmtUntil(next.start_time, next.end_time ?? next.start_time)}{next.duration_minutes ? ` · ${next.duration_minutes} min` : ''}</span>
                 </div>
                 <GameCountdown startMs={startsAtMs(next)} nowMs={nowMs} />
                 <div className="flex flex-wrap gap-2 mt-4">
-                  {nextVenue && <a href={mapsUrl(nextVenue.address)} target="_blank" rel="noopener noreferrer" data-testid="directions-desktop" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('directions', 38)}><ActIcon k="directions" />Directions</a>}
+                  {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket minHeight={38} testId="directions-desktop" />}
                   <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" />Edit</Link>
-                  <a href={calendarHref} download={`padel-${next.date}.ics`} data-testid="add-to-calendar-desktop" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('calendar', 38)}><ActIcon k="calendar" />Add to calendar</a>
+                  <CalendarButton booking={{ id: next.id, date: next.date, start_time: next.start_time, end_time: next.end_time ?? next.start_time }} courtLabel={next.courts?.name ?? 'Court'} venueAddress={nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : ''} onTicket minHeight={38} testId="add-to-calendar-desktop" />
                 </div>
               </div>
               <div className="flex-1 min-w-[300px]">

@@ -306,6 +306,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   // What sits under the person's name: managers by their role (Owner, Front desk), players by plan.
   const whoLabel = (p: any) => manager ? (roleLabel(p?.role) ?? 'Manager') : `${tierLabel(p?.membership_tier)} member`
   const canSwitch = modes.length > 1
+  const [meOpen, setMeOpen] = useState(false)
   const homeHref = homePathFor(viewMode)
   // On the dashboard every tab's data is already on the page, so switching tab is instant: change the address and tell the page,
   // no trip to the server. (From any other page it is a normal link.)
@@ -357,7 +358,25 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             <ThemeToggle />
             {profile && <PushNotificationToggle />}
             {profile && <NotificationBell userId={profile.id} />}
-            {profile && (
+            {profile && (canSwitch ? (
+              // Someone with more than one mode: their initials open a small menu with the Player / Manager / Owner switch.
+              <span className="relative">
+                <button type="button" onClick={() => setMeOpen(o => !o)} aria-haspopup="menu" aria-expanded={meOpen} aria-label="Your account and mode" data-testid="me-button" style={{
+                  width: 30, height: 30, borderRadius: '50%', background: 'var(--brand-primary)', color: 'var(--brand-primary-on)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, boxShadow: 'var(--glow-primary)',
+                }}>{getInitials(profile.full_name)}</button>
+                {meOpen && (
+                  <>
+                    <span className="fixed inset-0 z-40" onClick={() => setMeOpen(false)} aria-hidden />
+                    <div role="menu" data-testid="me-menu" className="absolute right-0 top-10 z-50 w-[250px] rounded-[16px] p-2.5 flex flex-col gap-2"
+                      style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+                      <ViewSwitch mode={viewMode} modes={modes} variant="segment" onNavigate={() => setMeOpen(false)} />
+                      <Link href={`/players/${profile.id}`} onClick={() => setMeOpen(false)} className="rounded-[10px] px-2.5 py-2 text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>Your profile</Link>
+                    </div>
+                  </>
+                )}
+              </span>
+            ) : (
               <Link href={`/players/${profile.id}`} style={{
                 width: 30, height: 30, borderRadius: '50%',
                 background: 'var(--brand-primary)', color: 'var(--brand-primary-on)',
@@ -366,7 +385,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               }}>
                 {getInitials(profile.full_name)}
               </Link>
-            )}
+            ))}
           </div>
         </div>
       </nav>

@@ -2,7 +2,7 @@ import { fmtClock } from '@/lib/clock'
 import Link from 'next/link'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import type { TodaySummary } from '@/lib/today'
-import ViewSwitch from '@/components/ui/ViewSwitch'
+import PageHello from '@/components/ui/PageHello'
 import type { ViewMode } from '@/lib/view-mode'
 import { AutoRefresh, VenuePicker } from '@/components/admin/TodayControls'
 import YesterdayStrip from '@/components/admin/YesterdayStrip'
@@ -157,25 +157,13 @@ export default function TodayView(p: TodayViewProps) {
   return (
     <div className="w-full flex flex-col">
       <AutoRefresh />
-      {/* On a computer the page title is the first thing on the page; the club picker sits under it, and the Manager switch is in the sidebar. */}
-      {/* On a phone the Manager switch sits on the right, and the club switcher gets the whole line under it. */}
-      <div className="flex flex-wrap items-center justify-end lg:justify-start gap-3 mt-4">
-        <VenuePicker venues={p.venues} value={p.venueSlug} />
-        {p.canSwitchView !== false && <div className="lg:hidden order-first"><ViewSwitch mode={p.mode ?? 'manager'} modes={p.modes} /></div>}
-      </div>
+      {/* The same top as every home screen: greeting, date and the mode tag; the club picker under it. Switching mode is
+          in the menu (the sidebar on a computer, your initials on a phone). */}
+      <PageHello greeting={p.greeting} name={p.staffName} date={p.dateLabel} role={p.canSwitchView !== false ? (p.mode === 'owner' ? 'Owner' : 'Manager') : p.roleLabel} />
+      <div className="mt-4"><VenuePicker venues={p.venues} value={p.venueSlug} /></div>
 
-      <h1 className="order-first text-2xl font-semibold">
-        {p.greeting}{p.staffName ? `, ${p.staffName}` : ''}
-        {p.roleLabel && (
-          <span className="ml-2.5 align-middle text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full"
-            style={{ letterSpacing: '0.06em', fontFamily: 'var(--font-body), sans-serif', ...(p.showMoney
-              ? { color: 'var(--brand-primary-text)', background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)' }
-              : { color: 'var(--text-muted)', background: 'var(--bg-raised)', border: '1px solid var(--border)' }) }}>{p.roleLabel}</span>
-        )}
-      </h1>
-      <div className="order-first text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{p.dateLabel}</div>
-
-      {p.gettingStarted && <GettingStarted {...p.gettingStarted} />}
+      {/* A club with no courts yet starts with the setup list; otherwise the blue day card comes first, like every home screen. */}
+      {noCourts && p.gettingStarted && <GettingStarted {...p.gettingStarted} />}
 
       {/* Phone: one column, the courts first, then needs attention and next up. Computer: the big blue card and the two side cards in a row, the courts underneath. */}
       {noCourts ? (
@@ -197,6 +185,7 @@ export default function TodayView(p: TodayViewProps) {
             courts={p.courtDay.rows.map(r => ({ id: r.id, name: r.name, row: r, today: p.map.courts.find(c => c.id === r.id)?.today ?? 0, lastWeek: p.map.courts.find(c => c.id === r.id)?.lastWeek ?? 0 }))} />
         </div>
       )}
+      {!noCourts && p.gettingStarted && <div className="mt-6"><GettingStarted {...p.gettingStarted} /></div>}
     </div>
   )
 }

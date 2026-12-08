@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import ClubPicker from '@/components/ui/ClubPicker'
-import ViewSwitch from '@/components/ui/ViewSwitch'
+import PageHello from '@/components/ui/PageHello'
 import RemindShareButton from '@/components/admin/RemindShareButton'
 import type { CurrencyCode } from '@/lib/currency'
 import { PAY_LABEL, SOURCE_LABEL, type MoneyTab as Tab, type PayKind, type Period } from '@/lib/money-tab'
@@ -20,10 +20,11 @@ const Dot = ({ colour }: { colour: string }) => <span aria-hidden className="inl
 
 type OwedLine = { id: string; who: string; court: string; date: string; time: string; amount: number }
 
-export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, tab: t, periods, owed, idea, mode, modes, today, start = null }: {
+export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, tab: t, periods, owed, idea, mode, modes, today, start = null, hello = null }: {
   owner: boolean; clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; currency: CurrencyCode
   tab: Tab; periods: Period[]; owed: { count: number; total: number; lines: OwedLine[] }; idea: { title: string; sub: string } | null
   mode: ViewMode; modes: ViewMode[]; today: string; start?: React.ReactNode
+  hello?: { greeting: string; name: string | null; date: string } | null
 }) {
   const sign = currency === 'zar' ? 'R' : '$'
   const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -41,18 +42,26 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
 
   return (
     <div className="w-full max-w-[1100px] mx-auto" data-testid="money-tab" data-level={owner ? 'full' : 'today'}>
-      {modes.length > 1 && <div className="md:hidden mb-4"><ViewSwitch mode={mode} modes={modes} variant="segment" /></div>}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-[26px] font-extrabold" style={{ ...display, ...TEXT }}>Money</h1>
-        <div role="group" aria-label="Period" className="flex p-[3px] rounded-full" style={{ background: 'var(--bg-raised)' }} data-testid="money-periods">
-          {periods.map(p => (
-            <Link key={p} href={`/admin/money?${q({ p })}`} aria-current={p === t.period ? 'true' : undefined} data-testid={`period-${p}`}
-              className="rounded-full px-4 py-1.5 text-[13px] font-extrabold"
-              style={p === t.period ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { ...TEXT, opacity: 0.8 }}>{PERIOD_LABEL(p, owner)}</Link>
+      {/* The same top as every home screen: greeting, date and the mode tag; the club picker under it. */}
+      {hello
+        ? <PageHello greeting={hello.greeting} name={hello.name} date={hello.date} role={modes.length > 1 ? (mode === 'owner' ? 'Owner' : 'Manager') : null} />
+        : <h1 className="text-[26px] font-extrabold" style={{ ...display, ...TEXT }}>Money</h1>}
+      <div className="mt-4">{clubs.length > 1 ? <ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/money?p=${t.period}&venue=`} /> : <p className="text-[13px] font-bold mb-4" style={MUTED}>{clubName}</p>}</div>
+
+      {/* The money for the period, in the same blue card as a player's game ticket; the period switch sits on it. */}
+      <section className="rounded-[24px] p-5 lg:p-6 mb-4 text-white" data-testid="money-hero" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', boxShadow: 'var(--shadow-float)' }}>
+        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>{t.period === 'today' ? 'Today so far' : t.period === 'week' ? 'This week so far' : 'This month so far'}</div>
+        <div className="font-black leading-none mt-1.5 price-figure" style={{ fontSize: 44, letterSpacing: '-0.03em', color: '#ffffff' }} data-testid="money-hero-amount">{money(t.money)}</div>
+        <div className="text-[14px] font-bold mt-2" style={{ color: '#dbe6ff' }}>taken{owner ? ` · ${money(t.prevMoney)} ${t.prevLabel}` : ''}</div>
+        <div role="group" aria-label="Period" className="grid gap-2 mt-4" style={{ gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))` }} data-testid="money-periods">
+          {periods.map(pd => (
+            <Link key={pd} href={`/admin/money?${q({ p: pd })}`} aria-current={pd === t.period ? 'true' : undefined} data-testid={`period-${pd}`}
+              className="rounded-full text-center text-[13px] font-extrabold inline-flex items-center justify-center" style={pd === t.period
+                ? { minHeight: 38, background: '#d4f53c', color: '#17240a' }
+                : { minHeight: 38, color: '#ffffff', border: '1.5px solid rgba(255,255,255,.38)' }}>{PERIOD_LABEL(pd, owner)}</Link>
           ))}
         </div>
-      </div>
-      {clubs.length > 1 ? <div className="mt-3"><ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/money?p=${t.period}&venue=`} /></div> : <p className="text-[13px] font-bold mt-1 mb-4" style={MUTED}>{clubName}</p>}
+      </section>
 
       {/* A new club: the owner's set-up card, until the club is up and running */}
       {start}
