@@ -1,3 +1,4 @@
+import AddMobileCard from '@/components/home/AddMobileCard'
 import Link from 'next/link'
 import { InviteMateButton, type InviteInfo } from '@/components/home/InviteMate'
 import { christmasFor } from '@/lib/gift-cards'
@@ -45,7 +46,8 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true }: {
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, needsMobile = false }: {
+  needsMobile?: boolean // skipped the mobile number when joining: a small card asks for it
   name: string | null; fullName?: string | null; homeSlug: string | null; tz: string; nowMs: number
   next: (HomeBooking & { id: string }) | null
   shares: { paid: string[]; waiting: string[]; guests?: string[] }
@@ -111,6 +113,8 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
         </div>
       ))}
 
+
+      {needsMobile && <AddMobileCard />}
 
       {next ? (
         <>
