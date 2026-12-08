@@ -41,7 +41,9 @@ export async function GET(request: Request) {
       .eq('status', 'confirmed')
       .eq('payment_method', 'card')
       .is('stripe_payment_id', null)
-      .lt('created_at', cutoff)
+      // Made over 20 minutes ago, or "made in the future": a time the browser sent (before database change 062
+      // stamped the real one) must not hold a court for free.
+      .or(`created_at.lt.${cutoff},created_at.gt.${new Date(Date.now() + 5 * 60 * 1000).toISOString()}`)
     if (skipHeldWeeks) q = (q as any).is('pay_by', null)
     return q
   }
