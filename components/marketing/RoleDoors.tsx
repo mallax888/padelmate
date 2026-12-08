@@ -11,13 +11,13 @@ const DOORS: Record<Door, {
   title: string; lead: string; ticks: string[]; go: { text: string; href: string }; alt: { text: string; href: string }; small: string
 }> = {
   player: {
-    icon: '🎾', label: 'PLAYER', one: 'Book a court. Find a game.', colour: '#d4f53c', tint: 'rgba(212,245,60,.16)', ink: '#17240a',
+    icon: '🎾', label: 'PLAYER', one: 'Book a court. Find a game.', colour: '#d4f53c', tint: 'rgba(95,160,255,.18)', ink: '#17240a',
     title: 'BOOK. PLAY. CONNECT.', lead: 'Free for players. Pay your share only, no chasing mates for money.',
     ticks: ['See every free court near you, live', 'Find a game at your level', 'Split the bill: everyone pays their bit', 'Reminders by text, so nobody forgets'],
     go: { text: 'Sign up free', href: '/auth/signup' }, alt: { text: 'Log in', href: '/auth/login' }, small: 'Takes 30 seconds. Apple Pay and Google Pay welcome.',
   },
   owner: {
-    icon: '📈', label: 'CLUB OWNER', one: 'Bring your club. Watch it make money.', colour: '#FFC93D', tint: 'rgba(255,201,61,.18)', ink: '#2a1d00',
+    icon: '📈', label: 'CLUB OWNER', one: 'Bring your club. Watch it make money.', colour: '#d4f53c', tint: 'rgba(95,160,255,.18)', ink: '#17240a',
     title: 'Know your club is making money', lead: 'One number that matters, every day. Paid straight to your bank by Stripe.',
     ticks: ['Two jobs for you: connect your bank, invite your manager', 'Your manager sets up courts, hours and prices', 'See money in today, this week, this month', 'Ideas to fill quiet hours, sent to you'],
     go: { text: 'Start your club', href: '/club' }, alt: { text: 'Owner log in', href: '/club/login' }, small: 'About 5 minutes for you. No monthly fee: we only earn when you do.',
@@ -64,7 +64,7 @@ export default function RoleDoors() {
     return (
       <div className={phone ? 'grid md:hidden' : 'hidden md:grid'} data-testid={`door-open-${k}${phone ? '-phone' : ''}`}
         style={{ textAlign: 'left', borderRadius: phone ? '0 0 22px 22px' : 24, padding: phone ? '18px 16px' : 26, marginTop: phone ? -2 : 16, gridTemplateColumns: phone ? '1fr' : '1.05fr 1fr', gap: phone ? 16 : 26,
-          background: 'rgba(255,255,255,.06)', border: `1.5px solid ${d.colour}80`, borderTop: phone ? 'none' : undefined }}>
+          background: 'rgba(255,255,255,.06)', border: '2px solid rgba(95,160,255,.6)', borderTop: phone ? 'none' : undefined }}>
         <div>
           <h2 style={{ fontSize: phone ? 20 : 24, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>{d.title === 'BOOK. PLAY. CONNECT.' ? <Slogan /> : d.title}</h2>
           <p style={{ opacity: 0.75, margin: '6px 0 16px', fontSize: 15 }}>{d.lead}</p>
@@ -85,8 +85,10 @@ export default function RoleDoors() {
       <button key={k} type="button" aria-expanded={on} onClick={() => setOpen(on ? null : k)} data-testid={`door-${k}`}
         className="grid md:block items-center text-left w-full"
         style={{ position: 'relative', gridTemplateColumns: '48px 1fr', columnGap: 14, borderRadius: 22, padding: '18px 18px', cursor: 'pointer', transition: 'transform .2s, opacity .2s',
-          background: on ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.05)', border: `1.5px solid ${on ? d.colour : 'rgba(255,255,255,.12)'}`,
-          boxShadow: on ? `0 14px 40px ${d.tint}` : 'none', opacity: open && !on ? 0.6 : 1, color: 'var(--ink)' }}>
+          // Both doors look the same: a blue ring with a soft blue glow (a touch stronger once open).
+          background: on ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.05)', border: '2px solid #5FA0FF',
+          boxShadow: on ? '0 0 0 5px rgba(95,160,255,.26), 0 16px 40px -14px rgba(95,160,255,.7)' : '0 0 0 4px rgba(95,160,255,.18), 0 14px 34px -14px rgba(95,160,255,.55)',
+          opacity: open && !on ? 0.6 : 1, color: 'var(--ink)' }}>
         <span aria-hidden className="md:mb-3.5" style={{ width: 48, height: 48, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 24, background: d.tint, gridRow: 'span 2' }}>{d.icon}</span>
         <span className="block text-[20px] md:text-[26px]" style={{ fontWeight: 800, letterSpacing: '.06em' }}>{d.label}</span>
         <span className="block" style={{ opacity: 0.7, fontSize: 14.5, marginTop: 2 }}>{d.one}</span>
