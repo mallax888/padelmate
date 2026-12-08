@@ -99,7 +99,7 @@ export default function RoleDoors() {
         {(['player', 'owner'] as const).map(k => <div key={k}>{door(k)}{open === k && panel(k, true)}</div>)}
       </div>
       {open && panel(open, false)}
-      <p style={{ marginTop: 22, fontSize: 15, opacity: 0.75 }} data-testid="staff-line">Work at a club? <Link href="/club/login" style={{ textDecoration: 'underline', fontWeight: 800 }}>Log in</Link>, or open the invite link your club sent you.</p>
+      <p className="note-under" style={{ color: 'inherit', opacity: 0.75 }} data-testid="staff-line">Work at a club? <Link href="/club/login" style={{ textDecoration: 'underline', fontWeight: 800 }}>Log in</Link>, or open the invite link your club sent you.</p>
     </div>
   )
 }

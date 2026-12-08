@@ -149,7 +149,7 @@ export default function TodayView(p: TodayViewProps) {
       </div>
 
       {/* owners only: news for everyone (closures, events) is written on the Players page */}
-      {p.showMoney && !noCourts && <div className="text-[12.5px] mt-4 px-0.5" style={{ color: 'var(--text-muted)' }} data-testid="news-link">Closures, events and news: <Link href={`/players?${q}#news`} className="font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>Players › Club news</Link></div>}
+      {p.showMoney && !noCourts && <div className="note-under px-0.5" data-testid="news-link">Closures, events and news: <Link href={`/players?${q}#news`} className="font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>Players › Club news</Link></div>}
 
       </div>
     </>
