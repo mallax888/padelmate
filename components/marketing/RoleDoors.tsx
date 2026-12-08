@@ -1,4 +1,5 @@
 'use client'
+import Slogan from '@/components/ui/Slogan'
 import { useState } from 'react'
 import Link from 'next/link'
 
@@ -19,7 +20,7 @@ const DOORS: Record<Door, {
     icon: '📈', label: 'CLUB OWNER', one: 'Bring your club. Watch it make money.', colour: '#FFC93D', tint: 'rgba(255,201,61,.18)', ink: '#2a1d00',
     title: 'Know your club is making money', lead: 'One number that matters, every day. Paid straight to your bank by Stripe.',
     ticks: ['Two jobs for you: connect your bank, invite your manager', 'Your manager sets up courts, hours and prices', 'See money in today, this week, this month', 'Ideas to fill quiet hours, sent to you'],
-    go: { text: 'Bring your club to PadelTech', href: '/club' }, alt: { text: 'Owner log in', href: '/club/login' }, small: 'About 5 minutes for you. No monthly fee: we only earn when you do.',
+    go: { text: 'Start your club', href: '/club' }, alt: { text: 'Owner log in', href: '/club/login' }, small: 'About 5 minutes for you. No monthly fee: we only earn when you do.',
   },
 }
 
@@ -65,7 +66,7 @@ export default function RoleDoors() {
         style={{ textAlign: 'left', borderRadius: phone ? '0 0 22px 22px' : 24, padding: phone ? '18px 16px' : 26, marginTop: phone ? -2 : 16, gridTemplateColumns: phone ? '1fr' : '1.05fr 1fr', gap: phone ? 16 : 26,
           background: 'rgba(255,255,255,.06)', border: `1.5px solid ${d.colour}80`, borderTop: phone ? 'none' : undefined }}>
         <div>
-          <h2 style={{ fontSize: phone ? 20 : 24, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>{d.title}</h2>
+          <h2 style={{ fontSize: phone ? 20 : 24, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>{d.title === 'BOOK. PLAY. CONNECT.' ? <Slogan /> : d.title}</h2>
           <p style={{ opacity: 0.75, margin: '6px 0 16px', fontSize: 15 }}>{d.lead}</p>
           <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 20px', display: 'flex', flexDirection: 'column', gap: 9 }}>
             {d.ticks.map(t => <li key={t} style={{ fontSize: 15, display: 'flex', gap: 10 }}><span style={{ color: '#34D399', fontWeight: 800 }}>✓</span>{t}</li>)}

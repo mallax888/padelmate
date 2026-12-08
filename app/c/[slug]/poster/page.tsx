@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import Slogan from '@/components/ui/Slogan'
 import { headers } from 'next/headers'
 import QRCode from 'qrcode'
 import { getVenue } from '@/lib/venues'
@@ -41,8 +42,8 @@ export default async function Poster({ params, searchParams }: { params: { slug:
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={look === 'dark' ? '/brand/logo-dark.png' : look === 'light' ? '/brand/logo-light.png' : '/brand/logo-ink.png'} alt="PadelTech" data-testid="logo" style={{ width: '52%', height: 'auto' }} />
         <div style={{ marginTop: '5%', fontSize: 13 * k, fontWeight: 900, letterSpacing: '0.16em', textTransform: 'uppercase', color: c.club }}>{venue.name}</div>
-        {/* One line, one colour (as on the front page), sized to the poster's width (cqw), so it fits the same on screen, A4 and A5. */}
-        <h1 data-testid="poster-slogan" style={{ border: 0, padding: 0, color: 'inherit', fontSize: '8.4cqw', lineHeight: 1.05, fontWeight: 900, marginTop: 12, whiteSpace: 'nowrap', letterSpacing: '-0.02em' }}>BOOK. PLAY. CONNECT.</h1>
+        {/* One line, CONNECT. in the accent (as on the front page), sized to the poster's width (cqw), so it fits the same on screen, A4 and A5. */}
+        <h1 data-testid="poster-slogan" style={{ border: 0, padding: 0, color: 'inherit', fontSize: '8.4cqw', lineHeight: 1.05, fontWeight: 900, marginTop: 12, whiteSpace: 'nowrap', letterSpacing: '-0.02em' }}><Slogan accent={c.accent} /></h1>
         <div style={{ width: '46%', aspectRatio: '1', background: '#fff', borderRadius: 22, padding: '3.5%', margin: '5% 0 2.5%', border: look === 'light' ? '2px solid #0F151C' : 'none' }} dangerouslySetInnerHTML={{ __html: svg.replace('<svg ', '<svg style="width:100%;height:100%;display:block" ') }} />
         <div data-testid="poster-link" style={{ fontSize: 17 * k, fontWeight: 800, color: look === 'dark' ? '#d4f53c' : c.ink }}>{shortLink(origin, venue.slug)}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 * k, width: '100%', marginTop: '6%' }}>

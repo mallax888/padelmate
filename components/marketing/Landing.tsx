@@ -3,6 +3,8 @@ import { Manrope } from 'next/font/google'
 import styles from './Landing.module.css'
 import { Logo } from '@/components/ui/BrandMark'
 import RoleDoors from './RoleDoors'
+import ChatLink from './ChatLink'
+import Slogan from '@/components/ui/Slogan'
 import { BUSINESS, LEGAL_LINKS } from '@/lib/business'
 
 const manrope = Manrope({ subsets: ['latin'], weight: ['500', '700', '800'] })
@@ -21,21 +23,17 @@ export default function Landing() {
 
       <div className={styles.wrap}>
         <section style={{ padding: '36px 0 44px', textAlign: 'center', color: 'var(--ink)' }} id="choose" aria-label="Choose how you use PadelTech" data-testid="two-doors">
-          <h1 style={{ fontSize: 'clamp(30px, 5vw, 46px)', lineHeight: 1.1, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>BOOK. PLAY. CONNECT.</h1>
+          <h1 style={{ fontSize: 'clamp(30px, 5vw, 46px)', lineHeight: 1.1, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}><Slogan /></h1>
           <p style={{ opacity: 0.75, margin: '12px auto 28px', maxWidth: 480 }}>Pick one and we&apos;ll show you what&apos;s in it for you.</p>
           <RoleDoors />
-          <p style={{ marginTop: 22, fontSize: 13, opacity: 0.75 }}><a href="#everything" style={{ textDecoration: 'none' }}>See how it works ↓</a></p>
+          <p className="note-under" style={{ color: 'inherit', opacity: 0.75 }}><a href="#everything" style={{ textDecoration: 'none' }}>See how it works ↓</a></p>
         </section>
 
-        <section className={styles.hero}>
+        {/* The look people liked (big two-line title, four feature tiles), tightened up: no phone pictures, shorter gaps. */}
+        <section className={styles.hero} id="everything" data-testid="landing-hero">
           <div>
-            <div className={styles.eyebrow} style={{ color: 'var(--ink)' }}><span className={styles.dot} /> BOOK. PLAY. CONNECT.</div>
-            <h2 className={styles.heroTitle}>Book more.<br /><span className={styles.accent}>Wait less.</span></h2>
+            <h2 className={styles.heroTitle}>Less admin.<br /><span className={styles.accent}>More padel.</span></h2>
             <p className={styles.heroSub}>Find a court, split the bill, and track every match — all in one app built for padel clubs.</p>
-            <div className={styles.heroCtas}>
-              <Link href="/auth/signup" className={`${styles.btn} ${styles.btnLime} ${styles.btnLg}`}>Book a court</Link>
-              <Link href="#everything" className={`${styles.btn} ${styles.btnGhost} ${styles.btnLg}`}>See how it works</Link>
-            </div>
             <div className={styles.featGrid}>
               <div className={styles.feat}>
                 <div className={styles.featIcon} style={{ background: 'var(--blue)' }}>
@@ -63,119 +61,31 @@ export default function Landing() {
               </div>
             </div>
           </div>
-
-          <div className={styles.phones}>
-            <div className={`${styles.phone} ${styles.phoneA}`}>
-              <div className={styles.phoneScreen}>
-                <div className={styles.psPad}>
-                  <div className={styles.psGreet}>Good morning</div>
-                  <div className={styles.psName}>Malcolm 👋</div>
-                  <div className={styles.psCard}>
-                    <div className={styles.cardLabel}>Next game</div>
-                    <div className={styles.cardCourt}>Court 1 · Sat 10:40am</div>
-                    <div className={styles.cardWhen}>Pacific Padel Takapuna</div>
-                  </div>
-                  <div className={styles.psCta}>Book a court</div>
-                  <div className={styles.psRowLbl}>Nearby clubs</div>
-                  <div className={styles.psVenues}>
-                    <div className={styles.psVenue}><span>Takapuna</span></div>
-                    <div className={styles.psVenue}><span>Albany</span></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className={`${styles.phone} ${styles.phoneB}`}>
-              <div className={styles.phoneScreen}>
-                <div className={styles.psBHead}>Select court</div>
-                <div className={`${styles.psCourtRow} ${styles.psCourtRowSel}`}><div><div className={styles.courtName}>Court 1</div><div className={styles.courtType}>Glass-backed</div></div><div className={styles.courtPrice}>$32/hr</div></div>
-                <div className={styles.psCourtRow}><div><div className={styles.courtName}>Court 2</div><div className={styles.courtType}>Panoramic</div></div><div className={styles.courtPrice}>$34/hr</div></div>
-                <div className={styles.psCourtRow}><div><div className={styles.courtName}>Court 3</div><div className={styles.courtType}>Glass-backed</div></div><div className={styles.courtPrice}>$32/hr</div></div>
-              </div>
-            </div>
-          </div>
         </section>
 
-        <section className={styles.showcase} id="everything">
-          <div className={styles.phones2}>
-            <div className={`${styles.phone} ${styles.phoneC}`}>
-              <div className={styles.phoneScreen}>
-                <div className={styles.msHead}><span className={`${styles.msTab} ${styles.msTabOn}`}>Upcoming</span><span className={styles.msTab}>Past</span></div>
-                <div className={styles.msList}>
-                  <div className={styles.msRow}><span className={styles.bookingDate}>SAT<br />24</span><span className={styles.bookingCourt}>Court 1 · Takapuna</span><span className={styles.bookingAmount}>$32</span></div>
-                  <div className={styles.msRow}><span className={styles.bookingDate}>WED<br />28</span><span className={styles.bookingCourt}>Court 3 · Albany</span><span className={styles.bookingAmount}>$32</span></div>
-                  <div className={styles.msRow}><span className={styles.bookingDate}>FRI<br />4</span><span className={styles.bookingCourt}>Court 2 · Takapuna</span><span className={styles.bookingAmount}>$34</span></div>
-                </div>
-              </div>
-            </div>
-            <div className={`${styles.phone} ${styles.phoneD}`}>
-              <div className={styles.phoneScreen}>
-                <div className={styles.mstatPad}>
-                  <div className={styles.statRound}>Round 4 · Match stats</div>
-                  <div className={styles.mstatScore}>6<span className={styles.scoreSep}>–</span>3</div>
-                  <div className={styles.statWon}>You won 🏆</div>
-                  <div className={styles.mstatSets}>
-                    <span className={styles.mstatSet}>Set 1 · 6–3</span>
-                    <span className={styles.mstatSet}>Set 2 · 6–4</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <section id="clubs" className={styles.how} data-testid="how-it-works">
+          {/* What owners get, in the app's own blue so it stands out; owners start from Club owner at the top. */}
+          <div className={styles.clubCard}>
+            <div className={styles.kicker}>For clubs</div>
+            <h2 className={styles.howTitle}>Your club, <span style={{ color: 'var(--lime)' }}>full.</span></h2>
+            <p className={styles.clubLead}>Bookings, payments and your team in one place. Paid straight to your bank.</p>
+            <ul className={styles.clubTicks}>
+              <li>No monthly fee: we only earn when you do</li>
+              <li>Set up in about 5 minutes</li>
+              <li>Players book and pay on their phones</li>
+            </ul>
           </div>
-          <div>
-            <h2>Everything you need to play more padel</h2>
-            <div className={styles.checklist}>
-              <div className={styles.checkItem}>
-                <div className={styles.checkMark}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg></div>
-                <div><b>My Bookings, sorted for you</b><span>Upcoming and past games, one tap to reschedule or cancel</span></div>
-              </div>
-              <div className={styles.checkItem}>
-                <div className={styles.checkMark}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg></div>
-                <div><b>Match stats that stick around</b><span>Every set you record builds your win rate and ranking</span></div>
-              </div>
-              <div className={styles.checkItem}>
-                <div className={styles.checkMark}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg></div>
-                <div><b>Tournaments, run properly</b><span>Americano and Mexicano formats with live scoring and leaderboards</span></div>
-              </div>
-            </div>
-          </div>
+          {/* This part only shows what the app does; everyone starts at the top, as a Player or a Club owner. */}
+          <p className="note-under" style={{ textAlign: 'center', color: 'var(--ink-muted)' }}><a href="#choose" data-testid="back-to-doors" style={{ color: 'var(--ink)', fontWeight: 800, textDecoration: 'underline' }}>Get started: Player or Club owner ↑</a></p>
         </section>
 
-        <section className={styles.community}>
-          <div className={styles.communityHead}>
-            <h2>Discover. Connect. Play.</h2>
-            <p>Find open games, meet new players, and see what&apos;s on at your club.</p>
-          </div>
-          <div className={styles.commGrid}>
-            <div className={styles.commCard}>
-              <div className={styles.cardTag}>Local events</div>
-              <div className={styles.cardTitle}>Sunday Americano</div>
-              <div className={styles.cardDesc}>Americano and Mexicano days, run properly</div>
-              <div className={styles.commThumb} />
-            </div>
-            <div className={styles.commCard}>
-              <div className={styles.cardTag}>Find players</div>
-              <div className={styles.cardTitle}>Open games near you</div>
-              <div className={styles.cardDesc}>Find a fourth, or join a game that fits your level</div>
-              <div className={`${styles.commThumb} ${styles.thumbCoral}`} />
-            </div>
-            <div className={styles.commCard}>
-              <div className={styles.cardTag}>Top clubs</div>
-              <div className={styles.cardTitle}>Clubs near you, even when you travel</div>
-              <div className={styles.cardDesc}>Across New Zealand, Australia and South Africa</div>
-              <div className={`${styles.commThumb} ${styles.thumbTeal}`} />
-            </div>
-          </div>
-        </section>
-
-        <div className={styles.trust}>
-          <div className={styles.trustItem}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg> Clubs in New Zealand, Australia and South Africa</div>
-          <div className={styles.trustItem}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0110 0v3"/></svg> Secure, encrypted payments</div>
-          <div className={styles.trustItem}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Live chat support</div>
-        </div>
-
-        <footer data-testid="landing-legal" style={{ marginTop: 28, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.18)', display: 'flex', flexWrap: 'wrap', gap: '8px 20px', fontSize: 13, fontWeight: 600, opacity: 0.9 }}>
-          {LEGAL_LINKS.map(l => <Link key={l.href} href={l.href}>{l.label}</Link>)}
-          <span style={{ opacity: 0.75, fontWeight: 500 }}>© {BUSINESS.legalName}</span>
+        {/* One quiet footer, centred, one size: the trust line, then the links, then the company. Live chat is a link
+            here instead of a floating bubble on this page. */}
+        <style>{'.support-chat-float{display:none!important}'}</style>
+        <footer data-testid="landing-legal" className={styles.footer}>
+          <div className={styles.footTrust}>Clubs in NZ, Australia &amp; South Africa · Secure payments · <ChatLink className={styles.footLink} /></div>
+          <nav className={styles.footLinks}>{LEGAL_LINKS.map(l => <Link key={l.href} href={l.href} className={styles.footLink}>{l.label}</Link>)}</nav>
+          <div className={styles.footCo}>© {BUSINESS.legalName}</div>
         </footer>
       </div>
     </div>
