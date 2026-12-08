@@ -11,7 +11,7 @@ const DOORS: Record<Door, {
 }> = {
   player: {
     icon: '🎾', label: 'PLAYER', one: 'Book a court. Find a game.', colour: '#d4f53c', tint: 'rgba(212,245,60,.16)', ink: '#17240a',
-    title: 'Book it. Split it. Play it.', lead: 'Free for players. Pay your share only, no chasing mates for money.',
+    title: 'BOOK. PLAY. CONNECT.', lead: 'Free for players. Pay your share only, no chasing mates for money.',
     ticks: ['See every free court near you, live', 'Find a game at your level', 'Split the bill: everyone pays their bit', 'Reminders by text, so nobody forgets'],
     go: { text: 'Sign up free', href: '/auth/signup' }, alt: { text: 'Log in', href: '/auth/login' }, small: 'Takes 30 seconds. Apple Pay and Google Pay welcome.',
   },
