@@ -37,9 +37,9 @@ export function launchMessage(channel: Channel, o: { club: string; link: string 
     case 'text':
       return `${club}: book courts on your phone now. Invite mates, everyone pays their share. ${link}`
     case 'email':
-      return `Subject: Book it. Split it. Play it. At ${club}\n\nHi there,\n\nYou can now book courts at ${club} on your phone, any time.\n\n• See every free court, live\n• Invite your mates, and everyone pays their own share\n• Get a reminder before you play\n\nBook your first game here: ${link}\n\nSee you on court!\n${club}`
+      return `Subject: BOOK. PLAY. CONNECT. At ${club}\n\nHi there,\n\nYou can now book courts at ${club} on your phone, any time.\n\n• See every free court, live\n• Invite your mates, and everyone pays their own share\n• Get a reminder before you play\n\nBook your first game here: ${link}\n\nSee you on court!\n${club}`
     case 'instagram':
-      return `Book it. Split it. Play it. 🎾 Grab a court at ${club}, invite your crew and everyone pays their own share. Link in bio 👆\n\n#padel #padelnz #${club.replace(/[^A-Za-z0-9]/g, '').toLowerCase()}`
+      return `BOOK. PLAY. CONNECT. 🎾 Grab a court at ${club}, invite your crew and everyone pays their own share. Link in bio 👆\n\n#padel #padelnz #${club.replace(/[^A-Za-z0-9]/g, '').toLowerCase()}`
   }
 }
 

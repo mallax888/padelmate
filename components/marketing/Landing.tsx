@@ -21,7 +21,7 @@ export default function Landing() {
 
       <div className={styles.wrap}>
         <section style={{ padding: '36px 0 44px', textAlign: 'center', color: 'var(--ink)' }} id="choose" aria-label="Choose how you use PadelTech" data-testid="two-doors">
-          <h1 style={{ fontSize: 'clamp(30px, 5vw, 46px)', lineHeight: 1.1, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>Padel, made simple.<br /><span style={{ color: 'var(--lime)' }}>Who are you today?</span></h1>
+          <h1 style={{ fontSize: 'clamp(30px, 5vw, 46px)', lineHeight: 1.1, fontWeight: 800, margin: 0, color: 'var(--ink)', border: 'none', padding: 0 }}>BOOK. PLAY. CONNECT.<br /><span style={{ color: 'var(--lime)' }}>Who are you today?</span></h1>
           <p style={{ opacity: 0.75, margin: '12px auto 28px', maxWidth: 480 }}>Pick one and we&apos;ll show you what&apos;s in it for you.</p>
           <RoleDoors />
           <p style={{ marginTop: 22, fontSize: 13, opacity: 0.75 }}><a href="#everything" style={{ textDecoration: 'none' }}>See how it works ↓</a></p>
@@ -29,7 +29,7 @@ export default function Landing() {
 
         <section className={styles.hero}>
           <div>
-            <div className={styles.eyebrow}><span className={styles.dot} /> Padel booking, made simple</div>
+            <div className={styles.eyebrow}><span className={styles.dot} /> BOOK. PLAY. CONNECT.</div>
             <h2 className={styles.heroTitle}>Book more.<br /><span className={styles.accent}>Wait less.</span></h2>
             <p className={styles.heroSub}>Find a court, split the bill, and track every match — all in one app built for padel clubs.</p>
             <div className={styles.heroCtas}>
