@@ -34,7 +34,7 @@ import { defaultRange } from '@/lib/matchmaking'
 import { DEFAULT_RULE, bookingRuleLines, type CancellationRule } from '@/lib/cancellation-rules'
 import LevelRangePicker from '@/components/booking/LevelRangePicker'
 import { forgetClub } from '@/lib/club-link'
-import { readBusy } from '@/lib/court-busy'
+import { readBusy, readBusyDays, coversDays, busyByCourtFrom, dayBusynessFrom, type BusyDays } from '@/lib/court-busy'
 import ComingSoonClubs from '@/components/clubs/ComingSoonClubs'
 
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
@@ -128,6 +128,7 @@ export default function BookingFlow({
     plans = [],
     priceTests = [],
     todayStr,
+    initialBusy,
   }: {
     courts: Court[]
     profile: Profile
@@ -167,6 +168,8 @@ export default function BookingFlow({
     // Positions clubs' owners have set for themselves (otherwise the built-in ones are used).
     // "Today" as the server saw it, so the first render matches the server's HTML; replaced by the viewer's own date after load.
     todayStr?: string
+    // Taken slots for the days shown first (see BusyDays), sent with the page.
+    initialBusy?: BusyDays | null
   }) {
   // Everything the booking flow offers comes from these, never VENUES directly: only clubs that are live.
   const LIVE_VENUES = VENUES.filter(v => (liveSlugs ? liveSlugs.includes(v.slug) : v.isLive))
@@ -298,35 +301,24 @@ export default function BookingFlow({
       .then(b => { if (Array.isArray(b?.balances)) setGiftBalance(Object.fromEntries(b.balances.map((x: any) => [x.venueSlug, Number(x.cents) || 0]))) })
       .catch(() => { /* no gift credit shown: the safe way for this to fail */ })
   }, [])
-  const [dateBusyness, setDateBusyness] = useState<Record<string, number>>({})
-
-  // "Busy at a glance" on the date picker: how much of the venue's total
-  // court-time is already booked on each visible day, so people can see a
-  // quiet day without clicking into each one individually.
+  // Taken slots for the days on screen: sent with the page for the club it opens on, read here for any other club.
+  // From them, "busy at a glance" on the date picker (how much of the club's court-time is booked each day, so a
+  // quiet day shows without tapping into each) and a tapped day's free times, with no wait.
+  const [busyDays, setBusyDays] = useState<BusyDays | null>(initialBusy ?? null)
+  const datesKey = dates.join(',')
   useEffect(() => {
-    if (!venue) { setDateBusyness({}); return }
-    const venueCourts = courts.filter(c => (c as any).venue_slug === venue.slug)
-    if (venueCourts.length === 0) { setDateBusyness({}); return }
-    const courtIds = venueCourts.map(c => c.id)
-    const OPEN_MINUTES_PER_DAY = (22 - 7) * 60
-
-    readBusy(supabase, (q: any) => q
-      .select('date, duration_minutes')
-      .in('court_id', courtIds)
-      .in('date', dates)
-      .in('status', ['confirmed', 'blocked']))
-      .then((data: any) => {
-        const bookedMinutes: Record<string, number> = {}
-        ;(data ?? []).forEach((b: any) => {
-          bookedMinutes[b.date] = (bookedMinutes[b.date] ?? 0) + (b.duration_minutes ?? 60)
-        })
-        const capacity = venueCourts.length * OPEN_MINUTES_PER_DAY
-        const busyness: Record<string, number> = {}
-        dates.forEach(d => { busyness[d] = Math.min((bookedMinutes[d] ?? 0) / capacity, 1) })
-        setDateBusyness(busyness)
-      })
+    if (!venue) return
+    const ids = courts.filter(c => (c as any).venue_slug === venue.slug).map(c => c.id)
+    if (ids.length === 0 || coversDays(busyDays, venue.slug, dates)) return
+    let cancelled = false
+    readBusyDays(supabase, ids, dates).then(rows => { if (!cancelled) setBusyDays({ venue: venue.slug, dates, rows }) })
+      .catch(() => { /* no signal: the labels just don't show */ })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [venue?.slug])
+  }, [venue?.slug, datesKey])
+  const dateBusyness: Record<string, number> = venue && busyDays?.venue === venue.slug
+    ? dayBusynessFrom(busyDays.rows, dates, courts.filter(c => (c as any).venue_slug === venue.slug).length)
+    : {}
 
   const busynessLabel = (ratio: number | undefined) => {
     if (ratio === undefined) return null
@@ -504,24 +496,19 @@ export default function BookingFlow({
     if (!venue || !date) { setBusyByCourt({}); return }
     const ids = courts.filter(c => (c as any).venue_slug === venue.slug).map(c => c.id)
     if (ids.length === 0) { setBusyByCourt({}); return }
+    // Shown at once from the days already loaded; then read again, in case a court went since the page opened.
+    setBusyByCourt(coversDays(busyDays, venue.slug, [date]) ? busyByCourtFrom(busyDays.rows.filter(r => r.date === date), ids) : {})
+    let cancelled = false
     readBusy(supabase, (q: any) => q
       .select('court_id, start_time, duration_minutes')
       .in('court_id', ids)
       .eq('date', date)
-      .in('status', ['confirmed', 'blocked']))
-      .then((data: any) => {
-        const busy: Record<string, Set<number>> = {}
-        for (const id of ids) busy[id] = new Set<number>()
-        ;(data ?? []).forEach((b: any) => {
-          const start = parseInt(b.start_time.slice(0, 2)) * 60 + parseInt(b.start_time.slice(3, 5))
-          for (let m = 0; m < (b.duration_minutes ?? 60); m += 30) {
-            busy[b.court_id]?.add(start + m)
-          }
-        })
-        setBusyByCourt(busy)
-      })
+      .in('status', ['confirmed', 'blocked']), { strict: true })
+      .then((data: any) => { if (!cancelled) setBusyByCourt(busyByCourtFrom(data ?? [], ids)) })
+      .catch(() => { /* no signal: keep what's shown (from the page), never "all free" */ })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [venue?.slug, date])
+  }, [venue?.slug, date, busyDays?.venue])
 
   // Courts at this venue, narrowed to the chosen type where the venue has
   // more than one (Wellington's singles/doubles, Camps Bay's indoor/outdoor).

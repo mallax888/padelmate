@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useRef, useId, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { createClient } from '@/lib/supabase-browser'
+import { browserClient } from '@/lib/supabase-lazy'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
@@ -15,7 +15,6 @@ type Notification = {
 }
 
 export default function NotificationBell({ userId, panelPosition = 'top-right' }: { userId: string; panelPosition?: 'top-right' | 'flyout' }) {
-  const [supabase] = useState(() => createClient())
   const router = useRouter()
   const channelId = useId()
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -31,14 +30,14 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   const hasRead = notifications.some(n => n.read)
 
   const fetchNotifications = useCallback(async () => {
-    const { data } = await supabase
+    const { data } = await (await browserClient())
       .from('notifications')
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(20)
     if (data) setNotifications(data)
-  }, [supabase, userId])
+  }, [userId])
 
   useEffect(() => {
     fetchNotifications()
@@ -48,18 +47,25 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     // desktop sidebar, swapped via CSS not unmounting), and Supabase's browser
     // client is a singleton that reuses any existing channel with the same name,
     // so a shared name throws when the second instance tries to attach its listener.
-    const channel = supabase
-      .channel(`notifications:${channelId}`)
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'notifications',
-        filter: `user_id=eq.${userId}`,
-      }, () => fetchNotifications())
-      .subscribe()
+    // The client loads just after the page shows (lib/supabase-lazy).
+    let alive = true
+    let stop = () => {}
+    browserClient().then(supabase => {
+      if (!alive) return
+      const channel = supabase
+        .channel(`notifications:${channelId}`)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        }, () => fetchNotifications())
+        .subscribe()
 
-    return () => { supabase.removeChannel(channel) }
-  }, [userId, channelId, supabase, fetchNotifications])
+      stop = () => { supabase.removeChannel(channel) }
+    })
+    return () => { alive = false; stop() }
+  }, [userId, channelId, fetchNotifications])
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -92,7 +98,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   }, [open, panelPosition])
 
   const markAllRead = async () => {
-    await supabase
+    await (await browserClient())
       .from('notifications')
       .update({ read: true })
       .eq('user_id', userId)
@@ -101,7 +107,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   }
 
   const markRead = async (id: string) => {
-    await supabase
+    await (await browserClient())
       .from('notifications')
       .update({ read: true })
       .eq('id', id)
@@ -113,7 +119,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     // rows instead of erroring -- .select() lets us tell "deleted" apart from
     // "blocked" so the UI doesn't optimistically clear a row that's still
     // sitting in the database (it would just reappear on next fetch).
-    const { data, error } = await supabase.from('notifications').delete().eq('id', id).select('id')
+    const { data, error } = await (await browserClient()).from('notifications').delete().eq('id', id).select('id')
     if (error || !data || data.length === 0) {
       toast.error('Could not delete notification')
       return
@@ -122,7 +128,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   }
 
   const clearRead = async () => {
-    const { data, error } = await supabase
+    const { data, error } = await (await browserClient())
       .from('notifications')
       .delete()
       .eq('user_id', userId)
