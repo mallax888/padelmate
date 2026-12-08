@@ -1,3 +1,4 @@
+import { computeCourtDay } from '../../lib/court-day'
 // Unit checks for the pure logic behind the club picker, the public club page and a player's page.
 // Run: npx -y tsx@4.19.2 testing/unit/logic.test.ts
 import assert from 'node:assert/strict'
@@ -58,5 +59,13 @@ check('Home share chips list names properly: "A, B and C"', () => {
   assert.deepEqual(shareChips({ paid: ['Sam'], waiting: ['Jonesy', 'André', 'Gavin'] }).map(c => c.text), ['Sam paid', "Jonesy, André and Gavin haven't paid yet"])
   assert.equal(shareChips({ paid: [], waiting: ['Jo', 'Al'] })[0].text, "Jo and Al haven't paid yet")
   assert.equal(shareChips({ paid: [], waiting: ['Jo'] })[0].text, "Jo hasn't paid yet")
+})
+check('court day: "Courts closed" once the last hour has started, not "Sold out" with nothing booked', () => {
+  const courts = [{ id: 'c1', name: 'Court 1', price_per_hour: 40 }] as any
+  const at = (nowMinutes: number) => computeCourtDay({ courts, bookings: [], date: '2026-12-08', nowMinutes })
+  const last = at(0).endHour - 1
+  assert.equal(at(last * 60 - 1).finished, false)   // the last hour hasn't started: still bookable
+  assert.equal(at(last * 60 + 4).finished, true)    // 4 minutes into the last hour: nothing left to book
+  assert.equal(at(last * 60 + 4).openNow, 0)
 })
 console.log(`${pass} passed, 0 failed`)

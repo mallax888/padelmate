@@ -34,7 +34,7 @@ export type CourtDay = {
   pct: number | null
   openNow: number
   openValue: number
-  finished: boolean // every hour of the day has started or passed
+  finished: boolean // every hour of the day has started or passed: nothing more can be booked today ("Courts closed")
 }
 
 export function computeCourtDay(
@@ -79,7 +79,7 @@ export function computeCourtDay(
     pct: sellable > 0 ? Math.round((booked / sellable) * 100) : null,
     openNow: sum(r => r.openNow),
     openValue: Math.round(sum(r => r.openValue) * 100) / 100,
-    finished: endHour * 60 <= nowMinutes || endHour <= firstHour,
+    finished: (endHour - 1) * 60 < nowMinutes || endHour <= firstHour, // no hour left that can still start
   }
 }
 
