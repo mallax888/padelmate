@@ -1,3 +1,4 @@
+import { venueClock } from '@/lib/today'
 import { VENUES } from '@/lib/venues'
 import { keepClubAccountsOut } from '@/lib/club-guard'
 import { createServerClient } from '@/lib/supabase-server'
@@ -117,7 +118,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
         header={<div className="mb-6"><h1 className="text-2xl font-semibold">Book a court</h1><p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Select a date, court and time to make your booking</p></div>}
         liveSlugs={await liveClubSlugs()} soonSlugs={await soonClubSlugs()} myClubWaits={await myClubWaits(createAdminClient(), userId)} courts={courts ?? []} profile={profile!} userId={userId} recentPlayers={recentPlayers} venueSettings={venueSettings} rules={await loadRules(createAdminClient())}
         waits={waits} waitlistOn={waitlistOn} waitPrefill={waitPrefill}
-        regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} priceTests={await loadPriceTests(createAdminClient())} todayStr={localDateStr()} />
+        regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} priceTests={await loadPriceTests(createAdminClient())} todayStr={venueClock(((profile as any)?.home_venue_slug ?? 'auckland-takapuna') as string, Date.now()).date} />
     </div>
   )
 }

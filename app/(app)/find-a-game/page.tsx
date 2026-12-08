@@ -63,7 +63,7 @@ export default async function FindGamePage() {
           Games you can join, soonest first — or open one of your own when you book
         </p>
       </div>
-      <SidePanelLayout anchor="[data-testid=your-level], [data-testid=open-game]" panel={<>
+      <SidePanelLayout anchor="[data-testid=your-level], [data-testid=open-game], [data-testid=open-play-empty]" panel={<>
         <PanelCard title="How open play works" testId="open-play-how">
           <ol className="text-[13.5px] leading-relaxed list-decimal pl-4 space-y-1" style={{ color: 'var(--text-muted)' }}>
             <li>Pick a game at your level and tap Join.</li>

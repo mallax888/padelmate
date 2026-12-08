@@ -171,7 +171,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
           : <span className="inline-flex items-center rounded-full px-3.5 text-[12.5px] font-bold" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{venue.name}</span>}
         {back && <button type="button" onClick={() => setStep('home')} className="inline-flex items-center text-[13px] font-bold" style={{ minHeight: 40, color: 'var(--brand-primary-text)' }}>‹ Setup</button>}
       </div>
-      <Progress done={doneCount - 1} />
+      {/* The three setup steps; once the club is open and showing its settings tiles, they're done and not shown. */}
+      {!(isOpen && courtsDone && (step === 'home' || step === 'live')) && <Progress done={doneCount - 1} />}
     </>
   )
 

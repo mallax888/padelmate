@@ -45,8 +45,10 @@ export default function LoginPage() {
     if (error) {
       toast.error(error.message)
     } else {
-      try { sessionStorage.removeItem(CHECK_EMAIL_KEY) } catch { /* private window */ }
-      toast.success('Welcome back!')
+      // Someone who has only just signed up (and confirmed their email) is new here, not back.
+      let firstTime = false
+      try { firstTime = !!sessionStorage.getItem(CHECK_EMAIL_KEY); sessionStorage.removeItem(CHECK_EMAIL_KEY) } catch { /* private window */ }
+      toast.success(firstTime ? 'Welcome to PadelTech!' : 'Welcome back!')
       router.push(returnTarget())
       router.refresh()
     }

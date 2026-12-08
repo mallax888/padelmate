@@ -4,8 +4,8 @@ import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
 const court = n => sql(`select id from courts where venue_slug = 'auckland-takapuna' and name = 'Court ${n}' order by created_at limit 1`)
-const add = (c, from, to) => sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id) values ('${PEOPLE.alice.id}', '${court(c)}', current_date, '${from}', '${to}', ${(+to.slice(0, 2) * 60 + +to.slice(3)) - (+from.slice(0, 2) * 60 + +from.slice(3))}, 'confirmed', 70, 'card', 'pi_t') returning id`)
-sql(`delete from bookings where date = current_date and user_id = '${PEOPLE.alice.id}'`)
+const add = (c, from, to) => sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id) values ('${PEOPLE.alice.id}', '${court(c)}', (now() at time zone 'Pacific/Auckland')::date, '${from}', '${to}', ${(+to.slice(0, 2) * 60 + +to.slice(3)) - (+from.slice(0, 2) * 60 + +from.slice(3))}, 'confirmed', 70, 'card', 'pi_t') returning id`)
+sql(`delete from bookings where date = (now() at time zone 'Pacific/Auckland')::date and user_id = '${PEOPLE.alice.id}' and stripe_payment_id = 'pi_t'`)
 add(1, '11:30', '12:30'); add(2, '10:00', '11:30'); add(3, '15:00', '16:30'); add(4, '09:30', '10:00')
 
 const b = await chromium.launch()
@@ -45,6 +45,8 @@ await dst.scrollIntoViewIfNeeded()
 const dt = await p.evaluateHandle(() => new DataTransfer())
 await src.dispatchEvent('dragstart', { dataTransfer: dt }); await dst.dispatchEvent('dragover', { dataTransfer: dt }); await dst.dispatchEvent('drop', { dataTransfer: dt })
 await p.waitForTimeout(2500)
-ok('Drag: the booking moves to Court 4, 1:30 to 2:30 pm', sql(`select c.name || ' ' || b.start_time || '-' || b.end_time from bookings b join courts c on c.id = b.court_id where b.user_id = '${PEOPLE.alice.id}' and b.date = current_date and b.start_time = '13:30'`) === 'Court 4 13:30:00-14:30:00')
+ok('Drag: the booking moves to Court 4, 1:30 to 2:30 pm', sql(`select c.name || ' ' || b.start_time || '-' || b.end_time from bookings b join courts c on c.id = b.court_id where b.user_id = '${PEOPLE.alice.id}' and b.date = (now() at time zone 'Pacific/Auckland')::date and b.start_time = '13:30'`) === 'Court 4 13:30:00-14:30:00')
 ok('No page errors', o.errors.length === 0, o.errors.join(' | '))
+// Leave nothing behind: later tests book their own games on these days.
+sql(`delete from bookings where date = (now() at time zone 'Pacific/Auckland')::date and user_id = '${PEOPLE.alice.id}' and stripe_payment_id = 'pi_t'`)
 await done(b)

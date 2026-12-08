@@ -1,0 +1,51 @@
+// Run-through 2 fixes. Dates follow the club's own clock (New Zealand), even on a phone set to another time zone or
+// when the server draws the page in UTC; with one club taking bookings, a player without a home club starts at "When?";
+// the number on a player card says it's a member number.
+import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
+import { execFileSync } from 'node:child_process'
+const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
+const CLUB = 'auckland-takapuna'
+const nz = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+const dayNum = String(Number(nz.slice(8)))
+const b = await chromium.launch()
+let liveBefore = ''
+const london = { viewport: { width: 1280, height: 900 }, timezoneId: 'Europe/London' }
+
+// A booking today (club time), late in the day so it hasn't started.
+const court = sql(`select id from courts where venue_slug = '${CLUB}' and name = 'Court 4' limit 1`)
+sql(`set session_replication_role = replica; delete from bookings where notes = 'club-clock';
+  insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, stripe_payment_id)
+  values ('${PEOPLE.cara.id}', '${court}', '${nz}', '23:00', '23:30', 30, 'confirmed', 35, 'card', 'club-clock', 'pi_club_clock')`)
+try {
+  const p = await open(b, 'alice', london)
+  await visit(p.page, `/book?club=${CLUB}`)
+  const first = (await p.page.locator('[data-testid=date-tile]').first().innerText().catch(() => '')).replace(/\s+/g, ' ')
+  ok("Booking: the first day is the club's today, on a phone set to London time", new RegExp(`\\b${dayNum}\\b`).test(first), `${first} vs ${nz}`)
+
+  const o = await open(b, 'owner', london)
+  await visit(o.page, `/admin?tab=board&venue=${CLUB}`); await o.page.waitForTimeout(800)
+  const board = await o.page.locator('main').innerText()
+  const todays = Number((board.match(/Today.s bookings\s*(\d+)/) ?? [])[1] ?? -1)
+  const expect = Number(sql(`select count(*) from bookings b join courts c on c.id = b.court_id where c.venue_slug = '${CLUB}' and b.date = '${nz}' and b.status <> 'cancelled'`))
+  ok("Board: Today's bookings counts the club's today", todays === expect && expect > 0, `${todays} vs ${expect}`)
+  await visit(o.page, `/admin?tab=reports&venue=${CLUB}`); await o.page.waitForTimeout(800)
+  const range = (await o.page.locator('main').innerText()).match(/to (\d+ \w+ \d{4})/)?.[1] ?? ''
+  const nzLong = new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
+  ok("Reports: the period runs to the club's today", range.replace(/\s+/g, ' ') === nzLong.replace(/\s+/g, ' '), `${range} vs ${nzLong}`)
+
+  // One club taking bookings, no home club: straight to "When?".
+  // Only Takapuna taking bookings for this check (other tests switch more clubs on); put them back after.
+  liveBefore = sql(`select string_agg(venue_slug, ',') from venue_settings where is_live and venue_slug <> '${CLUB}'`)
+  if (liveBefore) sql(`update venue_settings set is_live = false where venue_slug in (${liveBefore.split(',').map(x => `'${x}'`).join(',')})`)
+  sql(`update profiles set home_venue_slug = null where id = '${PEOPLE.ben.id}'`)
+  const n = await open(b, 'ben', { viewport: { width: 390, height: 844 } })
+  await visit(n.page, '/book')
+  ok('One club taking bookings: a player with no home club starts at "When?"', await n.page.locator('[data-testid=date-tile]').count() > 0 && !/Choose a city/.test(await n.page.locator('main').innerText()))
+  await visit(n.page, '/players')
+  ok('Player cards say "Member #", not a bare number that reads like a ranking', /Member #\d+/.test(await n.page.locator('main').innerText()))
+  ok('No page errors', [p, o, n].every(x => x.errors.length === 0), [...p.errors, ...o.errors, ...n.errors].join(' | '))
+} finally {
+  sql(`update profiles set home_venue_slug = '${CLUB}' where id = '${PEOPLE.ben.id}'; delete from bookings where notes = 'club-clock'`)
+  if (liveBefore) sql(`update venue_settings set is_live = true where venue_slug in (${liveBefore.split(',').map(x => `'${x}'`).join(',')})`)
+}
+await done(b)

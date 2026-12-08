@@ -59,4 +59,6 @@ await visit(ph.page, '/admin?tab=courts'); await ph.page.locator('[data-testid=c
 const box = await ph.page.locator('[data-testid=block-sheet]').boundingBox(); const vh = ph.page.viewportSize().height
 ok('Phone: Block a court sits at the bottom of the screen, full width', !!box && Math.abs(box.y + box.height - vh) <= 2 && box.width >= 380, JSON.stringify(box))
 ok('Phone: Cancel and the action are on screen without scrolling', await ph.page.evaluate(() => { const r = document.querySelector('[data-testid=sheet-action]').getBoundingClientRect(); return r.bottom <= window.innerHeight && r.top >= 0 }))
+// Leave nothing behind: the maintenance block would sit on later tests' courts.
+sql(`delete from bookings where status = 'blocked' and notes = 'Maintenance' and start_time = '14:00'`)
 await done(b)
