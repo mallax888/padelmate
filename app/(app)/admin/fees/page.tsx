@@ -8,6 +8,7 @@ import { loadClubAccount, feeOf } from '@/lib/club-payments'
 import { feeText } from '@/lib/fee-changes'
 import ClubPicker from '@/components/ui/ClubPicker'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Fee statement' }
 export const dynamic = 'force-dynamic'
@@ -18,6 +19,7 @@ const MUTED = { color: 'var(--text-muted)' } as const
 
 // A club's monthly fee statement: every card payment, PadelTech's fee, Stripe's card fee and what reached the club.
 export default async function FeesPage({ searchParams }: { searchParams?: { venue?: string; month?: string } }) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const admin = createAdminClient() as any
   const { clubs, slug } = await ownerClubs(admin, searchParams?.venue)
   const months = recentMonths(slug, Date.now())

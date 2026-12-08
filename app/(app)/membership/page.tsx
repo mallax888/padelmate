@@ -8,10 +8,12 @@ import { timezoneForVenueSlug } from '@/lib/timezone'
 import { loadPlanRows } from '@/lib/club-plans'
 import { getVenue, VENUES } from '@/lib/venues'
 import { giftBalances } from '@/lib/gift-cards-server'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Membership' }
 
 export default async function MembershipPage() {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/membership')
   const { data: { session } } = await supabase.auth.getSession()

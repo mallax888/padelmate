@@ -1,4 +1,4 @@
-﻿import { gameHasEnded } from '@/lib/game-over'
+import { gameHasEnded } from '@/lib/game-over'
 import { keepClubAccountsOut } from '@/lib/club-guard'
 import { prepayReady } from '@/lib/regulars'
 import { createServerClient } from '@/lib/supabase-server'
@@ -12,9 +12,11 @@ import { venueInstant, timezoneForVenueSlug } from '@/lib/timezone'
 import { localDateStr } from '@/lib/utils'
 import { effectivePlans, planOf } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'My bookings' }
 export default async function MyBookingsPage() {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/mybookings')
   const { data: { session } } = await supabase.auth.getSession()

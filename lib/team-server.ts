@@ -5,10 +5,12 @@
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { reachOf, type Reach } from '@/lib/team'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export type TeamCaller = { id: string; role: string; reach: Reach; homeVenueSlug: string | null; name: string | null; seesMoney: boolean; email: string | null }
 
 export async function loadTeamCaller(): Promise<TeamCaller | null> {
+  await syncClubs()
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) return null

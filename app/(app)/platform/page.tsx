@@ -13,6 +13,7 @@ import { getVenue } from '@/lib/venues'
 import { applyDueFeeChanges, loadFeeHistory } from '@/lib/fee-changes-server'
 import { canChangeFees } from '@/lib/fee-changes'
 import { venueClock } from '@/lib/today'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Clubs and fees' }
 export const dynamic = 'force-dynamic'
@@ -22,13 +23,14 @@ export default async function PlatformPage() {
   const caller = await loadTeamCaller()
   if (!caller) redirect('/club/login')
   if (!isPlatformAdmin(caller)) redirect('/')
+  await syncClubs({ force: true }) // the latest club list: approving checks whether a club is already on it
 
   const { data, error } = await (createAdminClient() as any).from('club_requests').select('*').order('created_at', { ascending: false }).limit(100)
   const requests: ClubRequest[] = (data ?? []).map((r: any) => ({
     id: r.id, clubName: r.club_name, country: r.country, city: r.city, address: r.address, courts: r.courts, phone: r.phone,
     contactName: r.contact_name, email: r.email, status: r.status, venueSlug: r.venue_slug, createdAt: r.created_at,
-    // The club the form named, if it is already in the list.
-    suggestedSlug: VENUES.find(v => v.name.toLowerCase() === String(r.club_name).trim().toLowerCase())?.slug ?? '',
+    // The club the form named, if it is already in the list; otherwise a new club made from the request.
+    suggestedSlug: VENUES.find(v => v.name.toLowerCase() === String(r.club_name).trim().toLowerCase())?.slug ?? 'new',
   }))
   // Any scheduled fee change whose day has come starts now, so the fees below are the ones in force.
   await applyDueFeeChanges(createAdminClient() as any, null)

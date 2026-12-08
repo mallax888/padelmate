@@ -4,6 +4,7 @@ import { lastMonthFor, loadMonthlyReport, moneySign } from '@/lib/insights-serve
 import { monthLabel, prevMonth } from '@/lib/insights'
 import { getVenue } from '@/lib/venues'
 import MonthlyReport from '@/components/admin/MonthlyReport'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Monthly report' }
 export const dynamic = 'force-dynamic'
@@ -11,6 +12,7 @@ export const dynamic = 'force-dynamic'
 const nextMonth = (m: string) => { const d = new Date(`${m}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7) }
 
 export default async function ReportPage({ searchParams }: { searchParams?: { venue?: string; month?: string } }) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const admin = createAdminClient() as any
   const { clubs, slug } = await ownerClubs(admin, searchParams?.venue)
   const nowMs = Date.now()

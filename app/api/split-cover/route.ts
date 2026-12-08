@@ -9,11 +9,13 @@ import { getAppUrl } from '@/lib/env'
 import { formatDate } from '@/lib/utils'
 import { coverQuote, shareDeadlineReady } from '@/lib/shares'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // The booker pays what their friends haven't, so the court is safe. Only the
 // booker, only while the booking holds its court, and the amount is worked out
 // here from the shares still unpaid, never taken from the browser.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   try {
     const supabase = createServerClient()
     const { data: { session } } = await supabase.auth.getSession()

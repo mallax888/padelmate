@@ -4,10 +4,12 @@ import { sendBatch } from '@/lib/contacts-server'
 import { cleanIntro } from '@/lib/contact-rules'
 import { getVenue } from '@/lib/venues'
 import { getAppUrl } from '@/lib/env'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // Sends the invite (or the one reminder) to the next batch of the club's contacts. The browser calls it again until nothing
 // remains. The owner has already seen the exact email and ticked the confirmation; the tick is required here too.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const body = await request.json().catch(() => ({}))
   const g = await ownerGuard(body); if (g.ok === false) return g.res
   const mode = body?.mode === 'remind' ? 'remind' : body?.mode === 'invite' ? 'invite' : null

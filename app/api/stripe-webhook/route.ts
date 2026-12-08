@@ -1,4 +1,4 @@
-﻿import { fmtClockRange } from '@/lib/clock'
+import { fmtClockRange } from '@/lib/clock'
 import { loadRule } from '@/lib/cancellation-server'
 import { afterText, freeUntilLine } from '@/lib/cancellation-rules'
 import { NextResponse } from 'next/server'
@@ -17,8 +17,10 @@ import { reportMoneyIssue } from '@/lib/report'
 import { recordConnectPayment } from '@/lib/club-payments'
 import { decodeParts, weeksPhrase } from '@/lib/regular-pay'
 import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-cards-server'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const body = await request.text()
   const sig = request.headers.get('stripe-signature')!
   // Two endpoints point here: PadelTech's own account, and (once Connect is switched on) the

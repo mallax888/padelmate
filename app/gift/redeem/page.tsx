@@ -6,6 +6,7 @@ import { normalGiftCode } from '@/lib/gift-cards'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import AuthShell from '@/components/auth/AuthShell'
 import GiftRedeem from '@/components/gift/GiftRedeem'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Your gift card' }
 export const dynamic = 'force-dynamic'
@@ -13,6 +14,7 @@ export const dynamic = 'force-dynamic'
 // Where the gift card email's button goes. Outside the (app) group on purpose, like an invite link: the person
 // opening it may not have an account yet, and should see the card before being asked to make one.
 export default async function RedeemPage({ searchParams }: { searchParams?: { code?: string } }) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const code = normalGiftCode(searchParams?.code)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()

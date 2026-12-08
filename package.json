@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/new-clubs.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

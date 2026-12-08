@@ -6,6 +6,7 @@ import { dayHours, toMinutes } from '@/lib/venue-hours'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { isSlotFull, MAX_ACTIVE_WAITS, toMin, WAIT_DURATIONS } from '@/lib/waitlist-rules'
 import { knownVenue } from '@/lib/waitlist'
+import { syncClubs } from '@/lib/clubs-sync'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^(?:[01]\d|2[0-3]):(?:00|30)$/
@@ -16,6 +17,7 @@ const MAX_DAYS_AHEAD = 60
 // inside opening hours and still in the future, and keeps each player to a few
 // waits at once.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })

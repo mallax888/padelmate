@@ -6,11 +6,13 @@ import { VENUES } from '@/lib/venues'
 import { venueClock } from '@/lib/today'
 import { DEFAULT_BRIEFING, briefingEmail, briefingPush, shouldSend } from '@/lib/briefing'
 import { briefingRecipients, loadBriefing, loadBriefingSettings, sendBriefingEmail } from '@/lib/briefing-server'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // The morning briefing for every club whose chosen hour has come. An hourly job calls this; each club gets
 // at most one a day (briefing_log), and only inside a few hours after its chosen time.
 //   ?venue=slug  run one club only      ?at=ISO-time  pretend it is that time (for checking by hand)
 export async function GET(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   if (!process.env.CRON_SECRET) return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET is not set' }, { status: 500 })
   if (request.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 

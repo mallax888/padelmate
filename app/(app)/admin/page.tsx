@@ -18,10 +18,12 @@ import { loadWaitlistDemand } from '@/lib/waitlist'
 import { loadOfferRows } from '@/lib/offers'
 import { loadPlanRows } from '@/lib/club-plans'
 import { loadCostsFor } from '@/lib/running-costs-server'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Club dashboard' }
 
 export default async function AdminPage({ searchParams }: { searchParams?: { tab?: string; venue?: string; plan?: string } }) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
 

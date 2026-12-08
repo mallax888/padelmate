@@ -3,9 +3,11 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { ownerForClub } from '@/lib/owner-route'
 import { addDays, SNOOZE_DAYS } from '@/lib/insights'
 import { venueClock } from '@/lib/today'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // "Not now": hides one of the club's suggestions for 30 days.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const body = await request.json().catch(() => ({}))
   const who = await ownerForClub(body?.venueSlug)
   if ('error' in who) return who.error

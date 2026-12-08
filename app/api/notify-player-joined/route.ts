@@ -6,11 +6,13 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { formatDate } from '@/lib/utils'
 import { getVenue } from '@/lib/venues'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // Same fix as the other find-a-game notify routes: was unauthenticated and
 // trusted every field from the client. Now requires the organizer's session
 // and looks the player/court/date/time up server-side.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {

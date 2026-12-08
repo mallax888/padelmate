@@ -2,8 +2,10 @@
 // Before the database update that adds the switch (048) is run, every club in the app's list counts as live, as before.
 import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES } from '@/lib/venues'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export async function liveClubSlugs(): Promise<string[]> {
+  await syncClubs()
   const { data, error } = await (createAdminClient() as any).from('venue_settings').select('venue_slug').eq('is_live', true)
   if (error) return VENUES.filter(v => v.isLive).map(v => v.slug)
   const on = new Set(((data ?? []) as any[]).map(r => r.venue_slug as string))
@@ -11,6 +13,7 @@ export async function liveClubSlugs(): Promise<string[]> {
 }
 
 export async function isClubLive(slug: string | null | undefined): Promise<boolean> {
+  await syncClubs()
   return !!slug && (await liveClubSlugs()).includes(slug)
 }
 
@@ -19,6 +22,7 @@ export type ClubState = 'off' | 'soon' | 'live'
 // Every club's state: live (bookable), soon (shown with "Tell me when it opens") or off (hidden). Before 049 there is
 // no "soon"; before 048 every club in the list is live.
 export async function clubStates(): Promise<Record<string, ClubState>> {
+  await syncClubs()
   const admin = createAdminClient() as any
   let { data, error } = await admin.from('venue_settings').select('venue_slug, is_live, coming_soon')
   if (error) ({ data, error } = await admin.from('venue_settings').select('venue_slug, is_live'))
@@ -29,6 +33,7 @@ export async function clubStates(): Promise<Record<string, ClubState>> {
 }
 
 export async function soonClubSlugs(): Promise<string[]> {
+  await syncClubs()
   const states = await clubStates()
   return VENUES.filter(v => states[v.slug] === 'soon').map(v => v.slug)
 }

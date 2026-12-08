@@ -3,12 +3,14 @@ import { Logo } from '@/components/ui/BrandMark'
 import { getVenue } from '@/lib/venues'
 import { maskEmail, verifyUnsub } from '@/lib/unsubscribe'
 import UnsubscribeButton from '@/components/club/UnsubscribeButton'
+import { syncClubs } from '@/lib/clubs-sync'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Unsubscribe | PadelTech', robots: { index: false } }
 
 // The page behind the Unsubscribe link in an invite or reminder. Asks first: opening the link alone changes nothing.
 export default async function UnsubscribePage({ searchParams }: { searchParams: { c?: string; s?: string } }) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const valid = verifyUnsub(searchParams?.c, searchParams?.s)
   let contact: { email: string; venue_slug: string; unsubscribed_at: string | null } | null = null
   if (valid) {

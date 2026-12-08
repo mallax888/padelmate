@@ -4,10 +4,12 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { getVenue } from '@/lib/venues'
 import { normalGiftCode } from '@/lib/gift-cards'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // Add a gift card to your account. A card can be added once, by one person; after that it comes off their bookings at
 // the card's club.
 export async function POST(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) return NextResponse.json({ error: 'Sign in first' }, { status: 401 })

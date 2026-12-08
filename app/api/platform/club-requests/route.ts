@@ -4,7 +4,9 @@ import { loadTeamCaller } from '@/lib/team-server'
 import { clubStates, setClubState } from '@/lib/live-clubs'
 import { isPlatformAdmin, newInviteToken, inviteExpiry } from '@/lib/club-access'
 import { emailHasAccount, escapeHtml, joinLink, sendClubEmail } from '@/lib/club-server'
-import { VENUES } from '@/lib/venues'
+import { VENUES, COUNTRIES, addClubs, getVenue } from '@/lib/venues'
+import { planNewClub } from '@/lib/new-club-rules'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // The platform admin approves or declines a "Start a club" request. Approving creates a
 // one-time invite for the first owner of that club, emailed as a set-password link.
@@ -33,12 +35,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  // Approve: the club has to be one the app knows (the club list is fixed in code for now).
-  const venue = VENUES.find(v => v.slug === b.venueSlug)
-  if (!venue) return NextResponse.json({ error: 'Choose which club this is in the list. If it is not there yet, it has to be added first.' }, { status: 400 })
+  // Approve: a club already on PadelTech's list, or ("new") a brand-new club made from the request itself.
+  const makeNew = b.venueSlug === 'new'
+  if (!makeNew && !VENUES.some(v => v.slug === b.venueSlug)) return NextResponse.json({ error: 'Choose which club this is, or "New club" to add it.' }, { status: 400 })
   if (await emailHasAccount(admin, req.email)) {
     return NextResponse.json({ error: 'That email already has a PadelTech account (probably a player). Ask them for a different work email, then decline this and have them send it again.' }, { status: 409 })
   }
+  let slug: string = b.venueSlug
+  if (makeNew) {
+    const plan = planNewClub({ name: req.club_name, country: req.country, city: req.city, address: req.address, courts: req.courts }, COUNTRIES, VENUES.map(v => v.slug))
+    if ('error' in plan) return NextResponse.json({ error: plan.error }, { status: 400 })
+    const { error: clubError } = await admin.from('new_clubs').insert({ ...plan.club, request_id: req.id })
+    if (clubError) {
+      console.error('Could not add the new club', clubError)
+      const missing = /new_clubs/.test(String(clubError.message ?? '')) && /exist|schema cache/.test(String(clubError.message ?? ''))
+      return NextResponse.json({ error: missing ? 'Adding new clubs needs the database update 063 first.' : 'Could not add the club. Please try again.' }, { status: missing ? 503 : 500 })
+    }
+    addClubs([plan.club])
+    await syncClubs({ force: true })
+    slug = plan.club.slug
+    // A fresh copy of the app that knows the club everywhere, if a Vercel deploy hook is set (optional: until the next
+    // update, pages top the list up from the database themselves).
+    if (process.env.VERCEL_DEPLOY_HOOK_URL) await fetch(process.env.VERCEL_DEPLOY_HOOK_URL, { method: 'POST', signal: AbortSignal.timeout(5000) }).catch(() => null)
+  }
+  const venue = getVenue(slug)
 
   const { token, hash } = newInviteToken()
   const { error: inviteError } = await admin.from('team_invites').insert({

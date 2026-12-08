@@ -1,4 +1,4 @@
-import { getVenue } from '@/lib/venues'
+import { countryOfRegion, getVenue } from '@/lib/venues'
 
 // A booking stores a plain date ('2026-09-20') and a plain time ('19:00:00')
 // meaning the wall clock at the court. That's the right thing to store -- 7pm
@@ -46,8 +46,11 @@ const REGION_TIMEZONES: Record<string, string> = {
 // fix.
 const DEFAULT_TIMEZONE = 'Pacific/Auckland'
 
+// A city added with a new club (not in the list above) takes its country's main time zone.
+const COUNTRY_TIMEZONES: Record<string, string> = { 'New Zealand': 'Pacific/Auckland', 'South Africa': 'Africa/Johannesburg', Australia: 'Australia/Sydney' }
+
 export function timezoneForRegion(region: string | undefined): string {
-  return (region && REGION_TIMEZONES[region]) || DEFAULT_TIMEZONE
+  return (region && (REGION_TIMEZONES[region] ?? COUNTRY_TIMEZONES[countryOfRegion(region) ?? ''])) || DEFAULT_TIMEZONE
 }
 
 export function timezoneForVenueSlug(venueSlug: string | null | undefined): string {

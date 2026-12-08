@@ -1,4 +1,4 @@
-﻿import type { Metadata, Viewport } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter, Manrope } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
@@ -9,6 +9,8 @@ import Script from 'next/script'
 import SupportChatButton from '@/components/ui/SupportChatButton'
 import AskHost from '@/components/ui/AskHost'
 import ThemeColorSync from '@/components/ui/ThemeColorSync'
+import ClubsRegistry from '@/components/ClubsRegistry'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // --font-body lets a style ask for Inter by name: the font loads under a made-up family name, so a plain 'Inter' falls back to Arial.
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' })
@@ -44,7 +46,9 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const supabase = createServerClient()
-  const { data: { session } } = await supabase.auth.getSession()
+  // Clubs approved since this copy of the app was built: added to the server's club list, and handed to the phone
+  // (ClubsRegistry, first in the page so everything after it sees them).
+  const [{ data: { session } }, newClubs] = await Promise.all([supabase.auth.getSession(), syncClubs()])
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -56,6 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="icon" href="/icons/icon-v6-192.png" type="image/png" />
       </head>
       <body className={`${inter.className} ${inter.variable} ${manrope.variable}`}>
+        <ClubsRegistry clubs={newClubs} />
         <ThemeProvider defaultTheme="system" enableSystem>
           <ThemeColorSync />
           <AuthProvider session={session}>

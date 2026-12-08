@@ -10,6 +10,7 @@ import { getVenue } from '@/lib/venues'
 import { getAppUrl } from '@/lib/env'
 import { alertNewOpenGames } from '@/lib/open-play-alerts-server'
 import { sendDueGiftCards } from '@/lib/gift-cards-server'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // The "your game is in 2 hours" email: the game at a glance, who's playing, whether everyone has paid, and directions.
 // Best effort: a failed email never stops the reminder being marked sent.
@@ -59,6 +60,7 @@ const WINDOW_START_MIN = 105
 const WINDOW_END_MIN = 135
 
 export async function GET(request: Request) {
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   if (!process.env.CRON_SECRET) {
     console.error('CRON_SECRET is not set on this deployment — booking reminders cannot run')
     return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET is not set' }, { status: 500 })
