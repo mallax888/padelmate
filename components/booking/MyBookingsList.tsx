@@ -496,9 +496,20 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
       <div className="flex gap-1 mt-3" data-testid="regular-bar" aria-label={`${paidCount} of ${r.weeks} weeks paid`}>
         {rows.map(w => <span key={w.date} className="flex-1 rounded-full" style={{ height: 6, background: look(w).bar }} />)}
       </div>
-      <div className="flex items-center justify-between gap-3 mt-2 text-[12px]" style={{ color: 'var(--text-muted)' }}>
-        <span className="min-w-0 truncate">{nextDue ? <>Next to pay: <b style={{ color: 'var(--text-primary)' }}>{fmtShort(nextDue.date)}</b>{nextDue.payBy ? `, by ${fmtPayBy(nextDue.payBy, tz)}` : ''}</> : coming.length ? 'Nothing to pay right now' : 'All weeks played'}</span>
-        <span className="shrink-0">{paidCount} of {r.weeks} paid</span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2.5 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+        <span className="min-w-0 flex-1">{paidCount} of {r.weeks} weeks paid{nextDue ? <> · next <b style={{ color: 'var(--text-primary)' }}>{fmtShort(nextDue.date)}</b>{nextDue.payBy ? `, by ${fmtPayBy(nextDue.payBy, tz)}` : ''}</> : coming.length ? ' · nothing to pay right now' : ' · all weeks played'}</span>
+        {nextDue && prepayOn && dueWeeks.length > 1 && (
+          <button type="button" onClick={payAll} disabled={payingAll || paying !== null} data-testid="pay-all-due"
+            className="shrink-0 rounded-[10px] px-3 text-[12.5px] font-extrabold disabled:opacity-50" style={{ minHeight: 34, color: 'var(--text-primary)', border: '1px solid var(--border)', background: 'var(--bg-raised)' }}>
+            {payingAll ? 'Opening…' : `Pay all ${dueWeeks.length}${weekPrice > 0 ? ` · ${formatPrice(weekPrice * dueWeeks.length, currency)}` : ''}`}
+          </button>
+        )}
+        {nextDue && (
+          <button type="button" onClick={() => payWeek(nextDue.bookingId)} disabled={paying !== null || payingAll} data-testid="regular-pay-next" aria-label={`Pay for ${fmtShort(nextDue.date)}`}
+            className="shrink-0 rounded-[10px] px-3.5 text-[12.5px] font-black text-white disabled:opacity-50" style={{ minHeight: 34, background: 'var(--brand-primary)' }}>
+            {paying === nextDue.bookingId ? 'Opening…' : `Pay ${weekPrice > 0 ? formatPrice(weekPrice, currency) : ''}`.trim()}
+          </button>
+        )}
       </div>
 
       {open && (
@@ -518,14 +529,6 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
         </div>
       )}
 
-      {nextDue && (
-        <div className="flex flex-col gap-2 mt-3">
-          <PayButton ariaLabel={`Pay for ${fmtShort(nextDue.date)}`} amount={weekPrice > 0 ? formatPrice(weekPrice, currency) : null} onClick={() => payWeek(nextDue.bookingId)} busy={paying === nextDue.bookingId} disabled={paying !== null || payingAll} testId="regular-pay-next" />
-          {prepayOn && dueWeeks.length > 1 && (
-            <PayButton variant="other" label={`Pay all ${dueWeeks.length} weeks`} amount={weekPrice > 0 ? formatPrice(weekPrice * dueWeeks.length, currency) : null} onClick={payAll} busy={payingAll} disabled={paying !== null} testId="pay-all-due" />
-          )}
-        </div>
-      )}
 
       {open && (
         <>
@@ -874,11 +877,6 @@ function MyBookingsListInner({
       {hasUpcoming && justPaid && <PushRemindersPrompt highlight />}
 
       <SidePanelLayout panelFirstOnPhone anchor="[data-testid=booking-row], [data-testid=joined-row], [data-testid=past-row]" panel={<>
-        {!showHistory && regulars.length > 0 && (
-          <div className="space-y-4" data-testid="regulars">
-            {regulars.map(r => <RegularCard key={r.id} series={r} bookings={bookings} onSkip={handleCancel} prepayOn={prepayOn} />)}
-          </div>
-        )}
         <div className="hidden lg:block">
           <PanelCard title="Your account" testId="my-account">
             <PanelRow label="Credit to spend" value={formatPrice(profile?.credits ?? 0, currencyForRegion(VENUES.find(v => v.slug === homeSlug)?.region))} strong={(profile?.credits ?? 0) > 0 ? 'var(--brand-green)' : undefined} />
@@ -904,6 +902,16 @@ function MyBookingsListInner({
         </button>
       </div>
 
+
+      {/* Weekly games: in the list with everything else (not off to the side), each with its weeks paid and a small Pay. */}
+      {!showHistory && regulars.length > 0 && (
+        <div className="mb-5" data-testid="regulars">
+          <div className="text-[11.5px] font-extrabold uppercase mb-2 px-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Weekly games</div>
+          <div className="space-y-3">
+            {regulars.map(r => <RegularCard key={r.id} series={r} bookings={bookings} onSkip={handleCancel} prepayOn={prepayOn} />)}
+          </div>
+        </div>
+      )}
 
       {!showHistory && (
         !hasUpcoming ? (

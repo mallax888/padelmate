@@ -11,7 +11,7 @@ const muted = { color: 'var(--text-muted)' } as const
 const whole = (n: number, currency: CurrencyCode) => formatPrice(n, currency)
 
 // A club's running costs. They turn into the dashed breakeven line on the Reports chart. Owners only (front desk never sees money).
-// The amount saves with the Save button; the on/off switch saves as it is flipped.
+// The amount saves with the Save button. Showing or hiding the breakeven line is a switch on the Reports chart itself.
 export default function RunningCostsSettings({ venueSlug, costs, currency }: { venueSlug: string; costs: RunningCosts | null; currency: CurrencyCode }) {
   const router = useRouter()
   const [c, setC] = useState<RunningCosts | null>(costs)
@@ -31,7 +31,6 @@ export default function RunningCostsSettings({ venueSlug, costs, currency }: { v
   const valid = Number.isFinite(typed) && typed >= 0 && typed <= 1_000_000
   const changed = c ? typed !== c.monthly : false
   const saveAmount = () => { if (!c || !valid) return; const next = Math.round(typed * 100) / 100; void post({ monthly: next }, ok => { if (ok) setC({ ...c, monthly: next }) }) }
-  const flip = () => { if (!c) return; const before = c; setC({ ...c, show: !c.show }); void post({ show: !before.show }, ok => { if (!ok) setC(before) }) }
   const daily = valid && typed > 0 ? dailyBreakeven(typed) : 0
 
   return (
@@ -60,14 +59,6 @@ export default function RunningCostsSettings({ venueSlug, costs, currency }: { v
             <p className="text-[12px] mt-1.5 leading-relaxed" style={muted} data-testid="running-costs-daily">
               {!valid ? 'Enter a number, like 9000.' : daily > 0 ? <>That works out at {perDayText(whole(daily, currency))}. PadelTech&apos;s 3% fee is already taken off your takings, so leave it out.</> : 'Leave it empty if you would rather not use the breakeven line.'}
             </p>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>Show the breakeven line on Reports</span>
-            <button type="button" role="switch" aria-checked={c.show} aria-label="Show the breakeven line on Reports" disabled={busy} onClick={flip}
-              className="shrink-0 relative rounded-full disabled:opacity-60" data-testid="running-costs-switch"
-              style={{ width: 46, height: 28, background: c.show ? 'var(--today-block-bg)' : 'var(--bg-raised)', boxShadow: c.show ? 'var(--today-block-shadow)' : 'none', border: '1px solid var(--border)' }}>
-              <span aria-hidden className="absolute rounded-full" style={{ top: 3, left: c.show ? 21 : 3, width: 20, height: 20, background: c.show ? 'var(--today-block-fg)' : 'var(--text-subtle)', transition: 'left .15s' }} />
-            </button>
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -20,8 +20,8 @@
   --today-grad:         linear-gradient(180deg,rgba(15,21,28,0.14),rgba(15,21,28,0.04));
   --today-edge:         rgba(15,21,28,0.22);
   --today-block-bg:     linear-gradient(180deg,#2a3541,#0F151C);
-  --nav-tile-bg:        linear-gradient(160deg, rgba(31,154,95,0.16), rgba(31,154,95,0.10));
-  --nav-tile-fg:        #1a7a4b;
+  --nav-tile-bg:        linear-gradient(160deg, #26b572, #188a55);
+  --nav-tile-fg:        #FFFFFF;
   --today-block-fg:     #FFFFFF;
   --today-block-shadow: 0 8px 18px rgba(15,21,28,0.28);
   --text-primary:       #0F151C;
