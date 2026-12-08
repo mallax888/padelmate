@@ -4,7 +4,9 @@ const SECRET = 'test-secret-test-secret-test-secret-123456'
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url')
 export const sign = claims => { const h = b64({ alg: 'HS256', typ: 'JWT' }), p = b64(claims); return `${h}.${p}.${crypto.createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url')}` }
 const q = sql => execFileSync("psql", ["-h", "/tmp", "-p", "5434", "-U", "postgres", "-d", "padel", "-At", "-c", sql]).toString().trim()
-const session = u => { const now = Math.floor(Date.now() / 1000); const user = { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: { provider: 'email' }, user_metadata: {}, created_at: new Date().toISOString() }
+// The account's own details (name, mobile from the sign-up form), as Supabase puts them on the session.
+const meta = id => { try { return JSON.parse(q(`select coalesce(raw_user_meta_data, '{}'::jsonb) from auth.users where id = '${id}'`) || '{}') } catch { return {} } }
+const session = u => { const now = Math.floor(Date.now() / 1000); const user = { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: { provider: 'email' }, user_metadata: meta(u.id), created_at: new Date().toISOString() }
   return { access_token: sign({ sub: u.id, role: 'authenticated', aud: 'authenticated', email: u.email, exp: now + 86400, iat: now }), token_type: 'bearer', expires_in: 86400, expires_at: now + 86400, refresh_token: 'r-' + u.id, user } }
 const body = req => new Promise(r => { let d = ''; req.on('data', c => d += c); req.on('end', () => r(d)) })
 http.createServer(async (req, res) => {

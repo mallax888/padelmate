@@ -20,7 +20,7 @@ try {
   const ctx = await b.newContext({ ...devices['Pixel 7'] }); const p = await ctx.newPage(); const errors = []
   p.on('pageerror', e => errors.push(String(e).slice(0, 200)))
   await p.goto(`${BASE}/auth/signup?next=${encodeURIComponent(`/book?club=${V}&date=${day}&at=18:30`)}`, { waitUntil: 'networkidle' })
-  await p.fill('#signup-name', 'Lin Ker'); await p.fill('#signup-email', EMAIL); await p.fill('#signup-password', 'pw12345678')
+  await p.fill('#signup-name', 'Lin Ker'); await p.fill('#signup-email', EMAIL); await p.fill('#signup-mobile', '021 555 0177'); await p.fill('#signup-password', 'pw12345678')
   await p.locator('button[type=submit]').click()
   await p.waitForURL(u => /onboarding/.test(u.pathname), { timeout: 20000 })
   ok('Sign-up: set-up keeps where they were going', /next=/.test(p.url()) && decodeURIComponent(p.url()).includes(`date=${day}`), p.url())
