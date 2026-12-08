@@ -37,11 +37,12 @@ export default async function Poster({ params, searchParams }: { params: { slug:
       <style>{`@page{size:${a5 ? 'A5' : 'A4'};margin:0}@media print{.poster-wrap{background:#fff!important;padding:0!important}.no-print{display:none!important}.poster{width:${a5 ? '148mm' : '210mm'}!important;height:${a5 ? '210mm' : '297mm'}!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}`}</style>
       <div className="no-print" style={{ textAlign: 'center', marginBottom: 14 }}><PrintButton /></div>
       <div className="poster" data-testid="poster" data-look={look} data-size={a5 ? 'a5' : 'a4'}
-        style={{ width: `min(100%, ${a5 ? 440 : 560}px)`, aspectRatio: '210 / 297', margin: '0 auto', background: c.bg, color: c.ink, borderRadius: 12, padding: '7% 7%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', border: look === 'light' ? '1px solid #d5dae1' : 'none' }}>
+        style={{ width: `min(100%, ${a5 ? 440 : 560}px)`, aspectRatio: '210 / 297', margin: '0 auto', background: c.bg, color: c.ink, borderRadius: 12, padding: '7% 7%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', border: look === 'light' ? '1px solid #d5dae1' : 'none', containerType: 'inline-size' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={look === 'dark' ? '/brand/logo-dark.png' : look === 'light' ? '/brand/logo-light.png' : '/brand/logo-ink.png'} alt="PadelTech" data-testid="logo" style={{ width: '52%', height: 'auto' }} />
         <div style={{ marginTop: '5%', fontSize: 13 * k, fontWeight: 900, letterSpacing: '0.16em', textTransform: 'uppercase', color: c.club }}>{venue.name}</div>
-        <h1 style={{ border: 0, padding: 0, color: 'inherit', fontSize: 46 * k, lineHeight: 1.02, fontWeight: 900, marginTop: 10 }}>BOOK. PLAY.<br /><span style={{ color: c.accent }}>CONNECT.</span></h1>
+        {/* One line, one colour (as on the front page), sized to the poster's width (cqw), so it fits the same on screen, A4 and A5. */}
+        <h1 data-testid="poster-slogan" style={{ border: 0, padding: 0, color: 'inherit', fontSize: '8.4cqw', lineHeight: 1.05, fontWeight: 900, marginTop: 12, whiteSpace: 'nowrap', letterSpacing: '-0.02em' }}>BOOK. PLAY. CONNECT.</h1>
         <div style={{ width: '46%', aspectRatio: '1', background: '#fff', borderRadius: 22, padding: '3.5%', margin: '5% 0 2.5%', border: look === 'light' ? '2px solid #0F151C' : 'none' }} dangerouslySetInnerHTML={{ __html: svg.replace('<svg ', '<svg style="width:100%;height:100%;display:block" ') }} />
         <div data-testid="poster-link" style={{ fontSize: 17 * k, fontWeight: 800, color: look === 'dark' ? '#d4f53c' : c.ink }}>{shortLink(origin, venue.slug)}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 * k, width: '100%', marginTop: '6%' }}>
