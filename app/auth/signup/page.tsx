@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { nextQuery, returnTarget, CHECK_EMAIL_KEY } from '@/lib/return-to'
+import { normalizeMobile } from '@/lib/phone'
 import AuthShell, { AuthCard, EyeButton, JoiningTicket, authLink, useArrivingClub } from '@/components/auth/AuthShell'
 
 const MIN = 8
@@ -16,6 +17,7 @@ export default function SignupPage() {
   const club = useArrivingClub()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [mobile, setMobile] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -27,12 +29,16 @@ export default function SignupPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
+    // The mobile is part of joining (how the club and friends reach them about a game). New Zealand form unless they
+    // type the country code; the welcome steps check it again against their home club's country.
+    const phone = normalizeMobile(mobile)
+    if (!phone) { toast.error("That doesn't look like a mobile number. Try it like 021 123 4567."); return }
     setLoading(true)
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: fullName },
+        data: { full_name: fullName, phone },
         // emailRedirectTo is set via Supabase dashboard
       },
     })
@@ -72,6 +78,9 @@ export default function SignupPage() {
           <label className="auth-label mt-3.5" htmlFor="signup-email">Email</label>
           <input id="signup-email" type="email" className="auth-input" placeholder="you@example.com" value={email}
             onChange={e => setEmail(e.target.value)} required autoComplete="email" />
+          <label className="auth-label mt-3.5" htmlFor="signup-mobile">Mobile</label>
+          <input id="signup-mobile" type="tel" inputMode="tel" className="auth-input" placeholder="021 123 4567" value={mobile}
+            onChange={e => setMobile(e.target.value)} required autoComplete="tel" data-testid="signup-mobile" />
           <label className="auth-label mt-3.5" htmlFor="signup-password">Password</label>
           <div className="relative">
             <input id="signup-password" type={showPassword ? 'text' : 'password'} className="auth-input" placeholder={`At least ${MIN} characters`} value={password}

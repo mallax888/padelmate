@@ -1,5 +1,5 @@
 // Every new player gives a mobile number when joining: there is no skipping it, and "Continue" waits for a real one.
-// An older account without one sees a slim line on Home ("Add" opens the box in place), gone once it's saved.
+// The sign-up form asks for it; older accounts without one aren't stopped or nagged.
 import { chromium, ok, done, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
@@ -34,21 +34,36 @@ try {
   ok('…and Home doesn\'t ask again', await p.locator('[data-testid=add-mobile-card]').count() === 0)
   await ctx.close()
 
-  // 2. An older account without a number: asked once, at log in, on its own page (no card on Home), then never again.
-  for (const [w, h, label] of [[1280, 900, 'computer'], [390, 844, 'phone']]) {
-    sql(`update profiles set phone = null where id = '${OLD}'`)
-    const c = await b.newContext({ viewport: { width: w, height: h } }); const q = await c.newPage()
+  // 2. The sign-up form itself asks for the mobile (no separate page later), and then the welcome steps don't ask again.
+  {
+    const EMAIL = 'formjoin@test.nz'
+    sql(`delete from profiles where id in (select id from auth.users where email = '${EMAIL}'); delete from auth.users where email = '${EMAIL}'`)
+    const c = await b.newContext({ viewport: { width: 390, height: 844 } }); const q = await c.newPage()
     q.on('pageerror', e => errors.push(String(e).slice(0, 200)))
+    await q.goto(BASE + '/auth/signup', { waitUntil: 'networkidle' })
+    ok('Sign-up form: a Mobile box, required', await q.locator('#signup-mobile').isVisible() && await q.locator('#signup-mobile').getAttribute('required') !== null)
+    await q.fill('#signup-name', 'Fay Form'); await q.fill('#signup-email', EMAIL); await q.fill('#signup-mobile', '09 123 4567'); await q.fill('#signup-password', 'pw12345678')
+    await q.click('button[type=submit]'); await q.waitForTimeout(1200)
+    ok('…a landline is turned away before the account is made', new URL(q.url()).pathname === '/auth/signup' && sql(`select count(*) from auth.users where email = '${EMAIL}'`) === '0')
+    await q.fill('#signup-mobile', '021 555 0166'); await q.click('button[type=submit]')
+    await q.waitForURL(u => /onboarding/.test(u.pathname), { timeout: 20000 }).catch(() => {})
+    for (let i = 0; i < 6 && /onboarding/.test(new URL(q.url()).pathname); i++) {
+      ok(`…welcome step ${i + 1} is not a mobile step`, await q.locator('input[data-testid=onboarding-mobile]').count() === 0)
+      if (await q.locator('input[type=text], input:not([type])').count()) await q.locator('input[type=text], input:not([type])').first().fill('Fay').catch(() => {})
+      else await q.locator('main button:not([data-testid=onboarding-next]):not(:text-is("Back"))').first().click().catch(() => {})
+      await q.locator('[data-testid=onboarding-next]').click().catch(() => {}); await q.waitForTimeout(700)
+    }
+    const saved = sql(`select p.onboarding_completed || '|' || coalesce(p.phone, '') from profiles p join auth.users u on u.id = p.id where u.email = '${EMAIL}'`)
+    ok('…joined, with the number from the form saved', saved === 'true|+64215550166', saved)
+    sql(`delete from profiles where id in (select id from auth.users where email = '${EMAIL}'); delete from auth.users where email = '${EMAIL}'`)
+    await c.close()
+  }
+  // 3. Older accounts without a number are not stopped or nagged: no extra page, no card on Home.
+  {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 } }); const q = await c.newPage()
     await login(q, 'older@test.nz'); await q.waitForURL(u => !u.pathname.startsWith('/auth'), { timeout: 30000 })
     await q.goto(BASE + '/home', { waitUntil: 'networkidle' })
-    ok(`Older account (${label}): asked for a mobile before the app`, new URL(q.url()).pathname === '/add-mobile' && await q.locator('[data-testid=add-mobile-page]').isVisible(), q.url())
-    await q.fill('[data-testid=add-mobile-input]', '09 123 4567'); await q.click('[data-testid=add-mobile-save]'); await q.waitForTimeout(1200)
-    ok(`…a landline is turned away (${label})`, new URL(q.url()).pathname === '/add-mobile')
-    await q.fill('[data-testid=add-mobile-input]', '021 555 0124'); await q.click('[data-testid=add-mobile-save]')
-    await q.waitForURL(u => u.pathname !== '/add-mobile', { timeout: 15000 }).catch(() => {})
-    ok(`…saves it and goes on into the app (${label})`, new URL(q.url()).pathname !== '/add-mobile' && sql(`select coalesce(phone, '') from profiles where id = '${OLD}'`) !== '', q.url())
-    await q.goto(BASE + '/home', { waitUntil: 'networkidle' })
-    ok(`…Home has no add-your-mobile card and doesn't ask again (${label})`, new URL(q.url()).pathname === '/home' && await q.locator('[data-testid=add-mobile-card]').count() === 0)
+    ok('Older account: straight into Home, nothing in the way', new URL(q.url()).pathname === '/home' && await q.locator('[data-testid=add-mobile-card], [data-testid=add-mobile-page]').count() === 0, q.url())
     await c.close()
   }
   ok('No page errors', errors.length === 0, errors.join(' | '))

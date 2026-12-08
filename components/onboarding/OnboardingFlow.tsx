@@ -15,11 +15,12 @@ const STEPS: Step[] = ['nickname', 'skill', 'venue', 'mobile']
 
 export default function OnboardingFlow({
   userId,
-  defaultName,
+  defaultName, signupMobile = null,
   liveSlugs,
 }: {
   userId: string
   defaultName: string
+  signupMobile?: string | null // given on the sign-up form: no mobile step here
   liveSlugs?: string[]
 }) {
   const supabase = createClient()
@@ -29,7 +30,9 @@ export default function OnboardingFlow({
   const [skillLevel, setSkillLevel] = useState<SkillLevel | null>(null)
   const [homeVenueSlug, setHomeVenueSlug] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [mobile, setMobile] = useState('')
+  const [mobile, setMobile] = useState(signupMobile ?? '')
+  // The mobile was given when they signed up: the welcome steps stop at the home club.
+  const steps: Step[] = signupMobile ? STEPS.filter(x => x !== 'mobile') : STEPS
   const [offers, setOffers] = useState(false)
   const country = countryForSlug(homeVenueSlug)
   const mobileOk = normalizeMobile(mobile, country) !== null
@@ -48,7 +51,7 @@ export default function OnboardingFlow({
     return byRegion
   }, [liveSlugs])
 
-  const stepIndex = STEPS.indexOf(step)
+  const stepIndex = steps.indexOf(step)
 
   const finish = async (venueOverride: string | null = homeVenueSlug) => {
     setSaving(true)
@@ -89,24 +92,24 @@ export default function OnboardingFlow({
   }
 
   const goNext = () => {
-    const idx = STEPS.indexOf(step)
-    if (idx < STEPS.length - 1) {
-      setStep(STEPS[idx + 1])
+    const idx = steps.indexOf(step)
+    if (idx < steps.length - 1) {
+      setStep(steps[idx + 1])
     } else {
       finish()
     }
   }
 
   const goBack = () => {
-    const idx = STEPS.indexOf(step)
-    if (idx > 0) setStep(STEPS[idx - 1])
+    const idx = steps.indexOf(step)
+    if (idx > 0) setStep(steps[idx - 1])
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'var(--bg-base)' }}>
       <div className="w-full max-w-md">
         <div className="flex gap-1.5 mb-6">
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <div key={s} className="h-1.5 flex-1 rounded-full" style={{ background: i <= stepIndex ? 'var(--brand-primary)' : 'var(--border)' }} />
           ))}
         </div>
@@ -216,7 +219,7 @@ export default function OnboardingFlow({
               <button type="button" onClick={goBack} className="btn btn-sm" disabled={saving}>Back</button>
             )}
             <button type="button" onClick={goNext} className="btn btn-primary flex-1 justify-center disabled:opacity-50" disabled={saving || (step === 'mobile' && !mobileOk)} data-testid="onboarding-next">
-              {saving ? 'Saving…' : stepIndex === STEPS.length - 1 ? "Let's play" : 'Continue'}
+              {saving ? 'Saving…' : stepIndex === steps.length - 1 ? "Let's play" : 'Continue'}
             </button>
           </div>
           {step === 'venue' && (

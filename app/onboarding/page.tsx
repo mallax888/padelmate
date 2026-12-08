@@ -25,5 +25,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: {
     redirect(safeNext(searchParams?.next) ?? joinPathFor(cookies().get(INVITE_COOKIE)?.value) ?? bookPathForCookie(cookies().get(CLUB_COOKIE)?.value) ?? '/')
   }
 
-  return <OnboardingFlow userId={session!.user.id} defaultName={profile?.full_name ?? ''} liveSlugs={await liveClubSlugs()} />
+  // The mobile from the sign-up form (Google sign-ins have none, so they get the mobile step).
+  const signupMobile = typeof session!.user.user_metadata?.phone === 'string' ? session!.user.user_metadata.phone as string : null
+  return <OnboardingFlow userId={session!.user.id} defaultName={profile?.full_name ?? ''} signupMobile={signupMobile} liveSlugs={await liveClubSlugs()} />
 }
