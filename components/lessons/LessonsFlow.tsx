@@ -60,7 +60,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
       {clubs.length > 1 && <ClubPicker choices={clubs} current={club} hrefPrefix="/lessons?club=" className="mb-1" />}
       <SheetLabel>Private lessons at {clubName}</SheetLabel>
       {coaches.length === 0
-        ? <p className="rounded-[18px] p-4 text-[14px]" style={{ ...card, color: 'var(--text-muted)' }} data-testid="lessons-none">{clubName} hasn&apos;t added its coaches yet.</p>
+        ? <p className="rounded-[18px] p-4 text-[14px]" style={{ ...card, color: 'var(--text-muted)' }} data-testid="lessons-none" data-panel-end>{clubName} hasn&apos;t added its coaches yet.</p>
         : <div className="grid gap-2.5">{coaches.map(c => (
           <button key={c.id} type="button" onClick={() => pick(c)} className="w-full rounded-[18px] p-3.5 flex items-center gap-3 text-left" style={card} data-testid="lesson-coach">
             <span className="shrink-0 w-12 h-12 rounded-full grid place-items-center text-[14px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>{initials(c.name)}</span>

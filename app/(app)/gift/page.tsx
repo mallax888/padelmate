@@ -52,7 +52,7 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
   return (
     <div>
       <PageTitle sub="A gift card to play at a club. Lasts 3 years.">Gift padel</PageTitle>
-      <SidePanelLayout anchor="[data-testid=gift-club]" panel={<>
+      <SidePanelLayout anchor="[data-testid=gift-buy-card]" panel={<>
         <PanelCard title="Your gift credit" testId="gift-wallet">
           {balances.length
             ? <GiftBalances lines={balances} />
@@ -79,7 +79,10 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
         </p>
       )}
       {clubs.length > 0
-        ? <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
+        // The buying form sits in a card like everything else, and ends level with the side column.
+        ? <div className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="gift-buy-card" data-panel-end>
+            <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
+          </div>
         : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No club is selling gift cards right now.</p>}
       </SidePanelLayout>
     </div>
