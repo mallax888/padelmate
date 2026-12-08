@@ -50,11 +50,11 @@ export default function OnboardingFlow({
 
   const stepIndex = STEPS.indexOf(step)
 
-  const finish = async (venueOverride: string | null = homeVenueSlug, skipMobile = false) => {
+  const finish = async (venueOverride: string | null = homeVenueSlug) => {
     setSaving(true)
-    // The mobile first: it is the one thing that can be turned away (not a mobile number). "Skip for now" leaves it
-    // out; Home then shows a small card to add it later.
-    const res = skipMobile ? ({ ok: true } as Response) : await fetch('/api/profile/mobile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mobile, offers, venueSlug: venueOverride }) }).catch(() => null)
+    // The mobile first: every player gives one (it is how the club reaches them about a game), and it is the one thing
+    // that can be turned away (not a mobile number).
+    const res = await fetch('/api/profile/mobile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mobile, offers, venueSlug: venueOverride }) }).catch(() => null)
     if (!res?.ok) {
       const d = res ? await res.json().catch(() => ({})) : {}
       toast.error(d.error ?? 'Could not save your number. Please try again.')
@@ -219,12 +219,6 @@ export default function OnboardingFlow({
               {saving ? 'Saving…' : stepIndex === STEPS.length - 1 ? "Let's play" : 'Continue'}
             </button>
           </div>
-          {step === 'mobile' && (
-            <button type="button" onClick={() => { void finish(homeVenueSlug, true) }} disabled={saving} data-testid="onboarding-skip-mobile"
-              className="w-full text-center text-xs font-semibold mt-3" style={{ color: 'var(--text-muted)' }}>
-              Skip for now — I&apos;ll add it later
-            </button>
-          )}
           {step === 'venue' && (
             <button
               type="button"

@@ -8,7 +8,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
       <header className="px-5 sm:px-8 py-5 flex items-center justify-between max-w-3xl mx-auto">
-        <Link href="/" aria-label="PadelTech home"><Logo height={40} /></Link>
+        <Link href="/" aria-label="PadelTech home"><Logo height={46} /></Link>
         <Link href="/" className="text-[13px] font-bold" style={{ color: 'var(--brand-primary-text)' }}>‹ Back to PadelTech</Link>
       </header>
       <main className="px-5 sm:px-8 pb-16 max-w-3xl mx-auto">

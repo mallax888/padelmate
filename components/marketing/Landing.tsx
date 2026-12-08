@@ -12,7 +12,7 @@ export default function Landing() {
     <div className={`${styles.field} ${manrope.className}`}>
       <nav className={styles.nav}>
         <div className={styles.brand}>
-          <Logo height={52} tone="dark" className={styles.brandlogo} />
+          <Logo height={60} tone="dark" className={styles.brandlogo} />
         </div>
         <div className={styles.navActions}>
           <Link href="/auth/login" className={`${styles.btn} ${styles.btnLime} ${styles.btnNav}`} data-testid="landing-signin">Log in</Link>

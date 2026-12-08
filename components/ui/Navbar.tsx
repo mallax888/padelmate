@@ -345,7 +345,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
           )}
           <Link href={homeHref} className="flex items-center shrink-0" aria-label="PadelTech home"
             onClick={() => setMenuOpen(false)}>
-            <Logo height={38} />
+            <Logo height={44} />
           </Link>
           </span>
           <div className="flex items-center gap-2 shrink-0">
@@ -412,7 +412,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
           {/* Logo, then light/dark and the bell up top, like most apps */}
           <div className="flex items-center gap-1 mb-5">
             <Link href={homeHref} className="flex items-center px-1 min-w-0 mr-auto" aria-label="PadelTech home">
-              <Logo height={42} />
+              <Logo height={48} />
             </Link>
             <span className="sidebar-icon-btn" data-testid="sidebar-theme"><ThemeToggle /></span>
             {profile && <span className="sidebar-icon-btn" data-testid="sidebar-bell"><NotificationBell userId={profile.id} panelPosition="flyout" /></span>}
