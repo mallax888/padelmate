@@ -137,7 +137,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
         </section>
       )}
 
-      <p className="text-[13px] mt-5 ml-0.5" style={{ color: 'var(--text-subtle)' }}>
+      <p className="note-under ml-0.5">
         Nothing changes until you press Try it. Each test runs 4 weeks, then you keep it or it goes back by itself. Managers never see this screen.
       </p>
 

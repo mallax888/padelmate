@@ -44,7 +44,7 @@ export default function ClubLogin() {
           <button type="submit" disabled={busy} className="btn-main">{busy ? 'Signing in…' : 'Log in'}</button>
         </form>
       </div>
-      <div className="text-center text-sm mt-4 space-y-1" style={{ color: 'var(--text-muted)' }}>
+      <div className="note-under text-center space-y-1">
         <p><Link href="/auth/forgot-password" className="font-semibold" style={{ color: 'var(--brand-primary-text)' }}>Forgot your password?</Link></p>
         <p>Running a club that is not here yet? <Link href="/club" className="font-semibold" style={{ color: 'var(--brand-primary-text)' }}>Start a club</Link></p>
       </div>

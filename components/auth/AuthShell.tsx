@@ -66,7 +66,7 @@ export default function AuthShell({ title, subtitle, centered = false, back, clu
             {subtitle && <p className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>}
           </div>
           {children}
-          {footer && <div className="text-center text-[13.5px] mt-5 leading-[2]" style={{ color: 'var(--text-muted)' }}>{footer}</div>}
+          {footer && <div className="note-under text-center space-y-1">{footer}</div>}
         </div>
       </main>
     </div>

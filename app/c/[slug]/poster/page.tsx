@@ -52,7 +52,8 @@ export default async function Poster({ params, searchParams }: { params: { slug:
             </div>
           ))}
         </div>
-        <div style={{ marginTop: 'auto', fontSize: 11.5 * k, color: c.soft }} data-testid="poster-hours">{hours} · Questions? Ask us at the desk</div>
+        {/* At least the same gap under the last boxes as everywhere else in the app (22px) and the same size (15px), then pushed to the bottom. */}
+        <div style={{ marginTop: 'auto', paddingTop: 22 * k, fontSize: 15 * k, lineHeight: 1.35, color: c.soft }} data-testid="poster-hours">{hours} · Questions? Ask us at the desk</div>
       </div>
     </main>
   )

@@ -555,3 +555,7 @@ body.has-sidebar .support-chat-float { display: none !important; }
   .app-toaster { left: 12px !important; right: 12px !important; bottom: calc(78px + env(safe-area-inset-bottom)) !important; }
   .app-toaster > div { justify-content: center !important; }
 }
+
+/* The line of text under the last card on a page ("Work at a club? Log in…", "New here? …"): one gap and one size
+   everywhere, the front page's. */
+.note-under { margin-top: 22px; font-size: 15px; line-height: 1.5; color: var(--text-muted); }

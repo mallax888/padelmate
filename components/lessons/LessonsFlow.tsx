@@ -69,7 +69,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
             {fromPrice(c) !== null && <span className="shrink-0 text-right text-[12px]" style={{ color: 'var(--text-muted)' }}>from<br /><b className="text-[15px]" style={{ color: 'var(--text-primary)' }}>{money(fromPrice(c)!)}</b></span>}
           </button>
         ))}</div>}
-      <p className="text-[12.5px] mt-4" style={{ color: 'var(--text-subtle)' }}>Pick a coach, then a time when they and a court are both free. The court is booked with the lesson.</p>
+      <p className="note-under">Pick a coach, then a time when they and a court are both free. The court is booked with the lesson.</p>
     </div>
   )
 

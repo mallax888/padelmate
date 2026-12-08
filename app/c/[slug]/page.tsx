@@ -157,7 +157,7 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
   )
 
   const signedOutLines = session ? null : (
-    <div className="text-center text-[13px] mt-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+    <div className="note-under text-center">
       <p>New here? You&apos;ll make a free account at the next step and join {venue.name}.</p>
       <p className="mt-1">Already have an account? <Link href={loginPathFor(venue.slug)} className="font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="club-link-login">Log in</Link></p>
     </div>
