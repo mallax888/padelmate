@@ -57,7 +57,10 @@ sql(`insert into club_requests (club_name, country, city, courts, contact_name, 
 await visit(o.page, '/platform')
 ok('Request: shown with "Approve: list as coming soon"', /Approve: list as coming soon/.test(await o.page.innerText('[data-testid=request-row]')))
 await o.page.click('[data-testid=approve]'); await o.page.waitForTimeout(2000)
-ok('Request: approving leaves Wellington (already live) live', live('wellington'))
+const wState = sql(`select coalesce((select case when is_live then 'live' when coming_soon then 'soon' else 'off' end || '|' || is_open_for_booking from venue_settings where venue_slug = 'wellington'), 'none')`)
+ok('Request: approving lists Wellington as coming soon, not open for booking (its owner opens it)', wState === 'soon|false', wState)
+// Back as it was, for the tests after this one.
+sql(`delete from venue_settings where venue_slug = 'wellington'`); sql(`delete from club_requests where email = 'newowner@test.nz'`); sql(`delete from team_invites where email = 'newowner@test.nz'`)
 ok('No page errors', o.errors.length === 0 && c.errors.length === 0, [...o.errors, ...c.errors].join(' | '))
 
 // Only the platform admin.

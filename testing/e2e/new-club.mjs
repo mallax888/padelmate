@@ -71,6 +71,7 @@ try {
   if (SHOTS) await o.page.screenshot({ path: `${SHOTS}/new-club-opened.png` })
   ok('Open: the club is live and open for booking', state().startsWith('live|true'), state())
   ok('…and the owner is told the person waiting has been emailed', toast)
+  await o.page.waitForTimeout(900) // let the message finish sliding in
   const pop = await o.page.evaluate(() => {
     const t = [...document.querySelectorAll('[role=status]')].find(e => /is open!/.test(e.textContent))?.getBoundingClientRect()
     const bar = document.querySelector('[data-testid=tab-bar]')?.getBoundingClientRect()
