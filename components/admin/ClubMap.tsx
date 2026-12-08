@@ -86,7 +86,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
   const potential = takings + day.openValue
   const selected = courts.find(c => c.id === sel) ?? null
   const none = day.openNow === 0
-  const summary = none ? (day.finished ? 'Today is finished' : 'Sold out from now') : `${day.openNow} court-${day.openNow === 1 ? 'hour' : 'hours'} open from now${showMoney && day.openValue > 0 ? ` · ${money(day.openValue, currency)} still to win` : ''}`
+  const summary = none ? (day.finished ? 'Courts closed' : 'Sold out from now') : `${day.openNow} court-${day.openNow === 1 ? 'hour' : 'hours'} open from now${showMoney && day.openValue > 0 ? ` · ${money(day.openValue, currency)} still to win` : ''}`
   const ticks = Array.from({ length: n }, (_, i) => day.firstHour + i).filter(h => h % 3 === 0)
 
   // A ring showing how full this court is today (and, for owners, against what it could earn). On a phone it sits at the bottom of the card, where there is room.
@@ -186,7 +186,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
           ['--text-primary' as any]: '#ffffff', ['--text-muted' as any]: '#d6e4ff', ['--text-subtle' as any]: '#c4d6fb', ['--board-cell' as any]: 'rgba(255,255,255,.18)', ['--go-text' as any]: '#b9f6d6' }}>
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-block text-[11px] font-extrabold uppercase rounded-xl px-3 py-1.5" style={{ letterSpacing: '0.1em', background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }}>{isNow ? `Today so far · ${clock12(nowMinutes)}` : 'Your club at'}</span>
-          {isNow && none && showMoney && <MoneyBubble kind="gain" size={12} testId="map-soldout">{day.finished ? 'Today is finished' : 'Sold out from now'}</MoneyBubble>}
+          {isNow && none && showMoney && <MoneyBubble kind="gain" size={12} testId="map-soldout">{day.finished ? 'Courts closed' : 'Sold out from now'}</MoneyBubble>}
         </div>
         {isNow ? (() => {
           // One number that matters, large: what is still to sell (lime). Everything else is one quiet line under it.
@@ -198,7 +198,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
               <div data-testid="map-hot">
                 <span className="block font-black leading-none text-[52px] lg:text-[72px]" style={{ letterSpacing: '-0.05em', color: 'var(--text-primary)' }}>{hot ? money(day.openValue, currency) : takenBig ? money(takings, currency) : day.openNow}</span>
                 <span className="block text-[18px] lg:text-[20px] font-extrabold mt-1.5" data-testid="court-day-summary">
-                  {takenBig ? `taken of ${money(potential, currency)} possible` : none ? (day.finished ? 'Today is finished' : 'Sold out from now') : hot ? <>still to sell today <span className="text-[13px] lg:text-[14px] font-bold" style={{ color: soft }}>· {day.openNow} court-{day.openNow === 1 ? 'hour' : 'hours'} open</span></> : `court-${day.openNow === 1 ? 'hour' : 'hours'} open from now`}
+                  {takenBig ? `taken of ${money(potential, currency)} possible` : none ? (day.finished ? 'Courts closed' : 'Sold out from now') : hot ? <>still to sell today <span className="text-[13px] lg:text-[14px] font-bold" style={{ color: soft }}>· {day.openNow} court-{day.openNow === 1 ? 'hour' : 'hours'} open</span></> : `court-${day.openNow === 1 ? 'hour' : 'hours'} open from now`}
                 </span>
               </div>
               {goal && (() => {
@@ -382,7 +382,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
                   ) : soldOut ? (
                     <MoneyBubble kind="gain" size={11} testId="court-soldout">Sold out</MoneyBubble>
                   ) : (
-                    <span className="text-[11px] font-bold py-1" style={{ color: 'var(--text-subtle)' }}>{day.finished ? 'Done for today' : r.sellable === 0 ? 'Not on sale' : ''}&nbsp;</span>
+                    <span className="text-[11px] font-bold py-1" style={{ color: 'var(--text-subtle)' }}>{day.finished ? 'Closed' : r.sellable === 0 ? 'Not on sale' : ''}&nbsp;</span>
                   )}
                   {ringEl(c, 'inline-flex sm:hidden ml-auto')}
                 </span>

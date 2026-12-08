@@ -64,7 +64,7 @@ export const bookingsWord = (n: number) => `${n} ${n === 1 ? 'booking' : 'bookin
 
 // One plain sentence about what is left on a court today.
 export function gapSentence(row: CourtDayRow, finished: boolean): string {
-  if (finished) return 'Today is finished.'
+  if (finished) return 'Courts closed for today.'
   if (row.sellable === 0) return 'It is not on sale today.'
   if (row.openNow === 0) return 'It is full from now on.'
   const r = row.openRanges.map(g => fmtClockRange(g.from, g.to))
