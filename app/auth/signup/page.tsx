@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 import GoogleButton from '@/components/auth/GoogleButton'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
@@ -39,8 +39,9 @@ export default function SignupPage() {
     if (error) {
       toast.error(error.message)
     } else if (data.session) {
-      // Email confirmation is off: they are already signed in, so straight on.
-      router.push(returnTarget())
+      // Email confirmation is off: they are already signed in. A new account sets up first (name, level, club, mobile),
+      // with where they were going attached, so they land back on it (the time they tapped on a club's page).
+      router.push(`/onboarding?next=${encodeURIComponent(returnTarget())}`)
       router.refresh()
     } else {
       // On to login with the destination still attached (an invited friend confirms their email, signs in and lands

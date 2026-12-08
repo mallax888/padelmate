@@ -169,10 +169,26 @@ export type ClaimResult =
 // the cases that matter -- two people opening a forwarded link at once, a
 // double-tap, a booker opening their own link -- can be tested against a fake
 // database without a request, a session or a server.
+// One link for the whole group chat: once its spot is taken, it hands out the next open spot on the same game, so
+// the second and third friend to tap it still get in (only when every spot has gone is it "already taken").
+export async function nextOpenSeat(admin: SupabaseClient<Database>, bookingId: string, exceptSplitId: string): Promise<string | null> {
+  const { data } = await (admin.from('booking_splits') as any)
+    .select('id, invite_token')
+    .eq('booking_id', bookingId)
+    .is('user_id', null)
+    .not('invite_token', 'is', null)
+    .neq('id', exceptSplitId)
+    .in('status', ['pending', 'paid'])
+    .order('created_at')
+    .limit(1)
+  return (data?.[0]?.invite_token as string | undefined) ?? null
+}
+
 export async function claimInvite(
   admin: SupabaseClient<Database>,
   userId: string,
   token: unknown,
+  tries = 0,
 ): Promise<ClaimResult> {
   if (!isInviteToken(token)) return { ok: false, status: 404, error: "This invite link isn't valid." }
 
@@ -188,7 +204,10 @@ export async function claimInvite(
     return { ok: true, record, alreadyJoined: true }
   }
   if (state === 'cancelled') return { ok: false, status: 410, error: 'This booking has been cancelled.' }
-  if (state === 'claimed') return { ok: false, status: 409, error: 'Someone has already taken this spot.' }
+  if (state === 'claimed') {
+    const other = tries < 3 ? await nextOpenSeat(admin, record.bookingId, record.splitId) : null
+    return other ? claimInvite(admin, userId, other, tries + 1) : { ok: false, status: 409, error: 'Someone has already taken this spot.' }
+  }
   if (state === 'expired') return { ok: false, status: 410, error: 'This game has already started.' }
   if (record.booking.user_id === userId) return { ok: false, status: 400, error: 'This is your own booking.' }
 
@@ -218,7 +237,11 @@ export async function claimInvite(
     console.error('Could not claim invite seat', record.splitId, error)
     return { ok: false, status: 500, error: 'Could not join the game. Please try again.' }
   }
-  if (!claimed) return { ok: false, status: 409, error: 'Someone has already taken this spot.' }
+  if (!claimed) {
+    // Someone else got there a moment first: the next open spot on the game, if there is one.
+    const other = tries < 3 ? await nextOpenSeat(admin, record.bookingId, record.splitId) : null
+    return other ? claimInvite(admin, userId, other, tries + 1) : { ok: false, status: 409, error: 'Someone has already taken this spot.' }
+  }
 
   return { ok: true, record, alreadyJoined: false }
 }

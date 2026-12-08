@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
@@ -551,10 +551,12 @@ export default function BookingFlow({
   const isSlotAvailable = (t: string) => freeCourtsAt(t).length > 0
 
   // The price beside each length: the lowest court price for that many hours on the chosen day, at the off-peak rate.
-  // The club's own price: a member's discount only comes off when they pay.
+  // When the time is already known (a time tapped on the club's page), the price at that time, peak included, so it
+  // matches what they pay. The club's own price: a member's discount only comes off when they pay.
   const fromPrice = (hours: number): string | null => {
     if (!date || selectableCourts.length === 0) return null
-    const lowest = Math.min(...selectableCourts.map(c => toCents(c.price_per_hour * hours)))
+    const at = wantedAt.current
+    const lowest = Math.min(...selectableCourts.map(c => at ? computeCourtPrice(c, date, at, hours, 0, priceTests) : toCents(c.price_per_hour * hours)))
     return Number.isFinite(lowest) ? formatPrice(lowest, currency) : null
   }
 
@@ -1277,12 +1279,15 @@ export default function BookingFlow({
       {step === 'date' && (
         <div className="animate-fade-in">
           <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:mb-5 lg:[&>*]:mb-0 lg:[&>*:only-child]:col-span-2">
-          {homeVenue && venue?.slug === homeVenue.slug && (
-            <div className="rounded-2xl p-5 mb-4" data-testid="travelling-card" style={{ border: '1.5px dashed var(--brand-primary)', background: 'var(--brand-primary-muted)' }}>
-              <div className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>📍 Travelling?</div>
-              <p className="text-xs mt-1 mb-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>Find a club near you and book there. Your home club stays the same.</p>
-              <button type="button" onClick={() => setNearOpen(true)} className="btn-main">Find a club near me</button>
-            </div>
+          {/* Travelling: one quiet line (booking at your own club is what this screen is for), and only when there is
+              another club to go to. */}
+          {homeVenue && venue?.slug === homeVenue.slug && LIVE_VENUES.length > 1 && (
+            <button type="button" onClick={() => setNearOpen(true)} data-testid="travelling-card"
+              className="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 mb-4 text-left text-[13px]"
+              style={{ background: 'transparent', border: '1px dashed var(--border)', color: 'var(--text-muted)' }}>
+              <span aria-hidden>📍</span><span className="min-w-0 flex-1"><b style={{ color: 'var(--text-primary)' }}>Travelling?</b> Book at a club near you</span>
+              <span className="font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>›</span>
+            </button>
           )}
           {/* The club is already shown in the Where row above; only when that row is skipped (a member opening on their home club) does it need its own line here. */}
           {venuePickerSkipped && (

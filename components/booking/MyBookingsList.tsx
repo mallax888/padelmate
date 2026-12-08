@@ -850,10 +850,12 @@ function MyBookingsListInner({
           <BookedCelebration firstName={String(profile?.full_name ?? '').split(' ')[0]} onDone={() => router.replace('/mybookings')}
             shareText={(() => {
               const seat = outgoingSplits.find(x => x.booking_id === paidBooking.id && x.invite_token && !x.user_id)
+              // One link works for everyone in the group chat: each person who taps it gets the next open spot.
+              const open = outgoingSplits.filter(x => x.booking_id === paidBooking.id && x.invite_token && !x.user_id).length
               const venueName = VENUES.find(v => v.slug === venueSlug)?.name ?? 'the club'
               const origin = typeof window === 'undefined' ? '' : window.location.origin
               return `🎾 Padel's booked! ${paidBooking.courts?.name ?? 'Court'} at ${venueName}, ${formatDate(paidBooking.date)} at ${fmtClock(paidBooking.start_time)}.`
-                + (seat ? `\n\nThere's a spot for you, grab it here: ${origin}/join/${seat.invite_token}` : venueSlug ? `\n\n${origin}/c/${venueSlug}` : '')
+                + (seat ? `\n\n${open > 1 ? `There are ${open} spots, grab one here` : "There's a spot for you, grab it here"}: ${origin}/join/${seat.invite_token}` : venueSlug ? `\n\n${origin}/c/${venueSlug}` : '')
             })()}
             calendar={VENUES.find(v => v.slug === venueSlug) ? <AddToCalendarButton booking={paidBooking} courtLabel={`${paidBooking.courts?.name} — ${paidBooking.courts?.type}`} venueAddress={VENUES.find(v => v.slug === venueSlug)!.address} full /> : null}
             ticket={{ courtName: paidBooking.courts?.name ?? 'Court', dateLabel: formatDate(paidBooking.date), time: fmtClock(paidBooking.start_time), endTime: fmtUntil(paidBooking.start_time, paidBooking.end_time),
