@@ -37,9 +37,9 @@ sql(`delete from public.bookings where user_id = '${PEOPLE.alice.id}' and date =
 sql(`insert into public.bookings (user_id, court_id, date, start_time, end_time, duration_minutes, price_nzd, status, payment_method)
      select '${PEOPLE.alice.id}', id, '${d}', '07:00', '08:00', 60, 40, 'confirmed', 'card' from public.courts where venue_slug = 'auckland-takapuna' order by name limit 1`)
 await visit(page, '/mybookings'); await page.waitForTimeout(1000)
-const resched = page.getByRole('button', { name: /reschedule|move/i }).first()
-if (!(await resched.isVisible().catch(() => false))) { await page.locator('[data-testid^=booking-]').first().click().catch(() => {}); await page.waitForTimeout(500) }
-await page.getByRole('button', { name: /reschedule|move/i }).first().click().catch(() => {})
+// Open the booking made above (five days out, so it can still be moved for free), not whichever is first in the list.
+await page.locator('[data-testid=booking-row]', { hasText: /7:00/ }).first().click().catch(() => {}); await page.waitForTimeout(500)
+await page.locator('[data-testid=booking-reschedule]').first().click().catch(() => {})
 await page.waitForTimeout(1500)
 ok('My bookings: Reschedule opens', await page.getByText('Reschedule booking', { exact: true }).isVisible().catch(() => false))
 await page.keyboard.press('Escape').catch(() => {})
