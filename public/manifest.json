@@ -1,7 +1,7 @@
 {
   "name": "PadelTech",
   "short_name": "PadelTech",
-  "description": "BOOK. PLAY. CONNECT. Book courts, find a game and meet players. Clubs run bookings, payments and their team in one place.",
+  "description": "Book courts, find a game and meet players. Clubs run bookings, payments and their team in one place.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0c10",
