@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import SamsungTip from '@/components/ui/SamsungTip'
 import { Inter, Manrope } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
@@ -18,7 +19,7 @@ const manrope = Manrope({ subsets: ['latin'], weight: ['600', '700', '800'], var
 
 export const metadata: Metadata = {
   title: { default: 'PadelTech - BOOK. PLAY. CONNECT.', template: '%s | PadelTech' },
-  description: 'BOOK. PLAY. CONNECT. Book courts, find a game and meet players. Clubs run bookings, payments and their team in one place.',
+  description: 'Book courts, find a game and meet players. Clubs run bookings, payments and their team in one place.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Script id="tawkto" strategy="lazyOnload" dangerouslySetInnerHTML={{ __html: `var Tawk_API=Tawk_API||{}; Tawk_API.onLoad=function(){ Tawk_API.hideWidget(); };(function(){var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];s1.async=true;s1.src="https://embed.tawk.to/6a3ef2c035bb181d4aa8b900/1js2u8gj8";s1.charset="UTF-8";s1.setAttribute("crossorigin","*");s0.parentNode.insertBefore(s1,s0);})();` }} />
             <SupportChatButton />
             <AskHost />
+            <SamsungTip />
           </AuthProvider>
         </ThemeProvider>
       </body>
