@@ -74,7 +74,7 @@ export default async function TournamentsPage() {
               : <Link href="/book" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Book a court</Link>}
           </PanelCard>
         </>}>
-        <div className="space-y-6" data-testid="tournament-groups">
+        <div className="space-y-6" data-testid="tournament-groups" data-list>
           {groups.filter(g => g.rows.length > 0).map(g => (
             <section key={g.key} data-testid={`group-${g.key}`}>
               <SectionLabel>{g.label}</SectionLabel>

@@ -28,7 +28,10 @@ const measure = () => {
     const cs = getComputedStyle(g); if (cs.display !== 'grid' || cs.gridTemplateColumns.split(' ').length !== 2) return
     const kids = [...g.children].filter(k => k.offsetParent !== null); if (kids.length !== 2) return
     const [a, c] = kids, ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect()
-    if (Math.abs(ra.top - rc.top) > 8 || ra.width < 300 || rc.width < 200) return
+    // Side by side (the side panel may start a little lower, level with the first card, so tops aren't compared).
+    if (Math.abs(ra.top - rc.top) > 200 || ra.width < 300 || rc.width < 200) return
+    // A list of separate cards (marked data-list, like tournaments or bookings) is never stretched: a single tall row would look odd.
+    if (a.querySelector('[data-list]')) return
     const ba = lowest(a), bc = lowest(c); if (ba && bc && Math.abs(ba - bc) > 6) cols.push(`${g.getAttribute('data-testid') || 'two columns'}: ${ba} vs ${bc}`)
   })
   // Phone: a card alone on its row is the full width, like the cards above and below it.

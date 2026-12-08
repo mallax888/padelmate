@@ -34,7 +34,7 @@ for (const [who, paths] of Object.entries(PAGES)) {
 // The side panel starts level with the first card of each page.
 const a = await open(b, 'alice', { viewport: { width: 1440, height: 900 } })
 for (const [path, first] of [['/mybookings', '[data-testid=booking-row]'], ['/book', '[data-testid=open-question]'], ['/record-match', '[data-testid=open-question]'],
-  ['/find-a-game', '[data-testid=your-level]'], ['/gift', '[data-testid=gift-club]'], ['/tournaments', '[data-testid=tournament-row]']]) {
+  ['/find-a-game', '[data-testid=your-level]'], ['/gift', '[data-testid=gift-buy-card]'], ['/tournaments', '[data-testid=tournament-row]']]) {
   await visit(a.page, path); await a.page.waitForTimeout(900)
   const tops = await a.page.evaluate(sel => {
     const card = document.querySelector(sel)
