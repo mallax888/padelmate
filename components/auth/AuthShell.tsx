@@ -37,7 +37,7 @@ export default function AuthShell({ title, subtitle, centered = false, back, clu
       {/* Computer only: the blue half. */}
       <aside className="hidden md:flex flex-col p-10 lg:p-12 text-white"
         style={{ background: 'radial-gradient(120% 90% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)' }}>
-        <Link href="/" aria-label="PadelTech home"><BrandMark size={15} onBlue /></Link>
+        <Link href="/" aria-label="PadelTech home"><BrandMark size={18} onBlue /></Link>
         <div className="mt-auto">
           {club && <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }} data-testid="auth-club-pill">{club}</span>}
           <div className="text-[40px] lg:text-[46px] font-black leading-[1.05] mt-4" style={{ letterSpacing: '-0.02em' }}>Your next game<br />is 30 seconds away.</div>
@@ -57,9 +57,10 @@ export default function AuthShell({ title, subtitle, centered = false, back, clu
           {centered ? (
             <div className="text-center mt-6 mb-6 md:hidden"><BrandMark size={30} stacked /></div>
           ) : (
-            <div className="md:hidden mt-2"><BrandMark size={13} /></div>
+            <div className="md:hidden mt-2"><BrandMark size={15} /></div>
           )}
-          {back && <Link href={back.href} className="inline-block text-[12.5px] font-extrabold mt-5 md:mt-0" style={{ color: 'var(--brand-primary-text)' }}>‹ {back.label}</Link>}
+          {/* Always a way back: the page's own (Back to log in), else the front page. */}
+          <Link href={(back ?? { href: '/' }).href} className="inline-flex items-center text-[13px] font-extrabold mt-4 md:mt-0" style={{ color: 'var(--brand-primary-text)', minHeight: 32 }} data-testid="auth-back">‹ {(back ?? { label: 'Back' }).label}</Link>
           <div className={centered ? 'text-center md:text-left mb-5' : 'mt-3 mb-5'}>
             <h1 className={`${centered ? 'hidden md:block' : ''} text-[28px] md:text-[30px] font-black leading-tight`} style={{ border: 0, padding: 0, letterSpacing: '-0.02em' }}>{title}</h1>
             {subtitle && <p className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>}

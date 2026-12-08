@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -103,7 +103,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthShell title="Set a new password" subtitle="Pick something you'll remember, at least 8 characters.">
+    <AuthShell title="Set a new password" subtitle="Pick something you'll remember, at least 8 characters." back={{ href: '/auth/login', label: 'Back to log in' }}>
       {linkFailed ? (
         <AuthCard>
           <div className="text-center">

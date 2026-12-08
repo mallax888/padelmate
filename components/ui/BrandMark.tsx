@@ -50,5 +50,5 @@ export function Logo({ height = 40, tone = 'auto', className = '' }: { height?: 
 }
 
 export default function BrandMark({ size = 14, stacked = false, onBlue = false }: { size?: number; stacked?: boolean; onBlue?: boolean }) {
-  return <Logo height={Math.min(80, Math.round(size * (stacked ? 3.4 : 2.6)))} tone={onBlue ? 'dark' : 'auto'} />
+  return <Logo height={Math.min(92, Math.round(size * (stacked ? 3.4 : 3.1)))} tone={onBlue ? 'dark' : 'auto'} />
 }
