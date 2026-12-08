@@ -34,11 +34,12 @@ const usedOf = (uses: any[], cardId: string) =>
 export type GiftBalance = { venueSlug: string; cents: number; cards: number; expiresOn: string | null }
 
 // What each club's gift cards have left for this person (cards added to their account, paid, not expired).
-export async function giftBalances(admin: any, userId: string, today = new Date().toISOString().slice(0, 10)): Promise<GiftBalance[]> {
+// "Expired" is judged on each card's club's own date (a card lasts to the end of its last day there, not UTC's).
+export async function giftBalances(admin: any, userId: string, nowMs = Date.now()): Promise<GiftBalance[]> {
   const { data: cards, error } = await admin.from('gift_cards').select('id, venue_slug, amount_cents, expires_on')
     .eq('redeemed_by', userId).eq('status', 'paid')
   if (error || !cards?.length) return []
-  const live = (cards as any[]).filter(c => !c.expires_on || c.expires_on >= today)
+  const live = (cards as any[]).filter(c => !c.expires_on || c.expires_on >= venueClock(c.venue_slug, nowMs).date)
   if (!live.length) return []
   const { data: uses } = await admin.from('gift_card_uses').select('gift_card_id, amount_cents, status').in('gift_card_id', live.map(c => c.id))
   const by = new Map<string, GiftBalance>()
@@ -165,8 +166,12 @@ export async function sendDueGiftCards(admin: any, appUrl: string, nowMs = Date.
 // The webhook: the card is paid. Valid for 3 years from today. Returns the card the first time only.
 export async function markGiftPaid(admin: any, giftCardId: string, paymentIntent: string | null): Promise<GiftCardRow | null> {
   const now = new Date()
+  // Three years from the day it was paid at its club (NZ law: at least 3 years), not from the UTC date, which is a day
+  // earlier every New Zealand morning.
+  const { data: card } = await admin.from('gift_cards').select('venue_slug').eq('id', giftCardId).maybeSingle()
+  const paidDay = card?.venue_slug ? venueClock(card.venue_slug, now.getTime()).date : now.toISOString().slice(0, 10)
   const { data } = await admin.from('gift_cards').update({
-    status: 'paid', paid_at: now.toISOString(), stripe_payment_id: paymentIntent, expires_on: addYears(now.toISOString().slice(0, 10), GIFT_YEARS),
+    status: 'paid', paid_at: now.toISOString(), stripe_payment_id: paymentIntent, expires_on: addYears(paidDay, GIFT_YEARS),
   }).eq('id', giftCardId).eq('status', 'unpaid').select('*').maybeSingle()
   return (data as GiftCardRow) ?? null
 }

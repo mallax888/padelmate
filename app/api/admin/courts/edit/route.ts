@@ -1,3 +1,4 @@
+import { venueClock } from '@/lib/today'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
   if (b.isActive !== undefined) {
     if (typeof b.isActive !== 'boolean') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     if (b.isActive === false) {
-      const today = new Date().toISOString().slice(0, 10)
+      const today = venueClock(court.venue_slug, Date.now()).date // the club's today (UTC is a day behind each NZ morning)
       const { count } = await admin.from('bookings').select('id', { count: 'exact', head: true }).eq('court_id', court.id).gte('date', today).in('status', ['pending', 'confirmed'])
       if ((count ?? 0) > 0) return NextResponse.json({ error: `${court.name} has ${count} ${count === 1 ? 'game' : 'games'} coming up. Move or cancel them first, or block the times on the Board.` }, { status: 409 })
       const { count: left } = await admin.from('courts').select('id', { count: 'exact', head: true }).eq('venue_slug', court.venue_slug).eq('is_active', true).neq('id', court.id)

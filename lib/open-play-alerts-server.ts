@@ -2,6 +2,7 @@
 // club around their level. Each game is announced once (open_matches.alerted_at); each player gets at most one alert
 // a day. Run every 15 minutes with the booking reminders.
 import { sendPushToUser } from '@/lib/push'
+import { venueInstant, timezoneForVenueSlug } from '@/lib/timezone'
 import { getVenue } from '@/lib/venues'
 import { fmtClock } from '@/lib/clock'
 import { formatDate } from '@/lib/utils'
@@ -20,6 +21,9 @@ export async function alertNewOpenGames(admin: any, nowMs = Date.now()): Promise
     // Claim the game first, so two runs never announce it twice.
     const { data: claimed } = await admin.from('open_matches').update({ alerted_at: new Date(nowMs).toISOString() }).eq('id', g.id).is('alerted_at', null).select('id').maybeSingle()
     if (!claimed) continue
+    // A game that has already started (the date filter above is UTC's, a day behind each New Zealand morning) is
+    // marked as seen and not announced.
+    if (venueInstant(g.date, String(g.start_time).length === 5 ? `${g.start_time}:00` : g.start_time, timezoneForVenueSlug(g.venue_slug)).getTime() <= nowMs) continue
     const { data: people } = await admin.from('profiles').select('id, skill_rating').eq('open_play_alerts', true).eq('home_venue_slug', g.venue_slug).neq('id', g.organizer_id ?? '').limit(500)
     const min = Number(g.skill_min ?? 0) - LEVEL_SLACK, max = Number(g.skill_max ?? 7) + LEVEL_SLACK
     const fits = ((people ?? []) as any[]).filter(p => p.skill_rating == null || (Number(p.skill_rating) >= min && Number(p.skill_rating) <= max))

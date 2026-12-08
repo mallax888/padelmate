@@ -1,3 +1,4 @@
+import { venueClock } from '@/lib/today'
 export type Special = {
   id: string
   venueSlug: string
@@ -44,6 +45,7 @@ export function getActiveSpecialsForVenueDate(venueSlug: string, dateStr: string
 // matching weekday — flagged live when today actually is that day.
 export function cadencePill(s: Special): { text: string; live: boolean } {
   if (s.dayOfWeek === undefined) return { text: 'Always on', live: true }
-  const isToday = new Date().getDay() === s.dayOfWeek
+  // "Today" at the special's club (its own clock), not wherever the page happens to be drawn.
+  const isToday = new Date(venueClock(s.venueSlug, Date.now()).date + 'T12:00:00Z').getUTCDay() === s.dayOfWeek
   return { text: isToday ? `${DAY_NAMES[s.dayOfWeek]} · today` : `${DAY_NAMES[s.dayOfWeek]}s only`, live: isToday }
 }

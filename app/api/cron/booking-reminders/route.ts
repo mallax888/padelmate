@@ -9,6 +9,7 @@ import { renderEmailShell } from '@/lib/email-template'
 import { getVenue } from '@/lib/venues'
 import { getAppUrl } from '@/lib/env'
 import { alertNewOpenGames } from '@/lib/open-play-alerts-server'
+import { sendDueGiftCards } from '@/lib/gift-cards-server'
 
 // The "your game is in 2 hours" email: the game at a glance, who's playing, whether everyone has paid, and directions.
 // Best effort: a failed email never stops the reminder being marked sent.
@@ -115,5 +116,8 @@ export async function GET(request: Request) {
 
   // New open games, to the players who asked to hear about them (database 061; quietly nothing before it's run).
   const openPlayAlerts = await alertNewOpenGames(admin).catch(() => 0)
-  return NextResponse.json({ remindersSent: due.length, openPlayAlerts })
+  // Gift cards whose day has come (Christmas morning, say) go out from 7 am at their club. This job runs every 15
+  // minutes, so they arrive just after 7 all year; the once-a-day job (send-gift-cards) stays as a backstop.
+  const giftCardsSent = await sendDueGiftCards(admin, getAppUrl(request)).catch(() => 0)
+  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent })
 }

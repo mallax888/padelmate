@@ -1,3 +1,4 @@
+import { venueClock } from '@/lib/today'
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   const venueName = getVenue(card.venue_slug).name
   if (card.redeemed_by === session.user.id) return NextResponse.json({ ok: true, already: true, venueSlug: card.venue_slug, venueName, cents: card.amount_cents })
   if (card.redeemed_by) return NextResponse.json({ error: 'That gift card has already been added to an account' }, { status: 409 })
-  if (card.expires_on && card.expires_on < new Date().toISOString().slice(0, 10)) return NextResponse.json({ error: 'That gift card has expired' }, { status: 410 })
+  if (card.expires_on && card.expires_on < venueClock(card.venue_slug, Date.now()).date) return NextResponse.json({ error: 'That gift card has expired' }, { status: 410 })
 
   const { data: won } = await admin.from('gift_cards').update({ redeemed_by: session.user.id, redeemed_at: new Date().toISOString() })
     .eq('id', card.id).is('redeemed_by', null).select('id').maybeSingle()

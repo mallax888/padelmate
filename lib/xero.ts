@@ -170,15 +170,13 @@ export async function syncReceiveMoneyToXero(admin: SupabaseClient<Database>, ap
           // be filed as New Zealand dollars.
           currencyCode: XeroCurrencyCode[params.currency.toUpperCase() as keyof typeof XeroCurrencyCode],
           reference: params.reference,
-          // UTC's date, which is still yesterday's for the first hours of a
-          // New Zealand day, so a handful of transactions a year land in the
-          // previous period. Left as is deliberately rather than overlooked:
-          // the right date is the one in the Xero organisation's own
-          // timezone, and nothing here knows it. This function also syncs
-          // memberships and credit packs, which have no venue to infer a
-          // timezone from, and xero_connections doesn't record the org's.
-          // Worth revisiting if it ever does.
-          date: new Date().toISOString().slice(0, 10),
+          // The day in the Xero organisation's own time zone. For New Zealand dollars that is New Zealand's date
+          // (UTC is still yesterday until 1 pm in summer, which put every morning's payments on the day before, and
+          // the first morning of a month in the previous month). Other currencies keep UTC's date: nothing here
+          // knows their organisation's time zone.
+          date: params.currency.toUpperCase() === 'NZD'
+            ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+            : new Date().toISOString().slice(0, 10),
         }],
       },
       undefined,
