@@ -68,7 +68,7 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
           <div className="grid gap-4 mt-3 items-center sm:grid-cols-[140px_1fr]">
             <div className="rounded-[8px] p-3 flex flex-col items-center justify-between text-center w-[140px] mx-auto sm:mx-0" style={{ aspectRatio: '210 / 297', background: '#1b2230', color: '#fff', border: '1px solid rgba(255,255,255,.14)', boxShadow: '0 10px 24px rgba(0,0,0,.25)' }} aria-hidden>
               <div className="text-[9px] font-extrabold" style={{ letterSpacing: '.1em', opacity: 0.75 }}>{venue.name.toUpperCase()}</div>
-              <div className="text-[14px] font-extrabold leading-tight">BOOK. PLAY.<br /><span style={{ color: '#d4f53c' }}>CONNECT.</span></div>
+              <div className="text-[10px] font-black leading-tight whitespace-nowrap" style={{ letterSpacing: '-0.02em' }}>BOOK. PLAY. CONNECT.</div>
               <div className="bg-white rounded-[6px] p-1.5 w-[70px] h-[70px]" dangerouslySetInnerHTML={{ __html: qrSvg }} />
               <div className="text-[7.5px]" style={{ opacity: 0.7 }}>{short}</div>
             </div>
