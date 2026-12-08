@@ -89,7 +89,7 @@ export default function RoleDoors() {
           background: on ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.05)', border: '2px solid #5FA0FF',
           boxShadow: on ? '0 0 0 5px rgba(95,160,255,.26), 0 16px 40px -14px rgba(95,160,255,.7)' : '0 0 0 4px rgba(95,160,255,.18), 0 14px 34px -14px rgba(95,160,255,.55)',
           opacity: open && !on ? 0.6 : 1, color: 'var(--ink)' }}>
-        <span aria-hidden className="md:mb-3.5" style={{ width: 48, height: 48, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 24, background: d.tint, gridRow: 'span 2' }}>{d.icon}</span>
+        <span aria-hidden className="md:mb-3.5" style={{ width: 48, height: 48, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 24, background: d.tint, gridRow: 'span 2', border: '1.5px solid #5FA0FF', boxShadow: '0 0 0 4px rgba(95,160,255,.16), 0 0 18px rgba(95,160,255,.55)' }}>{d.icon}</span>
         <span className="block text-[20px] md:text-[26px]" style={{ fontWeight: 800, letterSpacing: '.06em' }}>{d.label}</span>
         <span className="block" style={{ opacity: 0.7, fontSize: 14.5, marginTop: 2 }}>{d.one}</span>
         <span aria-hidden style={{ position: 'absolute', right: 16, top: 22, width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1px solid rgba(255,255,255,.14)', fontSize: 13, transform: on ? 'rotate(180deg)' : 'none' }}>▾</span>
