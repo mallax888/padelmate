@@ -17,7 +17,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-body' })
 const manrope = Manrope({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display' })
 
 export const metadata: Metadata = {
-  title: { default: 'PadelTech - Book it. Run it. Play it.', template: '%s | PadelTech' },
+  title: { default: 'PadelTech - Book. Play. Connect.', template: '%s | PadelTech' },
   description: 'Players: book courts and find a game. Clubs: run bookings, payments and your team from one dashboard.',
   manifest: '/manifest.json',
   appleWebApp: {
