@@ -15,5 +15,5 @@ run npx -y tsx@4.19.2 testing/unit/fee-changes.test.ts
 run npx -y tsx@4.19.2 testing/unit/fee-statement.test.ts
 run npx -y tsx@4.19.2 testing/unit/owner-start.test.ts
 run npx -y tsx@4.19.2 testing/unit/starter-pack.test.ts
-for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money lessons roles money-tab manager-setup texts page-widths fee-safety two-doors starter-pack emails look-and-play settings-board logo member-price card-sizes club-clock mobile-skip job-dates; do run node testing/e2e/$t.mjs; done
+for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money lessons roles money-tab manager-setup texts page-widths fee-safety two-doors starter-pack emails look-and-play settings-board logo member-price card-sizes club-clock mobile-skip job-dates no-tampering; do run node testing/e2e/$t.mjs; done
 exit $fails
