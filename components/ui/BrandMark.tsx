@@ -32,16 +32,19 @@ export function PadelBall({ size = 24, tick = false, tickClassName }: { size?: n
 export const LOGO_RATIO = 800 / 318
 export function Logo({ height = 40, tone = 'auto', className = '' }: { height?: number; tone?: 'auto' | 'dark' | 'light'; className?: string }) {
   const width = Math.round(height * LOGO_RATIO)
-  const img = (src: string, cls: string) => (
+  // Small WebP copies (600 wide: sharp at 80px tall on a 3x phone screen, about a quarter of the PNG's size). The
+  // PNGs stay for emails, which can't rely on WebP. With both light and dark versions on the page, both are
+  // lazy: the browser only fetches the one that's showing (the hidden one is never laid out).
+  const img = (src: string, cls: string, lazy: boolean) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="PadelTech" width={width} height={height} className={cls} style={{ height, width: 'auto', maxWidth: '100%' }} draggable={false} />
+    <img src={src} alt="PadelTech" width={width} height={height} className={cls} style={{ height, width: 'auto', maxWidth: '100%' }} draggable={false} decoding="async" loading={lazy ? 'lazy' : undefined} />
   )
-  if (tone === 'dark') return <span className={`inline-flex ${className}`} data-testid="logo">{img('/brand/logo-dark.png', '')}</span>
-  if (tone === 'light') return <span className={`inline-flex ${className}`} data-testid="logo">{img('/brand/logo-light.png', '')}</span>
+  if (tone === 'dark') return <span className={`inline-flex ${className}`} data-testid="logo">{img('/brand/logo-dark.webp', '', false)}</span>
+  if (tone === 'light') return <span className={`inline-flex ${className}`} data-testid="logo">{img('/brand/logo-light.webp', '', false)}</span>
   return (
     <span className={`inline-flex ${className}`} data-testid="logo">
-      {img('/brand/logo-light.png', 'logo-for-light')}
-      {img('/brand/logo-dark.png', 'logo-for-dark')}
+      {img('/brand/logo-light.webp', 'logo-for-light', true)}
+      {img('/brand/logo-dark.webp', 'logo-for-dark', true)}
     </span>
   )
 }

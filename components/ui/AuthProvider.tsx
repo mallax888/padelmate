@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase-browser'
+import { browserClient } from '@/lib/supabase-lazy'
 import type { Session } from '@supabase/supabase-js'
 import type { Profile } from '@/types/database'
 
@@ -28,49 +28,57 @@ export default function AuthProvider({
   children: React.ReactNode
   session: Session | null
 }) {
-  const [supabase] = useState(() => createClient())
   const [session, setSession] = useState<Session | null>(initialSession)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
+  // The database client loads just after the page is on screen (lib/supabase-lazy); the server already handed
+  // over the session, so nothing waits on it.
   useEffect(() => {
-    const fetchProfile = async (userId: string) => {
-      // Their own profile through my_profile(): other players' contact details are hidden, so a plain read of
-      // every column is refused. Before that function is on the database, the plain read still works.
-      const own = await (supabase as any).rpc('my_profile').maybeSingle()
-      const data = own.error
-        ? (await supabase.from('profiles').select('*').eq('id', userId).single()).data
-        : own.data
-      setProfile(data)
-      setIsLoading(false)
-    }
-
-    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-      setSession(currentSession)
-      if (currentSession?.user) {
-        fetchProfile(currentSession.user.id)
-      } else {
+    let alive = true
+    let unsubscribe = () => {}
+    browserClient().then(supabase => {
+      if (!alive) return
+      const fetchProfile = async (userId: string) => {
+        // Their own profile through my_profile(): other players' contact details are hidden, so a plain read of
+        // every column is refused. Before that function is on the database, the plain read still works.
+        const own = await (supabase as any).rpc('my_profile').maybeSingle()
+        const data = own.error
+          ? (await supabase.from('profiles').select('*').eq('id', userId).single()).data
+          : own.data
+        if (!alive) return
+        setProfile(data)
         setIsLoading(false)
       }
-    })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        setSession(newSession)
-        if (newSession?.user) {
-          fetchProfile(newSession.user.id)
+      supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+        setSession(currentSession)
+        if (currentSession?.user) {
+          fetchProfile(currentSession.user.id)
         } else {
-          setProfile(null)
           setIsLoading(false)
         }
-      }
-    )
+      })
 
-    return () => subscription.unsubscribe()
-  }, [supabase])
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(
+        (_event, newSession) => {
+          setSession(newSession)
+          if (newSession?.user) {
+            fetchProfile(newSession.user.id)
+          } else {
+            setProfile(null)
+            setIsLoading(false)
+          }
+        }
+      )
+
+      unsubscribe = () => subscription.unsubscribe()
+    })
+    return () => { alive = false; unsubscribe() }
+  }, [])
 
   const signOut = async () => {
-    await supabase.auth.signOut()
+    await (await browserClient()).auth.signOut()
     setProfile(null)
     setSession(null)
   }

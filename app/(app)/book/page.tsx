@@ -14,6 +14,8 @@ import { loadPlanRows } from '@/lib/club-plans'
 import { loadRules } from '@/lib/cancellation-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadPriceTests } from '@/lib/price-tests-server'
+import { readBusyDays, type BusyDays } from '@/lib/court-busy'
+import { memberWindowDays } from '@/lib/plan-rules'
 
 export const metadata = { title: 'Book a court' }
 
@@ -31,25 +33,42 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     loadVenueSettings(supabase),
   ])
   const userId = session!.user.id
-  // Their own profile, contact details included (other players can't read those).
-  const { data: profile } = await createAdminClient()
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .single()
+  const admin = createAdminClient()
+  const nowMs = Date.now()
 
-  // The split picker used to load every profile in the database, alphabetically,
-  // and render all of them -- fine at a dozen members, a scroll of strangers
-  // once 36 clubs across three countries are live. Instead: the people this
-  // member has actually split a court with, which booking_splits already
-  // records, counted in both directions (courts they organised and courts they
-  // were invited to). Anyone else is found by name via /api/players/search.
-  const { data: splitRows } = await supabase
-    .from('booking_splits')
-    .select('user_id, invited_by')
-    .or(`invited_by.eq.${userId},user_id.eq.${userId}`)
-    .order('created_at', { ascending: false })
-    .limit(200)
+  // Reads that don't depend on each other go side by side, not one after another: each is a trip to the database,
+  // and a dozen in a row is a wait a player on a phone feels.
+  const [
+    { data: profile }, { data: splitRows }, waitRes, regularsProbe, offers, planRows,
+    liveSlugs, soonSlugs, clubWaits, rules, priceTests,
+  ] = await Promise.all([
+    // Their own profile, contact details included (other players can't read those).
+    admin.from('profiles').select('*').eq('id', userId).single(),
+    // The split picker used to load every profile in the database, alphabetically,
+    // and render all of them -- fine at a dozen members, a scroll of strangers
+    // once 36 clubs across three countries are live. Instead: the people this
+    // member has actually split a court with, which booking_splits already
+    // records, counted in both directions (courts they organised and courts they
+    // were invited to). Anyone else is found by name via /api/players/search.
+    supabase.from('booking_splits').select('user_id, invited_by')
+      .or(`invited_by.eq.${userId},user_id.eq.${userId}`)
+      .order('created_at', { ascending: false })
+      .limit(200),
+    // The player's own waits (RLS lets them read only theirs). If the table isn't
+    // there yet the waitlist simply stays off and full times read "Taken", as before.
+    (supabase as any).from('waitlist')
+      .select('id, venue_slug, date, start_time, duration_minutes, status, notified_at')
+      .eq('user_id', userId)
+      .in('status', ['waiting', 'notified'])
+      .gte('date', localDateStr(new Date(nowMs - 24 * 3600 * 1000))) as Promise<any>,
+    // Weekly regulars: on once their tables exist, with each club's own rules.
+    (supabase as any).from('regulars').select('id').limit(1) as Promise<any>,
+    // Offers open right now (the player's own session sees only open ones).
+    loadOpenOffers(supabase as any, nowMs),
+    loadPlanRows(supabase as any),
+    liveClubSlugs(), soonClubSlugs(), myClubWaits(admin, userId), loadRules(admin), loadPriceTests(admin),
+  ])
+  const plans = planRows ?? []
 
   const tally = new Map<string, number>()
   for (const row of splitRows ?? []) {
@@ -57,38 +76,40 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     if (!other || other === userId) continue
     tally.set(other, (tally.get(other) ?? 0) + 1)
   }
-
   // Most-played-with first, so a regular four surfaces ahead of a one-off.
   const partnerIds = Array.from(tally.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, RECENT_PARTNER_LIMIT)
     .map(([id]) => id)
 
-  const { data: partnerProfiles } = partnerIds.length
-    ? await supabase.from('profiles').select('id, full_name, nickname').in('id', partnerIds)
-    : { data: [] }
+  const regularsOn = !regularsProbe.error
+
+  // The club the booking opens on (as the booking flow decides it: their home club if it's taking bookings, else the
+  // only club that is) and the days it shows first, with their taken slots, so those come with the page: the
+  // Quiet/Busy labels show at once and a tapped day's times need no wait.
+  const live = VENUES.filter(v => (liveSlugs ? liveSlugs.includes(v.slug) : v.isLive))
+  const homeSlug = ((profile as any)?.home_venue_slug ?? null) as string | null
+  const opensOn = live.find(v => v.slug === homeSlug) ?? (live.length === 1 ? live[0] : null)
+  const busyFor = async (): Promise<BusyDays | null> => {
+    if (!opensOn) return null
+    const ids = (courts ?? []).filter((c: any) => c.venue_slug === opensOn.slug).map((c: any) => c.id)
+    const first = venueClock(opensOn.slug, nowMs).date
+    const n = memberWindowDays(plans, { tier: (profile as any)?.membership_tier ?? 'casual', homeSlug, venueSlug: opensOn.slug })
+    const dates = Array.from({ length: n }, (_, i) => { const t = new Date(first + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + i); return t.toISOString().slice(0, 10) })
+    try { return { venue: opensOn.slug, dates, rows: await readBusyDays(supabase, ids, dates) } } catch { return null }
+  }
+  const [{ data: partnerProfiles }, regularRules, prepayOn, initialBusy] = await Promise.all([
+    partnerIds.length ? supabase.from('profiles').select('id, full_name, nickname').in('id', partnerIds) : Promise.resolve({ data: [] as { id: string; full_name: string | null; nickname: string | null }[] }),
+    regularsOn ? loadRegularRules(supabase) : Promise.resolve({}),
+    regularsOn ? prepayReady(supabase as any) : Promise.resolve(false),
+    busyFor(),
+  ])
 
   const recentPlayers = partnerIds.flatMap(id => {
     const p = (partnerProfiles ?? []).find(x => x.id === id)
     return p ? [{ ...p, splitCount: tally.get(id)! }] : []
   })
 
-  // The player's own waits (RLS lets them read only theirs). If the table isn't
-  // there yet the waitlist simply stays off and full times read "Taken", as before.
-  const waitRes: any = await (supabase as any)
-    .from('waitlist')
-    .select('id, venue_slug, date, start_time, duration_minutes, status, notified_at')
-    .eq('user_id', userId)
-    .in('status', ['waiting', 'notified'])
-    .gte('date', localDateStr(new Date(Date.now() - 24 * 3600 * 1000)))
-  const waitlistOn = !waitRes.error
-
-  // Weekly regulars: on once their tables exist, with each club's own rules.
-  const regularsProbe: any = await (supabase as any).from('regulars').select('id').limit(1)
-  const regularsOn = !regularsProbe.error
-  const regularRules = regularsOn ? await loadRegularRules(supabase) : {}
-  const prepayOn = regularsOn && (await prepayReady(supabase as any))
-  const nowMs = Date.now()
   const waits = ((waitRes.data ?? []) as any[])
     .filter(w => venueInstant(w.date, String(w.start_time).slice(0, 5) + ':00', timezoneForVenueSlug(w.venue_slug)).getTime() > nowMs)
   // Tapping "a court just opened" opens on the most recent time they were told about.
@@ -104,10 +125,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     ? { venueSlug: told.venue_slug as string, date: told.date as string, durationMinutes: told.duration_minutes as number }
     : usualPrefill
 
-  // Offers open right now (the player's own session sees only open ones). Tapping an
-  // offer notification opens on the one at their home club, else the newest.
-  const offers = await loadOpenOffers(supabase as any, nowMs)
-  const plans = (await loadPlanRows(supabase as any)) ?? []
+  // Tapping an offer notification opens on the one at their home club, else the newest.
   const mine = offers.filter(o => o.venue_slug === (profile as any)?.home_venue_slug)
   const pick = (mine.length ? mine : offers).slice().sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0]
   const offerPrefill = pick ? { venueSlug: pick.venue_slug, date: pick.date } : null
@@ -116,9 +134,9 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     <div>
       <BookingFlow
         header={<div className="mb-6"><h1 className="text-2xl font-semibold">Book a court</h1><p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Select a date, court and time to make your booking</p></div>}
-        liveSlugs={await liveClubSlugs()} soonSlugs={await soonClubSlugs()} myClubWaits={await myClubWaits(createAdminClient(), userId)} courts={courts ?? []} profile={profile!} userId={userId} recentPlayers={recentPlayers} venueSettings={venueSettings} rules={await loadRules(createAdminClient())}
-        waits={waits} waitlistOn={waitlistOn} waitPrefill={waitPrefill}
-        regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} priceTests={await loadPriceTests(createAdminClient())} todayStr={venueClock(((profile as any)?.home_venue_slug ?? 'auckland-takapuna') as string, Date.now()).date} />
+        liveSlugs={liveSlugs} soonSlugs={soonSlugs} myClubWaits={clubWaits} courts={courts ?? []} profile={profile!} userId={userId} recentPlayers={recentPlayers} venueSettings={venueSettings} rules={rules}
+        waits={waits} waitlistOn={!waitRes.error} waitPrefill={waitPrefill}
+        regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} priceTests={priceTests} initialBusy={initialBusy} todayStr={venueClock(((profile as any)?.home_venue_slug ?? 'auckland-takapuna') as string, Date.now()).date} />
     </div>
   )
 }

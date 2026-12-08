@@ -22,7 +22,7 @@ import Link from 'next/link'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { VENUES } from '@/lib/venues'
 import { buildBookingIcsDataUri } from '@/lib/ics'
-import RescheduleModal from '@/components/booking/RescheduleModal'
+import dynamic from 'next/dynamic'
 import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import { shareSchedule, shareStage, coverCents, bookerShareCents } from '@/lib/share-rules'
 import { canSkipWeek, weekRows, upcomingWeeks, bookedWeekCount, weekdayPlural, seriesDates, type WeekRow } from '@/lib/regulars-rules'
@@ -33,6 +33,8 @@ import { CourtTile } from '@/components/booking/BookingTicket'
 import PayButton, { DUE_CHIP } from '@/components/ui/PayButton'
 import PastHistory from '@/components/booking/PastHistory'
 import { buildPastHistory, type PastOwn, type PastShare } from '@/lib/past-history'
+// Only fetched when someone taps Reschedule (it brings the database client with it).
+const RescheduleModal = dynamic(() => import('@/components/booking/RescheduleModal'), { ssr: false })
 
 interface BookingWithCourt {
   id: string
