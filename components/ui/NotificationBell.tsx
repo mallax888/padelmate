@@ -271,8 +271,9 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
         )}
       </button>
 
+      {/* Phone: pinned under the top bar, full width with a small margin, so it never runs off the side of the screen. */}
       {open && panelPosition === 'top-right' && (
-        <div ref={panelRef} data-testid="notif-panel" className="absolute z-50 w-[min(380px,calc(100vw-24px))] rounded-[20px] overflow-hidden right-0 top-11"
+        <div ref={panelRef} data-testid="notif-panel" className="fixed left-3 right-3 top-[64px] md:absolute md:left-auto md:right-0 md:top-11 md:w-[380px] z-50 rounded-[20px] overflow-hidden"
           style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 18px 40px rgba(0,0,0,.3)' }}>
           {panelContent}
         </div>
