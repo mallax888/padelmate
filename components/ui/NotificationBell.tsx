@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { browserClient } from '@/lib/supabase-lazy'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { useBackCloses } from '@/lib/use-back-closes'
 
 type Notification = {
   id: string
@@ -19,6 +20,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   const channelId = useId()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [open, setOpen] = useState(false)
+  const closeToGo = useBackCloses(open, () => setOpen(false))
   const [filter, setFilter] = useState<'all' | 'money' | 'games'>('all')
   // Opening the panel marks everything read; the ones that were new keep their blue dot while it stays open.
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set())
@@ -225,7 +227,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
               {rows.map(n => {
                 const k = kindOf(n.type), isNew = freshIds.has(n.id)
                 return (
-                  <div key={n.id} onClick={() => { markRead(n.id); setOpen(false); router.push(destinationFor(n.type)) }} data-testid="notif-row"
+                  <div key={n.id} onClick={() => { markRead(n.id); closeToGo(); router.push(destinationFor(n.type)) }} data-testid="notif-row"
                     className="group flex items-start gap-3 px-4 py-3 cursor-pointer" style={{ borderTop: '1px solid var(--border)', opacity: label === 'Earlier' && !isNew ? 0.8 : 1 }}>
                     <span aria-hidden className="shrink-0 inline-flex items-center justify-center rounded-[12px] text-[15px] font-black" style={{ width: 38, height: 38, ...TONE[k.tone] }}>{k.mark}</span>
                     <div className="flex-1 min-w-0">

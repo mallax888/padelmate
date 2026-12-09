@@ -15,6 +15,7 @@ import ViewSwitch from '@/components/ui/ViewSwitch'
 import { homePathFor, roleLabel, type ViewMode } from '@/lib/view-mode'
 import { tierLabel } from '@/lib/plan-rules'
 import { goBackOr } from '@/lib/back'
+import { useBackCloses } from '@/lib/use-back-closes'
 
 const ICONS: Record<string, JSX.Element> = {
   '/book': (
@@ -296,8 +297,8 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
 
   const handleSignOut = async () => {
     await signOut()
+    menuToGo()
     router.push('/auth/login')
-    setMenuOpen(false)
   }
 
   // The server only ever sends 'manager' to staff and admins, so it is the
@@ -308,6 +309,9 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   const whoLabel = (p: any) => manager ? (roleLabel(p?.role) ?? 'Manager') : `${tierLabel(p?.membership_tier)} member`
   const canSwitch = modes.length > 1
   const [meOpen, setMeOpen] = useState(false)
+  // Closing because you're going somewhere (a menu link): the history is left for the new page.
+  const menuToGo = useBackCloses(menuOpen, () => setMenuOpen(false))
+  const meToGo = useBackCloses(meOpen, () => setMeOpen(false))
   const homeHref = homePathFor(viewMode)
   // On the dashboard every tab's data is already on the page, so switching tab is instant: change the address and tell the page,
   // no trip to the server. (From any other page it is a normal link.)
@@ -318,7 +322,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
     const url = new URL(window.location.href); url.searchParams.set('tab', m[1])
     window.history.replaceState(null, '', url.toString())
     window.dispatchEvent(new CustomEvent('padelmate:tab', { detail: m[1] }))
-    setMenuOpen(false)
+    menuToGo()
   }
   const managerTabActive = (item: { href: string; tab: string | null }) =>
     item.tab === null ? pathname === item.href : pathname === '/admin' && tabParam === item.tab
@@ -345,7 +349,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             </button>
           )}
           <Link href={homeHref} className="flex items-center shrink-0" aria-label="PadelTech home"
-            onClick={() => setMenuOpen(false)}>
+            onClick={() => menuToGo()}>
             <Logo height={44} />
           </Link>
           </span>
@@ -370,8 +374,8 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                     <span className="fixed inset-0 z-40" onClick={() => setMeOpen(false)} aria-hidden />
                     <div role="menu" data-testid="me-menu" className="absolute right-0 top-10 z-50 w-[250px] rounded-[16px] p-2.5 flex flex-col gap-2"
                       style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-                      <ViewSwitch mode={viewMode} modes={modes} variant="segment" onNavigate={() => setMeOpen(false)} />
-                      <Link href={`/players/${profile.id}`} onClick={() => setMeOpen(false)} className="rounded-[10px] px-2.5 py-2 text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>Your profile</Link>
+                      <ViewSwitch mode={viewMode} modes={modes} variant="segment" onNavigate={() => meToGo()} />
+                      <Link href={`/players/${profile.id}`} onClick={() => meToGo()} className="rounded-[10px] px-2.5 py-2 text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>Your profile</Link>
                     </div>
                   </>
                 )}
@@ -561,7 +565,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                     const active = manager && item.tab ? pathname === '/admin' && tabParam === item.tab : pathname.startsWith(item.href)
                     return (
                       <Link key={item.href} href={item.href}
-                        onClick={e => { setMenuOpen(false); if (manager) quickTab(e, item.href) }}
+                        onClick={e => { menuToGo(); if (manager) quickTab(e, item.href) }}
                         className="flex items-center px-3 py-3 rounded-lg text-base transition-colors"
                         style={{
                           background: active ? 'var(--bg-raised)' : 'transparent',
@@ -576,7 +580,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               ))}
               {canSwitch && (
                 <div className="pt-2">
-                  <ViewSwitch mode={viewMode} modes={modes} variant="row" onNavigate={() => setMenuOpen(false)} />
+                  <ViewSwitch mode={viewMode} modes={modes} variant="row" onNavigate={() => menuToGo()} />
                 </div>
               )}
               {!manager && SPECIALS.length > 0 && (
