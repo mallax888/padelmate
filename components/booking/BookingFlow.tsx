@@ -715,17 +715,21 @@ export default function BookingFlow({
   // Android/PWA hardware back button support: register each forward step
   // with browser history so the native back gesture steps back one at a
   // time instead of exiting the wizard entirely.
-  const stepIndexRef = useRef(0)
+  // The step the flow opens on (it can start past the first ones) is not a step of its own: one Back leaves the page.
+  const stepIndexRef = useRef<number | null>(null)
   useEffect(() => {
     const idx = STEPS.indexOf(step)
-    if (idx > stepIndexRef.current) {
-      window.history.pushState({ padelStep: idx }, '')
+    if (stepIndexRef.current !== null && idx > stepIndexRef.current) {
+      window.history.pushState({ ...(window.history.state || {}), padelStep: idx }, '')
     }
     stepIndexRef.current = idx
   }, [step])
 
   useEffect(() => {
     const onPopState = () => {
+      // Back from something laid over this step (the notifications panel, a menu) lands on this same step: stay.
+      const s = window.history.state?.padelStep
+      if (typeof s === 'number' && stepIndexRef.current !== null && s >= stepIndexRef.current) return
       setStep(prev => stepBefore(prev))
     }
     window.addEventListener('popstate', onPopState)
