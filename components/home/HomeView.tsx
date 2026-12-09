@@ -47,7 +47,8 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, roleTag = null, clubChoices = null, clubFilter = null }: {
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null }: {
+  giftName?: string | null // the club the Christmas card is for (the club whose games are showing)
   roleTag?: string | null // 'Player', for someone who also manages or owns a club
   // The clubs their coming games are at (when more than one): a picker to see one club's games. clubFilter: the one chosen.
   clubChoices?: { slug: string; name: string }[] | null; clubFilter?: string | null
@@ -288,13 +289,23 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                     const v = b.courts?.venue_slug ? getVenue(b.courts.venue_slug) : null
                     const owes = !b.stripe_payment_id && !!b.pay_by
                     return (
-                      <Link key={b.id} href="/mybookings" className={`${later.length >= 3 ? 'flex-1 ' : ''}flex items-center gap-4 px-4`} style={{ minHeight: 62, borderTop: i ? '1px solid var(--border)' : 'none' }}>
-                        <span className="shrink-0 w-[112px]"><span data-testid="coming-up-date" className="inline-block rounded-full px-3.5 py-1 text-[14px] font-extrabold whitespace-nowrap" style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>{dateParts(b.date).short}</span></span>
-                        <span className="min-w-0 flex-1 truncate text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                          {b.courts?.name ?? 'Court'} <span className="font-semibold" style={{ color: 'var(--text-subtle)' }}>· {b.regular_id ? 'Every week · ' : ''}{fmtClock(b.start_time)}{v && v.slug !== homeSlug ? ` · ${v.name.split(' ').slice(-1)[0]}` : ''}</span>
+                      // C: a small blue date block (like the week strip), the time in bold, court and club under it, and on the
+                      // right a lime WEEKLY tag (or Pay your share) over "in 2 days". Nothing is cut off.
+                      <Link key={b.id} href="/mybookings" className={`${later.length >= 3 ? 'flex-1 ' : ''}flex items-center gap-3.5 px-4 py-2.5`} style={{ minHeight: 68, borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                        <span data-testid="coming-up-date" className="shrink-0 rounded-[12px] text-center text-white" style={{ width: 48, padding: '5px 0 6px', lineHeight: 1.05, background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}
+                          aria-label={dateParts(b.date).short}>
+                          <span className="block text-[10.5px] font-black uppercase" style={{ letterSpacing: '0.08em', color: '#cfe0ff' }}>{dateParts(b.date).weekday}</span>
+                          <span className="block text-[20px] font-black">{dateParts(b.date).day}</span>
                         </span>
-                        {owes && <span className="shrink-0 text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" style={DUE_CHIP}>Pay your share</span>}
-                        <span className="shrink-0 text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="coming-up-in">{inDays(b.date, todayDate)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15.5px] font-black" style={{ color: 'var(--text-primary)' }}>{fmtClock(b.start_time)}</span>
+                          <span className="block text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{b.courts?.name ?? 'Court'}{v ? ` · ${v.name.split(' ').slice(-1)[0]}` : ''}</span>
+                        </span>
+                        <span className="shrink-0 flex flex-col items-end gap-1">
+                          {owes ? <span className="text-[10.5px] font-black rounded-full px-2.5 py-0.5 whitespace-nowrap" style={DUE_CHIP}>Pay your share</span>
+                            : b.regular_id ? <span data-testid="coming-up-weekly" className="text-[10.5px] font-black rounded-full px-2 py-0.5 whitespace-nowrap" style={{ background: 'rgba(212,245,60,.14)', color: 'var(--lime-tag)', border: '1px solid rgba(212,245,60,.4)', letterSpacing: '0.04em' }}>WEEKLY</span> : null}
+                          <span className="text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="coming-up-in">{inDays(b.date, todayDate)}</span>
+                        </span>
                       </Link>
                     )
                   })}
@@ -402,7 +413,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
             <span className="min-w-0">
               <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cdeedd' }}>This Christmas</span>
               <span className="block text-[19px] font-black leading-tight mt-1">Gift padel 🎁</span>
-              <span className="block text-[13px] mt-1" style={{ color: '#dff5e9' }}>A gift card{homeName ? ` for ${homeName}` : ''}, emailed on Christmas morning.</span>
+              <span className="block text-[13px] mt-1" style={{ color: '#dff5e9' }}>A gift card{(giftName ?? homeName) ? ` for ${giftName ?? homeName}` : ''}, emailed on Christmas morning.</span>
             </span>
             <span className="shrink-0 rounded-full px-3.5 text-[12.5px] font-black inline-flex items-center whitespace-nowrap" style={{ minHeight: 36, background: BALL, color: INK }}>Buy a gift card</span>
           </Link>

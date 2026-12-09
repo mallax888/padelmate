@@ -55,6 +55,7 @@
   --open-text:          #8A6A00;
   --ball-text:          #5B7500;
   --go-text:            #0F7A46;
+  --lime-tag:           #4f6b00; /* lime tag text that reads on a light card */
   --court-1:            #2a78d6;
   --court-2:            #eb6834;
   --court-3:            #1baf7a;
@@ -111,6 +112,7 @@
   --open-text:          #FFD400;
   --ball-text:          #D4F53C;
   --go-text:            #5FE0A3;
+  --lime-tag:           #d4f53c;
   --court-1:            #3987e5;
   --court-2:            #d95926;
   --court-3:            #199e70;
