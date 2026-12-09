@@ -107,5 +107,5 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   // has gift cards switched off, there's no card. (A player with neither still sees it, for any club that sells them.)
   const giftClub = homeSlug ?? next?.courts?.venue_slug ?? null
   const giftsOn = giftClub ? !giftsOff.has(giftClub) : giftsOff.size < VENUES.length
-  return <HomeView roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  return <HomeView roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }
