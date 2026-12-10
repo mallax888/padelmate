@@ -87,7 +87,7 @@ export default function OnboardingFlow({
     try { await fetch('/api/club-link/claim', { method: 'POST' }) } catch { /* never blocks sign-up */ }
     // An invited friend finishes setting up and goes straight back to the game
     // they were asked to join, not to the booking page.
-    router.push(target)
+    router.replace(target)
     router.refresh()
   }
 
