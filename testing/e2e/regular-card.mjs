@@ -1,6 +1,6 @@
 // A weekly regular on My bookings looks like a single booking: the court, time and price, a bar for the weeks
 // (green paid, amber next to pay, grey later), what is next to pay, and two buttons: pay just the next week (lime)
-// or every week left. Opening it lists the weeks, with Skip a week and Stop regular.
+// or every week left. Opening it lists the weeks; tapping a week gives Pay, Reschedule and Cancel week for it, and Stop regular sits at the bottom.
 import { chromium, devices, open, visit, ok, done, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
@@ -18,14 +18,20 @@ await visit(p, '/mybookings')
 const card = p.locator('[data-testid=regular-series]').first()
 ok('The regular shows like a single booking: court, time, price', await card.locator('[data-testid=booking-court]').count() === 1 && /Every \w+/.test(await card.textContent()) && /1:00 pm/.test(await card.textContent()) && /\$44\.00/.test(await card.textContent()))
 ok('A bar with one part per week: 1 green, 1 amber, 2 grey', await card.locator('[data-testid=regular-bar] span').count() === 4 && /1 of 4 weeks paid/.test(await card.textContent()))
-ok('It says what is next to pay', /next \w+,? \d+ \w+, by/.test(await card.textContent()))
+ok('It says what is next to pay', /next \w+,? \d+ \w+, pay by/.test(await card.textContent()))
 const next = (await card.locator('[data-testid=regular-pay-next]').textContent()) ?? ''
-ok('A small blue Pay button with the next week\'s price, on the weeks line', /^Pay \$44\.00$/.test(next.trim()), next)
+ok('A Pay button with the next week\'s price, under the weeks line', /^Pay \$44\.00$/.test(next.trim()), next)
 ok('Beside it, Pay all pays every week left', ((await card.locator('[data-testid=pay-all-due]').textContent()) ?? '').trim() === 'Pay all 3 · $132.00')
 ok('Weekly games are in the list (not off to the side)', await p.evaluate(() => { const r = document.querySelector('[data-testid=regulars]'); const row = document.querySelector('[data-testid=booking-row]'); return !!r && !!row && Math.abs(r.getBoundingClientRect().left - row.getBoundingClientRect().left) < 4 }))
 ok('Skip and Stop are tucked away until it is opened', await card.getByText('Stop regular').count() === 0)
 await card.locator('[data-testid=regular-toggle]').click()
-ok('Opened: each week as a row, with Skip a week and Stop regular', await card.locator('[data-testid=regular-week]').count() === 4 && await card.getByText('Skip a week').count() === 1 && await card.getByText('Stop regular').count() === 1)
+ok('Opened: each week as a row, with Stop regular', await card.locator('[data-testid=regular-week]').count() === 4 && await card.getByText('Stop regular').count() === 1)
+ok('No week is open until it is tapped', await card.locator('[data-testid=regular-week-actions]').count() === 0)
+await card.locator('[data-testid=regular-week-toggle]').nth(1).click()
+const acts = card.locator('[data-testid=regular-week-actions]')
+ok('Tapping an unpaid week shows Pay, Reschedule and Cancel week for it', await acts.count() === 1 && await acts.locator('[data-testid=regular-week-pay]').count() === 1 && await acts.locator('[data-testid=regular-week-reschedule]').count() === 1 && await acts.locator('[data-testid=regular-week-cancel]').count() === 1)
+await card.locator('[data-testid=regular-week-toggle]').nth(0).click()
+ok('Tapping a paid week swaps to it, with no Pay', await acts.count() === 1 && await acts.locator('[data-testid=regular-week-pay]').count() === 0 && await acts.locator('[data-testid=regular-week-cancel]').count() === 1)
 const req = p.waitForRequest(r => r.url().includes('/api/create-checkout'))
 await card.locator('[data-testid=regular-pay-next]').click()
 const body = JSON.parse((await req).postData() ?? '{}')
