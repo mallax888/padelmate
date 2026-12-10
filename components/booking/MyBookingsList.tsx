@@ -33,6 +33,7 @@ import { CourtTile } from '@/components/booking/BookingTicket'
 import PayButton, { DUE_CHIP } from '@/components/ui/PayButton'
 import PastHistory from '@/components/booking/PastHistory'
 import { buildPastHistory, type PastOwn, type PastShare } from '@/lib/past-history'
+import { useBackCloses } from '@/lib/use-back-closes'
 // Only fetched when someone taps Reschedule (it brings the database client with it).
 const RescheduleModal = dynamic(() => import('@/components/booking/RescheduleModal'), { ssr: false })
 
@@ -954,6 +955,8 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   // Every booking starts closed, one line each. Tap one to open it. (A booking with a spot waiting for a
   // friend used to open itself on the share buttons; that left some open and some closed on arrival.)
   const [expanded, setExpanded] = useState(false)
+  // The phone's Back closes an opened booking first (it doesn't leave My bookings).
+  useBackCloses(expanded, () => setExpanded(false))
   const muted = !isNext && !past
   const [paying, setPaying] = useState(false)
   const payNow = async () => { setPaying(true); try { await startCheckout(b) } finally { setPaying(false) } }

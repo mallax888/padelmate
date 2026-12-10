@@ -4,7 +4,7 @@
 // whole page fits on about one screen. Tapping a tile opens just that setting in a drawer (on the right on a computer,
 // a sheet from the bottom on a phone). Things still to do are flagged amber.
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 export type TileFlag = { text: string; tone: 'todo' | 'on' | 'add' }
 export type SettingTile = {
@@ -67,6 +67,16 @@ export function SettingsDrawer({ title, onClose, children }: { title: string; on
     document.body.style.overflow = 'hidden'
     return () => { window.removeEventListener('keydown', key); document.body.style.overflow = was }
   }, [onClose])
+  // The phone's Back closes the drawer (it doesn't leave Club settings). Opening adds one step; closing another way
+  // takes it off again.
+  const closeRef = useRef(onClose); closeRef.current = onClose
+  useEffect(() => {
+    let mine = true
+    try { window.history.pushState({ ...(window.history.state || {}), ptPanel: true }, '') } catch { mine = false }
+    const onPop = () => { if (mine) { mine = false; closeRef.current() } }
+    window.addEventListener('popstate', onPop)
+    return () => { window.removeEventListener('popstate', onPop); if (mine && window.history.state?.ptPanel) window.history.back() }
+  }, [])
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end" style={{ background: 'rgba(5,10,18,0.55)' }}
       role="dialog" aria-modal="true" aria-label={title} onClick={e => { if (e.target === e.currentTarget) onClose() }} data-testid="settings-drawer">

@@ -49,7 +49,7 @@ export default function LoginPage() {
       let firstTime = false
       try { firstTime = !!sessionStorage.getItem(CHECK_EMAIL_KEY); sessionStorage.removeItem(CHECK_EMAIL_KEY) } catch { /* private window */ }
       toast.success(firstTime ? 'Welcome to PadelTech!' : 'Welcome back!')
-      router.push(returnTarget())
+      router.replace(returnTarget())
       router.refresh()
     }
     setLoading(false)
@@ -69,7 +69,7 @@ export default function LoginPage() {
       }
       if (data.session) {
         toast.success('Welcome back!')
-        router.push(returnTarget())
+        router.replace(returnTarget())
         router.refresh()
       }
     } catch (e: any) {
