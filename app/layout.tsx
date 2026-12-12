@@ -22,6 +22,10 @@ export const metadata: Metadata = {
   title: { default: 'PadelTech - BOOK. PLAY. CONNECT.', template: '%s | PadelTech' },
   description: 'Book courts, find a game and meet players. Clubs run bookings, payments and their team in one place.',
   manifest: '/manifest.json',
+  // The picture shown when a link is shared (WhatsApp, Messages, Facebook): the PadelTech logo, as in the app.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://padelclub-nz.vercel.app'),
+  openGraph: { title: 'PadelTech - BOOK. PLAY. CONNECT.', description: 'Book courts, find a game and meet players. Clubs run bookings, payments and their team in one place.', siteName: 'PadelTech', type: 'website', images: [{ url: '/og-padeltech.png', width: 800, height: 800, alt: 'PadelTech' }] },
+  twitter: { card: 'summary', images: ['/og-padeltech.png'] },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
