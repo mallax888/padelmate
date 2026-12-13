@@ -9,8 +9,8 @@ self.addEventListener('push', event => {
   const title = data.title || 'PadelTech'
   const options = {
     body: data.body || '',
-    icon: '/icons/icon-v6-192.png',
-    badge: '/icons/icon-v6-192.png',
+    icon: '/icons/icon-v7-192.png',
+    badge: '/icons/icon-v7-192.png',
     data: { url: data.url || '/' },
   }
 
