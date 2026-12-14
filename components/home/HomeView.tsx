@@ -1,5 +1,7 @@
 import PageHello from '@/components/ui/PageHello'
 import BringFriendCard from '@/components/home/BringFriendCard'
+import { ConfirmResult, WhoWonCard } from '@/components/home/WhoWon'
+import type { ClaimToConfirm, GameToRecord } from '@/lib/results-server'
 import ClubPicker from '@/components/ui/ClubPicker'
 import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
 import Link from 'next/link'
@@ -48,9 +50,11 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null }: {
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null }: {
   giftName?: string | null // the club the Christmas card is for (the club whose games are showing)
   bringFriend?: { userId: string; slug: string; club: string; credit: string } | null // the home club runs Bring a friend (Ideas)
+  whoWon?: GameToRecord | null // a game an hour or more ago with no result yet ("Who won?")
+  toConfirm?: ClaimToConfirm | null // a result another player sent, waiting for this player's Yes or No
   roleTag?: string | null // 'Player', for someone who also manages or owns a club
   // The clubs their coming games are at (when more than one): a picker to see one club's games. clubFilter: the one chosen.
   clubChoices?: { slug: string; name: string }[] | null; clubFilter?: string | null
@@ -101,6 +105,8 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
             {usual && usualDate ? `Book your usual · ${usual.weekdayName.slice(0, 3)} ${fmtClock(usual.startTime)} →` : 'Book a court →'}
           </Link>
         </span>} />
+      {toConfirm && <ConfirmResult claim={toConfirm} />}
+      {whoWon && <WhoWonCard key={whoWon.bookingId} game={whoWon} />}
       {clubChoices && clubChoices.length > 1 && (
         <ClubPicker choices={[{ slug: 'all', name: 'All your clubs' }, ...clubChoices]} current={clubFilter ?? 'all'} hrefPrefix="/home?club=" />
       )}

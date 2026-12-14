@@ -19,6 +19,7 @@ import { computeEmptyCourtTime, splitOverdueShares, summariseUnpaidShares } from
 import { mapUnpaidShares, unpaidSharesQuery } from '@/lib/unpaid-shares'
 import { splitOn } from '@/lib/club-access'
 import { markFirstVisits } from '@/lib/ideas-server'
+import { loadCheckIn } from '@/lib/checkin-server'
 import TodayView, { type TodayViewProps } from '@/components/admin/TodayView'
 import PlayerPageNotice from '@/components/admin/PlayerPageNotice'
 import { PLAYER_PAGES } from '@/lib/club-guard'
@@ -156,6 +157,8 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
   const base = isOwner ? computed : { ...computed, revenue: { today: 0, lastWeek: 0 } }
   // Welcome drink (Ideas): a booker coming for the first time gets "First visit · free drink" so the desk knows.
   const summary = { ...base, nextUp: await markFirstVisits(createAdminClient() as any, venueSlug, courtIds, clock.date, base.nextUp) }
+  // Check-in: Arrived on each game in Next up, and games that started with nobody checked in.
+  const checkIn = await loadCheckIn(createAdminClient() as any, bookings.filter(b => b.date === clock.date), new Map(courts.map((c: any) => [c.id as string, c.name as string])), clock.minutes, summary.nextUp).catch(() => null)
   const unpaid = summariseUnpaidShares(mapUnpaidShares(unpaidRows), venueSlug, nowMs)
   const week = weekFor(venueSettings, venueSlug)
   const empty = computeEmptyCourtTime(courts as any, bookings.filter(b => b.date === clock.date), venueSlug, nowMs, 1, week)
@@ -248,6 +251,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
       lastWeekLabel={shortWeekday(lastWeek)}
       currency={currencyForVenueSlug(venueSlug)}
       summary={summary}
+      checkIn={checkIn}
       unpaid={{ count: unpaid.count, total: isOwner ? unpaid.total : null, oldestDays: unpaid.rows[0]?.ageDays ?? null, canRemind,
         lines: unpaid.rows.slice(0, 50).map(l => ({ id: l.id, playerName: l.playerName, organiserName: l.organiserName, courtName: l.courtName, date: l.date, startTime: l.startTime, ageDays: l.ageDays, amount: isOwner ? l.amount : null })) }}
       openSeats={{ count: seats.length, soonest: soonestLabel }}
