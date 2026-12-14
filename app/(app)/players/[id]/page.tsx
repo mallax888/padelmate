@@ -1,4 +1,7 @@
 import { createServerClient } from '@/lib/supabase-server'
+import { badgesFor } from '@/lib/badges'
+import { levelFor } from '@/lib/levels'
+import { playerGameList } from '@/lib/games-played-server'
 import { getInitials, formatDate, formatDateWithYear } from '@/lib/utils'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -84,6 +87,21 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
       else h2h[opp.id].losses++
     }
   }
+  // Games played (any club), their level, and badges earned just by playing.
+  const [played, { data: allMatches }] = await Promise.all([
+    playerGameList(admin, params.id).catch(() => []),
+    admin.from('matches').select('team1_player1_id, team1_player2_id, team2_player1_id, team2_player2_id, winner_team, played_at, created_at')
+      .or(`team1_player1_id.eq.${params.id},team1_player2_id.eq.${params.id},team2_player1_id.eq.${params.id},team2_player2_id.eq.${params.id}`),
+  ])
+  const firstWin = ((allMatches ?? []) as any[])
+    .filter(m => (m.winner_team === 1 ? [m.team1_player1_id, m.team1_player2_id] : [m.team2_player1_id, m.team2_player2_id]).includes(params.id))
+    .map(m => String(m.played_at ?? m.created_at).slice(0, 10)).sort()[0] ?? null
+  const badges = badgesFor(played, firstWin)
+  const gamesCount = played.length
+  const level = levelFor(gamesCount)
+  const tzName = timezoneForVenueSlug(player.home_venue_slug)
+  const monthYear = (d: string) => new Date(d + 'T12:00:00Z').toLocaleString('en-NZ', { month: 'short', year: 'numeric', timeZone: tzName })
+
   const h2hList = Object.values(h2h).sort((a, b) => (b.wins + b.losses) - (a.wins + a.losses)).slice(0, 5)
 
   // Regulars — most frequent doubles partners (teammates, not opponents)
@@ -121,6 +139,9 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
             <div className="flex flex-wrap gap-1.5 mt-2">
               <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" style={{ background: 'rgba(255,255,255,.16)' }} data-testid="player-level">{skillLabelForRating(player.skill_rating)}</span>
               <span className="text-[12px] font-black rounded-full px-2.5 py-1 capitalize" style={{ background: '#fff', color: '#0f151c' }} data-testid="player-plan">{tierName}</span>
+              <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" style={{ background: 'rgba(255,255,255,.16)' }} data-testid="player-games">
+                {level && <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-[1px]" style={{ background: level.dot }} />}{level ? `${level.name} · ` : ''}{gamesCount === 0 ? 'New player' : `${gamesCount} ${gamesCount === 1 ? 'game' : 'games'}`}
+              </span>
             </div>
           </div>
         </div>
@@ -154,6 +175,20 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
             <div key={stat.label}>
               <div className="text-[24px] font-black leading-tight" style={{ color: stat.color }}>{stat.value}</div>
               <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div data-testid="badges">
+        <SectionLabel>Badges · {badges.filter(x => x.earnedOn).length} of {badges.length}</SectionLabel>
+        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+          {badges.map(bd => (
+            <div key={bd.key} className={`${card} px-2 py-3 text-center`} data-testid={`badge-${bd.key}`} data-earned={bd.earnedOn ? 'yes' : 'no'}
+              style={{ ...cardStyle, ...(bd.earnedOn ? {} : { opacity: 0.45, filter: 'grayscale(1)' }) }} title={bd.earnedOn ? `Earned ${monthYear(bd.earnedOn)}` : bd.progress}>
+              <div className="text-[26px] leading-none" aria-hidden>{bd.icon}</div>
+              <div className="text-[12.5px] font-extrabold mt-1.5 leading-tight" style={{ color: 'var(--text-primary)' }}>{bd.name}</div>
+              <div className="text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{bd.earnedOn ? monthYear(bd.earnedOn) : bd.progress}</div>
             </div>
           ))}
         </div>
