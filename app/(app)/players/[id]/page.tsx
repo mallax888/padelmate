@@ -1,8 +1,13 @@
 import { createServerClient } from '@/lib/supabase-server'
+import Avatar from '@/components/ui/Avatar'
+import PhotoEditor, { RemovePlayerPhoto } from '@/components/players/PhotoEditor'
+import { loadTeamCaller } from '@/lib/team-server'
+import { covers } from '@/lib/team'
+import { isManagerRole } from '@/lib/view-mode'
 import { badgesFor } from '@/lib/badges'
 import { levelFor } from '@/lib/levels'
 import { playerGameList } from '@/lib/games-played-server'
-import { getInitials, formatDate, formatDateWithYear } from '@/lib/utils'
+import { formatDate, formatDateWithYear } from '@/lib/utils'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import NicknameEditor from '@/components/players/NicknameEditor'
@@ -28,6 +33,9 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
   const { email: _email, phone: _phone, ...player } = data as any
   const { data: { session } } = await supabase.auth.getSession()
   const isOwnProfile = session?.user?.id === params.id
+  // The club team can take down a player's photo at their club (it shouldn't be there); the player is told.
+  const viewer = isOwnProfile ? null : await loadTeamCaller()
+  const canRemovePhoto = !!viewer && isManagerRole(viewer.role) && (data.home_venue_slug ? covers(viewer.reach, { kind: 'club', venueSlug: data.home_venue_slug }) : viewer.reach.venueSlug === null && viewer.reach.country === null)
 
   // Fetch matches where this player participated
   const { data: matchesData } = await supabase
@@ -130,8 +138,9 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
 
       <Hero testId="player-hero">
         <div className="flex items-center gap-4">
-          <span className="shrink-0 inline-flex items-center justify-center rounded-full text-[22px] font-black" style={{ width: 66, height: 66, background: '#fff', color: '#1d3f8d' }}>
-            {getInitials(player.full_name)}
+          <span className="shrink-0 flex flex-col items-center">
+            <Avatar name={player.full_name} photoUrl={player.avatar_url} size={66} bg="#fff" fg="#1d3f8d" className="ring-2 ring-white/70" testId="profile-avatar" />
+            {player.avatar_url && !isOwnProfile && canRemovePhoto && <RemovePlayerPhoto userId={player.id} />}
           </span>
           <div className="min-w-0">
             <div className="text-[24px] md:text-[28px] font-black leading-tight truncate" style={{ letterSpacing: '-0.02em' }}>{player.nickname ?? player.full_name}</div>
@@ -153,6 +162,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
       {isOwnProfile && (
         <div className={`${card} p-4 flex flex-col gap-1`} style={cardStyle}>
           <SectionLabel className="mb-1">Your profile</SectionLabel>
+          <PhotoEditor hasPhoto={!!player.avatar_url} />
           <NicknameEditor userId={player.id} currentNickname={player.nickname} />
           <SkillEditor userId={player.id} currentSkillLevel={player.skill_level} hasPlayed={hasPlayed} />
           <PasskeySetup />

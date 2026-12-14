@@ -3,7 +3,7 @@
 // their points. Rank by points or by games played. Levels come from games played (lib/levels.ts).
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { getInitials } from '@/lib/utils'
+import Avatar from '@/components/ui/Avatar'
 import { LEVELS, levelFor } from '@/lib/levels'
 import Sheet from '@/components/ui/Sheet'
 
@@ -50,7 +50,7 @@ export default function PlayersDirectory({ players, meId = null }: { players: an
           const name = p.nickname ?? p.full_name?.split(' ')[0] ?? 'Player'
           return (
             <Link key={p.id} href={`/players/${p.id}`} className="flex items-center gap-3 py-3.5" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }} data-testid="player-row">
-              <span className="w-[42px] h-[42px] rounded-full flex items-center justify-center text-[13px] font-extrabold shrink-0" style={{ background: tint(p.id), color: '#fff' }}>{getInitials(p.full_name ?? name)}</span>
+              <Avatar name={p.full_name ?? name} photoUrl={p.avatar_url} size={42} bg={tint(p.id)} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{name}{p.id === meId ? ' (you)' : ''}</span>
                 <span className="block text-[13px] font-semibold mt-0.5" style={{ color: 'var(--text-muted)' }} data-testid="player-line">
