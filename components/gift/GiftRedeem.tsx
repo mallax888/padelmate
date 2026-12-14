@@ -48,7 +48,7 @@ export default function GiftRedeem({ code, amount, club, venueSlug, from, messag
           <>
             <Link href={`/auth/signup?next=${encodeURIComponent(next)}`} className="btn-main btn-main-lime" style={{ borderRadius: 16 }} data-testid="gift-signup">Add it to my account</Link>
             <p className="text-[13px] text-center mt-3" style={{ color: 'var(--text-muted)' }}>
-              No account yet? It takes 20 seconds, and the {amount} is waiting when you&apos;re done. Already have one? <Link href={`/auth/login?next=${encodeURIComponent(next)}`} className="font-bold" style={{ color: 'var(--brand-primary-text)' }}>Log in</Link>
+              No account yet? It takes 30 seconds, and the {amount} is waiting when you&apos;re done. Already have one? <Link href={`/auth/login?next=${encodeURIComponent(next)}`} className="font-bold" style={{ color: 'var(--brand-primary-text)' }}>Log in</Link>
             </p>
           </>
         )}

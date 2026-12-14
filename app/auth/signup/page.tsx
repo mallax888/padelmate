@@ -60,10 +60,10 @@ export default function SignupPage() {
   }
 
   return (
-    <AuthShell title="Create your free account" subtitle="20 seconds, then you're booking." club={club}
+    <AuthShell title="Create your free account" subtitle="30 seconds, then you're booking." club={club}
       footer={<>
         <p>Already have an account? <Link href={`/auth/login${loginQuery}`} style={authLink}>Log in</Link></p>
-        <p>Running a club? <Link href="/club" style={authLink}>Start a club</Link></p>
+        <p>Running a club? <Link href="/club" style={authLink}>Start your club</Link></p>
         <p className="text-[12px] leading-snug mt-1" style={{ color: 'var(--text-subtle)' }}>
           By signing up you agree to the <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.
         </p>

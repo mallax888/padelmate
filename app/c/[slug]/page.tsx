@@ -99,9 +99,9 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
   const factTiles = (
     <div className="grid gap-2.5 mt-3" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
       {facts.map(([k, v, id]) => (
-        <div key={k} className="rounded-2xl px-3 py-3" style={card} data-testid={id}>
+        <div key={k} className="rounded-2xl px-2.5 sm:px-3 py-3" style={card} data-testid={id}>
           <div className="text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>{k}</div>
-          <div className="font-black leading-tight mt-0.5 whitespace-nowrap" style={{ color: 'var(--label-blue)', fontSize: v.length > 9 ? 14 : v.length > 6 ? 16 : 24 }}>{v}</div>
+          <div className="font-black leading-tight mt-0.5 whitespace-nowrap" style={{ color: 'var(--label-blue)', fontSize: v.length > 7 ? 'clamp(12px, 3.6vw, 16px)' : v.length > 5 ? 'clamp(16px, 5.2vw, 22px)' : 24 }}>{v}</div>
           {k === 'From' && <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>an hour</div>}
         </div>
       ))}

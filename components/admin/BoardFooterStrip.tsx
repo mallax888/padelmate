@@ -20,10 +20,10 @@ export default function BoardFooterStrip({
   avgDurationLabel: string | null
 }) {
   const items = [
-    { label: rangeLabel, value: `${thisWeekCount} bookings`, trend: thisWeekTrend },
+    { label: rangeLabel, value: `${thisWeekCount} ${thisWeekCount === 1 ? 'booking' : 'bookings'}`, trend: thisWeekTrend },
     { label: 'Peak time', value: peakTime ? fmtClock(peakTime) : '—', trend: null },
     { label: 'Most popular court', value: mostPopularCourtName ?? '—', trend: null },
-    { label: 'Avg booking duration', value: avgDurationLabel ?? '—', trend: null },
+    { label: 'Average game length', value: avgDurationLabel ?? '—', trend: null },
   ]
 
   return (

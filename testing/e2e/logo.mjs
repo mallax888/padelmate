@@ -1,5 +1,5 @@
 // The PadelTech logo (the words, lime swooshes and its ball) everywhere the name used to be spelled out, the right
-// version for light and dark screens, and the TP mark as the app icon.
+// version for light and dark screens, and the full PadelTech logo as the app icon.
 import { chromium, open, visit, ok, done, BASE } from './kit.mjs'
 const b = await chromium.launch()
 const loaded = page => page.evaluate(() => [...document.querySelectorAll('[data-testid=logo] img')].filter(i => i.offsetParent).map(i => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0, w: i.getBoundingClientRect().width })))
@@ -36,9 +36,9 @@ ok('…and nothing is wider than the phone', await m.page.evaluate(() => documen
 
 const man = await (await fetch(`${BASE}/manifest.json`)).json()
 const icons = await Promise.all(man.icons.map(async i => ({ src: i.src, status: (await fetch(BASE + i.src)).status })))
-ok('App icon: the TP mark, every size there', man.name === 'PadelTech' && icons.length === 4 && icons.every(i => /-v6-/.test(i.src) && i.status === 200), JSON.stringify(icons))
+ok('App icon: the full PadelTech logo, every size there', man.name === 'PadelTech' && icons.length === 4 && icons.every(i => /-v7-/.test(i.src) && i.status === 200), JSON.stringify(icons))
 const head = await a.page.evaluate(() => document.querySelector('link[rel=apple-touch-icon]')?.getAttribute('href'))
-ok('…and on iPhones', /apple-touch-icon-v6/.test(head ?? '') && (await fetch(BASE + head)).status === 200, head)
+ok('…and on iPhones', /apple-touch-icon-v7/.test(head ?? '') && (await fetch(BASE + head)).status === 200, head)
 
 await visit(a.page, '/c/auckland-takapuna/poster?look=lime')
 const posterLogo = await a.page.locator('[data-testid=poster] [data-testid=logo]').getAttribute('src').catch(() => '')
