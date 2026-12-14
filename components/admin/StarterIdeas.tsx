@@ -8,6 +8,7 @@ import Sheet from '@/components/ui/Sheet'
 import {
   CREDITS, DEFAULTS, HAPPY_STARTS, IDEA_KINDS, PERCENTS, clock, ideaCopy, type IdeaKind, type IdeaSettings,
 } from '@/lib/ideas'
+import type { IdeaResult } from '@/lib/ideas-server'
 
 const LABEL = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
 const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
@@ -20,7 +21,7 @@ const ICONS: Record<IdeaKind, string> = {
   weekly: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
 }
 
-export type RunningIdea = { id: string; kind: IdeaKind; settings: IdeaSettings; state: 'trying' | 'kept'; week: number; daysLeft: number }
+export type RunningIdea = { id: string; kind: IdeaKind; settings: IdeaSettings; state: 'trying' | 'kept'; week: number; daysLeft: number; result?: IdeaResult | null }
 
 export default function StarterIdeas({ mode, venueSlug, sign, price, running, runningKinds: runningList, waiting, ready }: {
   mode: 'owner' | 'manager'; venueSlug: string; sign: string; price: number | null
@@ -61,21 +62,41 @@ export default function StarterIdeas({ mode, venueSlug, sign, price, running, ru
             {running.map(r => {
               const c = ideaCopy(r.kind, r.settings, sign, price)
               const chip = r.state === 'kept' ? { text: 'Kept', bg: 'rgba(59,130,246,.16)', fg: 'var(--label-blue)' } : { text: `Week ${r.week} of 4`, bg: 'rgba(34,176,108,.16)', fg: GREEN }
+              const v = r.result?.verdict
+              const tone = v?.tone === 'good' ? { bg: 'rgba(34,176,108,.12)', fg: 'var(--go-text)' } : v?.tone === 'wait' ? { bg: 'rgba(245,158,11,.12)', fg: 'var(--busy-amber)' } : { bg: 'var(--bg-raised)', fg: 'var(--text-muted)' }
               return (
-                <div key={r.id} className="rounded-[20px] px-5 py-4 flex flex-wrap items-center gap-x-5 gap-y-2" style={CARD} data-testid={`idea-running-${r.kind}`}>
-                  <span className="rounded-full px-3 py-1 text-[11px] font-black uppercase whitespace-nowrap" style={{ letterSpacing: '0.12em', background: chip.bg, color: chip.fg }}>{chip.text}</span>
-                  <span className="flex-1 min-w-[200px]">
-                    <span className="block text-[11px] font-black" style={{ letterSpacing: '0.1em', color: 'var(--lime-tag)' }}>{c.tag}</span>
-                    <span className="block text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>{c.title}</span>
-                  </span>
-                  <span className="flex items-center gap-4 ml-auto">
+                <div key={r.id} className="rounded-[20px] p-4 sm:p-5" style={CARD} data-testid={`idea-running-${r.kind}`}>
+                  <div className="flex items-start gap-3">
+                    <span className="flex-none w-10 h-10 rounded-[12px] flex items-center justify-center" style={{ background: 'var(--lime)' }} aria-hidden>
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#14181d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ICONS[r.kind] }} />
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-black" style={{ letterSpacing: '0.1em', color: 'var(--lime-tag)' }}>{c.tag}</span>
+                        <span className="rounded-full px-2.5 py-1 text-[10.5px] font-black uppercase whitespace-nowrap" style={{ letterSpacing: '0.08em', background: chip.bg, color: chip.fg }} data-testid="idea-week">{chip.text}</span>
+                      </span>
+                      <span className="block text-[16px] font-black leading-snug mt-0.5" style={{ color: 'var(--text-primary)' }}>{c.title}</span>
+                    </span>
+                  </div>
+                  {r.result && r.result.stats.length > 0 && (
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3" data-testid="idea-stats">
+                      {r.result.stats.map(st => (
+                        <div key={st.label} className="rounded-[14px] px-3 py-2.5" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
+                          <div className="text-[20px] font-black leading-none" style={{ color: st.good ? 'var(--go-text)' : 'var(--text-primary)' }}>{st.value}</div>
+                          <div className="text-[12px] font-bold mt-1" style={{ color: 'var(--text-muted)' }}>{st.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {v && <div className="text-[13.5px] font-extrabold rounded-[12px] px-3 py-2.5 mt-2.5" style={{ background: tone.bg, color: tone.fg }} data-testid="idea-verdict">{v.text}</div>}
+                  <div className="flex items-center gap-5 mt-1.5">
                     {r.state !== 'kept' && (
-                      <button type="button" disabled={busy !== null} className="text-[13.5px] font-black disabled:opacity-50 min-h-[44px]" style={{ color: 'var(--label-blue)' }}
+                      <button type="button" disabled={busy !== null} className="text-[14px] font-black disabled:opacity-50 min-h-[44px]" style={{ color: 'var(--label-blue)' }}
                         onClick={() => send('PATCH', '/api/admin/ideas', { id: r.id, action: 'keep' }, 'Kept. It keeps running.', r.id)} data-testid="idea-keep">Keep it ›</button>
                     )}
-                    <button type="button" disabled={busy !== null} className="text-[13.5px] font-black disabled:opacity-50 min-h-[44px]" style={{ color: 'var(--text-primary)' }}
+                    <button type="button" disabled={busy !== null} className="text-[14px] font-black disabled:opacity-50 min-h-[44px]" style={{ color: 'var(--text-primary)' }}
                       onClick={() => send('PATCH', '/api/admin/ideas', { id: r.id, action: 'stop' }, 'Stopped from today.', r.id)} data-testid="idea-stop">Stop</button>
-                  </span>
+                  </div>
                 </div>
               )
             })}

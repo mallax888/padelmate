@@ -1,6 +1,7 @@
 // Server-only: the five starter ideas (lib/ideas.ts) in the database (064_club_ideas.sql). Reads return an empty list
 // when the 064 change hasn't been run, so the rest of the app just carries on without them.
 import { venueClock } from '@/lib/today'
+import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES } from '@/lib/venues'
 import { addDays, clock, IDEA_WEEKS, happyHourChange, runningIdea, type ClubIdea, type IdeaKind, type IdeaSettings } from '@/lib/ideas'
@@ -96,4 +97,74 @@ export async function recordReferral(referrerId: string, slug: string, friendId:
   if (!who) return false
   const { error } = await admin.from('referrals').insert({ venue_slug: slug, referrer_id: referrerId, friend_id: friendId })
   return !error
+}
+
+// What each idea has done so far, for Trying now: a few numbers and a one-line verdict, so Keep or Stop is easy.
+export type IdeaStat = { value: string; label: string; good?: boolean }
+export type IdeaResult = { stats: IdeaStat[]; verdict: { text: string; tone: 'good' | 'wait' | 'quiet' } }
+
+export async function ideaResults(admin: any, slug: string, ideas: ClubIdea[], today: string, sign: string): Promise<Record<string, IdeaResult>> {
+  const out: Record<string, IdeaResult> = {}
+  if (!ideas.length) return out
+  const money = (n: number) => `${sign}${Math.round(n).toLocaleString('en-NZ')}`
+  const { data: courts } = await admin.from('courts').select('id').eq('venue_slug', slug)
+  const courtIds = ((courts ?? []) as any[]).map(c => c.id as string)
+  const tz = timezoneForVenueSlug(slug)
+  const early = (i: ClubIdea) => { const w = Math.max(1, 2 - Math.floor((Date.parse(today) - Date.parse(i.starts_on)) / 86400000 / 7)); return `Too early to tell: check again in ${w} week${w === 1 ? '' : 's'}` }
+  const weekOne = (i: ClubIdea) => Date.parse(today) - Date.parse(i.starts_on) < 14 * 86400000
+  for (const i of ideas) {
+    if (i.kind === 'happy_hour') continue // shows with the price tests, with its takings
+    if (i.kind === 'last_minute') {
+      const pct = (i.settings.percent ?? 30) / 100
+      const { data } = courtIds.length ? await admin.from('bookings').select('date, start_time, created_at, price_nzd').in('court_id', courtIds).eq('status', 'confirmed').gte('date', i.starts_on).lte('date', today) : { data: [] }
+      const filled = ((data ?? []) as any[]).filter(b => {
+        const lead = venueInstant(b.date, String(b.start_time).slice(0, 8), tz).getTime() - Date.parse(b.created_at)
+        return lead > 0 && lead <= (i.settings.hours ?? 2) * 3600000
+      })
+      const earned = filled.reduce((s, b) => s + Number(b.price_nzd), 0)
+      const given = filled.reduce((s, b) => s + Number(b.price_nzd) * pct / (1 - pct), 0)
+      const { count: alerts } = await admin.from('idea_nudges').select('key', { count: 'exact', head: true }).like('key', `last_minute:${slug}:%`).gte('created_at', i.starts_on)
+      out[i.id] = {
+        stats: [{ value: String(filled.length), label: filled.length === 1 ? 'court filled' : 'courts filled' }, { value: `+${money(earned)}`, label: "that would've been $0".replace('$', sign), good: earned > 0 },
+          { value: String(alerts ?? 0), label: 'alerts sent' }, { value: money(given), label: 'given in discount' }],
+        verdict: filled.length ? { text: `Working: ${money(earned)} from courts that were empty`, tone: 'good' } : weekOne(i) ? { text: early(i), tone: 'wait' } : { text: 'No last-minute bookings yet', tone: 'quiet' },
+      }
+    }
+    if (i.kind === 'bring_friend') {
+      const { data: refs } = await admin.from('referrals').select('friend_id, status').eq('venue_slug', slug).gte('created_at', i.starts_on)
+      const friends = ((refs ?? []) as any[]).map(r => r.friend_id as string)
+      const played = ((refs ?? []) as any[]).filter(r => r.status === 'rewarded').length
+      const { data: fb } = friends.length && courtIds.length ? await admin.from('bookings').select('price_nzd').in('user_id', friends).in('court_id', courtIds).eq('status', 'confirmed') : { data: [] }
+      const theirs = ((fb ?? []) as any[]).reduce((s, b) => s + Number(b.price_nzd), 0)
+      const { data: credit } = await admin.from('gift_cards').select('amount_cents').eq('venue_slug', slug).eq('source', 'reward').gte('created_at', i.starts_on)
+      const given = ((credit ?? []) as any[]).reduce((s, c) => s + Number(c.amount_cents) / 100, 0)
+      out[i.id] = {
+        stats: [{ value: String(friends.length), label: friends.length === 1 ? 'friend joined' : 'friends joined' }, { value: String(played), label: 'have played' },
+          { value: `+${money(theirs)}`, label: 'their bookings', good: theirs > 0 }, { value: money(given), label: 'credit given' }],
+        verdict: friends.length ? { text: `Working: ${friends.length} new player${friends.length === 1 ? '' : 's'} for ${money(given)}`, tone: 'good' } : weekOne(i) ? { text: early(i), tone: 'wait' } : { text: 'No friends have joined yet', tone: 'quiet' },
+      }
+    }
+    if (i.kind === 'welcome') {
+      const { data: all } = courtIds.length ? await admin.from('bookings').select('user_id, date').in('court_id', courtIds).eq('status', 'confirmed').lte('date', today).not('user_id', 'is', null) : { data: [] }
+      const byUser = new Map<string, string[]>()
+      for (const b of (all ?? []) as any[]) byUser.set(b.user_id, [...(byUser.get(b.user_id) ?? []), b.date])
+      const firsts = Array.from(byUser.values()).filter(d => d.sort()[0] >= i.starts_on)
+      const back = firsts.filter(d => d.length >= 2).length
+      out[i.id] = {
+        stats: [{ value: String(firsts.length), label: firsts.length === 1 ? 'first visit' : 'first visits' }, { value: String(back), label: 'came back', good: back > 0 }],
+        verdict: back ? { text: `Working: ${back} of ${firsts.length} came back`, tone: 'good' } : firsts.length && !weekOne(i) ? { text: 'Nobody has come back yet', tone: 'quiet' } : { text: early(i), tone: 'wait' },
+      }
+    }
+    if (i.kind === 'weekly') {
+      const { data: notes } = await admin.from('idea_nudges').select('user_id').like('key', `weekly:${slug}:%`).gte('created_at', i.starts_on)
+      const told = Array.from(new Set(((notes ?? []) as any[]).map(n => n.user_id as string)))
+      const { data: regs } = told.length ? await admin.from('regulars').select('id').eq('venue_slug', slug).in('user_id', told).gte('created_at', i.starts_on) : { data: [] }
+      const set = (regs ?? []).length
+      out[i.id] = {
+        stats: [{ value: String(told.length), label: told.length === 1 ? 'player told' : 'players told' }, { value: String(set), label: set === 1 ? 'weekly game set up' : 'weekly games set up', good: set > 0 }],
+        verdict: set ? { text: `Working: ${set} new weekly game${set === 1 ? '' : 's'}`, tone: 'good' } : weekOne(i) ? { text: early(i), tone: 'wait' } : { text: 'No weekly games set up yet', tone: 'quiet' },
+      }
+    }
+  }
+  return out
 }

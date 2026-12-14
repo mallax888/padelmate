@@ -16,6 +16,7 @@ import QuietPlayersRow from '@/components/admin/QuietPlayersRow'
 import type { FillGap, OverdueLine } from '@/lib/today-actions'
 import MoneyBubble from '@/components/ui/MoneyBubble'
 import GettingStarted, { type GettingStartedProps } from '@/components/admin/GettingStarted'
+import { CheckInButton, NotCheckedIn, type LateGame } from '@/components/admin/CheckIn'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
@@ -58,6 +59,8 @@ export type TodayViewProps = {
   quiet?: { count: number; names: string[]; booked: number } | null
   // The "Getting started" card, while the club is still being set up (null once done or hidden).
   gettingStarted?: GettingStartedProps | null
+  // Check-in (065): who has arrived, who is still to come, who owes, and games that started with nobody checked in.
+  checkIn?: { arrived: number; toCome: number; owes: number; late: LateGame[]; at: Record<string, string | null> } | null
 }
 
 function AttentionRow({ href, tone, mark, title, text, bubble }: { href: string; tone: 'red' | 'yellow' | 'blue'; mark: string; title: string; text: string; bubble?: React.ReactNode }) {
@@ -127,6 +130,17 @@ export default function TodayView(p: TodayViewProps) {
       </div>
       </div>
       <div>
+        {p.checkIn && (
+          <div className="grid grid-cols-3 gap-2 mb-3" data-testid="check-in-strip">
+            {([['arrived', p.checkIn.arrived, 'var(--text-primary)'], ['to come', p.checkIn.toCome, 'var(--text-primary)'], [p.checkIn.owes === 1 ? 'owes' : 'owe', p.checkIn.owes, p.checkIn.owes ? 'var(--owe-text)' : 'var(--text-primary)']] as const).map(([k, v, c]) => (
+              <div key={k} className="rounded-[16px] px-2 py-2.5 text-center" style={card}>
+                <div className="text-[22px] font-black leading-none" style={{ color: c }}>{v}</div>
+                <div className="text-[12px] font-bold mt-1" style={{ color: 'var(--text-muted)' }}>{k}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {p.checkIn && p.checkIn.late.length > 0 && <div className="mb-3"><NotCheckedIn games={p.checkIn.late} /></div>}
         <div className="text-[11.5px] font-extrabold uppercase mb-2 px-0.5" style={sectionLabel}>Next up</div>
       <div className="rounded-[20px] overflow-hidden" style={{ ...card, background: 'var(--today-grad), var(--bg-surface)', border: '1px solid var(--today-edge)' }} data-testid="next-up">
         {s.nextUp.length === 0 ? (
@@ -139,7 +153,10 @@ export default function TodayView(p: TodayViewProps) {
               <div className="text-[13px] font-bold truncate mt-0.5" style={{ color: 'var(--text-muted)' }}><span className="sr-only">{n.courtName} · </span>{n.bookerName ?? 'Booking'} · {n.players} {n.players === 1 ? 'player' : 'players'}</div>
               {n.firstVisit && <div className="text-[12px] font-extrabold mt-0.5" style={{ color: 'var(--lime-tag)' }} data-testid="first-visit">🍹 First visit · free drink</div>}
             </div>
-            <span className="ml-auto"><MoneyBubble kind={n.unpaid > 0 ? 'loss' : 'gain'} size={11} testId="next-up-paid">{n.unpaid > 0 ? `${n.unpaid} unpaid` : 'All paid'}</MoneyBubble></span>
+            <span className="ml-auto flex flex-col items-end gap-1.5">
+              {p.checkIn && <CheckInButton bookingId={n.id} arrivedAt={p.checkIn.at[n.id] ?? null} />}
+              <MoneyBubble kind={n.unpaid > 0 ? 'loss' : 'gain'} size={11} testId="next-up-paid">{n.unpaid > 0 ? `${n.unpaid} unpaid` : 'All paid'}</MoneyBubble>
+            </span>
           </div>
         ))}
         {s.nextUpMore > 0 && (

@@ -165,6 +165,8 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     : type === 'waitlist_open' ? '/book?wl=1'
     : type === 'court_offer' ? '/book?offer=1'
     : type === 'last_minute' ? '/book'
+    : type === 'result_confirm' || type === 'result_rejected' ? '/home'
+    : type === 'result_confirmed' ? '/record-match'
     : type === 'weekly_offer' ? '/book'
     : type === 'idea_suggestion' ? '/admin/suggestions'
     : type === 'referral_credit' ? '/gift'
@@ -183,6 +185,8 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     if (/ladder|challenge/.test(type)) return { tone: 'game', mark: '↑', group: 'games' }
     if (/tournament|match_full|match/.test(type)) return { tone: 'game', mark: '★', group: 'games' }
     if (type === 'referral_credit') return { tone: 'paid', mark: '$', group: 'money' }
+    if (type === 'result_confirm' || type === 'result_rejected') return { tone: 'todo', mark: '?', group: 'games' }
+    if (type === 'result_confirmed') return { tone: 'paid', mark: '✓', group: 'games' }
     if (/court_offer|last_minute|weekly_offer|waitlist|reschedul|regular_created/.test(type)) return { tone: 'game', mark: '◷', group: 'other' }
     return { tone: 'news', mark: 'i', group: 'other' }
   }

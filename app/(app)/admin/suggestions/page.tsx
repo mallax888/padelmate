@@ -10,7 +10,7 @@ import { isManagerRole, isOwnerRole } from '@/lib/view-mode'
 import { pickAdminClub } from '@/lib/admin-club-server'
 import { venueClock } from '@/lib/today'
 import { ideaWeek } from '@/lib/ideas'
-import { clubBasePrice, ideasReady, loadClubIdeas, waitingSuggestions } from '@/lib/ideas-server'
+import { clubBasePrice, ideaResults, ideasReady, loadClubIdeas, waitingSuggestions } from '@/lib/ideas-server'
 import Suggestions from '@/components/admin/Suggestions'
 import ManagerIdeas from '@/components/admin/ManagerIdeas'
 import { syncClubs } from '@/lib/clubs-sync'
@@ -43,8 +43,9 @@ export default async function SuggestionsPage({ searchParams }: { searchParams?:
   ])
   const today = venueClock(slug, nowMs).date
   const live = ideas.filter(i => i.starts_on <= today && (i.status === 'kept' || !i.ends_on || today <= i.ends_on))
+  const results = await ideaResults(admin, slug, live, today, moneySign(loaded.currency)).catch(() => ({} as Record<string, never>))
   const running = live.filter(i => i.kind !== 'happy_hour') // happy hour shows with the price tests, with its takings
-    .map(i => ({ id: i.id, kind: i.kind, settings: i.settings, state: i.status as 'trying' | 'kept', ...ideaWeek(i, today) }))
+    .map(i => ({ id: i.id, kind: i.kind, settings: i.settings, state: i.status as 'trying' | 'kept', ...ideaWeek(i, today), result: (results as any)[i.id] ?? null }))
   return (
     <Suggestions key={slug} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} ready={loaded.ready} enough={loaded.enough}
       suggestions={loaded.suggestions} tests={loaded.tests} testsGain={loaded.testsGain} sign={moneySign(loaded.currency)} games={loaded.games}

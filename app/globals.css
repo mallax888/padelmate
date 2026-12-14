@@ -57,6 +57,7 @@
   --go-text:            #0F7A46;
   --lime:               #d4f53c; /* the brand lime: solid blocks and buttons, the same in light and dark */
   --lime-tag:           #4f6b00; /* lime tag text that reads on a light card */
+  --owe-text:           #c0392b; /* money still owed, readable on a light card */
   --court-1:            #2a78d6;
   --court-2:            #eb6834;
   --court-3:            #1baf7a;
@@ -114,6 +115,7 @@
   --ball-text:          #D4F53C;
   --go-text:            #5FE0A3;
   --lime-tag:           #d4f53c;
+  --owe-text:           #ff9a9a; /* money still owed, readable on a dark card */
   --court-1:            #3987e5;
   --court-2:            #d95926;
   --court-3:            #199e70;

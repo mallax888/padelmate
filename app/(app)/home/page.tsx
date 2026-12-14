@@ -1,4 +1,5 @@
 import { keepClubAccountsOut } from '@/lib/club-guard'
+import { claimToConfirm, gameToRecord } from '@/lib/results-server'
 import { venueClock } from '@/lib/today'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import { runningIdea } from '@/lib/ideas'
@@ -116,5 +117,8 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   const bringFriend = friendIdea && homeSlug
     ? { userId, slug: homeSlug, club: VENUES.find(v => v.slug === homeSlug)?.name ?? 'your club', credit: formatPrice(friendIdea.settings.credit ?? 10, currencyForVenueSlug(homeSlug)) }
     : null
-  return <HomeView bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  // "Who won?": a game that needs a result, and any result another player sent this player to confirm.
+  const resultsAdmin = createAdminClient() as any
+  const [whoWon, toConfirm] = await Promise.all([gameToRecord(resultsAdmin, userId, nowMs).catch(() => null), claimToConfirm(resultsAdmin, userId).catch(() => null)])
+  return <HomeView whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }
