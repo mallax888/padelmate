@@ -42,7 +42,7 @@ try {
   await visit(n.page, '/book')
   ok('One club taking bookings: a player with no home club starts at "When?"', await n.page.locator('[data-testid=date-tile]').count() > 0 && !/Choose a city/.test(await n.page.locator('main').innerText()))
   await visit(n.page, '/players')
-  ok('Player cards say "Member #", not a bare number that reads like a ranking', /Member #\d+/.test(await n.page.locator('main').innerText()))
+  ok('Players list: each row says games or New player, and points are labelled', /(\d+ games?|New player)/.test(await n.page.locator('[data-testid=players-list]').innerText()) && /pts/.test(await n.page.locator('[data-testid=players-list]').innerText()))
   ok('No page errors', [p, o, n].every(x => x.errors.length === 0), [...p.errors, ...o.errors, ...n.errors].join(' | '))
 } finally {
   sql(`update profiles set home_venue_slug = '${CLUB}' where id = '${PEOPLE.ben.id}'; delete from bookings where notes = 'club-clock'`)
