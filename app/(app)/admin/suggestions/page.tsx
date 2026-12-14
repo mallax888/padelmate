@@ -5,7 +5,7 @@ import { getVenue } from '@/lib/venues'
 import Suggestions from '@/components/admin/Suggestions'
 import { syncClubs } from '@/lib/clubs-sync'
 
-export const metadata = { title: 'Suggestions' }
+export const metadata = { title: 'Ideas' }
 export const dynamic = 'force-dynamic'
 
 export default async function SuggestionsPage({ searchParams }: { searchParams?: { venue?: string } }) {

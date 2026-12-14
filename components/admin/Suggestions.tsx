@@ -43,7 +43,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
 
   return (
     <div className="w-full max-w-[1100px]" data-testid="suggestions">
-      <PageTitle sub={`From your last 8 weeks of bookings · ${clubName}`}>Suggestions</PageTitle>
+      <PageTitle sub={`From your last 8 weeks of bookings · ${clubName}`}>Ideas</PageTitle>
       {clubs.length > 1 && <ClubPicker choices={clubs} current={venueSlug} hrefPrefix="/admin/suggestions?venue=" />}
       <div className="flex flex-wrap items-start justify-end gap-3 mb-5 empty:hidden">
         {tests.length > 0 && (

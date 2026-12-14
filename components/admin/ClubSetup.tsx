@@ -363,10 +363,10 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     { title: 'Money', tiles: [
       ...(payouts ? [{ key: 'payouts', label: 'Get paid', value: payouts === 'connected' ? 'Connected' : payouts === 'started' ? 'Almost there' : 'Not connected', sub: payouts === 'connected' ? 'Card payments go to your bank' : 'Card payments to your bank', action: payouts === 'connected' ? 'See payouts' : payouts === 'started' ? 'Finish' : 'Connect', flag: payouts === 'connected' ? null : { text: 'To do', tone: 'todo' as const } }] : []),
       ...(memberships ? [{ key: 'plans', label: 'Memberships', value: plural(activePlans.length, 'plan', 'plans'), sub: activePlans.slice(0, 3).map(pl => pl.price === 0 ? pl.name : `${pl.name} ${formatPrice(pl.price, currency)}`).join(' · ') || 'No plans yet', action: 'Edit plans' }] : []),
-      ...(runningCosts ? [{ key: 'running-costs', label: 'Running costs', value: runningCosts.monthly > 0 ? `${formatPrice(runningCosts.monthly, currency)}/month` : 'Not set', sub: runningCosts.monthly > 0 ? 'For "making money?" on Money' : 'So Money can say if you’re making money', action: runningCosts.monthly > 0 ? 'Change' : 'Set', flag: runningCosts.monthly > 0 ? null : { text: 'To do', tone: 'todo' as const } }] : []),
+      ...(runningCosts ? [{ key: 'running-costs', label: 'Running costs', value: runningCosts.monthly > 0 ? `${formatPrice(runningCosts.monthly, currency)}/month` : 'Not set', sub: runningCosts.monthly > 0 ? 'For "making money?" on Money' : 'So Money can say if you\'re making money', action: runningCosts.monthly > 0 ? 'Change' : 'Set', flag: runningCosts.monthly > 0 ? null : { text: 'To do', tone: 'todo' as const } }] : []),
     ] },
     { title: 'Getting players in', tiles: [
-      ...(bookingLink ? [{ key: 'booking-link', label: 'Booking link & QR', value: bookingLink.summary ? `${bookingLink.summary.joined30} joined` : 'Share it', sub: bookingLink.summary ? 'Last 30 days' : 'Your club’s own link', action: 'Share' }] : []),
+      ...(bookingLink ? [{ key: 'booking-link', label: 'Booking link & QR', value: bookingLink.summary ? `${bookingLink.summary.joined30} joined` : 'Share it', sub: bookingLink.summary ? 'Last 30 days' : 'Your club\'s own link', action: 'Share' }] : []),
       ...(briefing ? [{ key: 'briefing', label: 'Morning briefing', value: briefing.enabled ? fmtClock(`${String(briefing.hour).padStart(2, '0')}:00`) : 'Off', sub: briefing.enabled ? [briefing.push && 'By phone', briefing.email && 'email'].filter(Boolean).join(' and ').replace(/^email$/, 'By email') || 'Nowhere yet' : 'No morning summary', action: 'Change' }] : []),
       { key: 'starter', label: 'Starter pack', value: 'Open it', sub: 'Poster, launch message, first week', action: 'Open', href: `/admin/starter?venue=${encodeURIComponent(venue.slug)}` },
     ] },
@@ -456,13 +456,13 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         <p className="text-[13px] mt-3 px-0.5" style={{ color: 'var(--text-muted)' }} data-testid="listing-soon">
           Players can find {venue.name} as <b style={{ color: 'var(--text-primary)' }}>coming soon</b>.{' '}
           {listing.waiting > 0
-            ? <><b style={{ color: 'var(--text-primary)' }}>{listing.waiting} {listing.waiting === 1 ? 'person is' : 'people are'} waiting</b> to hear when you open, and they’ll get an email the moment you switch this on.</>
+            ? <><b style={{ color: 'var(--text-primary)' }}>{listing.waiting} {listing.waiting === 1 ? 'person is' : 'people are'} waiting</b> to hear when you open, and they'll get an email the moment you switch this on.</>
             : 'Anyone who asks to hear when you open gets an email the moment you switch this on.'}
         </p>
       )}
       {listing?.state === 'off' && (
         <p className="text-[13px] mt-3 px-0.5" style={{ color: 'var(--text-muted)' }} data-testid="listing-off">
-          {venue.name} isn’t listed on PadelTech yet, so players can’t find it even when it’s open. Set everything up now, and we’ll list it.
+          {venue.name} isn't listed on PadelTech yet, so players can't find it even when it's open. Set everything up now, and we'll list it.
         </p>
       )}
 

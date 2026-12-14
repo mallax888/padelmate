@@ -346,7 +346,7 @@ export default function RecordMatchForm({
                   <ScoreStepper value={draftT2} onChange={setDraftT2} color="var(--team2)" label="Team 2" />
                 </div>
                 <div className="text-center text-xs font-medium mb-3" data-testid="set-hint" style={{ color: draftValid ? 'var(--brand-primary-text)' : 'var(--text-muted)' }}>
-                  {draftT1 === draftT2 ? 'Scores can’t be tied' : draftValid ? `Valid — ${draftT1 > draftT2 ? team1Name : team2Name} win this set` : 'Not a valid padel score yet'}
+                  {draftT1 === draftT2 ? 'Scores can\'t be tied' : draftValid ? `Valid — ${draftT1 > draftT2 ? team1Name : team2Name} win this set` : 'Not a valid padel score yet'}
                 </div>
                 <FlowButton onClick={() => confirmSet(activeSetIndex)} disabled={!draftValid} testId="confirm-set">Confirm set {activeSetIndex + 1}</FlowButton>
               </div>

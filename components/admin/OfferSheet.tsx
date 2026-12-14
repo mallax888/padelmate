@@ -115,7 +115,7 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
         <div className="space-y-2" role="radiogroup" aria-label="Who hears about it">
           {([
             ['past_players', 'Past players', 'Booked at your club in the last 60 days', preview?.recipients.past_players],
-            ['home_club', 'Everyone with this as their home club', 'Includes people who haven’t booked yet', preview?.recipients.home_club],
+            ['home_club', 'Everyone with this as their home club', 'Includes people who haven\'t booked yet', preview?.recipients.home_club],
           ] as const).map(([key, title, sub, n]) => (
             <button key={key} type="button" role="radio" aria-checked={audience === key} onClick={() => setAudience(key)}
               className="w-full text-left rounded-xl px-3 py-2.5 flex items-center justify-between gap-3"

@@ -58,15 +58,15 @@ function MoneySwitch({ userId, name, initial, onChanged }: { userId: string; nam
     setBusy(false)
     if (!res.ok) { toast.error(d.error ?? 'Could not save that.'); return }
     setOn(!on); onChanged(!on)
-    toast.success(!on ? `${name} can now see today’s money` : `${name} no longer sees money`)
+    toast.success(!on ? `${name} can now see today's money` : `${name} no longer sees money`)
   }
   return (
     <div className="rounded-[14px] px-3.5 py-3 mt-4 flex items-center gap-3" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} data-testid="money-switch-row">
       <div className="min-w-0">
-        <div className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>Can see today’s money</div>
+        <div className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>Can see today's money</div>
         <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Takings today and this week, how people paid, who still owes. Never costs, profit, payouts or prices.</div>
       </div>
-      <button type="button" role="switch" aria-checked={on} aria-label="Can see today’s money" disabled={busy} onClick={flip} data-testid="money-switch"
+      <button type="button" role="switch" aria-checked={on} aria-label="Can see today's money" disabled={busy} onClick={flip} data-testid="money-switch"
         className="ml-auto shrink-0 relative rounded-full disabled:opacity-60" style={{ width: 50, height: 30, background: on ? 'var(--brand-primary)' : 'var(--border)' }}>
         <span aria-hidden className="absolute rounded-full" style={{ top: 3, left: on ? 23 : 3, width: 24, height: 24, background: '#ffffff', transition: 'left .15s' }} />
       </button>
@@ -231,7 +231,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
           <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
             {m.name}{m.isMe && <span className="ml-1.5 text-[10.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>you</span>}
           </span>
-          <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' && m.seesMoney ? ' · Sees today’s money' : ''}</span>
+          <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' && m.seesMoney ? ' · Sees today\'s money' : ''}</span>
         </span>
         <span className="ml-auto shrink-0 text-[10.5px] font-extrabold uppercase px-2.5 py-1 rounded-full whitespace-nowrap"
           style={{ letterSpacing: '0.04em', ...(m.role === 'admin'
