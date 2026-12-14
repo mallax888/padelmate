@@ -141,7 +141,10 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
       return
     }
     const deletedIds = new Set((data ?? []).map(n => n.id))
+    const left = notifications.filter(n => !deletedIds.has(n.id)).length
     setNotifications(prev => prev.filter(n => !deletedIds.has(n.id)))
+    // Nothing left: show "all caught up" for a moment, then close.
+    if (left === 0) setTimeout(() => setOpen(false), 1200)
   }
 
   const timeAgo = (dateStr: string) => {
@@ -198,9 +201,14 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
         <span className="text-[18px] font-black" style={{ color: 'var(--text-primary)' }}>
           Notifications{freshIds.size > 0 && <span className="text-[13.5px] font-black ml-1.5" style={{ color: 'var(--label-blue)' }} data-testid="notif-new-count">{freshIds.size} new</span>}
         </span>
-        {hasRead && (
-          <button onClick={clearRead} className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-muted)' }} data-testid="notif-clear">Clear read</button>
-        )}
+        <span className="flex items-center gap-3">
+          {hasRead && (
+            <button onClick={clearRead} className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-muted)' }} data-testid="notif-clear">Clear read</button>
+          )}
+          {/* A plain way out (Back, a tap outside or the bell also close it). */}
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close notifications" data-testid="notif-close"
+            className="inline-grid place-items-center rounded-full" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)', fontSize: 14, fontWeight: 800 }}>✕</button>
+        </span>
       </div>
       {notifications.length > 0 && (
         <div className="flex gap-2 px-4 pb-3">

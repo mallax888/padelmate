@@ -367,7 +367,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
               </div>
               <div className="hidden xl:flex gap-2.5" data-testid="score-digits">
                 {[
-                  { n: month.games, t: 'Games this month' },
+                  { n: month.games, t: 'Played this month' },
                   { n: month.people, t: 'Players met' },
                   { n: month.weeks, t: 'Week streak' },
                 ].map(x => (
@@ -395,7 +395,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 {saved > 0 && (
                   <Link href="/membership" data-testid="saved-card" className="rounded-[20px] px-4 py-3.5 text-white" style={{ background: TICKET }}>
                     <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>Your membership</span>
-                    <span className="block text-[18px] font-black leading-tight mt-1">You&apos;ve saved {formatPrice(saved, cur)} in the last 30 days</span>
+                    <span className="block text-[18px] font-black leading-tight mt-1">You&apos;ve saved {formatPrice(saved, cur)}{clubFilter && clubFilter !== 'all' ? ` at ${(VENUES.find(v => v.slug === clubFilter)?.name ?? '').split(' ').slice(-1)[0]}` : ''} in the last 30 days</span>
                     <span className="block text-xs mt-1" style={{ color: SOFT }}>Your plan discount on court bookings</span>
                   </Link>
                 )}
