@@ -32,7 +32,7 @@ export default function GameCountdown({ startMs, nowMs }: { startMs: number; now
     return () => clearInterval(t)
   }, [])
   const secs = Math.max(0, Math.floor((startMs - now) / 1000))
-  const far = secs >= 48 * 3600
+  const far = secs >= 24 * 3600 // days, hours and minutes until it's under a day away
   const d = Math.floor(secs / 86400), h = Math.floor(secs / 3600) % 24, hAll = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, s = secs % 60
   const parts = far
     ? [{ v: pad(d), l: 'Days' }, { v: pad(h), l: 'Hours' }, { v: pad(m), l: 'Minutes' }]
