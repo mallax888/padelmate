@@ -30,7 +30,7 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, nickname, member_number, skill_level, skill_rating, membership_tier, ranking_points, wins, losses, role, home_venue_slug')
+      .select('id, full_name, nickname, member_number, skill_level, skill_rating, membership_tier, ranking_points, wins, losses, role, home_venue_slug, avatar_url')
       .order('member_number', { ascending: true })
 
     if (!error && data) {

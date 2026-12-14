@@ -38,6 +38,9 @@ try {
   const np = await login(b, NEW.email)
   await visit(np, '/onboarding')
   await np.fill('input[placeholder=Nickname]', 'Nova'); await np.click('[data-testid=onboarding-next]')
+  // The optional photo step (Google sign-ins without a Google photo see it): Skip for now.
+  ok('Sign-up offers an optional photo, with Skip for now', await np.locator('[data-testid=onboarding-photo]').count() === 1 && await np.locator('[data-testid=onboarding-photo-skip]').count() === 1)
+  await np.click('[data-testid=onboarding-photo-skip]')
   await np.getByText('Intermediate').first().click(); await np.click('[data-testid=onboarding-next]')
   await np.getByText('Pacific Padel Takapuna').first().click(); await np.click('[data-testid=onboarding-next]')
   ok('Welcome steps: the last one asks for a mobile', await np.locator('[data-testid=onboarding-mobile]').count() === 1)

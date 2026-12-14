@@ -1,6 +1,7 @@
 'use client'
 
 import { Logo } from '@/components/ui/BrandMark'
+import Avatar from '@/components/ui/Avatar'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from './AuthProvider'
@@ -370,7 +371,8 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                 <button type="button" onClick={() => setMeOpen(o => !o)} aria-haspopup="menu" aria-expanded={meOpen} aria-label="Your account and mode" data-testid="me-button" style={{
                   width: 30, height: 30, borderRadius: '50%', background: 'var(--brand-primary)', color: 'var(--brand-primary-on)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, boxShadow: 'var(--glow-primary)',
-                }}>{getInitials(profile.full_name)}</button>
+                  overflow: 'hidden',
+                }}>{(profile as any).avatar_url ? <Avatar name={profile.full_name} photoUrl={(profile as any).avatar_url} size={30} testId="me-photo" /> : getInitials(profile.full_name)}</button>
                 {meOpen && (
                   <>
                     <span className="fixed inset-0 z-40" onClick={() => setMeOpen(false)} aria-hidden />
@@ -387,9 +389,9 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                 width: 30, height: 30, borderRadius: '50%',
                 background: 'var(--brand-primary)', color: 'var(--brand-primary-on)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 11, fontWeight: 700, boxShadow: 'var(--glow-primary)',
+                fontSize: 11, fontWeight: 700, boxShadow: 'var(--glow-primary)', overflow: 'hidden',
               }}>
-                {getInitials(profile.full_name)}
+                {(profile as any).avatar_url ? <Avatar name={profile.full_name} photoUrl={(profile as any).avatar_url} size={30} testId="me-photo" /> : getInitials(profile.full_name)}
               </Link>
             ))}
           </div>

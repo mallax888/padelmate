@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { squareJpeg } from '@/components/players/PhotoEditor'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
@@ -10,17 +11,18 @@ import { returnTarget } from '@/lib/return-to'
 import { readClubCookie } from '@/lib/club-link'
 import { countryForSlug, mobileExample, normalizeMobile } from '@/lib/phone'
 
-type Step = 'nickname' | 'skill' | 'venue' | 'mobile'
-const STEPS: Step[] = ['nickname', 'skill', 'venue', 'mobile']
+type Step = 'nickname' | 'photo' | 'skill' | 'venue' | 'mobile'
+const STEPS: Step[] = ['nickname', 'photo', 'skill', 'venue', 'mobile']
 
 export default function OnboardingFlow({
   userId,
-  defaultName, signupMobile = null,
+  defaultName, signupMobile = null, hasPhoto = false,
   liveSlugs,
 }: {
   userId: string
   defaultName: string
   signupMobile?: string | null // given on the sign-up form: no mobile step here
+  hasPhoto?: boolean // already has a photo (Google sign-in): no photo step
   liveSlugs?: string[]
 }) {
   const supabase = createClient()
@@ -32,7 +34,21 @@ export default function OnboardingFlow({
   const [saving, setSaving] = useState(false)
   const [mobile, setMobile] = useState(signupMobile ?? '')
   // The mobile was given when they signed up: the welcome steps stop at the home club.
-  const steps: Step[] = signupMobile ? STEPS.filter(x => x !== 'mobile') : STEPS
+  const steps: Step[] = STEPS.filter(x => !(x === 'mobile' && signupMobile) && !(x === 'photo' && hasPhoto))
+  // The optional photo: saved as soon as it's picked, shown in the circle.
+  const [photo, setPhoto] = useState<string | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
+  async function pickPhoto(file: File | undefined) {
+    if (!file || !file.type.startsWith('image/')) return
+    setPhotoBusy(true)
+    try {
+      const data = await squareJpeg(file)
+      const res = await fetch('/api/profile/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) })
+      if (res.ok) setPhoto(data); else toast.error((await res.json().catch(() => ({}))).error ?? 'Could not save your photo.')
+    } catch { toast.error("That photo couldn't be read. Try another one.") }
+    setPhotoBusy(false)
+  }
   const [offers, setOffers] = useState(false)
   const country = countryForSlug(homeVenueSlug)
   const mobileOk = normalizeMobile(mobile, country) !== null
@@ -131,6 +147,20 @@ export default function OnboardingFlow({
             </>
           )}
 
+          {step === 'photo' && (
+            <div className="flex flex-col items-center text-center" data-testid="onboarding-photo">
+              <h1 className="text-xl font-extrabold mb-1" style={{ color: 'var(--text-primary)' }}>Add a photo</h1>
+              <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>So other players can spot you at the court. You can change it any time.</p>
+              <button type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy} aria-label="Pick a photo" className="rounded-full overflow-hidden flex items-center justify-center disabled:opacity-60"
+                style={{ width: 120, height: 120, background: 'var(--bg-raised)', border: '2px dashed var(--border)' }} data-testid="onboarding-photo-pick">
+                {/* eslint-disable-next-line @next/next/no-img-element -- the photo they just picked */}
+                {photo ? <img src={photo} alt="" width={120} height={120} className="w-full h-full object-cover" /> : <span className="text-[36px]" aria-hidden>📷</span>}
+              </button>
+              <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={e => pickPhoto(e.target.files?.[0])} data-testid="onboarding-photo-input" />
+              <span className="text-[13.5px] font-extrabold mt-3" style={{ color: 'var(--label-blue)' }}>{photoBusy ? 'Saving…' : photo ? 'Looks good! Tap to change' : 'Tap to choose a photo'}</span>
+            </div>
+          )}
+
           {step === 'skill' && (
             <>
               <h1 className="text-xl font-extrabold mb-1" style={{ color: 'var(--text-primary)' }}>What's your skill level?</h1>
@@ -222,6 +252,9 @@ export default function OnboardingFlow({
               {saving ? 'Saving…' : stepIndex === steps.length - 1 ? "Let's play" : 'Continue'}
             </button>
           </div>
+          {step === 'photo' && !photo && (
+            <button type="button" onClick={goNext} className="w-full text-[13.5px] font-bold mt-3 min-h-[40px]" style={{ color: 'var(--text-subtle)' }} data-testid="onboarding-photo-skip">Skip for now</button>
+          )}
           {step === 'venue' && (
             <button
               type="button"
