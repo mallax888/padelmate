@@ -30,6 +30,13 @@ ok('Games played: ranks by games, Ben first', /Ben/.test(first) && /16\s*games/.
 await p.locator('[data-testid=levels-help]').click()
 const help = await p.locator('[data-testid=levels-sheet]').innerText().catch(() => '')
 ok('How levels work: Bronze 5, Silver 15, Gold 50, Platinum 100', /Bronze[\s\S]*5 games[\s\S]*Silver[\s\S]*15 games[\s\S]*Gold[\s\S]*50 games[\s\S]*Platinum[\s\S]*100 games/.test(help))
+// Ben's profile: his level and games in the header, and the badges he has earned.
+await visit(p, `/players/${PEOPLE.ben.id}`)
+ok('Profile header: Silver · 16 games', /Silver\s*·\s*16 games/.test(await p.locator('[data-testid=player-games]').innerText().catch(() => '')))
+const earned = async k => p.locator(`[data-testid=badge-${k}]`).getAttribute('data-earned').catch(() => null)
+ok('Badges: First game, 10 games and Early bird earned (all at 5 am)', (await earned('first')) === 'yes' && (await earned('ten')) === 'yes' && (await earned('early')) === 'yes')
+ok('…50 and 100 games not yet, with how far to go', (await earned('fifty')) === 'no' && /34 games to go/.test(await p.locator('[data-testid=badge-fifty]').innerText()))
+ok('…a count of earned badges', /Badges · \d of 9/i.test(await p.locator('[data-testid=badges]').innerText()))
 ok('Nothing runs off the side on a phone', await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1))
 ok('No page errors', a.errors.length === 0, a.errors.join(' | '))
 clean()
