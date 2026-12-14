@@ -58,6 +58,7 @@
   --lime:               #d4f53c; /* the brand lime: solid blocks and buttons, the same in light and dark */
   --lime-tag:           #4f6b00; /* lime tag text that reads on a light card */
   --owe-text:           #c0392b; /* money still owed, readable on a light card */
+  --level-bronze:       #8a4b14; --level-silver: #4a5663; --level-gold: #8a6400; --level-platinum: #2f5fb8; /* Players levels */
   --court-1:            #2a78d6;
   --court-2:            #eb6834;
   --court-3:            #1baf7a;
@@ -116,6 +117,7 @@
   --go-text:            #5FE0A3;
   --lime-tag:           #d4f53c;
   --owe-text:           #ff9a9a; /* money still owed, readable on a dark card */
+  --level-bronze:       #e3a774; --level-silver: #c3ccd6; --level-gold: #f2c94c; --level-platinum: #9cc2ff;
   --court-1:            #3987e5;
   --court-2:            #d95926;
   --court-3:            #199e70;

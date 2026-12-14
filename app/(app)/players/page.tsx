@@ -6,8 +6,6 @@ import { isManagerRole, seesMoney } from '@/lib/view-mode'
 import { currentMode } from '@/lib/view-mode-server'
 ﻿import { createServerClient } from '@/lib/supabase-server'
 import PlayersDirectory from '@/components/players/PlayersDirectory'
-import Link from 'next/link'
-import { getInitials } from '@/lib/utils'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES, getVenue } from '@/lib/venues'
 import { currencyForRegion } from '@/lib/currency'
@@ -18,6 +16,7 @@ import { effectivePlans, type Plan } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
 import { contactsAvailable, loadContacts } from '@/lib/contacts-server'
 import { contactSummary, type Contact, type ContactSummary } from '@/lib/contact-rules'
+import { gamesPlayed } from '@/lib/games-played-server'
 
 export const metadata = { title: 'Players' }
 
@@ -68,7 +67,14 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
     } catch (e) { console.error('Club players error:', e) }
   }
 
-  const leaderboard = [...players].sort((a, b) => (b.ranking_points ?? 0) - (a.ranking_points ?? 0))
+  // Games played (any club) for the players' list: levels and the "Games played" ranking.
+  if (!club && players.length) {
+    try {
+      const counts = await gamesPlayed(createAdminClient() as any, players.map(p => p.id))
+      players = players.map(p => ({ ...p, games: counts.get(p.id) ?? 0 }))
+    } catch (e) { console.error('Games played error:', e) }
+  }
+  const { data: { session } } = await supabase.auth.getSession()
 
   return (
     <div>
@@ -85,66 +91,8 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
             {club.choices.length > 1 && <ClubPicker choices={club.choices} current={club.slug} hrefPrefix="/players?venue=" />}
             <ClubPlayers players={club.list} today={club.today} venueSlug={club.slug} club={club.name} currency={club.currency} showMoney={seesMoney(caller!.role, currentMode(caller!.role))} canMessage={caller!.role === 'admin'} contacts={club.contacts} contactInfo={club.contactInfo} canImport={caller!.role === 'admin'} emailReady={!!process.env.RESEND_API_KEY} plans={club.plans} initialSegment={searchParams?.seg} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} />
           </div>
-        ) : <PlayersDirectory players={players} />}
+        ) : <PlayersDirectory players={players} meId={session?.user.id ?? null} />}
 
-        {/* Leaderboard — full width on mobile, sidebar on desktop. A club's own team gets the player panel there instead. */}
-        {!club && <div className="w-full lg:w-64 lg:shrink-0 rounded-2xl overflow-hidden"
-          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-          <div className="px-4 py-3 flex items-center justify-between"
-            style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-raised)' }}>
-            <div className="flex items-center gap-2">
-              <span>🏆</span>
-              <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Leaderboard</span>
-            </div>
-            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>by pts</div>
-          </div>
-
-          {leaderboard.map((player, index) => (
-            <Link key={player.id} href={`/players/${player.id}`}>
-              <div className="flex items-center gap-3 px-4 py-2.5 transition-colors"
-                style={{
-                  borderBottom: '1px solid var(--border)',
-                  background: index === 0 ? 'var(--brand-primary-muted)' : 'transparent',
-                }}>
-                <div className="w-5 text-center shrink-0">
-                  {/* Medals only once someone has points; a table of zeros has no winners yet. */}
-                  {(player.ranking_points ?? 0) === 0 ? <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>{index + 1}</span>
-                    : index === 0 ? <span className="text-base">🥇</span>
-                    : index === 1 ? <span className="text-base">🥈</span>
-                    : index === 2 ? <span className="text-base">🥉</span>
-                    : <span className="text-xs font-medium" style={{ color: 'var(--text-subtle)' }}>{index + 1}</span>
-                  }
-                </div>
-                <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
-                  style={{
-                    background: index < 3 ? 'var(--brand-primary)' : 'var(--bg-raised)',
-                    color: index < 3 ? 'var(--brand-primary-on)' : 'var(--text-muted)',
-                    boxShadow: index === 0 ? 'var(--glow-primary)' : 'none',
-                    border: '1px solid var(--border)',
-                  }}>
-                  {getInitials(player.full_name)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                    {player.nickname ?? player.full_name ?? 'Unknown'}
-                  </div>
-                  {player.member_number != null && (
-                    <div className="text-[10px]" style={{ color: 'var(--text-subtle)' }}>
-                      #{player.member_number}
-                    </div>
-                  )}
-                </div>
-                <div className="text-xs font-bold shrink-0" style={{ color: 'var(--brand-primary-text)' }}>
-                  {player.ranking_points ?? 0}
-                </div>
-              </div>
-            </Link>
-          ))}
-
-          <div className="px-4 py-2 text-center text-[10px]" style={{ color: 'var(--text-subtle)' }}>
-            Updates after each match · {leaderboard.length} {leaderboard.length === 1 ? 'member' : 'members'}
-          </div>
-        </div>}
       </div>
     </div>
   )
