@@ -137,6 +137,7 @@ export default function TodayView(p: TodayViewProps) {
             <div className="min-w-0">
               <div className="text-[19px] font-extrabold leading-tight" style={{ ...display, color: 'var(--text-primary)' }}>{fmtClock(n.start)}</div>
               <div className="text-[13px] font-bold truncate mt-0.5" style={{ color: 'var(--text-muted)' }}><span className="sr-only">{n.courtName} · </span>{n.bookerName ?? 'Booking'} · {n.players} {n.players === 1 ? 'player' : 'players'}</div>
+              {n.firstVisit && <div className="text-[12px] font-extrabold mt-0.5" style={{ color: 'var(--lime-tag)' }} data-testid="first-visit">🍹 First visit · free drink</div>}
             </div>
             <span className="ml-auto"><MoneyBubble kind={n.unpaid > 0 ? 'loss' : 'gain'} size={11} testId="next-up-paid">{n.unpaid > 0 ? `${n.unpaid} unpaid` : 'All paid'}</MoneyBubble></span>
           </div>

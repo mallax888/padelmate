@@ -7,7 +7,7 @@ import { venueClock } from '@/lib/today'
 import { loadClubPlayers } from '@/lib/club-players-server'
 import { filterPlayers } from '@/lib/club-players'
 import {
-  addDays, buildMonthlyReport, buildSuggestions, enoughHistory, ideaLine, monthBounds, prevMonth, testProgress, visibleTests,
+  addDays, buildMonthlyReport, buildSuggestions, enoughHistory, historyGames, ideaLine, monthBounds, prevMonth, testProgress, visibleTests,
   SUGGESTION_WEEKS, TEST_DAYS, type InBooking, type InCourt, type InSplit, type InWait, type MonthlyReport, type PriceTest, type Suggestion, type TestProgress,
 } from '@/lib/insights'
 
@@ -74,6 +74,7 @@ export type LoadedSuggestions = {
   ready: boolean; today: string; currency: CurrencyCode
   // Whether the club has enough booking history for price ideas (lib/insights.ts enoughHistory).
   enough: boolean
+  games: number
   suggestions: Suggestion[]; tests: TestProgress[]; testsGain: number
 }
 
@@ -97,7 +98,7 @@ export async function loadSuggestions(admin: any, slug: string, nowMs: number): 
   const quietPlayers = club ? filterPlayers(club.players as any, 'quiet', club.today).length : undefined
   const suggestions = buildSuggestions({ courts, bookings, splits, waits, week, today, tests, snoozed, quietPlayers, sym: moneySign(currency) })
   const progress = shown.map(t => testProgress(t, { courts, bookings, week, today }))
-  return { ready: allTests !== null, enough: enoughHistory(bookings, today), today, currency, suggestions, tests: progress, testsGain: progress.reduce((s, p) => s + (p.gain ?? 0), 0) }
+  return { ready: allTests !== null, enough: enoughHistory(bookings, today), games: historyGames(bookings, today), today, currency, suggestions, tests: progress, testsGain: progress.reduce((s, p) => s + (p.gain ?? 0), 0) }
 }
 
 export type LoadedReport = { report: MonthlyReport; ideas: { title: string; sub: string }[]; currency: CurrencyCode; hasCourts: boolean }

@@ -14,6 +14,7 @@ import { loadPlanRows } from '@/lib/club-plans'
 import { loadRules } from '@/lib/cancellation-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadPriceTests } from '@/lib/price-tests-server'
+import { loadClubIdeas } from '@/lib/ideas-server'
 import { readBusyDays, type BusyDays } from '@/lib/court-busy'
 import { memberWindowDays } from '@/lib/plan-rules'
 
@@ -40,7 +41,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
   // and a dozen in a row is a wait a player on a phone feels.
   const [
     { data: profile }, { data: splitRows }, waitRes, regularsProbe, offers, planRows,
-    liveSlugs, soonSlugs, clubWaits, rules, priceTests,
+    liveSlugs, soonSlugs, clubWaits, rules, priceTests, clubIdeas,
   ] = await Promise.all([
     // Their own profile, contact details included (other players can't read those).
     admin.from('profiles').select('*').eq('id', userId).single(),
@@ -66,7 +67,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     // Offers open right now (the player's own session sees only open ones).
     loadOpenOffers(supabase as any, nowMs),
     loadPlanRows(supabase as any),
-    liveClubSlugs(), soonClubSlugs(), myClubWaits(admin, userId), loadRules(admin), loadPriceTests(admin),
+    liveClubSlugs(), soonClubSlugs(), myClubWaits(admin, userId), loadRules(admin), loadPriceTests(admin), loadClubIdeas(admin),
   ])
   const plans = planRows ?? []
 
@@ -136,7 +137,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
         header={<div className="mb-6"><h1 className="text-2xl font-semibold">Book a court</h1><p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Select a date, court and time to make your booking</p></div>}
         liveSlugs={liveSlugs} soonSlugs={soonSlugs} myClubWaits={clubWaits} courts={courts ?? []} profile={profile!} userId={userId} recentPlayers={recentPlayers} venueSettings={venueSettings} rules={rules}
         waits={waits} waitlistOn={!waitRes.error} waitPrefill={waitPrefill}
-        regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} priceTests={priceTests} initialBusy={initialBusy} todayStr={venueClock(((profile as any)?.home_venue_slug ?? 'auckland-takapuna') as string, Date.now()).date} />
+        regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} plans={plans} priceTests={priceTests} clubIdeas={clubIdeas} initialBusy={initialBusy} todayStr={venueClock(((profile as any)?.home_venue_slug ?? 'auckland-takapuna') as string, Date.now()).date} />
     </div>
   )
 }

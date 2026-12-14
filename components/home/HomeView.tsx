@@ -1,4 +1,5 @@
 import PageHello from '@/components/ui/PageHello'
+import BringFriendCard from '@/components/home/BringFriendCard'
 import ClubPicker from '@/components/ui/ClubPicker'
 import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
 import Link from 'next/link'
@@ -47,8 +48,9 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null }: {
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null }: {
   giftName?: string | null // the club the Christmas card is for (the club whose games are showing)
+  bringFriend?: { userId: string; slug: string; club: string; credit: string } | null // the home club runs Bring a friend (Ideas)
   roleTag?: string | null // 'Player', for someone who also manages or owns a club
   // The clubs their coming games are at (when more than one): a picker to see one club's games. clubFilter: the one chosen.
   clubChoices?: { slug: string; name: string }[] | null; clubFilter?: string | null
@@ -406,6 +408,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
       </div>
       {/* From 1 December to Christmas Day: give padel. After that, gift cards live under More › Gift cards. (No "add your
           mobile" card: everyone has a number, as an account without one is asked for it once at log in.) */}
+      {bringFriend && <BringFriendCard {...bringFriend} />}
       {giftsOn && christmasFor(todayDate) ? (
         <div className="contents" data-testid="home-bottom-row">
           <Link href="/gift" data-testid="give-padel" className="rounded-[20px] p-4 flex items-center justify-between gap-4 text-white"

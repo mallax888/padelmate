@@ -9,6 +9,8 @@ import ClubPicker from '@/components/ui/ClubPicker'
 import Sheet from '@/components/ui/Sheet'
 import MessageSheet from '@/components/players/MessageSheet'
 import type { Suggestion, TestProgress } from '@/lib/insights'
+import StarterIdeas, { type RunningIdea } from '@/components/admin/StarterIdeas'
+import type { IdeaKind } from '@/lib/ideas'
 
 const LABEL = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
 const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
@@ -23,9 +25,12 @@ const GREEN = '#22b06c'
 export type SuggestionsProps = {
   clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; ready: boolean; enough: boolean
   suggestions: Suggestion[]; tests: TestProgress[]; testsGain: number; sign: string
+  // Games counted so far towards the price ideas (about 40 unlock them), and the five starter ideas.
+  games: number
+  starter: { price: number | null; running: RunningIdea[]; runningKinds: IdeaKind[]; waiting: { kind: IdeaKind; by: string | null }[]; ready: boolean }
 }
 
-export default function Suggestions({ clubs, venueSlug, clubName, ready, enough, suggestions, tests, testsGain, sign }: SuggestionsProps) {
+export default function Suggestions({ clubs, venueSlug, clubName, ready, enough, suggestions, tests, testsGain, sign, games, starter }: SuggestionsProps) {
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Suggestion | null>(null)
@@ -43,7 +48,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
 
   return (
     <div className="w-full max-w-[1100px]" data-testid="suggestions">
-      <PageTitle sub={`From your last 8 weeks of bookings · ${clubName}`}>Ideas</PageTitle>
+      <PageTitle sub={`Ready-made ways to fill your courts · ${clubName}`}>Ideas</PageTitle>
       {clubs.length > 1 && <ClubPicker choices={clubs} current={venueSlug} hrefPrefix="/admin/suggestions?venue=" />}
       <div className="flex flex-wrap items-start justify-end gap-3 mb-5 empty:hidden">
         {tests.length > 0 && (
@@ -53,6 +58,9 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
         )}
       </div>
 
+      <StarterIdeas mode="owner" venueSlug={venueSlug} sign={sign} {...starter} />
+
+      <div className="text-[11.5px] font-extrabold uppercase mt-8 mb-2.5 ml-0.5" style={LABEL}>From your bookings</div>
       {!ready && (
         <p className="text-sm mb-4 rounded-2xl px-4 py-3" style={{ ...CARD, color: 'var(--text-muted)' }} data-testid="suggestions-not-ready">
           Trying a price needs the database update 050. The suggestions below are ready to read in the meantime.
@@ -60,9 +68,18 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
       )}
 
       {!enough && (
-        <div className="rounded-[20px] p-6 mb-4 text-center" style={CARD} data-testid="suggestions-not-enough">
-          <div className="text-[17px] font-black" style={{ color: 'var(--text-primary)' }}>Not enough bookings yet for price ideas</div>
-          <p className="text-[14px] mt-1.5" style={{ color: 'var(--text-muted)' }}>They appear once {clubName} has about four weeks of bookings, around 40 games. Until then any estimate would be a guess.</p>
+        <div className="rounded-[20px] p-5 mb-4" style={{ ...CARD, boxShadow: 'none', borderStyle: 'dashed' }} data-testid="suggestions-not-enough">
+          <div className="text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>Unlocks at about 40 games · {Math.min(games, 40)} so far</div>
+          <div className="h-2 rounded-full mt-2.5 overflow-hidden" style={{ background: 'var(--bg-raised)' }}><div className="h-full rounded-full" style={{ width: `${Math.max(4, Math.min(100, games / 40 * 100))}%`, background: 'var(--lime)' }} /></div>
+          <p className="text-[14px] mt-2.5" style={{ color: 'var(--text-muted)' }}>Then we&apos;ll suggest changes from how {clubName} really plays, after about four weeks of bookings:</p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
+            {([['Quiet times', 'A lower price for empty hours'], ['Always full', "A little more when it's booked out"], ['Quiet court', 'Money off your least-used court'], ['Drifting players', 'Who to win back']] as const).map(([t, d]) => (
+              <div key={t} className="rounded-[14px] px-3 py-2.5" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
+                <div className="text-[13.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{t}</div>
+                <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{d}</div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
       {suggestions.length === 0 ? (enough && (
@@ -138,7 +155,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
       )}
 
       <p className="note-under ml-0.5">
-        Nothing changes until you press Try it. Each test runs 4 weeks, then you keep it or it goes back by itself. Managers never see this screen.
+        Nothing changes until you press Try it. Each idea runs 4 weeks, then you keep it or it goes back by itself. Managers can suggest ideas; only you can switch them on.
       </p>
 
       {confirm && confirm.test && (

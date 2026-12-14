@@ -164,6 +164,10 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     type === 'club_open' ? '/book'
     : type === 'waitlist_open' ? '/book?wl=1'
     : type === 'court_offer' ? '/book?offer=1'
+    : type === 'last_minute' ? '/book'
+    : type === 'weekly_offer' ? '/book'
+    : type === 'idea_suggestion' ? '/admin/suggestions'
+    : type === 'referral_credit' ? '/gift'
     : type === 'club_announcement' ? '/home'
     : type === 'monthly_report' ? '/admin/report'
     : type === 'briefing' ? '/admin/today'
@@ -178,7 +182,8 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     if (type === 'club_open') return { tone: 'paid', mark: '★', group: 'games' }
     if (/ladder|challenge/.test(type)) return { tone: 'game', mark: '↑', group: 'games' }
     if (/tournament|match_full|match/.test(type)) return { tone: 'game', mark: '★', group: 'games' }
-    if (/court_offer|waitlist|reschedul|regular_created/.test(type)) return { tone: 'game', mark: '◷', group: 'other' }
+    if (type === 'referral_credit') return { tone: 'paid', mark: '$', group: 'money' }
+    if (/court_offer|last_minute|weekly_offer|waitlist|reschedul|regular_created/.test(type)) return { tone: 'game', mark: '◷', group: 'other' }
     return { tone: 'news', mark: 'i', group: 'other' }
   }
   const TONE = {

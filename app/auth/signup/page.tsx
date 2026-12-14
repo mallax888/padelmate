@@ -25,6 +25,13 @@ export default function SignupPage() {
   // server and in the browser.
   const [loginQuery, setLoginQuery] = useState('')
   useEffect(() => { setLoginQuery(nextQuery()) }, [])
+  // Bring a friend (Ideas): a link from a friend carries who sent it and for which club, kept with the new account.
+  const [referral, setReferral] = useState<{ ref_by: string; ref_club: string } | null>(null)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const by = q.get('ref'), at = q.get('club')
+    if (by && at && /^[0-9a-f-]{36}$/i.test(by) && /^[a-z0-9-]{3,60}$/.test(at)) setReferral({ ref_by: by, ref_club: at })
+  }, [])
   const longEnough = password.length >= MIN
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -38,7 +45,7 @@ export default function SignupPage() {
       email,
       password,
       options: {
-        data: { full_name: fullName, phone },
+        data: { full_name: fullName, phone, ...(referral ?? {}) },
         // emailRedirectTo is set via Supabase dashboard
       },
     })
