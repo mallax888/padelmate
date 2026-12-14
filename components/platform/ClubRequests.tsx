@@ -18,7 +18,7 @@ export default function ClubRequests({ requests, venues }: { requests: ClubReque
         <span className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Club sign-up requests</span>
         {waiting.length > 0 && <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,.18)', color: 'var(--busy-amber)' }} data-testid="waiting-count">{waiting.length} waiting</span>}
       </div>
-      {waiting.length === 0 && <p className="text-sm rounded-[20px] px-5 py-4" style={{ ...card, color: 'var(--text-muted)' }} data-testid="none-waiting">No requests waiting. Clubs ask to join from the Start a club page.</p>}
+      {waiting.length === 0 && <p className="text-sm rounded-[20px] px-5 py-4" style={{ ...card, color: 'var(--text-muted)' }} data-testid="none-waiting">No requests waiting. Clubs ask to join from the Start your club page.</p>}
       <div className="space-y-3">{waiting.map(r => <Row key={r.id} r={r} venues={venues} onDone={() => router.refresh()} />)}</div>
       {decided.length > 0 && (
         <>

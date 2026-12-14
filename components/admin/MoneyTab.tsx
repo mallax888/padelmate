@@ -182,7 +182,7 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
 
         {/* Where bookings came from */}
         <section className="lg:col-span-3 rounded-[20px] p-5" style={CARD} data-testid="money-sources">
-          <span className="text-[15px] font-extrabold" style={TEXT}>Where {t.period === 'today' ? 'today’s' : 'the'} bookings came from</span>
+          <span className="text-[15px] font-extrabold" style={TEXT}>Where {t.period === 'today' ? 'today\'s' : 'the'} bookings came from</span>
           {t.sources.length === 0 ? <p className="text-[13px] mt-2" style={MUTED}>No bookings {periodWord} yet.</p> : (
             <div className="mt-3 grid items-center gap-x-3 gap-y-2.5 text-[14px]" style={{ gridTemplateColumns: 'minmax(0, 130px) minmax(0, 1fr) 40px' }}>
               {t.sources.map(s => (

@@ -9,7 +9,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
     <div className="min-h-screen" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
       <header className="px-5 sm:px-8 py-5 flex items-center justify-between max-w-3xl mx-auto">
         <Link href="/" aria-label="PadelTech home"><Logo height={46} /></Link>
-        <Link href="/" className="text-[13px] font-bold" style={{ color: 'var(--brand-primary-text)' }}>‹ Back to PadelTech</Link>
+        <Link href="/" className="text-[13px] font-bold py-3 -my-3" style={{ color: 'var(--brand-primary-text)' }}>‹ Back to PadelTech</Link>
       </header>
       <main className="px-5 sm:px-8 pb-16 max-w-3xl mx-auto">
         <h1 className="text-3xl font-semibold" style={{ borderLeft: '3px solid var(--brand-primary)', paddingLeft: 12 }}>{title}</h1>
@@ -17,8 +17,8 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
         <div className="mt-8 flex flex-col gap-5 text-[15px] leading-relaxed" style={{ color: 'var(--text-primary)' }}>{children}</div>
       </main>
       <footer className="px-5 sm:px-8 py-8 max-w-3xl mx-auto" style={{ borderTop: '1px solid var(--border)' }}>
-        <nav className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-semibold" aria-label="Legal">
-          {LEGAL_LINKS.map(l => <Link key={l.href} href={l.href} style={{ color: 'var(--brand-primary-text)' }}>{l.label}</Link>)}
+        <nav className="flex flex-wrap gap-x-5 gap-y-0 text-[13px] font-semibold" aria-label="Legal">
+          {LEGAL_LINKS.map(l => <Link key={l.href} href={l.href} className="py-2.5" style={{ color: 'var(--brand-primary-text)' }}>{l.label}</Link>)}
         </nav>
         <p className="text-xs mt-3" style={{ color: 'var(--text-subtle)' }}>© {BUSINESS.legalName}. {BUSINESS.tradingName} is a trading name of {BUSINESS.legalName}, a New Zealand company.</p>
       </footer>

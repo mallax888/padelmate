@@ -5,7 +5,7 @@ import { join } from 'node:path'
 const files = []
 const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(f)) files.push(p) } }
 walk('app'); walk('lib')
-const re = /(?:\$\{(?:appUrl|getAppUrl\(request\)|origin|base)\}|url:\s*['`])(\/[a-z][a-z0-9/-]*)/g
+const re = /(?:\$\{(?:appUrl|getAppUrl\(request\)|origin|base)\}|url:\s*['`])(\/[a-z][a-z0-9/.-]*)/g
 const bad = []
 for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(re)) {
   const top = m[1].split('/')[1]

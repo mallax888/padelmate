@@ -93,7 +93,7 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
                 </div>
               ))}
             </div>
-            <p className="text-[13px] mt-4" style={{ color: 'var(--text-muted)' }}>{r.courtNote ?? 'Share of each court’s opening hours that was booked.'}</p>
+            <p className="text-[13px] mt-4" style={{ color: 'var(--text-muted)' }}>{r.courtNote ?? 'Share of each court\'s opening hours that was booked.'}</p>
           </div>
         </Section>
       )}
@@ -148,7 +148,7 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
           </div>
         </Section>
       )}
-      <Link href={`/admin/suggestions?venue=${q}`} className="btn-main btn-main-lime mt-5 w-full" style={{ borderRadius: 16 }} data-testid="report-to-suggestions">See the suggestions →</Link>
+      <Link href={`/admin/suggestions?venue=${q}`} className="btn-main btn-main-lime mt-5 w-full" style={{ borderRadius: 16 }} data-testid="report-to-suggestions">See the ideas →</Link>
       <p className="note-under text-center">Owners get this by email on the 1st of each month. Managers never see it.</p>
     </div>
   )

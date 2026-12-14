@@ -447,7 +447,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                   inside the page, which pushed its pages sideways; its tabs live here now.) */}
               <div className="flex flex-col gap-0.5" data-testid={isOwner ? 'owner-main' : 'manager-daily'}>
                 {(isOwner ? OWNER_TAB_ITEMS.slice(0, 2) : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS.slice(0, 3)).map(item => (
-                  <SidebarLink key={item.href} href={item.href} label={item.label === 'Ideas' ? 'Suggestions' : item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
+                  <SidebarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} onClick={e => quickTab(e, item.href)} />
                 ))}
               </div>
               {isOwner ? (
