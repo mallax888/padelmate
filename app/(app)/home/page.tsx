@@ -1,4 +1,8 @@
 import { keepClubAccountsOut } from '@/lib/club-guard'
+import { venueClock } from '@/lib/today'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
+import { runningIdea } from '@/lib/ideas'
+import { loadClubIdeas } from '@/lib/ideas-server'
 import { createServerClient } from '@/lib/supabase-server'
 import { loadOpenOffers } from '@/lib/offers'
 import { loadNotices } from '@/lib/announcements-server'
@@ -107,5 +111,10 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   // has gift cards switched off, there's no card. (A player with neither still sees it, for any club that sells them.)
   const giftClub = homeSlug ?? next?.courts?.venue_slug ?? null
   const giftsOn = giftClub ? !giftsOff.has(giftClub) : giftsOff.size < VENUES.length
-  return <HomeView roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  // Bring a friend (Ideas), while the player's home club runs it.
+  const friendIdea = homeSlug ? runningIdea(await loadClubIdeas(createAdminClient() as any, [homeSlug]), homeSlug, 'bring_friend', venueClock(homeSlug, nowMs).date) : null
+  const bringFriend = friendIdea && homeSlug
+    ? { userId, slug: homeSlug, club: VENUES.find(v => v.slug === homeSlug)?.name ?? 'your club', credit: formatPrice(friendIdea.settings.credit ?? 10, currencyForVenueSlug(homeSlug)) }
+    : null
+  return <HomeView bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }

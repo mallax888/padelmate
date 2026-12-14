@@ -5,6 +5,7 @@ import OnboardingFlow from '@/components/onboarding/OnboardingFlow'
 import { liveClubSlugs } from '@/lib/live-clubs'
 import { INVITE_COOKIE, joinPathFor, safeNext } from '@/lib/return-to'
 import { CLUB_COOKIE, bookPathForCookie } from '@/lib/club-link'
+import { recordReferral } from '@/lib/ideas-server'
 
 export const metadata = { title: 'Welcome' }
 
@@ -25,6 +26,9 @@ export default async function OnboardingPage({ searchParams }: { searchParams: {
     redirect(safeNext(searchParams?.next) ?? joinPathFor(cookies().get(INVITE_COOKIE)?.value) ?? bookPathForCookie(cookies().get(CLUB_COOKIE)?.value) ?? '/')
   }
 
+  // Bring a friend: a sign-up from a friend's link is saved once, while that club runs the idea.
+  const meta = session!.user.user_metadata ?? {}
+  if (typeof meta.ref_by === 'string' && typeof meta.ref_club === 'string') await recordReferral(meta.ref_by, meta.ref_club, session!.user.id).catch(() => null)
   // The mobile from the sign-up form (Google sign-ins have none, so they get the mobile step).
   const signupMobile = typeof session!.user.user_metadata?.phone === 'string' ? session!.user.user_metadata.phone as string : null
   return <OnboardingFlow userId={session!.user.id} defaultName={profile?.full_name ?? ''} signupMobile={signupMobile} liveSlugs={await liveClubSlugs()} />

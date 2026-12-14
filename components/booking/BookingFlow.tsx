@@ -24,6 +24,7 @@ import type { PriceTest } from '@/lib/price-tests'
 import PayButton from '@/components/ui/PayButton'
 import { giftToApply } from '@/lib/gift-cards'
 import { bestOfferFor, priceWithOffer, type OfferLite } from '@/lib/offer-rules'
+import { lastMinutePercent, type ClubIdea } from '@/lib/ideas'
 import { BookRow } from '@/components/booking/BookCards'
 import { memberDiscount, memberWindowDays, effectivePlans, planOf, type PlanRow } from '@/lib/plan-rules'
 import NearMe from '@/components/booking/NearMe'
@@ -127,6 +128,7 @@ export default function BookingFlow({
     offerPrefill = null,
     plans = [],
     priceTests = [],
+    clubIdeas = [],
     todayStr,
     initialBusy,
   }: {
@@ -159,6 +161,8 @@ export default function BookingFlow({
     // "Fill my empty courts" offers open right now, and (from an offer notification)
     // the club and day to open straight onto.
     offers?: OfferLite[]
+    // The clubs' starter ideas (Ideas): last-minute deals take money off a court booked close to its start.
+    clubIdeas?: ClubIdea[]
     offerPrefill?: { venueSlug: string; date: string } | null
     // Every club's membership plans (empty until clubs have set their own). A member's
     // discount and how far ahead they can book come from their plan at their home club.
@@ -654,10 +658,15 @@ export default function BookingFlow({
   // player pays whichever is cheaper, the offer or their membership discount.
   const offerAt = (court: Court | null | undefined, t: string | null) => {
     if (!venue || !date || !t || !duration || !court) return null
-    const o = bestOfferFor(offers, venue.slug, date, toMinutes(t), Math.round(duration * 60), Date.now())
-    if (!o) return null
-    const r = priceWithOffer(basePricePerHour(court as any, date, t, priceTests), duration, discount, o.discount_percent)
-    return r.offerApplied ? { offer: o, price: r.price } : null
+    const nowMs = Date.now()
+    const o = bestOfferFor(offers, venue.slug, date, toMinutes(t), Math.round(duration * 60), nowMs)
+    const tz = timezoneForVenueSlug(venue.slug)
+    const last = lastMinutePercent(clubIdeas, venue.slug, venueClock(venue.slug, nowMs).date, venueInstant(date, `${t}:00`, tz).getTime(), nowMs)
+    const lastWins = last != null && (!o || last > o.discount_percent)
+    const percent = lastWins ? last : o?.discount_percent ?? null
+    if (percent == null) return null
+    const r = priceWithOffer(basePricePerHour(court as any, date, t, priceTests), duration, discount, percent)
+    return r.offerApplied ? { offer: lastWins ? null : o, percent, lastMinute: lastWins, price: r.price } : null
   }
   const confirmOffer = offerAt(assignedCourt, time)
   const courtPrice = assignedCourt && date && time && duration ? (confirmOffer ? confirmOffer.price : computeCourtPrice(assignedCourt, date, time, duration, discount, priceTests)) : 0
@@ -668,7 +677,7 @@ export default function BookingFlow({
   const atPay = step === 'confirm' && confirmStage === 'pay'
   const shownPrice = atPay ? courtPrice : listPrice
   const discountLabel = confirmOffer
-    ? `Deal · ${confirmOffer.offer.discount_percent}% off`
+    ? `${confirmOffer.lastMinute ? 'Last-minute' : 'Deal'} · ${confirmOffer.percent}% off`
     : `${planOf(effectivePlans(plans, homeSlug), tier).name} member · ${Math.round(discount * 100)}% off`
 
   // Everyone the court is split with besides the booker: people picked from the
@@ -793,7 +802,7 @@ export default function BookingFlow({
         discount_applied: offerHere ? 0 : discount,
         payment_method: 'card',
         // Only sent when an offer applies, so booking works the same before offers are switched on.
-        ...(offerHere ? { offer_id: offerHere.offer.id } : {}),
+        ...(offerHere?.offer ? { offer_id: offerHere.offer.id } : {}),
       }).select().single()
       if (!attempt.error) { bookingData = attempt.data; break }
       error = attempt.error
@@ -1447,7 +1456,7 @@ export default function BookingFlow({
                   <div className="text-[15px] font-extrabold">{fmtClock(t)}</div>
                   {deal ? (
                     <div className="text-[10px] mt-0.5 font-bold" data-testid="deal-tile" style={{ color: 'var(--brand-green, var(--brand-primary-text))' }}>
-                      🏷️ Deal {formatPrice(deal.price, currency)} <s style={{ opacity: 0.6 }}>{formatPrice(dealList, currency)}</s>
+                      🏷️ {deal.lastMinute ? 'Last-minute' : 'Deal'} {formatPrice(deal.price, currency)} <s style={{ opacity: 0.6 }}>{formatPrice(dealList, currency)}</s>
                     </div>
                   ) : available && (
                     <div className="text-[10px] mt-0.5 font-bold" data-testid="time-kind"

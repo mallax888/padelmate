@@ -336,6 +336,11 @@ export function buildSuggestions(i: {
   return shown.sort((a, b) => b.gain - a.gain || order(a.kind) - order(b.kind))
 }
 // Enough booking history for price ideas: the first paid game at least four weeks ago, and enough of them lately.
+// How many games count towards unlocking the price ideas (the "12 of 40 so far" on Ideas).
+export function historyGames(bookings: InBooking[], today: string): number {
+  const since = addDays(today, -SUGGESTION_WEEKS * 7)
+  return bookings.filter(b => EARNED(b.status) && b.date < today && b.date >= since).length
+}
 export function enoughHistory(bookings: InBooking[], today: string): boolean {
   const since = addDays(today, -SUGGESTION_WEEKS * 7)
   const paid = bookings.filter(b => EARNED(b.status) && b.date < today)

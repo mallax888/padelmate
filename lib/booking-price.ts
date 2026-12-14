@@ -6,6 +6,10 @@ import { toMin } from '@/lib/waitlist-rules'
 import { memberDiscount } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
 import { loadPriceTests } from '@/lib/price-tests-server'
+import { lastMinutePercent } from '@/lib/ideas'
+import { loadClubIdeas } from '@/lib/ideas-server'
+import { venueClock } from '@/lib/today'
+import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { coachFrom, lessonPrice } from '@/lib/lessons'
 
 // Bookings are inserted directly by the browser client, so price_nzd on the
@@ -82,15 +86,22 @@ export async function verifyAndCorrectBookingPrice(
   // A booking made before a test started keeps the price it was made at.
   const madeAt = !claimError && claim?.created_at ? Date.parse(claim.created_at) : null
   const tests = (await loadPriceTests(admin, [(court as any).venue_slug])).filter(t => madeAt == null || !t.created_at || Date.parse(t.created_at) <= madeAt)
+  // Last-minute deals (Ideas): booked within the last couple of hours before it starts. Worked out from when the
+  // booking was really made, never from anything the browser says.
+  const slug = (court as any).venue_slug as string
+  const at = madeAt ?? Date.now()
+  const last = lastMinutePercent(await loadClubIdeas(admin, [slug]), slug, venueClock(slug, at).date,
+    venueInstant(booking.date, `${booking.start_time.slice(0, 5)}:00`, timezoneForVenueSlug(slug)).getTime(), at)
+  const lastWins = last != null && (offerPercent == null || last > offerPercent)
   const { price: verifiedPrice, offerApplied } = priceWithOffer(
-    basePricePerHour(court as any, booking.date, booking.start_time.slice(0, 5), tests), durationHours, discount, offerPercent,
+    basePricePerHour(court as any, booking.date, booking.start_time.slice(0, 5), tests), durationHours, discount, lastWins ? last : offerPercent,
   )
 
   if (verifiedPrice !== booking.price_nzd) {
     await admin.from('bookings').update({ price_nzd: verifiedPrice }).eq('id', bookingId)
   }
   // An offer that did not end up applying is dropped, so results never count it.
-  if (claimedOffer && !offerApplied) await (admin as any).from('bookings').update({ offer_id: null }).eq('id', bookingId)
+  if (claimedOffer && (!offerApplied || lastWins)) await (admin as any).from('bookings').update({ offer_id: null }).eq('id', bookingId)
 
   return { verifiedPrice, userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id }
 }

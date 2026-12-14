@@ -44,5 +44,7 @@ export async function PATCH(request: Request) {
     : { status: 'stopped', ends_on: yesterday < t.starts_on ? addDays(t.starts_on, -1) : yesterday }
   const { error } = await admin.from('price_tests').update(fields).eq('id', t.id)
   if (error) return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
+  // A happy hour (Ideas) runs as a price test: keeping or stopping the test does the same to the idea.
+  await admin.from('club_ideas').update(fields).eq('price_test_id', t.id).then(() => null, () => null)
   return NextResponse.json({ ok: true })
 }

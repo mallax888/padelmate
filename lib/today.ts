@@ -49,6 +49,7 @@ export type NextUp = {
   bookerName: string | null
   players: number
   unpaid: number // joined friends who haven't paid, plus the booker if their own payment is still pending
+  firstVisit?: boolean // the booker's first game at this club, while the club runs the welcome drink (Ideas)
 }
 export type TodaySummary = {
   bookings: { today: number; lastWeek: number; remaining: number } // remaining: not finished yet

@@ -23,8 +23,10 @@ export async function GET(request: Request) {
   if (!DATE.test(from) || !DATE.test(to)) return NextResponse.json({ error: 'Pick a period.' }, { status: 400 })
 
   const admin = createAdminClient() as any
-  const { data: cards, error } = await admin.from('gift_cards').select('id, amount_cents, paid_at, expires_on').eq('venue_slug', slug).eq('status', 'paid')
+  const { data: all, error } = await admin.from('gift_cards').select('*').eq('venue_slug', slug).eq('status', 'paid')
   if (error) return NextResponse.json({ available: false })
+  // Bring-a-friend credit (Ideas) is a reward, not a sale: it stays out of gift card sales.
+  const cards = ((all ?? []) as any[]).filter(c => c.source !== 'reward')
   const ids = ((cards ?? []) as any[]).map(c => c.id)
   const { data: uses } = ids.length ? await admin.from('gift_card_uses').select('gift_card_id, amount_cents, status, created_at, booking_id').in('gift_card_id', ids) : { data: [] }
   const report = giftReport(

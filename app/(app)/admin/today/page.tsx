@@ -18,6 +18,7 @@ import { addDaysStr, computeToday, greetingFor, venueClock, type TodayBooking } 
 import { computeEmptyCourtTime, splitOverdueShares, summariseUnpaidShares } from '@/lib/money-demand'
 import { mapUnpaidShares, unpaidSharesQuery } from '@/lib/unpaid-shares'
 import { splitOn } from '@/lib/club-access'
+import { markFirstVisits } from '@/lib/ideas-server'
 import TodayView, { type TodayViewProps } from '@/components/admin/TodayView'
 import PlayerPageNotice from '@/components/admin/PlayerPageNotice'
 import { PLAYER_PAGES } from '@/lib/club-guard'
@@ -152,7 +153,9 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
     || ((profile as any).role === 'staff' && !!(await club.from('profiles').select('sees_money').eq('id', session!.user.id).maybeSingle()).data?.sees_money)
   const computed = computeToday({ courts, bookings, splits: (splitRows ?? []) as any, today: clock.date, nowMinutes: clock.minutes })
   // Front desk never receives the takings: zeroed here, not just hidden on screen.
-  const summary = isOwner ? computed : { ...computed, revenue: { today: 0, lastWeek: 0 } }
+  const base = isOwner ? computed : { ...computed, revenue: { today: 0, lastWeek: 0 } }
+  // Welcome drink (Ideas): a booker coming for the first time gets "First visit · free drink" so the desk knows.
+  const summary = { ...base, nextUp: await markFirstVisits(createAdminClient() as any, venueSlug, courtIds, clock.date, base.nextUp) }
   const unpaid = summariseUnpaidShares(mapUnpaidShares(unpaidRows), venueSlug, nowMs)
   const week = weekFor(venueSettings, venueSlug)
   const empty = computeEmptyCourtTime(courts as any, bookings.filter(b => b.date === clock.date), venueSlug, nowMs, 1, week)

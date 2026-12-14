@@ -93,15 +93,15 @@ ok('Monthly job: the owner gets it in the bell', Number(sql(`select count(*) fro
 const noKey = await p.evaluate(async () => (await fetch('/api/cron/monthly-report')).status)
 ok('Monthly job: refuses without the secret', noKey === 401)
 
-// Front desk: neither page, nor the routes.
+// Front desk: the manager's Ideas (starter ideas only), never the price ideas, the report or the routes.
 const d = await open(b, 'desk')
 await visit(d.page, '/admin/suggestions')
-ok('Front desk is sent away from Suggestions', d.page.url().includes('/admin/today'))
+ok('Front desk gets the manager Ideas: no price ideas, tests or takings', d.page.url().includes('/admin/suggestions') && await d.page.locator('[data-testid=manager-ideas]').count() === 1 && await d.page.locator('[data-testid=suggestions], [data-testid=tests], [data-testid^=suggestion-]').count() === 0)
 await visit(d.page, '/admin/report')
 ok('Front desk is sent away from the report', d.page.url().includes('/admin/today'))
 const deskTry = await d.page.evaluate(async () => (await fetch('/api/admin/price-tests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: 'auckland-takapuna', key: 'x' }) })).status)
 ok('Front desk cannot start a price test', deskTry === 403)
-ok('Front desk menu has neither', await d.page.locator('a[href="/admin/suggestions"]').count() === 0 && await d.page.locator('a[href="/admin/report"]').count() === 0)
+ok('Front desk menu: Ideas (to suggest), never the report', await d.page.locator('a[href="/admin/suggestions"]').count() > 0 && await d.page.locator('a[href="/admin/report"]').count() === 0)
 
 ok('No page errors', o.errors.length === 0 && a.errors.length === 0 && d.errors.length === 0, [...o.errors, ...a.errors, ...d.errors].join(' | '))
 clean()
