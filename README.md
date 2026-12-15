@@ -80,6 +80,11 @@ Open [http://localhost:3000](http://localhost:3000).
 
 After deploy, update your Supabase Auth URLs to your Vercel domain.
 
+## Android app
+
+The Google Play app lives in [`android/`](android/README.md): how to rebuild it, switch its web
+address, and the two environment variables the site needs for it.
+
 ---
 
 ## Project structure

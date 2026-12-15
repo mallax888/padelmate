@@ -8,3 +8,15 @@ out/
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Android app (android/): signing keys and their passwords never go in git, nor do build outputs.
+*.keystore
+*.jks
+keystore.properties
+android/**/build/
+android/.gradle/
+android/app/build/
+android/*.apk
+android/*.aab
+android/*.idsig
+android/local.properties
