@@ -104,8 +104,8 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
     box.current?.focus()
   }
 
-  const payShare = async () => {
-    const s = view?.extras.myShare
+  const payShare = async (share?: { splitId: string; courtName: string; date: string; time: string; invitedByName: string }) => {
+    const s = share ?? view?.extras.myShare
     if (!s) return
     setBusy('pay')
     const res = await fetch('/api/pay-split', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ splitId: s.splitId, courtName: s.courtName, date: s.date, time: s.time, invitedByName: s.invitedByName }) }).catch(() => null)
@@ -165,7 +165,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
               <div className="text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Your share is {extras.myShare.amount}</div>
               <div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>Pay now and everyone sees you're sorted.</div>
             </div>
-            <button type="button" onClick={payShare} disabled={busy === 'pay'} data-testid="chat-pay-button" className="rounded-full px-4 text-[14px] font-black shrink-0 disabled:opacity-60"
+            <button type="button" onClick={() => payShare()} disabled={busy === 'pay'} data-testid="chat-pay-button" className="rounded-full px-4 text-[14px] font-black shrink-0 disabled:opacity-60"
               style={{ minHeight: 44, background: 'var(--brand-primary)', color: '#fff' }}>{busy === 'pay' ? 'Opening…' : `Pay ${extras.myShare.amount}`}</button>
           </div>
         )}
@@ -228,7 +228,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
               {newDay && <div className="text-center text-[11.5px] font-extrabold uppercase my-3" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{dayHeading(m.at)}</div>}
               <Message m={m} sameRun={!!sameRun} open={openMsg === m.id} onToggle={() => setOpenMsg(openMsg === m.id ? null : m.id)}
                 onReport={() => act('report', '/api/chat/message', 'POST', { id: m.id, action: 'report' }, 'Thanks. The club has been told.').then(() => setOpenMsg(null))}
-                onVote={(yes) => act('vote', '/api/chat/message', 'POST', { id: m.id, yes })} busy={busy} member={me.member} />
+                onVote={(yes) => act('vote', '/api/chat/message', 'POST', { id: m.id, yes })} onPay={payShare} busy={busy} member={me.member} />
             </div>
           )
         })}
@@ -271,8 +271,9 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   )
 }
 
-function Message({ m, sameRun, open, onToggle, onReport, onVote, busy, member }: {
-  m: ChatMessage; sameRun: boolean; open: boolean; onToggle: () => void; onReport: () => void; onVote: (yes: boolean) => void; busy: string | null; member: boolean
+type Share = { splitId: string; amount: string; courtName: string; date: string; time: string; invitedByName: string }
+function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, member }: {
+  m: ChatMessage; sameRun: boolean; open: boolean; onToggle: () => void; onReport: () => void; onVote: (yes: boolean) => void; onPay: (s: Share) => void; busy: string | null; member: boolean
 }) {
   if (m.kind === 'update') {
     return <div className="flex justify-center my-1"><span className="text-[12px] font-semibold rounded-full px-3 py-1 text-center" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="chat-update">{m.body}</span></div>
@@ -287,7 +288,23 @@ function Message({ m, sameRun, open, onToggle, onReport, onVote, busy, member }:
         <div className="text-[13px] mt-2" style={{ color: 'var(--text-primary)' }} data-testid="chat-rematch-tally">
           {r.yes.length > 0 && <span>👍 {r.yes.join(', ')}</span>}{r.yes.length > 0 && r.no.length > 0 && <span style={{ color: 'var(--text-muted)' }}> · </span>}{r.no.length > 0 && <span style={{ color: 'var(--text-muted)' }}>Can't: {r.no.join(', ')}</span>}
         </div>
-        {r.allIn ? (
+        {r.booked ? (
+          <div className="mt-3" data-testid="chat-rematch-booked">
+            <div className="text-[14px] font-extrabold" style={{ color: r.booked.cancelled ? 'var(--text-muted)' : 'var(--go-text)' }}>
+              {r.booked.cancelled ? 'That booking was cancelled' : `Booked ✓ by ${r.booked.by}`}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              {r.booked.share && (
+                <button type="button" onClick={() => onPay(r.booked!.share!)} disabled={busy === 'pay'} data-testid="chat-rematch-pay"
+                  className="rounded-full px-4 text-[14px] font-black disabled:opacity-60" style={{ minHeight: 44, background: 'var(--brand-primary)', color: '#fff' }}>
+                  {busy === 'pay' ? 'Opening…' : `Pay my share · ${r.booked.share.amount}`}
+                </button>
+              )}
+              {!r.booked.share && r.booked.paid && !r.booked.cancelled && <span className="text-[13px] font-bold" style={{ color: 'var(--text-muted)' }} data-testid="chat-rematch-paid">You're sorted ✓</span>}
+              {!r.booked.cancelled && <Link href={`/chat/${r.booked.chatId}`} className="text-[13px] font-extrabold px-1" style={{ color: 'var(--label-blue)' }} data-testid="chat-rematch-next">Next week's chat ›</Link>}
+            </div>
+          </div>
+        ) : r.allIn ? (
           <div className="mt-3">
             <div className="text-[14px] font-extrabold" style={{ color: 'var(--go-text)' }}>Everyone's in 🎉</div>
             {r.courtFree === false && <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Every court looks taken then. You can pick another time.</div>}
