@@ -258,14 +258,18 @@ export default function BookingFlow({
   const withParam = searchParams.get('with')
   const appliedWith = useRef<string | null>(null)
   useEffect(() => {
-    if (!withParam || appliedWith.current === withParam || withParam === profile?.id) return
+    if (!withParam || appliedWith.current === withParam) return
+    // One player (Invite to a game) or several, comma separated ("Book it and split" from a game chat's rematch).
+    const ids = withParam.split(',').filter(id => /^[0-9a-f-]{36}$/i.test(id) && id !== profile?.id).slice(0, 3)
+    if (!ids.length) return
     appliedWith.current = withParam
-    supabase.from('profiles').select('id, full_name, nickname').eq('id', withParam).maybeSingle().then(({ data }: any) => {
-      if (!data) return
-      setKnownPlayers(prev => ({ ...prev, [data.id]: data }))
+    supabase.from('profiles').select('id, full_name, nickname').in('id', ids).then(({ data }: any) => {
+      const found = (data ?? []) as any[]
+      if (!found.length) return
+      setKnownPlayers(prev => ({ ...prev, ...Object.fromEntries(found.map(p => [p.id, p])) }))
       setSplitEnabled(true)
-      setSplitPlayers(prev => (prev.includes(data.id) ? prev : [...prev, data.id]))
-      toast.success(`${playerName(data)} is added to your game. Pick a court and time.`)
+      setSplitPlayers(prev => Array.from(new Set([...prev, ...found.map(p => p.id)])))
+      toast.success(found.length === 1 ? `${playerName(found[0])} is added to your game. Pick a court and time.` : `${found.map(playerName).join(', ')} are added to your game.`)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [withParam])

@@ -14,6 +14,7 @@ import { syncReceiveMoneyToXero } from '@/lib/xero'
 import { refundIntent, refundPartial } from '@/lib/cancellation'
 import { applyCoverPayment } from '@/lib/shares'
 import { reportMoneyIssue } from '@/lib/report'
+import { postUpdate } from '@/lib/chat-server'
 import { recordConnectPayment } from '@/lib/club-payments'
 import { decodeParts, weeksPhrase } from '@/lib/regular-pay'
 import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-cards-server'
@@ -169,10 +170,11 @@ export async function POST(request: Request) {
         .update({ status: 'paid', stripe_payment_id: session.payment_intent })
         .eq('id', splitId)
         .eq('status', 'pending')
-        .select('invited_by, amount_nzd, profiles!booking_splits_user_id_fkey(full_name, nickname)')
+        .select('invited_by, booking_id, amount_nzd, profiles!booking_splits_user_id_fkey(full_name, nickname)')
         .maybeSingle()
       if (split) {
         const payerName = split.profiles?.nickname ?? split.profiles?.full_name ?? 'Someone'
+        await postUpdate(supabase, (split as any).booking_id, `${payerName.split(' ')[0]} paid their share ✓`)
         const { error: notifyError } = await supabase.from('notifications').insert({
           user_id: split.invited_by,
           type: 'split_paid',
