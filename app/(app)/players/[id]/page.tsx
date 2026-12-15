@@ -31,6 +31,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
   if (error || !data) notFound()
 
   const { email: _email, phone: _phone, ...player } = data as any
+  if ((data as any).deleted_at) notFound() // a deleted account has no profile
   const { data: { session } } = await supabase.auth.getSession()
   const isOwnProfile = session?.user?.id === params.id
   // The club team can take down a player's photo at their club (it shouldn't be there); the player is told.
@@ -166,6 +167,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
           <NicknameEditor userId={player.id} currentNickname={player.nickname} />
           <SkillEditor userId={player.id} currentSkillLevel={player.skill_level} hasPlayed={hasPlayed} />
           <PasskeySetup />
+          <Link href="/delete-account" className="text-[13px] font-bold mt-2 self-start min-h-[36px] inline-flex items-center" style={{ color: 'var(--text-subtle)' }} data-testid="delete-account-link">Delete my account</Link>
         </div>
       )}
       {player.bio && <p className="text-sm px-1" style={{ color: 'var(--text-muted)' }}>{player.bio}</p>}
