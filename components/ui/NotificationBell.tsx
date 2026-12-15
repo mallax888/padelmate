@@ -163,6 +163,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   const destinationFor = (type: string) =>
     type.startsWith('chat:') ? `/chat/${type.slice(5)}`
     : type === 'chat_report' ? '/admin/today'
+    : type.startsWith('league_') ? '/leagues'
     : type === 'club_open' ? '/book'
     : type === 'waitlist_open' ? '/book?wl=1'
     : type === 'court_offer' ? '/book?offer=1'

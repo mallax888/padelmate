@@ -11,6 +11,7 @@ import { getAppUrl } from '@/lib/env'
 import { alertNewOpenGames } from '@/lib/open-play-alerts-server'
 import { sendDueGiftCards } from '@/lib/gift-cards-server'
 import { runIdeaJobs } from '@/lib/ideas-jobs'
+import { leagueJobs } from '@/lib/leagues-server'
 import { syncClubs } from '@/lib/clubs-sync'
 
 // The "your game is in 2 hours" email: the game at a glance, who's playing, whether everyone has paid, and directions.
@@ -124,5 +125,7 @@ export async function GET(request: Request) {
   const giftCardsSent = await sendDueGiftCards(admin, getAppUrl(request)).catch(() => 0)
   // The starter ideas an owner switched on (Ideas): last-minute alerts, weekly-game notes, bring-a-friend credit.
   const ideas = await runIdeaJobs(admin).catch(() => null)
-  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent, ideas })
+  // Leagues: unplayed matches become draws the Monday after; finished leagues close.
+  const leagues = await leagueJobs(admin).catch(() => null)
+  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent, ideas, leagues })
 }

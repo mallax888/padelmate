@@ -6,6 +6,7 @@ import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { fmtClock } from '@/lib/clock'
 import { sendPushToUser } from '@/lib/push'
 import { saveMatch, type SetScore } from '@/lib/match-record'
+import { recordFromClaim } from '@/lib/leagues-server'
 
 const HOUR = 3600000
 export const ASK_AFTER_MS = 1 * HOUR // an hour after the game ends
@@ -158,6 +159,8 @@ export async function decideClaim(admin: any, userId: string, claimId: string, y
       return { ok: false, status: 500, error: 'Could not save the result. Please try again.' }
     }
     if (r.matchId) await admin.from('result_claims').update({ match_id: r.matchId }).eq('id', claimId)
+    // A league match: the table updates too.
+    await recordFromClaim(admin, c.booking_id, c.team1, c.team2, c.winner_team)
     await tell(admin, c.claimed_by, 'result_confirmed', 'Result confirmed', `${nm.get(userId) ?? 'A player'} confirmed the result. Rankings are updated.`)
   } else {
     await tell(admin, c.claimed_by, 'result_rejected', 'Result not confirmed', `${nm.get(userId) ?? 'A player'} says that result isn't right. Check together and send it again from Home.`)

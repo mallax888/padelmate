@@ -162,7 +162,8 @@ const RemindButton = ({ name, amount, court, venueName, when }: {
 // A seat the booker gave away free on a court they'd paid for: it never changes anyone's share.
 const isFreeSeat = (s: { status: string; amount_nzd: number | string }) => s.status === 'paid' && Number(s.amount_nzd) === 0
 
-function paymentLabel(method: string, stripeId: string | null) {
+function paymentLabel(method: string, stripeId: string | null, notes?: string | null) {
+  if (notes?.startsWith('League:')) return { label: 'League match', color: 'var(--brand-primary-text)' }
   if (method === 'card' && stripeId) return { label: 'Paid', color: 'var(--brand-primary-text)' }
   if (method === 'card' && !stripeId) return { label: 'Payment pending', color: 'var(--text-muted)' }
   if (method === 'credits') return { label: 'Paid with credits', color: 'var(--brand-primary-text)' }
@@ -952,7 +953,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   const canReschedule = canCancel && isFree(hoursUntil, rule)
   const isLateCancel = !isFree(hoursUntil, rule)
   const isPaid = !!b.stripe_payment_id
-  const payment = paymentLabel(b.payment_method, b.stripe_payment_id)
+  const payment = paymentLabel(b.payment_method, b.stripe_payment_id, (b as any).notes)
   const venue = VENUES.find(v => v.slug === (b.courts as any)?.venue_slug)
   const [showReschedule, setShowReschedule] = useState(false)
   // Every booking starts closed, one line each. Tap one to open it. (A booking with a spot waiting for a
