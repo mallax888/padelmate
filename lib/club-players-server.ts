@@ -2,6 +2,7 @@
 // Everything comes from bookings and shares already in the database. Only call this after checking the caller is an owner or
 // front desk whose reach covers the club.
 import { homeClubIds } from '@/lib/offers'
+import { isDeleted } from '@/lib/deleted'
 import { gameHasEnded } from '@/lib/game-over'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { tierLabel } from '@/lib/plan-rules'
@@ -29,7 +30,7 @@ export async function loadClubPlayers(admin: Admin, venueSlug: string, nowMs: nu
   const profiles: any[] = []
   for (const part of chunks(Array.from(ids), 150)) {
     const { data } = await admin.from('profiles').select('id, full_name, nickname, membership_tier, role, created_at, credits').in('id', part)
-    profiles.push(...((data ?? []) as any[]))
+    profiles.push(...((data ?? []) as any[]).filter(p => !isDeleted(p))) // deleted accounts leave the club's list
   }
 
   // Which of them came in through this club's booking link. Read on its own so the page still works

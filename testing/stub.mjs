@@ -49,6 +49,17 @@ http.createServer(async (req, res) => {
       const id = q(`insert into auth.users (email, encrypted_password, raw_user_meta_data) values ('${esc(b.email)}', '${esc(b.password)}', '${esc(JSON.stringify(b.user_metadata ?? {}))}'::jsonb) returning id`).split('\n')[0]
       return send(200, { ...session({ id, email: b.email }).user, user_metadata: b.user_metadata ?? {} })
     }
+    // Account changed by the server (Delete my account closes the login), like Supabase's admin updateUserById.
+    const upd = /^\/auth\/v1\/admin\/users\/([0-9a-f-]{36})$/.exec(url.pathname)
+    if (upd && req.method === 'PUT') {
+      const esc = v => String(v ?? '').replace(/'/g, "''")
+      const sets = []
+      if (b.email) sets.push(`email = '${esc(b.email)}'`)
+      if (b.password) sets.push(`encrypted_password = '${esc(b.password)}'`)
+      if (b.user_metadata) sets.push(`raw_user_meta_data = '${esc(JSON.stringify(b.user_metadata))}'::jsonb`)
+      if (sets.length) q(`update auth.users set ${sets.join(', ')} where id = '${upd[1]}'`)
+      return send(200, { id: upd[1], email: b.email ?? null, user_metadata: b.user_metadata ?? {} })
+    }
     return send(200, {})
   }
   res.writeHead(404); res.end()

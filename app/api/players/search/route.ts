@@ -1,4 +1,5 @@
 import { splitOn } from '@/lib/club-access'
+import { DELETED_NAME } from '@/lib/deleted'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 
@@ -32,6 +33,7 @@ export async function GET(req: NextRequest) {
     // With the club/player split on, owners are club accounts too and never show up as players.
     .not('role', 'in', splitOn() ? '(staff,admin)' : '(staff)')
     .neq('id', session.user.id)
+    .neq('full_name', DELETED_NAME) // deleted accounts are never offered
     .order('full_name')
     .limit(MAX_RESULTS)
 

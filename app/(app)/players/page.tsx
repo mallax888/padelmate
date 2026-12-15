@@ -1,4 +1,5 @@
 import { splitOn } from '@/lib/club-access'
+import { isDeleted } from '@/lib/deleted'
 import { pickAdminClub } from '@/lib/admin-club-server'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
@@ -35,6 +36,7 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
 
     if (!error && data) {
       players = (data as any[]).filter((p: any) => {
+        if (isDeleted(p)) return false // deleted accounts are off every list
         if (managing) return p.role === 'member' && (p.home_venue_slug ? covers(caller!.reach, { kind: 'club', venueSlug: p.home_venue_slug }) : caller!.reach.venueSlug === null && caller!.reach.country === null)
         return splitOn() ? p.role === 'member' : p.role !== 'staff'
       })
