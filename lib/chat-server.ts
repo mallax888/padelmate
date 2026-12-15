@@ -89,7 +89,11 @@ export type ChatMessage = {
   id: string; kind: 'text' | 'update' | 'rematch'; body: string; at: string; mine: boolean; hidden: boolean
   by: { id: string; name: string; photo: string | null; guest: boolean } | null
   seen?: number
-  rematch?: { day: string; yes: string[]; no: string[]; myVote: boolean | null; allIn: boolean; bookHref: string | null; courtFree: boolean | null }
+  rematch?: {
+    day: string; yes: string[]; no: string[]; myVote: boolean | null; allIn: boolean; bookHref: string | null; courtFree: boolean | null
+    // Once someone books it from here: who, the new game's chat, and the viewer's share to pay (or that it's paid).
+    booked: { by: string; chatId: string; share: { splitId: string; amount: string; courtName: string; date: string; time: string; invitedByName: string } | null; paid: boolean; cancelled: boolean } | null
+  }
 }
 export type ChatView = {
   game: { id: string; title: string; when: string; court: string; club: string; phase: Phase; startsAt: number }
@@ -156,7 +160,7 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
     if (lastMine && m.id === lastMine.id) msg.seen = seenBy(Date.parse(at), otherStates)
     if (m.kind === 'rematch') {
       const vs = ((votes ?? []) as any[]).filter(v => v.message_id === m.id)
-      const slot = (m.meta ?? {}) as { date?: string; at?: string }
+      const slot = (m.meta ?? {}) as { date?: string; at?: string; bookedId?: string; bookedBy?: string }
       const allIn = everyoneIn(members, vs)
       const others = members.filter(id => id !== viewerId)
       msg.rematch = {
@@ -166,9 +170,28 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
         myVote: vs.find(v => v.user_id === viewerId)?.yes ?? null,
         allIn,
         bookHref: allIn && slot.date && slot.at && member
-          ? `/book?club=${encodeURIComponent(game.slug)}&date=${slot.date}&at=${slot.at}${others.length ? `&with=${others.join(',')}` : ''}`
+          ? `/book?club=${encodeURIComponent(game.slug)}&date=${slot.date}&at=${slot.at}${others.length ? `&with=${others.join(',')}` : ''}&rematch=${m.id}`
           : null,
-        courtFree: allIn && slot.date ? await courtFreeAt(admin, game, slot.date) : null,
+        courtFree: allIn && slot.date && !slot.bookedId ? await courtFreeAt(admin, game, slot.date) : null,
+        booked: null,
+      }
+      if (slot.bookedId) {
+        const [{ data: nb }, { data: mySplit }] = await Promise.all([
+          admin.from('bookings').select('id, status, date, start_time, courts(name, venue_slug)').eq('id', slot.bookedId).maybeSingle(),
+          admin.from('booking_splits').select('id, amount_nzd, status').eq('booking_id', slot.bookedId).eq('user_id', viewerId).maybeSingle(),
+        ])
+        if (nb) {
+          const cur = currencyForRegion((nb.courts as any)?.venue_slug ? getVenue((nb.courts as any).venue_slug).region : null)
+          const by = slot.bookedBy === viewerId ? 'You' : person(slot.bookedBy ?? '').name
+          msg.rematch.bookHref = null
+          msg.rematch.booked = {
+            by, chatId: nb.id, cancelled: nb.status === 'cancelled',
+            paid: slot.bookedBy === viewerId || mySplit?.status === 'paid',
+            share: mySplit?.status === 'pending' && nb.status !== 'cancelled'
+              ? { splitId: mySplit.id, amount: formatPrice(Number(mySplit.amount_nzd), cur), courtName: (nb.courts as any)?.name ?? 'Court', date: nb.date, time: fmtClock(nb.start_time), invitedByName: by }
+              : null,
+          }
+        }
       }
     }
     out.push(msg)
@@ -310,6 +333,27 @@ export async function voteRematch(admin: any, viewerId: string, messageId: strin
   const allIn = everyoneIn(a.members, (votes ?? []) as any[])
   if (allIn && yes) await postUpdate(admin, a.game.id, "Everyone's in for next week. Tap Book it to grab the court")
   return { ok: true, allIn }
+}
+
+// "Book it and split" finished: the new booking is linked to the question, so everyone else gets "Pay my share" right
+// there (and an alert). Only the player who booked it, for the date the group agreed.
+export async function markRematchBooked(admin: any, viewerId: string, messageId: string, bookingId: string, nowMs = Date.now()): Promise<{ ok: true } | Fail> {
+  if (!/^[0-9a-f-]{36}$/i.test(messageId) || !/^[0-9a-f-]{36}$/i.test(bookingId)) return fail(404, "That question can't be found.")
+  const { data: m } = await admin.from('game_chat_messages').select('id, booking_id, kind, meta').eq('id', messageId).maybeSingle()
+  if (!m || m.kind !== 'rematch') return fail(404, "That question can't be found.")
+  const a = await access(admin, viewerId, m.booking_id, nowMs)
+  if ('ok' in a) return a
+  if (!a.member) return fail(403, 'Only the players in this game can do that.')
+  const meta = (m.meta ?? {}) as { date?: string; at?: string; bookedId?: string }
+  if (meta.bookedId) return { ok: true }
+  const { data: nb } = await admin.from('bookings').select('id, user_id, date, status').eq('id', bookingId).maybeSingle()
+  if (!nb || nb.user_id !== viewerId || nb.date !== meta.date || nb.status === 'cancelled') return fail(400, "That booking isn't next week's game.")
+  await admin.from('game_chat_messages').update({ meta: { ...meta, bookedId: nb.id, bookedBy: viewerId } }).eq('id', m.id)
+  const { data: who } = await admin.from('profiles').select('full_name, nickname, deleted_at').eq('id', viewerId).maybeSingle()
+  const line = `${nameOf(who)} booked next week's court. Tap Pay my share`
+  await postUpdate(admin, a.game.id, line)
+  await alertOthers(admin, a.game, a.members, viewerId, line, nowMs)
+  return { ok: true }
 }
 
 export async function setMuted(admin: any, viewerId: string, bookingId: string, muted: boolean, nowMs = Date.now()): Promise<{ ok: true } | Fail> {

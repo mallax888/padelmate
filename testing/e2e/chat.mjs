@@ -132,6 +132,28 @@ await ap.locator('[data-testid=chat-rematch-book]').click()
 await ap.waitForURL(/\/book/, { timeout: 10000 }).catch(() => {})
 await ap.waitForTimeout(2500)
 ok('…which opens booking with Ben and Cara added', /Ben|Cara/.test(await ap.locator('body').innerText()) && ap.url().includes('/book'))
+ok('…and the booking link remembers the question', href?.includes(`rematch=${rm}`), href)
+
+// Booked from the chat: everyone else gets Pay my share right on the question.
+const next = insert(`insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
+  values ('${PEOPLE.alice.id}', '${court(1)}', '${day(6)}', make_time(6, 0, 0), make_time(7, 30, 0), 90, 'pending', 80, 'card', '${NOTE}') returning id`)
+for (const who of ['ben', 'cara']) sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${next}', '${PEOPLE.alice.id}', '${PEOPLE[who].id}', 26.67, 'pending')`)
+ok("Only the player who booked it can link it", (await api(cp, '/api/chat/rematch', 'POST', { messageId: rm, bookingId: next })).status === 400)
+ok('A booking on another day is refused', (await api(ap, '/api/chat/rematch', 'POST', { messageId: rm, bookingId: soon })).status === 400)
+ok('The booking screen links the new booking to the question', (await api(ap, '/api/chat/rematch', 'POST', { messageId: rm, bookingId: next })).status === 200 && sql(`select meta->>'bookedId' from game_chat_messages where id = '${rm}'`) === next)
+ok('…the chat says so and the others are alerted', /booked next week's court/.test(sql(`select body from game_chat_messages where booking_id = '${past}' and kind = 'update' order by created_at desc limit 1`)) && sql(`select count(*) from notifications where type = 'chat:${past}' and user_id = '${PEOPLE.cara.id}' and read = false`) === '1')
+await visit(bp, `/chat/${past}`)
+await bp.locator('[data-testid=chat-rematch-pay]').waitFor({ timeout: 8000 }).catch(() => {})
+ok('Ben sees "Pay my share" with his amount', /Pay my share · \$26\.67/.test(await bp.locator('[data-testid=chat-rematch-pay]').innerText().catch(() => '')))
+ok('…and a link to next week\'s chat', await bp.locator(`[data-testid=chat-rematch-next][href="/chat/${next}"]`).count() === 1)
+const payReq = bp.waitForRequest(r => r.url().includes('/api/pay-split') && r.method() === 'POST', { timeout: 8000 }).catch(() => null)
+await bp.locator('[data-testid=chat-rematch-pay]').click()
+const req = await payReq
+ok('Tapping it goes to payment for his share', !!req && JSON.parse(req.postData() ?? '{}').splitId === sql(`select id from booking_splits where booking_id = '${next}' and user_id = '${PEOPLE.ben.id}'`))
+await visit(ap, `/chat/${past}`)
+await ap.locator('[data-testid=chat-rematch-booked]').waitFor({ timeout: 8000 }).catch(() => {})
+ok('Alice (who booked and paid) sees it is sorted, with no pay button', await ap.locator('[data-testid=chat-rematch-paid]').count() === 1 && await ap.locator('[data-testid=chat-rematch-pay]').count() === 0)
+ok('Book it is gone once it is booked', await ap.locator('[data-testid=chat-rematch-book]').count() === 0)
 
 // Closed a week after.
 await visit(ap, `/chat/${old}`)

@@ -919,6 +919,12 @@ export default function BookingFlow({
       }
     }
 
+    // Booked from a game chat's "Same time next week?": tell that chat, so everyone else gets Pay my share there.
+    const rematchParam = searchParams.get('rematch')
+    if (rematchParam && bookingData) {
+      await fetch('/api/chat/rematch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messageId: rematchParam, bookingId: bookingData.id }) }).catch(() => null)
+    }
+
     // Weekly regular: book the later weeks around this one. This week is already
     // held, so if it can't be set up we still carry on to pay for this week.
     let regularIdMade: string | null = null
