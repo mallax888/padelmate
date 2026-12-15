@@ -67,12 +67,12 @@ export default function StarterIdeas({ mode, venueSlug, sign, price, running, ru
               return (
                 <div key={r.id} className="rounded-[20px] p-4 sm:p-5" style={CARD} data-testid={`idea-running-${r.kind}`}>
                   <div className="flex items-start gap-3">
-                    <span className="flex-none w-10 h-10 rounded-[12px] flex items-center justify-center" style={{ background: 'var(--lime)' }} aria-hidden>
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#14181d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ICONS[r.kind] }} />
+                    <span className="flex-none w-10 h-10 rounded-[12px] flex items-center justify-center" style={{ background: 'var(--brand-primary)' }} aria-hidden>
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ICONS[r.kind] }} />
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-black" style={{ letterSpacing: '0.1em', color: 'var(--lime-tag)' }}>{c.tag}</span>
+                        <span className="text-[11px] font-black" style={{ letterSpacing: '0.1em', color: 'var(--label-blue)' }}>{c.tag}</span>
                         <span className="rounded-full px-2.5 py-1 text-[10.5px] font-black uppercase whitespace-nowrap" style={{ letterSpacing: '0.08em', background: chip.bg, color: chip.fg }} data-testid="idea-week">{chip.text}</span>
                       </span>
                       <span className="block text-[16px] font-black leading-snug mt-0.5" style={{ color: 'var(--text-primary)' }}>{c.title}</span>
@@ -115,11 +115,11 @@ export default function StarterIdeas({ mode, venueSlug, sign, price, running, ru
               const asked = waiting.find(w => w.kind === kind)
               return (
                 <div key={kind} className="rounded-[20px] p-4 sm:p-5 flex gap-3.5" style={CARD} data-testid={`idea-${kind}`}>
-                  <span className="flex-none w-11 h-11 rounded-[13px] flex items-center justify-center" style={{ background: 'var(--lime)' }} aria-hidden>
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14181d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ICONS[kind] }} />
+                  <span className="flex-none w-11 h-11 rounded-[13px] flex items-center justify-center" style={{ background: 'var(--brand-primary)' }} aria-hidden>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ICONS[kind] }} />
                   </span>
                   <div className="flex-1 min-w-0 flex flex-col">
-                    <span className="text-[11px] font-black" style={{ letterSpacing: '0.1em', color: 'var(--lime-tag)' }}>{c.tag}</span>
+                    <span className="text-[11px] font-black" style={{ letterSpacing: '0.1em', color: 'var(--label-blue)' }}>{c.tag}</span>
                     <span className="text-[17px] font-black leading-snug mt-0.5" style={{ color: 'var(--text-primary)' }}>{c.title}</span>
                     <span className="text-[14px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>{c.why}</span>
                     <span className="self-start text-[12.5px] font-bold rounded-full px-3 py-1 mt-2" style={{ background: 'rgba(59,130,246,.14)', color: 'var(--label-blue)' }}>{c.detail}</span>
@@ -128,12 +128,12 @@ export default function StarterIdeas({ mode, venueSlug, sign, price, running, ru
                     )}
                     <div className="flex items-center gap-2 mt-auto pt-3">
                       {mode === 'owner' ? (
-                        <button type="button" className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 999, minHeight: 44, padding: '0 20px' }} disabled={!ready || busy !== null}
+                        <button type="button" className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 999, minHeight: 44, padding: '0 18px', width: 'auto', fontSize: 14 }} disabled={!ready || busy !== null}
                           onClick={() => setPick({ kind, settings: { ...DEFAULTS[kind] } })} data-testid={`idea-try-${kind}`}>Try it for 4 weeks</button>
                       ) : sent.includes(kind) ? (
                         <span className="text-[13.5px] font-extrabold min-h-[44px] flex items-center" style={{ color: 'var(--label-blue)' }} data-testid={`idea-sent-${kind}`}>✓ Sent to the owner</span>
                       ) : (
-                        <button type="button" className="btn-main disabled:opacity-50" style={{ borderRadius: 999, minHeight: 44, padding: '0 20px', background: 'var(--brand-primary)', color: '#fff', borderColor: 'transparent' }} disabled={!ready || busy !== null}
+                        <button type="button" className="btn-main disabled:opacity-50" style={{ borderRadius: 999, minHeight: 44, padding: '0 18px', width: 'auto', fontSize: 14, background: 'var(--brand-primary)', color: '#fff', borderColor: 'transparent' }} disabled={!ready || busy !== null}
                           onClick={async () => { if (await send('POST', '/api/admin/ideas/suggest', { kind }, 'Sent. The owner will see it in Ideas.', kind)) setSent(s => [...s, kind]) }} data-testid={`idea-suggest-${kind}`}>Suggest to owner</button>
                       )}
                     </div>
