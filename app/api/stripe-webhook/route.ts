@@ -15,6 +15,7 @@ import { refundIntent, refundPartial } from '@/lib/cancellation'
 import { applyCoverPayment } from '@/lib/shares'
 import { reportMoneyIssue } from '@/lib/report'
 import { postUpdate } from '@/lib/chat-server'
+import { markEntryPaid } from '@/lib/leagues-server'
 import { recordConnectPayment } from '@/lib/club-payments'
 import { decodeParts, weeksPhrase } from '@/lib/regular-pay'
 import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-cards-server'
@@ -226,6 +227,9 @@ export async function POST(request: Request) {
           reference: `Cover payment ${session.id}`, contactName: bookerName, idempotencyKey: session.id,
         })
       }
+    } else if (type === 'league_entry' && session.metadata.leagueTeamId) {
+      // A league entry fee: the pair is in. Only the first delivery finds it unpaid.
+      await markEntryPaid(supabase, session.metadata.leagueTeamId, session.payment_intent ?? null)
     } else if (type === 'gift_card' && session.metadata.giftCardId) {
       // A gift card bought for someone: paid now, sent now or on the day chosen (the scheduled job sends those).
       // Only the first delivery finds it unpaid, so a retry sends nothing twice.
