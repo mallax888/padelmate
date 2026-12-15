@@ -22,6 +22,9 @@ import Link from 'next/link'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { VENUES } from '@/lib/venues'
 import { DirectionsButton as SharedDirections, CalendarButton as SharedCalendar } from '@/components/booking/GameButtons'
+import ChatButton, { ChatUnread } from '@/components/chat/ChatButton'
+// The game's chat stays open a week after it (lib/chat.ts), for a rematch.
+const chatOpenFor = (b: { status: string; date: string }, past?: boolean) => b.status !== 'cancelled' && b.status !== 'blocked' && (!past || Date.now() - Date.parse(b.date + 'T00:00:00Z') < 8 * 864e5)
 import dynamic from 'next/dynamic'
 import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import { shareSchedule, shareStage, coverCents, bookerShareCents } from '@/lib/share-rules'
@@ -1018,7 +1021,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
         </span>
         <span className="shrink-0 flex flex-col items-end gap-1.5">
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)}</span>
-          {chip && <span data-testid="booking-chip" data-chip={chip.kind} className={`text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap${chip.kind === 'paid' ? ' money-bubble' : ''}`} style={chipStyle}>{chip.text}</span>}
+          <span className="flex items-center gap-1">{chatOpenFor(b, past) && <ChatUnread bookingId={b.id} />}{chip && <span data-testid="booking-chip" data-chip={chip.kind} className={`text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap${chip.kind === 'paid' ? ' money-bubble' : ''}`} style={chipStyle}>{chip.text}</span>}</span>
         </span>
         <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -1082,6 +1085,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             </div>
           </div>
 
+          {chatOpenFor(b, past) && <div className="col-span-2"><ChatButton bookingId={b.id} full minHeight={44} testId="booking-chat" /></div>}
           {/* The four things you can do, in one row (two by two on a phone). */}
           {venue && (
             <div className="col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="booking-actions">
@@ -1238,6 +1242,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
       {!past && sharesOn && b.status === 'confirmed' && <ShareDeadlineBox booking={b} shares={splits} />}
       {!past && venue && (
         <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5" style={{ borderTop: '1px solid var(--border)' }}>
+          {chatOpenFor(b, past) && <ChatButton bookingId={b.id} />}
           <DirectionsButton address={venue.address} />
           <AddToCalendarButton booking={b} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} />
         </div>
@@ -1375,6 +1380,7 @@ function JoinedGameRow({ game: j, currentUserId }: { game: JoinedGame; currentUs
           <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--brand-primary-text)' }}>Paid ✓</div>
           {venue && (
             <div className="flex flex-wrap gap-1.5 mt-0.5 justify-end">
+              {(j as any).booking_id && <ChatButton bookingId={(j as any).booking_id} />}
               <DirectionsButton address={venue.address} />
               <AddToCalendarButton
                 booking={{ id: j.id, date: b.date, start_time: b.start_time, end_time: b.end_time }}

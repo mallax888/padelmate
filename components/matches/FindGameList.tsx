@@ -1,4 +1,5 @@
 ﻿'use client'
+import ChatButton from '@/components/chat/ChatButton'
 
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
@@ -35,6 +36,7 @@ type OpenMatch = {
   spots_total: number
   notes: string | null
   organizer_id: string
+  booking_id?: string | null
   courts: { name: string; type: string } | null
   open_match_players: MatchPlayer[]
 }
@@ -548,6 +550,15 @@ export default function FindGameList({
                       </span>
                     ))}
                     <span className="flex-1" />
+                    {match.booking_id && (isOrganizer || myEntry?.status === 'accepted'
+                      ? <ChatButton bookingId={match.booking_id} compact minHeight={38} testId="open-game-chat" />
+                      : spotsLeft > 0 && (
+                        <Link href={`/chat/${match.booking_id}`} data-testid="open-game-ask" aria-label="Ask the players a question"
+                          className="rounded-full px-3.5 inline-flex items-center gap-1.5 text-[13px] font-extrabold shrink-0"
+                          style={{ minHeight: 40, color: 'var(--text-primary)', border: '1.5px solid var(--border)' }}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" /></svg>Ask
+                        </Link>
+                      ))}
                     {action}
                   </div>
 

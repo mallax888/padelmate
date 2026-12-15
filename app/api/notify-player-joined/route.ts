@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { formatDate } from '@/lib/utils'
 import { getVenue } from '@/lib/venues'
 import { syncClubs } from '@/lib/clubs-sync'
+import { postUpdate } from '@/lib/chat-server'
 
 // Same fix as the other find-a-game notify routes: was unauthenticated and
 // trusted every field from the client. Now requires the organizer's session
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
 
   const { data: match } = await admin
     .from('open_matches')
-    .select('organizer_id, date, start_time, end_time, venue_slug, courts(name)')
+    .select('organizer_id, booking_id, date, start_time, end_time, venue_slug, courts(name)')
     .eq('id', matchId)
     .maybeSingle()
   if (!match?.organizer_id) {
@@ -47,6 +48,8 @@ export async function POST(request: Request) {
   if (!joinedPlayer || joinedPlayer.status !== 'accepted') {
     return NextResponse.json({ error: 'This player has not been accepted into the match' }, { status: 404 })
   }
+  const joinedName = ((joinedPlayer.profiles as any)?.nickname || (joinedPlayer.profiles as any)?.full_name?.split(' ')[0] || 'A player') as string
+  await postUpdate(admin, (match as any).booking_id, `${joinedName} joined through Open play`)
 
   const { data: organizer } = await admin.from('profiles').select('email, full_name, nickname').eq('id', match.organizer_id).single()
   if (!organizer?.email) {

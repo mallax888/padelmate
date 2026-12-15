@@ -3,6 +3,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { sendPushToUser } from '@/lib/push'
 import { claimInvite } from '@/lib/invites'
+import { postUpdate } from '@/lib/chat-server'
 
 // The admin client, deliberately: the person claiming a seat is not on the
 // booking yet, so row-level security gives them no right to read or change it.
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
       .insert({ user_id: record.organiserId, type: 'invite_joined', message })
     if (notifyError) console.error('Could not notify', record.organiserId, 'of an accepted invite', notifyError)
     await sendPushToUser(admin, record.organiserId, { title: `${name} joined your game`, body: message, url: '/mybookings' })
+    await postUpdate(admin, record.bookingId, `${name} joined the game`)
   }
 
   // splitId so the join page can go straight to paying for the seat.

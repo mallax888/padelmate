@@ -4,6 +4,7 @@ import { ConfirmResult, WhoWonCard } from '@/components/home/WhoWon'
 import type { ClaimToConfirm, GameToRecord } from '@/lib/results-server'
 import ClubPicker from '@/components/ui/ClubPicker'
 import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
+import ChatButton from '@/components/chat/ChatButton'
 import Link from 'next/link'
 import { InviteMateButton, type InviteInfo } from '@/components/home/InviteMate'
 import { christmasFor } from '@/lib/gift-cards'
@@ -148,7 +149,8 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                       ? <InviteMateButton info={inviteInfo} label="Invite a friend"><Avatars names={seatNames} plus size={28} /></InviteMateButton>
                       : <Avatars names={seatNames} size={28} />}
                     <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
-                    <Link href="/mybookings" aria-label="Edit booking" className="ml-auto rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('edit', 32)}><ActIcon k="edit" />Edit</Link>
+                    <span className="ml-auto"><ChatButton bookingId={next.id} onTicket compact minHeight={32} testId="home-chat" /></span>
+                    <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('edit', 32)}><ActIcon k="edit" />Edit</Link>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket full minHeight={38} />}
@@ -192,6 +194,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 </div>
                 <GameCountdown startMs={startsAtMs(next)} nowMs={nowMs} />
                 <div className="flex flex-wrap gap-2 mt-4">
+                  <ChatButton bookingId={next.id} onTicket minHeight={38} testId="home-chat-desktop" />
                   {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket minHeight={38} testId="directions-desktop" />}
                   <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" />Edit</Link>
                   <CalendarButton booking={{ id: next.id, date: next.date, start_time: next.start_time, end_time: next.end_time ?? next.start_time }} courtLabel={next.courts?.name ?? 'Court'} venueAddress={nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : ''} onTicket minHeight={38} testId="add-to-calendar-desktop" />

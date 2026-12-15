@@ -161,7 +161,9 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   // Where a notification takes you: a free court opens the booking flow, a regular
   // needing payment (or released) opens My bookings, everything else the game finder.
   const destinationFor = (type: string) =>
-    type === 'club_open' ? '/book'
+    type.startsWith('chat:') ? `/chat/${type.slice(5)}`
+    : type === 'chat_report' ? '/admin/today'
+    : type === 'club_open' ? '/book'
     : type === 'waitlist_open' ? '/book?wl=1'
     : type === 'court_offer' ? '/book?offer=1'
     : type === 'last_minute' ? '/book'
@@ -180,6 +182,8 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   const kindOf = (type: string): { tone: 'paid' | 'todo' | 'game' | 'news'; mark: string; group: 'money' | 'games' | 'other' } => {
     if (type === 'share_covered' || type === 'split_paid' || type === 'invite_joined' || type === 'join_accepted') return { tone: 'paid', mark: type === 'join_accepted' ? '✓' : '$', group: type === 'join_accepted' ? 'games' : 'money' }
     if (/split|share_cover_due|regular_payment|booking_released/.test(type)) return { tone: 'todo', mark: '!', group: 'money' }
+    if (type.startsWith('chat:')) return { tone: 'game', mark: '💬', group: 'games' }
+    if (type === 'chat_report') return { tone: 'todo', mark: '!', group: 'other' }
     if (type === 'join_request') return { tone: 'todo', mark: '?', group: 'games' }
     if (type === 'club_open') return { tone: 'paid', mark: '★', group: 'games' }
     if (/ladder|challenge/.test(type)) return { tone: 'game', mark: '↑', group: 'games' }
