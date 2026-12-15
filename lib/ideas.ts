@@ -121,8 +121,8 @@ export function ideaCopy(kind: IdeaKind, s: IdeaSettings, sign: string, price?: 
       const off = price ? ` · ${sign}${price} → ${sign}${price + happyHourChange(price, p)} an hour` : ''
       return { tag: 'HAPPY HOUR', title: `${p}% off weekdays, ${clock(start)} – ${clock(end)}`, why: 'Fills your quietest hours while the club is new.', detail: `Mon–Fri${off}` }
     }
-    case 'last_minute': return { tag: 'LAST-MINUTE DEALS', title: `${s.percent ?? 30}% off courts booked in the last ${s.hours ?? LAST_MINUTE_HOURS} hours`, why: 'A court still empty that close to the time would earn nothing. This fills it.', detail: 'Your players get an alert when a court is free soon' }
-    case 'bring_friend': return { tag: 'BRING A FRIEND', title: `${sign}${s.credit ?? 10} credit each for a new player`, why: 'Your keenest players bring the next ones in.', detail: 'Credit for both after the new player\'s first game' }
+    case 'last_minute': return { tag: 'LAST-MINUTE DEALS', title: `${s.percent ?? 30}% off courts booked in the last ${s.hours ?? LAST_MINUTE_HOURS} hours`, why: 'A court still empty that close to the time would earn nothing. This fills it.', detail: 'Players get an alert for free courts' }
+    case 'bring_friend': return { tag: 'BRING A FRIEND', title: `${sign}${s.credit ?? 10} credit each for a new player`, why: 'Your keenest players bring the next ones in.', detail: 'Paid after the friend\'s first game' }
     case 'weekly': return { tag: 'WEEKLY REGULARS', title: 'Offer a weekly slot to repeat players', why: 'They booked the same time twice. Lock it in every week.', detail: 'Each player gets one friendly note' }
   }
 }
