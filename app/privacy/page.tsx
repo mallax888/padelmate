@@ -45,7 +45,7 @@ export default function PrivacyPage() {
       <H2>Your rights</H2>
       <UL>
         <li>You can ask for a copy of the personal information we hold about you, and ask us to correct it.</li>
-        <li>You can ask us to close your account and delete your information.</li>
+        <li>You can delete your account and your information yourself, from your profile in the app or on our <Link href="/delete-account" style={{ color: 'var(--brand-primary-text)' }}>Delete your account</Link> page.</li>
         <li>If you think we&apos;ve handled your information badly, tell us first on our <Link href="/contact" style={{ color: 'var(--brand-primary-text)' }}>Contact</Link> page and we&apos;ll respond promptly. You can also complain to the Office of the Privacy Commissioner (privacy.org.nz).</li>
       </UL>
 
