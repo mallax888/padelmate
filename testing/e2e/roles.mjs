@@ -11,7 +11,10 @@ const b = await chromium.launch()
 // Owner, on a computer
 const o = await open(b, 'owner', { viewport: { width: 1440, height: 900 } }); const p = o.page
 await visit(p, '/')
-ok('Owner opens on Money', p.url().includes('/admin/money'), p.url())
+ok('Owner opens on the cover page', new URL(p.url()).pathname === '/start', p.url())
+await p.click('[data-testid=cover-owner]'); await p.waitForURL(/\/admin\/money/, { timeout: 15000 }).catch(() => {}); await p.waitForLoadState('networkidle')
+ok('…and Owner opens Money', p.url().includes('/admin/money'), p.url())
+await p.locator('[data-testid=money-answer]').waitFor({ timeout: 10000 }).catch(() => {}) // the page draws just after the address changes
 ok('Owner: the question is answered first', await p.locator('[data-testid=money-answer]').count() === 1)
 ok('Owner: switch has Player, Manager and Owner', await p.locator('aside [data-testid=view-player]').count() === 1 && await p.locator('aside [data-testid=view-manager]').count() === 1 && await p.locator('aside [data-testid=view-owner]').count() === 1)
 ok('Owner menu: Money, Suggestions, Club settings, Team', await p.locator('aside a[href="/admin/money"]', { hasText: 'Money' }).count() === 1 && await p.locator('aside a[href="/admin/suggestions"]').count() === 1 && await p.locator('aside').getByText('Club settings').count() === 1 && await p.locator('aside').getByText('Team', { exact: true }).count() === 1)
@@ -59,7 +62,9 @@ ok('Phone: picking Player from your initials opens Home', ph.page.url().includes
 sql(`update profiles set sees_money = false where email = 'desk@test.nz'`)
 const d = await open(b, 'desk', { viewport: { width: 1440, height: 900 } })
 await visit(d.page, '/')
-ok('Manager opens on Today', d.page.url().includes('/admin/today'), d.page.url())
+ok('Manager opens on the cover page', new URL(d.page.url()).pathname === '/start', d.page.url())
+await d.page.click('[data-testid=cover-manager]'); await d.page.waitForURL(/\/admin\/today/, { timeout: 15000 }).catch(() => {}); await d.page.waitForLoadState('networkidle')
+ok('…and Manager opens Today', d.page.url().includes('/admin/today'), d.page.url())
 ok('Manager switch: Player and Manager, no Owner', await d.page.locator('aside [data-testid=view-manager]').count() === 1 && await d.page.locator('[data-testid=view-owner]').count() === 0)
 await visit(d.page, '/admin/money')
 ok('Manager (money not allowed) is sent away from Money', d.page.url().includes('/admin/today') && await d.page.locator('[data-testid=money-tab]').count() === 0, d.page.url())

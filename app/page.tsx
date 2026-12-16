@@ -7,6 +7,7 @@ import { VIEW_COOKIE, homePathFor, resolveViewMode } from '@/lib/view-mode'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadRunBy } from '@/lib/owner-start-server'
 import { modeForRunBy } from '@/lib/owner-start'
+import { COVER_SKIP_COOKIE, showCover } from '@/lib/cover'
 
 export default async function Home() {
   const supabase = createServerClient()
@@ -18,6 +19,8 @@ export default async function Home() {
     const { data: profile } = await supabase.from('profiles').select('role, managed_venue_slug, home_venue_slug').eq('id', session.user.id).single()
     const role = (profile as any)?.role
     const remembered = cookies().get(VIEW_COOKIE)?.value
+    // Owners and managers open on the cover page (Player, Manager, Owner) unless they chose to skip it.
+    if (showCover(role, cookies().get(COVER_SKIP_COOKIE)?.value)) redirect('/start')
     // An owner who runs the desk themselves (their set-up answer, database 059) opens on Today until they pick a mode.
     if (role === 'admin' && !remembered) {
       const club = (profile as any)?.managed_venue_slug ?? (profile as any)?.home_venue_slug

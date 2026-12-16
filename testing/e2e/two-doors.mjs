@@ -49,6 +49,9 @@ try {
   await o.page.waitForURL(u => u.pathname === '/admin/today', { timeout: 15000 }).catch(() => {})
   ok('"I do" saves and opens Today', sql(`select run_by from venue_settings where venue_slug = '${V}'`) === 'me' && new URL(o.page.url()).pathname === '/admin/today', o.page.url())
   const fresh = await open(browser, 'owner')
+  // "Always open where I left off" on (the cover page otherwise comes first), and no side picked yet on this device.
+  await fresh.ctx.addCookies([{ name: 'pc_cover_skip', value: '1', url: BASE }])
+  await fresh.ctx.clearCookies({ name: 'pc_view' }).catch(() => {})
   await fresh.page.goto(BASE + '/'); await fresh.page.waitForLoadState('networkidle')
   ok('on a new device, an owner at the desk opens on Today', new URL(fresh.page.url()).pathname === '/admin/today', fresh.page.url())
   await fresh.ctx.close()
