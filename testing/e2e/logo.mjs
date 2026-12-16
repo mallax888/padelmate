@@ -10,7 +10,7 @@ let shown = await loaded(a.page)
 ok('Front page: the logo shows (white words on the dark page)', shown.length >= 1 && shown.every(x => x.ok) && shown.some(x => /logo-dark/.test(x.src)), JSON.stringify(shown))
 
 const p = await open(b, 'alice', { viewport: { width: 1280, height: 800 } })
-await visit(p.page, '/'); await p.page.waitForTimeout(500)
+await visit(p.page, '/home'); await p.page.waitForTimeout(500)  // players now open on LET'S PLAY; the menu is on Home
 const dark = await p.page.evaluate(() => document.documentElement.classList.contains('dark'))
 shown = await loaded(p.page)
 ok('Menu: exactly one version of the logo shows, matching light or dark', shown.length === 1 && shown[0].ok && (dark ? /logo-dark/ : /logo-light/).test(shown[0].src), JSON.stringify({ dark, shown }))

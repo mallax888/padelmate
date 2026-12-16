@@ -1,0 +1,110 @@
+'use client'
+// The player's opening page: LET'S PLAY over a glowing padel court, the ball dropping onto it, and the next game
+// rising from the bottom with a live countdown. Tap it (or swipe up) for Home. Nothing booked: a lime Book a court.
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Logo } from '@/components/ui/BrandMark'
+import Avatar from '@/components/ui/Avatar'
+
+export type NextGame = { startsAt: number; line: string; court: string; club: string; with: string }
+
+const pad = (n: number) => String(n).padStart(2, '0')
+function countdown(ms: number): string {
+  if (ms <= 0) return 'Now'
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60)
+  return d > 0 ? `${d}d ${pad(h)}h ${pad(m)}m` : `${pad(h)}:${pad(m)}:${pad(s % 60)}`
+}
+
+export default function PlayOpening({ next, hello, name, photo }: { next: NextGame | null; hello: string; name: string | null; photo: string | null }) {
+  const router = useRouter()
+  const [now, setNow] = useState<number | null>(null)
+  const touchY = useRef<number | null>(null)
+  useEffect(() => {
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    router.prefetch('/home')
+    return () => clearInterval(t)
+  }, [router])
+  const open = () => router.push('/home')
+  const kickOff = next && now !== null ? countdown(next.startsAt - now) : next ? '' : ''
+
+  return (
+    <main className="relative min-h-[100dvh] overflow-hidden text-white select-none" style={{ background: '#14181d' }} data-testid="play-opening"
+      onTouchStart={e => { touchY.current = e.touches[0].clientY }}
+      onTouchEnd={e => { if (touchY.current !== null && touchY.current - e.changedTouches[0].clientY > 60 && next) open(); touchY.current = null }}>
+      <style>{`
+        @keyframes pt-drop { 0% { transform: translateY(-260px) scale(.9); opacity: 0 } 55% { transform: translateY(0) scale(1.04, .94); opacity: 1 } 72% { transform: translateY(-46px) scale(.98, 1.02) } 86% { transform: translateY(0) scale(1.02, .97) } 100% { transform: translateY(0) scale(1) } }
+        @keyframes pt-shadow { 0% { opacity: 0; transform: scale(.4) } 55% { opacity: .55; transform: scale(1) } 72% { opacity: .3; transform: scale(.75) } 100% { opacity: .5; transform: scale(1) } }
+        @keyframes pt-rise { from { transform: translateY(40px); opacity: 0 } to { transform: none; opacity: 1 } }
+        @keyframes pt-in { from { transform: translateY(14px); opacity: 0 } to { transform: none; opacity: 1 } }
+        .pt-ball { animation: pt-drop 1.1s cubic-bezier(.3,.7,.4,1) .15s both }
+        .pt-shadow { animation: pt-shadow 1.1s ease .15s both }
+        .pt-rise { animation: pt-rise .6s cubic-bezier(.2,.8,.2,1) .7s both }
+        .pt-in { animation: pt-in .6s ease both }
+        @media (prefers-reduced-motion: reduce) { .pt-ball, .pt-shadow, .pt-rise, .pt-in { animation: none } }
+      `}</style>
+      {/* The glow and the court. */}
+      <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(120% 70% at 50% 0%, #3a7bea 0%, #1d3f8d 48%, #14181d 90%)' }} />
+      <svg aria-hidden className="absolute left-1/2" style={{ top: '38%', transform: 'translateX(-50%) perspective(440px) rotateX(56deg)', opacity: 0.55 }} width="250" height="300" viewBox="0 0 270 330">
+        <rect x="10" y="10" width="250" height="310" rx="6" fill="rgba(47,111,214,.25)" stroke="#fff" strokeWidth="3" />
+        <line x1="10" y1="165" x2="260" y2="165" stroke="#d4f53c" strokeWidth="6" />
+        <line x1="10" y1="92" x2="260" y2="92" stroke="#fff" strokeWidth="2" />
+        <line x1="10" y1="238" x2="260" y2="238" stroke="#fff" strokeWidth="2" />
+        <line x1="135" y1="92" x2="135" y2="238" stroke="#fff" strokeWidth="2" />
+      </svg>
+      <div aria-hidden className="absolute" style={{ left: '56%', top: '50%' }}>
+        <div className="pt-shadow absolute rounded-full" style={{ width: 52, height: 14, left: 3, top: 70, background: 'rgba(0,0,0,.5)', filter: 'blur(6px)' }} />
+        <div className="pt-ball rounded-full" style={{ width: 58, height: 58, background: 'radial-gradient(circle at 35% 30%, #f0ff8a 0%, #d4f53c 45%, #9fc21a 100%)', boxShadow: '0 0 50px rgba(212,245,60,.6)' }} />
+      </div>
+
+      <div className="relative z-10 flex flex-col min-h-[100dvh] max-w-[480px] mx-auto px-4">
+        <div className="flex items-center justify-between pt-4">
+          <Logo height={24} tone="dark" />
+          <Link href="/home" aria-label="Home" className="rounded-full" style={{ boxShadow: '0 0 0 2px rgba(255,255,255,.3)' }}><Avatar name={name} photoUrl={photo} size={34} /></Link>
+        </div>
+
+        <div className="pt-in text-center mt-[8vh]">
+          <div className="text-[12px] font-black" style={{ letterSpacing: '0.16em', color: '#dbe7ff' }} data-testid="play-line">{next ? next.line : hello}</div>
+          {/* Not an <h1>: the app's page-title style (dark text, a blue bar) would take over this big white headline. */}
+          <div role="heading" aria-level={1} className="font-black mt-2" style={{ fontSize: 'clamp(64px, 21vw, 96px)', lineHeight: 0.86, letterSpacing: '-0.045em', color: '#ffffff' }} data-testid="play-headline">
+            LET&apos;S<br />PLAY<span style={{ color: '#d4f53c' }}>.</span>
+          </div>
+        </div>
+
+        <div className="flex-1" />
+
+        <div className="pt-rise pb-6">
+          {next ? (
+            <button type="button" onClick={open} data-testid="play-next" aria-label="Your next game. Open Home"
+              className="w-full text-left rounded-[22px] p-3.5 flex items-center gap-3"
+              style={{ background: 'linear-gradient(135deg,#2f6fd6,#1d3f8d)', border: '1px solid rgba(255,255,255,.14)', boxShadow: '0 -10px 40px rgba(0,0,0,.45)' }}>
+              <span className="w-[50px] h-[50px] rounded-[13px] bg-white flex flex-col items-center justify-center leading-none shrink-0" style={{ color: '#1d3f8d' }}>
+                <span className="text-[8.5px] font-black" style={{ letterSpacing: '0.1em' }}>COURT</span>
+                <span className="text-[22px] font-black">{next.court}</span>
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[10.5px] font-black" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>KICK-OFF IN</span>
+                <span className="block text-[27px] font-black leading-tight" style={{ letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }} data-testid="play-countdown">{kickOff || '\u00a0'}</span>
+                <span className="block text-[12.5px] font-bold truncate" style={{ color: '#cfe0ff' }}>{[next.club, next.with].filter(Boolean).join(' · ')}</span>
+              </span>
+              <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ background: '#d4f53c', color: '#14181d' }} aria-hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </span>
+            </button>
+          ) : (
+            <>
+              <Link href="/book" data-testid="play-book" className="w-full rounded-full px-5 py-4 flex items-center justify-between" style={{ background: '#d4f53c', color: '#14181d' }}>
+                <span><span className="block text-[17px] font-black">Book a court</span><span className="block text-[12.5px] font-extrabold" style={{ opacity: 0.7 }}>or find a game at your level</span></span>
+                <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ background: '#14181d', color: '#d4f53c' }} aria-hidden>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </span>
+              </Link>
+            </>
+          )}
+          <Link href="/home" className="block text-center text-[13px] font-bold mt-3 py-1" style={{ color: 'rgba(255,255,255,.6)' }} data-testid="play-skip">{next ? 'Tap or swipe up for Home' : 'Skip to Home'}</Link>
+        </div>
+      </div>
+    </main>
+  )
+}

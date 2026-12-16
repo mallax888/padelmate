@@ -32,7 +32,7 @@ ok('A manager sees Player and Manager only, and no money', new URL(dp.url()).pat
 
 const al = await open(b, 'alice'); const ap = al.page
 await ap.goto(BASE + '/'); await ap.waitForLoadState('networkidle')
-ok('A player never sees it: straight to Home', new URL(ap.url()).pathname === '/home')
+ok('A player never sees it: they open on their own page (LET\'S PLAY)', new URL(ap.url()).pathname === '/play')
 await ap.goto(BASE + '/start'); await ap.waitForLoadState('networkidle')
 ok('…even going to it directly', new URL(ap.url()).pathname === '/home')
 
