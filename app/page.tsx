@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { createServerClient } from '@/lib/supabase-server'
 import { splitOn } from '@/lib/club-access'
 import Landing from '@/components/marketing/Landing'
-import { VIEW_COOKIE, homePathFor, resolveViewMode } from '@/lib/view-mode'
+import { VIEW_COOKIE, homePathFor, isManagerRole, resolveViewMode } from '@/lib/view-mode'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadRunBy } from '@/lib/owner-start-server'
 import { modeForRunBy } from '@/lib/owner-start'
@@ -26,7 +26,9 @@ export default async function Home() {
       const club = (profile as any)?.managed_venue_slug ?? (profile as any)?.home_venue_slug
       if (club && (await loadRunBy(createAdminClient() as any, club)).runBy === 'me') redirect(homePathFor(modeForRunBy('me')))
     }
-    redirect(homePathFor(resolveViewMode(role, remembered, splitOn())))
+    const mode = resolveViewMode(role, remembered, splitOn())
+    // Players open on the court page (LET'S PLAY), with their next game at the bottom; it leads to Home.
+    redirect(mode === 'player' && !isManagerRole(role) ? '/play' : homePathFor(mode))
   }
 
   return <Landing />
