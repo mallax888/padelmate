@@ -29,24 +29,24 @@ export default function CoverPicker({ modes, lines, name, skip }: { modes: ViewM
   const order: ViewMode[] = (['player', 'manager', 'owner'] as ViewMode[]).filter(m => modes.includes(m))
   const go = (m: ViewMode) => { setGoing(m); rememberViewMode(m); router.push(homePathFor(m)); router.refresh() }
   return (
-    <main className="min-h-[100dvh] px-4 py-6 sm:py-10" style={{ background: 'var(--bg-base)' }} data-testid="cover">
+    <main className="min-h-[100dvh] px-4 py-6 [@media(max-height:760px)]:py-4 sm:py-10" style={{ background: 'var(--bg-base)' }} data-testid="cover">
       <div className="max-w-[460px] mx-auto">
         <div className="flex items-center justify-between">
           <Logo height={30} />
           {name && <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>Hi {name}</span>}
         </div>
-        <h1 className="text-[22px] font-black mt-6 mb-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Where to today?</h1>
-        <div className="flex flex-col gap-3 mt-4">
+        <h1 className="text-[22px] font-black mt-6 [@media(max-height:760px)]:mt-3 mb-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Where to today?</h1>
+        <div className="flex flex-col gap-3 [@media(max-height:760px)]:gap-2.5 mt-4 [@media(max-height:760px)]:mt-3">
           {order.map(m => {
             const l = LOOK[m]
             return (
               <button key={m} type="button" onClick={() => go(m)} disabled={!!going} data-testid={`cover-${m}`}
-                className="relative overflow-hidden text-left rounded-[24px] p-5 transition-transform active:scale-[.985] disabled:opacity-80"
+                className="relative overflow-hidden text-left rounded-[24px] p-5 [@media(max-height:760px)]:py-4 transition-transform active:scale-[.985] disabled:opacity-80"
                 style={{ background: l.bg, color: l.fg, border: l.border, minHeight: 168, boxShadow: m === 'owner' ? '0 10px 30px rgba(0,0,0,.18)' : undefined }}>
                 <svg viewBox="0 0 24 24" width="124" height="124" aria-hidden className="absolute -right-4 -top-4" style={{ fill: 'none', stroke: l.fg, strokeWidth: 2, opacity: 0.14 }}>{l.art}</svg>
                 <span className="block text-[24px] font-black" style={{ letterSpacing: '-0.02em' }}>{l.title}</span>
-                <span className="block text-[13.5px] mt-0.5 pr-16" style={{ color: l.sub }}>{l.blurb}</span>
-                <span className="flex items-end justify-between gap-3 mt-9">
+                <span className="block text-[13.5px] mt-0.5 pr-12" style={{ color: l.sub }}>{l.blurb}</span>
+                <span className="flex items-end justify-between gap-3 mt-9 [@media(max-height:760px)]:mt-3">
                   {lines[m] ? <span className="text-[12.5px] font-extrabold rounded-full px-3 py-1.5" style={{ background: l.chip }} data-testid={`cover-${m}-line`}>{lines[m]}</span> : <span />}
                   <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: l.go.bg, color: l.go.fg }} aria-hidden>
                     {going === m ? '…' : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>}
@@ -56,7 +56,7 @@ export default function CoverPicker({ modes, lines, name, skip }: { modes: ViewM
             )
           })}
         </div>
-        <label className="flex items-center justify-center gap-2.5 mt-6 text-[13.5px] cursor-pointer select-none" style={{ color: 'var(--text-muted)' }}>
+        <label className="flex items-center justify-center gap-2.5 mt-6 [@media(max-height:760px)]:mt-4 text-[13.5px] cursor-pointer select-none" style={{ color: 'var(--text-muted)' }}>
           <input type="checkbox" className="sr-only peer" checked={remember} data-testid="cover-remember"
             onChange={e => { setRemember(e.target.checked); setCoverSkip(e.target.checked) }} />
           <span aria-hidden className="relative w-10 h-6 rounded-full transition-colors" style={{ background: remember ? 'var(--lime)' : 'var(--bg-raised)', border: '1px solid var(--border)' }}>

@@ -362,6 +362,8 @@ async function startCheckout(b: BookingWithCourt): Promise<void> {
 
 const fmtShort = (date: string) => new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(date + 'T12:00:00Z'))
 const fmtPayBy = (iso: string, tz: string) => new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso))
+// Short form for the list chips: "Due Wed" this week, "Due 2 Jan" further out.
+const fmtDueShort = (iso: string, tz: string) => 'Due ' + new Intl.DateTimeFormat('en-NZ', Date.parse(iso) - Date.now() < 6 * 864e5 ? { timeZone: tz, weekday: 'short' } : { timeZone: tz, day: 'numeric', month: 'short' }).format(new Date(iso))
 
 // One card per weekly regular: the slot, how much of it is booked, each week to
 // come, and the two things a player does with it -- skip a week, or stop.
@@ -446,7 +448,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
         <MiniCourt name={anyBooking?.courts?.name} />
         <span className="min-w-0 flex-1">
           <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>Every {weekdayPlural(r.start_date).slice(0, -1)}</span>
-          <span className="block text-[19px] font-black leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(startLabel)}</span>
+          <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(startLabel)}</span>
           <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{[club.split(' ').slice(-1)[0], durationLabel(r.duration_minutes)].join(' · ')}</span>
         </span>
         <span className="shrink-0 flex flex-col items-end gap-1.5">
@@ -462,16 +464,16 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
         {rows.map(w => <span key={w.date} className="flex-1 rounded-full" style={{ height: 6, background: look(w).bar }} />)}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2.5 text-[12px]" style={{ color: 'var(--text-muted)' }}>
-        <span className="min-w-0 flex-1">{paidCount} of {r.weeks} weeks paid{nextDue ? <> · next <b style={{ color: 'var(--text-primary)' }}>{fmtShort(nextDue.date)}</b>{nextDue.payBy ? `, by ${fmtPayBy(nextDue.payBy, tz)}` : ''}</> : coming.length ? ' · nothing to pay right now' : ' · all weeks played'}</span>
+        <span className="basis-full">{paidCount} of {r.weeks} weeks paid{nextDue ? <> · next <b style={{ color: 'var(--text-primary)' }}>{fmtShort(nextDue.date)}</b>{nextDue.payBy ? `, by ${fmtPayBy(nextDue.payBy, tz)}` : ''}</> : coming.length ? ' · nothing to pay right now' : ' · all weeks played'}</span>
         {nextDue && prepayOn && dueWeeks.length > 1 && (
           <button type="button" onClick={payAll} disabled={payingAll || paying !== null} data-testid="pay-all-due"
-            className="shrink-0 rounded-[10px] px-3 text-[12.5px] font-extrabold disabled:opacity-50" style={{ minHeight: 34, color: 'var(--text-primary)', border: '1px solid var(--border)', background: 'var(--bg-raised)' }}>
+            className="flex-1 rounded-[10px] px-3 text-[12.5px] font-extrabold whitespace-nowrap disabled:opacity-50" style={{ minHeight: 38, color: 'var(--text-primary)', border: '1px solid var(--border)', background: 'var(--bg-raised)' }}>
             {payingAll ? 'Opening…' : `Pay all ${dueWeeks.length}${weekPrice > 0 ? ` · ${formatPrice(weekPrice * dueWeeks.length, currency)}` : ''}`}
           </button>
         )}
         {nextDue && (
           <button type="button" onClick={() => payWeek(nextDue.bookingId)} disabled={paying !== null || payingAll} data-testid="regular-pay-next" aria-label={`Pay for ${fmtShort(nextDue.date)}`}
-            className="shrink-0 rounded-[10px] px-3.5 text-[12.5px] font-black text-white disabled:opacity-50" style={{ minHeight: 34, background: 'var(--brand-primary)' }}>
+            className="flex-1 rounded-[10px] px-3.5 text-[12.5px] font-black text-white whitespace-nowrap disabled:opacity-50" style={{ minHeight: 38, background: 'var(--brand-primary)' }}>
             {paying === nextDue.bookingId ? 'Opening…' : `Pay ${weekPrice > 0 ? formatPrice(weekPrice, currency) : ''}`.trim()}
           </button>
         )}
@@ -996,7 +998,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
     const namedCourt = !(bareCourt.length > 0 && bareCourt.length <= 3)
     // One chip says the thing worth knowing: friends still owe you, a week is waiting to be paid, it repeats, or it is paid.
     const chip = unpaidCount > 0 ? { text: `${unpaidCount} to pay`, kind: 'owe' }
-      : needsPay ? { text: splits.length > 0 ? 'Pay your share' : 'Pay by ' + fmtPayBy(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
+      : needsPay ? { text: splits.length > 0 ? 'Pay your share' : fmtDueShort(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
       : b.regular_id ? { text: 'Every week', kind: 'reg' }
       : b.stripe_payment_id || b.payment_method === 'gift' ? { text: 'Paid', kind: 'paid' } : null
     const chipStyle = chip?.kind === 'owe' ? DUE_CHIP
@@ -1015,7 +1017,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           {isToday
             ? <span data-testid="booking-today" className="inline-block text-[10px] font-extrabold uppercase rounded-lg px-2 py-0.5" style={{ letterSpacing: '0.08em', background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' }}>Today</span>
             : <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{longDate(b.date)}</span>}
-          <span className="block text-[19px] font-black leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(b.start_time)}</span>
+          <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(b.start_time)}</span>
           <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>
             {[String(b.courts?.type ?? '').startsWith('Lesson with') ? b.courts?.type : null, namedCourt ? b.courts?.name : null, venue ? venue.name.split(' ').slice(-1)[0] : null, durationLabel(b.duration_minutes)].filter(Boolean).join(' · ')}{splits.length > 0 ? ' · split' : ''}
           </span>
@@ -1064,17 +1066,17 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
         </div>
         <div className="grid grid-cols-2 gap-2">
           {/* Everything about the game on the ticket: when, where, what you pay and whether it's paid. */}
-          <div className="col-span-2 rounded-[18px] p-4 flex items-start gap-3.5" data-testid="booking-ticket" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }}>
+          <div className="col-span-2 rounded-[18px] p-4 flex flex-wrap sm:flex-nowrap items-start gap-3.5" data-testid="booking-ticket" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }}>
             <CourtTile name={b.courts?.name ?? ''} size={66} />
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>
                 {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? ' · 🔁 Regular' : ''}
               </div>
-              <div className="font-black leading-none" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
-              <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)}{b.courts?.type ? ` · ${b.courts.type}` : ''}</div>
+              <div className="font-black leading-none whitespace-nowrap mt-1" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
+              <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)}{b.courts?.type ? <> · <span className="whitespace-nowrap">{b.courts.type}</span></> : ''}</div>
               {venue && <div className="text-[13px] font-bold mt-0.5 truncate" style={{ color: '#ffffff' }} data-testid="booking-where">📍 {venue.name}</div>}
             </div>
-            <div className="shrink-0 text-right flex flex-col items-end gap-1">
+            <div className="basis-full sm:basis-auto shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-x-2.5 gap-y-1 sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0" style={{ borderColor: 'rgba(255,255,255,.18)' }}>
               <div className="price-figure leading-none" style={{ fontSize: 28 }} data-testid="booking-price">{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
               {yourShare !== null && <div className="text-[10.5px] font-bold" style={{ color: '#cfe0ff' }}>Your share · {formatPrice(b.price_nzd, bookingCurrency)} court</div>}
               {b.stripe_payment_id || b.payment_method === 'gift'
