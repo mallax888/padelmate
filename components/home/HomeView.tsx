@@ -150,7 +150,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                       : <Avatars names={seatNames} size={28} />}
                     <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
                     <span className="ml-auto"><ChatButton bookingId={next.id} onTicket compact minHeight={32} testId="home-chat" /></span>
-                    <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-3 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap" style={actStyle('edit', 32)}><ActIcon k="edit" />Edit</Link>
+                    <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-3 max-[379px]:px-2.5 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0" style={actStyle('edit', 32)}><ActIcon k="edit" /><span className="max-[379px]:hidden">Edit</span></Link>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket full minHeight={38} />}
