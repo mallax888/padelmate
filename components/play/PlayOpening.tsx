@@ -33,17 +33,30 @@ export default function PlayOpening({ next, hello, name, photo }: { next: NextGa
     <main className="relative min-h-[100dvh] overflow-hidden text-white select-none" style={{ background: '#14181d' }} data-testid="play-opening"
       onTouchStart={e => { touchY.current = e.touches[0].clientY }}
       onTouchEnd={e => { if (touchY.current !== null && touchY.current - e.changedTouches[0].clientY > 60 && next) open(); touchY.current = null }}>
-      <style>{`
-        @keyframes pt-drop { 0% { transform: translateY(-260px) scale(.9); opacity: 0 } 55% { transform: translateY(0) scale(1.04, .94); opacity: 1 } 72% { transform: translateY(-46px) scale(.98, 1.02) } 86% { transform: translateY(0) scale(1.02, .97) } 100% { transform: translateY(0) scale(1) } }
-        @keyframes pt-shadow { 0% { opacity: 0; transform: scale(.4) } 55% { opacity: .55; transform: scale(1) } 72% { opacity: .3; transform: scale(.75) } 100% { opacity: .5; transform: scale(1) } }
+      <style dangerouslySetInnerHTML={{ __html: `
+        /* The ball drops in, bounces twice (squashing as it lands), then winks: a twinkle of light and a brighter glow. 2.6s, once. */
+        @keyframes pt-drop { 0% { transform: translateY(-320px); opacity: 0; animation-timing-function: cubic-bezier(.5,0,1,1) } 4% { opacity: 1 }
+          18% { transform: translateY(0); animation-timing-function: cubic-bezier(0,0,.5,1) } 31% { transform: translateY(-100px); animation-timing-function: cubic-bezier(.5,0,1,1) }
+          44% { transform: translateY(0); animation-timing-function: cubic-bezier(0,0,.5,1) } 53% { transform: translateY(-30px); animation-timing-function: cubic-bezier(.5,0,1,1) }
+          62%, 100% { transform: translateY(0); opacity: 1 } }
+        @keyframes pt-squash { 0%, 17% { transform: scale(.94, 1.08) } 19% { transform: scale(1.18, .8) } 23% { transform: scale(.97, 1.04) } 28%, 43% { transform: scale(1) }
+          45.5% { transform: scale(1.1, .88) } 50%, 61% { transform: scale(1) } 63.5% { transform: scale(1.05, .94) } 68%, 100% { transform: scale(1) } }
+        @keyframes pt-glow { 0%, 72% { opacity: 0; transform: scale(.6) } 82% { opacity: 1; transform: scale(1) } 96%, 100% { opacity: 0; transform: scale(.9) } }
+        @keyframes pt-spark { 0%, 72% { opacity: 0; transform: scale(0) rotate(-20deg) } 82% { opacity: 1; transform: scale(1.15) rotate(0) } 93%, 100% { opacity: 0; transform: scale(0) rotate(20deg) } }
+        @keyframes pt-shadow { 0% { opacity: 0; transform: scale(.3) } 18% { opacity: .55; transform: scale(1) } 31% { opacity: .25; transform: scale(.6) }
+          44% { opacity: .55; transform: scale(1) } 53% { opacity: .4; transform: scale(.85) } 62%, 100% { opacity: .55; transform: scale(1) } }
         @keyframes pt-rise { from { transform: translateY(40px); opacity: 0 } to { transform: none; opacity: 1 } }
         @keyframes pt-in { from { transform: translateY(14px); opacity: 0 } to { transform: none; opacity: 1 } }
-        .pt-ball { animation: pt-drop 1.1s cubic-bezier(.3,.7,.4,1) .15s both }
-        .pt-shadow { animation: pt-shadow 1.1s ease .15s both }
+        .pt-ball { animation: pt-drop 2.6s .15s both }
+        .pt-squash { transform-origin: 50% 100%; animation: pt-squash 2.6s .15s both }
+        .pt-glow { animation: pt-glow 2.6s .15s both }
+        .pt-spark { animation: pt-spark 2.6s .15s both; background: #fff; filter: drop-shadow(0 0 6px #fff);
+          clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%) }
+        .pt-shadow { animation: pt-shadow 2.6s .15s both }
         .pt-rise { animation: pt-rise .6s cubic-bezier(.2,.8,.2,1) .7s both }
         .pt-in { animation: pt-in .6s ease both }
-        @media (prefers-reduced-motion: reduce) { .pt-ball, .pt-shadow, .pt-rise, .pt-in { animation: none } }
-      `}</style>
+        @media (prefers-reduced-motion: reduce) { .pt-ball, .pt-squash, .pt-shadow, .pt-rise, .pt-in { animation: none } .pt-spark, .pt-glow { display: none } }
+      ` }} />
       {/* The glow and the court. */}
       <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(120% 70% at 50% 0%, #3a7bea 0%, #1d3f8d 48%, #14181d 90%)' }} />
       <svg aria-hidden className="absolute left-1/2" style={{ top: '38%', transform: 'translateX(-50%) perspective(440px) rotateX(56deg)', opacity: 0.55 }} width="250" height="300" viewBox="0 0 270 330">
@@ -55,7 +68,11 @@ export default function PlayOpening({ next, hello, name, photo }: { next: NextGa
       </svg>
       <div aria-hidden className="absolute" style={{ left: '56%', top: '50%' }}>
         <div className="pt-shadow absolute rounded-full" style={{ width: 52, height: 14, left: 3, top: 70, background: 'rgba(0,0,0,.5)', filter: 'blur(6px)' }} />
-        <div className="pt-ball rounded-full" style={{ width: 58, height: 58, background: 'radial-gradient(circle at 35% 30%, #f0ff8a 0%, #d4f53c 45%, #9fc21a 100%)', boxShadow: '0 0 50px rgba(212,245,60,.6)' }} />
+        <div className="pt-ball relative" data-testid="play-ball">
+          <div className="pt-glow absolute rounded-full pointer-events-none" style={{ left: -51, top: -51, width: 160, height: 160, opacity: 0, background: 'radial-gradient(circle, rgba(212,245,60,.55) 0%, rgba(212,245,60,.18) 40%, rgba(212,245,60,0) 70%)' }} />
+          <div className="pt-squash relative rounded-full" style={{ width: 58, height: 58, background: 'radial-gradient(circle at 35% 30%, #f0ff8a 0%, #d4f53c 45%, #9fc21a 100%)', boxShadow: '0 0 50px rgba(212,245,60,.6)' }} />
+          <div className="pt-spark absolute" style={{ right: -10, top: -16, width: 30, height: 30, opacity: 0 }} />
+        </div>
       </div>
 
       <div className="relative z-10 flex flex-col min-h-[100dvh] max-w-[480px] mx-auto px-4">
