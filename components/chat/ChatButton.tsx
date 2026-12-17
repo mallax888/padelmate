@@ -29,7 +29,7 @@ const Bubble = () => (
 )
 
 // `compact`: just the icon on the narrowest phones (under 380px), where a row has no room for the word.
-export default function ChatButton({ bookingId, onTicket = false, full = false, compact = false, minHeight = 40, testId = 'chat-button' }: { bookingId: string; onTicket?: boolean; full?: boolean; compact?: boolean; minHeight?: number; testId?: string }) {
+export default function ChatButton({ bookingId, onTicket = false, full = false, compact = false, quiet = false, minHeight = 40, testId = 'chat-button' }: { bookingId: string; onTicket?: boolean; full?: boolean; compact?: boolean; quiet?: boolean; minHeight?: number; testId?: string }) {
   const [n, setN] = useState(known[bookingId] ?? 0)
   useEffect(() => {
     const f = () => setN(known[bookingId] ?? 0)
@@ -41,6 +41,9 @@ export default function ChatButton({ bookingId, onTicket = false, full = false, 
       className={`relative inline-flex items-center justify-center gap-[7px] text-[13px] font-extrabold rounded-full whitespace-nowrap shrink-0 ${full ? 'w-full px-3' : compact ? 'px-3 max-[379px]:px-2.5' : 'px-4'}`}
       style={onTicket
         ? { minHeight, background: '#ffffff', color: 'var(--brand-primary)', border: '1.5px solid #ffffff' }
+        : quiet
+        // Beside a Pay button: the same outlined look as Directions and Calendar, so Pay is the one blue button.
+        ? { minHeight, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border)' }
         : { minHeight, background: 'var(--brand-primary)', color: '#ffffff', border: '1.5px solid var(--brand-primary)' }}>
       <Bubble /><span className={compact ? 'max-[379px]:hidden' : ''}>Chat</span>
       {n > 0 && (

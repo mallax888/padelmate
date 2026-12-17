@@ -40,10 +40,16 @@
   /* The "Change" link on an answered question: not the primary blue, so it reads as an action. */
   --link-change:        var(--brand-accent);
   --label-blue:         #2f5fb8;
-  --busy-amber:         #965a00;
+  /* Orange text on light screens: a true orange that still reads clearly on white (5.2:1), not the old brown. */
+  --busy-amber:         #c2410c;
   --team2:              #965a00;
   --team2-muted:        rgba(184,110,0,0.12);
-  --amber-muted:        rgba(184,110,0,0.12);
+  --amber-muted:        rgba(234,88,12,0.10);
+  --amber-fill:         #ea580c; /* bars, dots and the solid "Due" pill: one orange */
+  --amber-edge:         rgba(234,88,12,0.45);
+  --due-chip-bg:        #ea580c;
+  --due-chip-fg:        #ffffff;
+  --due-chip-edge:      #ea580c;
   --glow-primary:       0 0 16px 0 #1F5FB533;
   --glow-accent:        0 0 16px 0 #D8380F3D;
   --brand-blue:         #2563EB;
@@ -100,6 +106,11 @@
   --team2:              #ffb547;
   --team2-muted:        rgba(255,181,71,0.14);
   --amber-muted:        rgba(255,181,71,0.14);
+  --amber-fill:         #ffb547;
+  --amber-edge:         rgba(245,158,11,0.45);
+  --due-chip-bg:        rgba(255,181,71,0.14);
+  --due-chip-fg:        #ffb547;
+  --due-chip-edge:      rgba(245,158,11,0.45);
   --brand-accent:       #FF5233;
   --brand-accent-on:    #2B0800;
   --brand-primary-muted:#86BBF726;
