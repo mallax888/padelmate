@@ -29,9 +29,9 @@ await p.locator('[data-testid=booking-row]', { hasText: 'to pay' }).first().clic
 await p.waitForFunction(() => [...document.querySelectorAll('button')].filter(b => /^PAY/.test(b.innerText.trim()) && b.offsetParent).length >= 3, null, { timeout: 8000 }).catch(() => {})
 const btns = await look(p)
 ok('My bookings: there are pay buttons to check', btns.length >= 1, JSON.stringify(btns))
-// Covering friends' shares is a quiet outlined button, so paying your own share is the one blue button.
+// Covering friends' shares is the lime button, so paying your own share is the one blue button.
 const cover = await p.evaluate(() => { const c = document.querySelector('[data-testid=share-cover]'); return c ? getComputedStyle(c).backgroundColor : null })
-ok('My bookings: "Cover the rest" is the quiet outlined button, not a second blue Pay', cover === 'rgba(0, 0, 0, 0)', String(cover))
+ok('My bookings: "Cover the rest" is lime, not a second blue Pay', cover === 'rgb(212, 245, 60)', String(cover))
 ok('My bookings: every pay button is the same blue PAY button', btns.every(fine), JSON.stringify(btns.filter(x => !fine(x))))
 const small = await p.evaluate(() => [...document.querySelectorAll('[data-testid=pay-all-due], [data-testid=regular-pay-next]')].filter(b => b.offsetParent).map(b => ({ id: b.dataset.testid, bg: getComputedStyle(b).backgroundColor, h: b.getBoundingClientRect().height })))
 const next = small.find(x => x.id === 'regular-pay-next')

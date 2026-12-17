@@ -42,8 +42,8 @@ export default function ChatButton({ bookingId, onTicket = false, full = false, 
       style={onTicket
         ? { minHeight, background: '#ffffff', color: 'var(--brand-primary)', border: '1.5px solid #ffffff' }
         : quiet
-        // Beside a Pay button: the same outlined look as Directions and Calendar, so Pay is the one blue button.
-        ? { minHeight, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border)' }
+        // Beside a Pay button: white with blue writing, so Pay is the one blue button.
+        ? { minHeight, background: '#ffffff', color: 'var(--brand-primary)', border: '1.5px solid var(--border)' }
         : { minHeight, background: 'var(--brand-primary)', color: '#ffffff', border: '1.5px solid var(--brand-primary)' }}>
       <Bubble /><span className={compact ? 'max-[379px]:hidden' : ''}>Chat</span>
       {n > 0 && (
