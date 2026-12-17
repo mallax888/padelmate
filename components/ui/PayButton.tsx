@@ -4,7 +4,7 @@
 import type { CSSProperties } from 'react'
 
 // The label for money still to pay, everywhere: amber. Paid is the green money bubble.
-export const DUE_CHIP: CSSProperties = { background: 'var(--amber-muted)', color: 'var(--busy-amber)', border: '1px solid rgba(245,158,11,.45)' }
+export const DUE_CHIP: CSSProperties = { background: 'var(--due-chip-bg)', color: 'var(--due-chip-fg)', border: '1px solid var(--due-chip-edge)' }
 
 export default function PayButton({ label = 'Pay', amount, suffix, onClick, busy = false, busyText = 'Opening payment…', disabled = false, variant = 'pay', testId, ariaLabel, className = '' }: {
   label?: string; amount?: string | null; suffix?: string; onClick: () => void; busy?: boolean; busyText?: string; disabled?: boolean

@@ -15,7 +15,7 @@ const benB = pick(sql(`set session_replication_role = replica; insert into booki
 sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${benB}', '${PEOPLE.ben.id}', '${PEOPLE.alice.id}', 22, 'pending')`)
 
 // The weekly-games bar (Pay next week / Pay all) uses small buttons on purpose, so it is checked on its own below.
-const look = page => page.evaluate(() => [...document.querySelectorAll('button')].filter(b => /^(Pay|Cover|Buy pack|Join and pay|Choose (?!a club))/i.test(b.innerText.trim()) && b.offsetParent && !['pay-all-due', 'regular-pay-next'].includes(b.dataset.testid)).map(b => {
+const look = page => page.evaluate(() => [...document.querySelectorAll('button')].filter(b => /^(Pay|Cover|Buy pack|Join and pay|Choose (?!a club))/i.test(b.innerText.trim()) && b.offsetParent && !['pay-all-due', 'regular-pay-next', 'share-cover'].includes(b.dataset.testid)).map(b => {
   const cs = getComputedStyle(b); return { text: b.innerText.trim().replace(/\s+/g, ' '), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, h: b.getBoundingClientRect().height }
 }))
 let BLUE = null
@@ -28,7 +28,10 @@ await p.locator('[data-testid=regular-series] [data-testid=regular-toggle]').fir
 await p.locator('[data-testid=booking-row]', { hasText: 'to pay' }).first().click().catch(() => {})
 await p.waitForFunction(() => [...document.querySelectorAll('button')].filter(b => /^PAY/.test(b.innerText.trim()) && b.offsetParent).length >= 3, null, { timeout: 8000 }).catch(() => {})
 const btns = await look(p)
-ok('My bookings: there are pay buttons to check', btns.length >= 2, JSON.stringify(btns))
+ok('My bookings: there are pay buttons to check', btns.length >= 1, JSON.stringify(btns))
+// Covering friends' shares is a quiet outlined button, so paying your own share is the one blue button.
+const cover = await p.evaluate(() => { const c = document.querySelector('[data-testid=share-cover]'); return c ? getComputedStyle(c).backgroundColor : null })
+ok('My bookings: "Cover the rest" is the quiet outlined button, not a second blue Pay', cover === 'rgba(0, 0, 0, 0)', String(cover))
 ok('My bookings: every pay button is the same blue PAY button', btns.every(fine), JSON.stringify(btns.filter(x => !fine(x))))
 const small = await p.evaluate(() => [...document.querySelectorAll('[data-testid=pay-all-due], [data-testid=regular-pay-next]')].filter(b => b.offsetParent).map(b => ({ id: b.dataset.testid, bg: getComputedStyle(b).backgroundColor, h: b.getBoundingClientRect().height })))
 const next = small.find(x => x.id === 'regular-pay-next')

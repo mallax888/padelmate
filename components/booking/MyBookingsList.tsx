@@ -150,10 +150,10 @@ const RemindButton = ({ name, amount, court, venueName, when }: {
       rel="noopener noreferrer"
       onClick={e => e.stopPropagation()}
       title={`Open WhatsApp with a reminder for ${name.split(' ')[0]} — nothing sends until you do`}
-      className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 text-[11.5px] font-bold px-3 py-1.5 rounded-full whitespace-nowrap shrink-0"
       style={{ background: '#25D36624', border: '1px solid #25D36680', color: '#25D366' }}
     >
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1-1.4-1-2.6s.6-1.8.9-2.1c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5s.8 1.9.8 2 .1.3 0 .4l-.3.5-.4.4c-.1.1-.3.3-.1.6s.6 1.1 1.4 1.8c1 .9 1.8 1.1 2 1.2s.4.1.6-.1.7-.8.9-1.1.4-.2.6-.1 1.5.7 1.8.8.4.2.5.3 0 .7-.3 1.3z"/></svg>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1-1.4-1-2.6s.6-1.8.9-2.1c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5s.8 1.9.8 2 .1.3 0 .4l-.3.5-.4.4c-.1.1-.3.3-.1.6s.6 1.1 1.4 1.8c1 .9 1.8 1.1 2 1.2s.4.1.6-.1.7-.8.9-1.1.4-.2.6-.1 1.5.7 1.8.8.4.2.5.3 0 .7-.3 1.3z"/></svg>
       Remind
     </a>
   )
@@ -330,6 +330,17 @@ function ShareDeadlineBox({ booking, shares }: { booking: BookingWithCourt; shar
     }
   }
   const urgent = stage !== 'before'
+  if (!urgent && sched) return (
+    <div className="mt-1 pt-3 flex flex-col gap-2.5" data-testid="share-deadline" style={{ borderTop: '1px solid var(--border)' }}>
+      <div className="text-[12.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+        Friends pay by <b style={{ color: 'var(--text-primary)' }}>{fmtWhen(sched.deadline, tz)}</b>. After that you can cover what is left, or the court is released.
+      </div>
+      <button type="button" onClick={cover} disabled={busy} data-testid="share-cover"
+        className="w-full rounded-[14px] text-[14px] font-extrabold disabled:opacity-50" style={{ minHeight: 48, color: 'var(--text-primary)', border: '1.5px solid var(--border-strong, var(--border))', background: 'transparent' }}>
+        {busy ? 'Opening…' : `Cover the rest · ${amount}`}
+      </button>
+    </div>
+  )
   return (
     <div className="rounded-[20px] mt-2.5 p-5 flex flex-wrap items-center justify-between gap-4" data-testid="share-deadline"
       style={{ background: (urgent || !sched) ? 'var(--brand-yellow-muted)' : 'var(--bg-raised)', border: `${(urgent || !sched) ? 1.5 : 1}px solid ${(urgent || !sched) ? 'var(--brand-yellow)' : 'var(--border)'}` }}>
@@ -434,7 +445,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
   // Each week's colour on the bar and its word in the list: green paid (or played), amber the next to pay, grey later.
   const look = (w: WeekRow): { bar: string; text: string; pill: { bg: string; c: string; border: string } } => {
     if (w.kind === 'paid' || (w.kind === 'past' && w.bookingId)) return { bar: 'var(--brand-green)', text: w.kind === 'past' ? 'Played' : 'Paid', pill: { bg: 'var(--brand-green-muted)', c: 'var(--brand-green)', border: 'rgba(34,176,108,.45)' } }
-    if (w.kind === 'due' && w === nextDue) return { bar: 'var(--busy-amber)', text: 'Due', pill: { bg: 'var(--amber-muted)', c: 'var(--busy-amber)', border: 'rgba(245,158,11,.45)' } }
+    if (w.kind === 'due' && w === nextDue) return { bar: 'var(--amber-fill)', text: 'Due', pill: { bg: 'var(--due-chip-bg)', c: 'var(--due-chip-fg)', border: 'var(--due-chip-edge)' } }
     if (w.kind === 'due') return { bar: 'var(--bg-raised)', text: 'Later', pill: { bg: 'var(--bg-raised)', c: 'var(--text-muted)', border: 'var(--border)' } }
     return { bar: 'var(--bg-raised)', text: w.kind === 'taken' ? 'Taken' : w.kind === 'past' ? 'Missed' : 'Skipped', pill: { bg: 'transparent', c: 'var(--text-subtle)', border: 'var(--border)' } }
   }
@@ -1078,17 +1089,17 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             </div>
             <div className="basis-full sm:basis-auto shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-x-2.5 gap-y-1 sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0" style={{ borderColor: 'rgba(255,255,255,.18)' }}>
               <div className="price-figure leading-none" style={{ fontSize: 28 }} data-testid="booking-price">{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
-              {yourShare !== null && <div className="text-[10.5px] font-bold" style={{ color: '#cfe0ff' }}>Your share · {formatPrice(b.price_nzd, bookingCurrency)} court</div>}
               {b.stripe_payment_id || b.payment_method === 'gift'
                 ? <span className="text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(52,211,153,.22)', color: '#a7f3d0' }}>Paid ✓</span>
                 : !past && b.status === 'confirmed' && b.pay_by
                   ? <span className="text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(245,158,11,.25)', color: '#fde68a' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</span>
                   : <span className="text-[11px] font-bold" style={{ color: '#cfe0ff' }}>{payment.label}</span>}
               {b.stripe_payment_id && <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold underline" style={{ color: '#cfe0ff' }}>Receipt ↗</a>}
+              {yourShare !== null && <div className="basis-full sm:basis-auto text-[11px] font-bold" style={{ color: '#cfe0ff' }} data-testid="booking-your-share">Your share of the {formatPrice(b.price_nzd, bookingCurrency)} court</div>}
             </div>
           </div>
 
-          {chatOpenFor(b, past) && <div className="col-span-2"><ChatButton bookingId={b.id} full minHeight={44} testId="booking-chat" /></div>}
+          {chatOpenFor(b, past) && <div className="col-span-2"><ChatButton bookingId={b.id} full quiet minHeight={44} testId="booking-chat" /></div>}
           {/* The four things you can do, in one row (two by two on a phone). */}
           {venue && (
             <div className="col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="booking-actions">
@@ -1126,12 +1137,12 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                 <div className="h-full rounded-full" style={{ width: `${Math.round((paidShares / splits.length) * 100)}%`, background: 'linear-gradient(90deg, #1f9a5f, #34D399)' }} />
               </div>
               {members.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-col gap-2" data-testid="split-friends">
                   {members.map(sp => {
                     const name = sp.profiles?.nickname ?? sp.profiles?.full_name ?? 'Player'
                     const paid = sp.status === 'paid'
                     return (
-                      <span key={sp.id} className="inline-flex items-center gap-1.5">
+                      <span key={sp.id} className="flex items-center justify-between gap-2 w-full" data-testid="split-friend">
                         <PlayerChip name={name} paid={paid} />
                         {!paid && (
                           <RemindButton name={name} amount={formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)} court={b.courts?.name ?? 'the court'} venueName={venue?.name ?? 'the club'} when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`} />
