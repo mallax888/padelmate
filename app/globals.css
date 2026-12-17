@@ -47,6 +47,16 @@
   --amber-muted:        rgba(234,88,12,0.10);
   --amber-fill:         #ea580c; /* bars, dots and the solid "Due" pill: one orange */
   --amber-edge:         rgba(234,88,12,0.45);
+  /* Opened booking: Chat and Cover the rest are blue outlines; Pay is the one solid blue. */
+  --chat-quiet-fg:      #1f5fb5;
+  --chat-quiet-bg:      transparent;
+  --chat-quiet-edge:    #2f6fd6;
+  --cover-bg:           transparent;
+  --cover-fg:           #1f5fb5;
+  --cover-edge:         #2f6fd6;
+  --cover-justify:      center;
+  --cover-dot-bg:       transparent;
+  --cover-dot-fg:       #1f5fb5;
   --due-chip-bg:        #ea580c;
   --due-chip-fg:        #ffffff;
   --due-chip-edge:      #ea580c;
@@ -108,6 +118,16 @@
   --amber-muted:        rgba(255,181,71,0.14);
   --amber-fill:         #ffb547;
   --amber-edge:         rgba(245,158,11,0.45);
+  /* Opened booking, dark mode: the same blue outlines, in a lighter blue that reads on dark. */
+  --chat-quiet-fg:      #9cc2ff;
+  --chat-quiet-bg:      transparent;
+  --chat-quiet-edge:    #5b8ff0;
+  --cover-bg:           transparent;
+  --cover-fg:           #9cc2ff;
+  --cover-edge:         #5b8ff0;
+  --cover-justify:      center;
+  --cover-dot-bg:       transparent;
+  --cover-dot-fg:       #9cc2ff;
   --due-chip-bg:        rgba(255,181,71,0.14);
   --due-chip-fg:        #ffb547;
   --due-chip-edge:      rgba(245,158,11,0.45);

@@ -8,11 +8,11 @@ const clean = () => sql(`delete from bookings where notes = 'small-phone'; delet
 clean()
 const A = PEOPLE.alice.id
 const court = sql(`select id from courts where venue_slug = 'auckland-takapuna' and name = 'Court 2' limit 1`)
-const reg = pick(sql(`insert into regulars (user_id, venue_slug, court_type, start_time, duration_minutes, start_date, weeks) values ('${A}', 'auckland-takapuna', 'small-phone', '10:00', 90, current_date + 2, 4) returning id`))
+const reg = pick(sql(`insert into regulars (user_id, venue_slug, court_type, start_time, duration_minutes, start_date, weeks) values ('${A}', 'auckland-takapuna', 'small-phone', '07:00', 90, current_date + 2, 4) returning id`))
 for (const i of [0, 1, 2, 3]) sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, regular_id, pay_by, stripe_payment_id)
-  values ('${A}', '${court}', current_date + 2 + ${i * 7}, '10:00', '11:30', 90, 'confirmed', 89, 'card', 'small-phone', '${reg}', (current_date + ${i * 7})::timestamp + interval '12 hours', ${i === 0 ? "'pi_small'" : 'null'})`)
+  values ('${A}', '${court}', current_date + 2 + ${i * 7}, '07:00', '08:30', 90, 'confirmed', 89, 'card', 'small-phone', '${reg}', (current_date + ${i * 7})::timestamp + interval '12 hours', ${i === 0 ? "'pi_small'" : 'null'})`)
 sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, pay_by) values
-  ('${A}', '${court}', current_date + 4, '10:00', '11:30', 90, 'confirmed', 89, 'card', 'small-phone', (current_date + 2)::timestamp + interval '12 hours')`)
+  ('${A}', '${court}', current_date + 4, '07:00', '08:30', 90, 'confirmed', 89, 'card', 'small-phone', (current_date + 2)::timestamp + interval '12 hours')`)
 const dev = { ...devices['iPhone 8'], viewport: { width: 375, height: 647 } }
 const b = await chromium.launch()
 

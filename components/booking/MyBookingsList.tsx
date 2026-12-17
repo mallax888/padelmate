@@ -336,8 +336,13 @@ function ShareDeadlineBox({ booking, shares }: { booking: BookingWithCourt; shar
         Friends pay by <b style={{ color: 'var(--text-primary)' }}>{fmtWhen(sched.deadline, tz)}</b>. After that you can cover what is left, or the court is released.
       </div>
       <button type="button" onClick={cover} disabled={busy} data-testid="share-cover"
-        className="w-full rounded-[14px] text-[14px] font-extrabold disabled:opacity-50" style={{ minHeight: 48, color: '#14181d', border: '1.5px solid var(--lime)', background: 'var(--lime)' }}>
-        {busy ? 'Opening…' : `Cover the rest · ${amount}`}
+        // A blue outline in both modes, so your own Pay stays the one solid blue button. (Colours live in globals.css.)
+        className="w-full rounded-full flex items-center gap-2 text-[15px] font-extrabold whitespace-nowrap disabled:opacity-50"
+        style={{ minHeight: 46, padding: '0 5px 0 18px', justifyContent: 'var(--cover-justify)', color: 'var(--cover-fg)', border: '1.5px solid var(--cover-edge)', background: 'var(--cover-bg)' }}>
+        {busy ? <span>Opening…</span> : <>
+          <span>Cover the rest · {amount}</span>
+          <span aria-hidden className="shrink-0 rounded-full flex items-center justify-center" style={{ width: 36, height: 36, background: 'var(--cover-dot-bg)', color: 'var(--cover-dot-fg)' }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+        </>}
       </button>
     </div>
   )
