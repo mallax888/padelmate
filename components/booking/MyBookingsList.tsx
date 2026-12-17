@@ -336,7 +336,7 @@ function ShareDeadlineBox({ booking, shares }: { booking: BookingWithCourt; shar
         Friends pay by <b style={{ color: 'var(--text-primary)' }}>{fmtWhen(sched.deadline, tz)}</b>. After that you can cover what is left, or the court is released.
       </div>
       <button type="button" onClick={cover} disabled={busy} data-testid="share-cover"
-        className="w-full rounded-[14px] text-[14px] font-extrabold disabled:opacity-50" style={{ minHeight: 48, color: 'var(--text-primary)', border: '1.5px solid var(--border-strong, var(--border))', background: 'transparent' }}>
+        className="w-full rounded-[14px] text-[14px] font-extrabold disabled:opacity-50" style={{ minHeight: 48, color: '#14181d', border: '1.5px solid var(--lime)', background: 'var(--lime)' }}>
         {busy ? 'Opening…' : `Cover the rest · ${amount}`}
       </button>
     </div>
