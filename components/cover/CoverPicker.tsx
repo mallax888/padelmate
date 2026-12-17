@@ -29,13 +29,17 @@ export default function CoverPicker({ modes, lines, name, skip }: { modes: ViewM
   const order: ViewMode[] = (['player', 'manager', 'owner'] as ViewMode[]).filter(m => modes.includes(m))
   const go = (m: ViewMode) => { setGoing(m); rememberViewMode(m); router.push(homePathFor(m)); router.refresh() }
   return (
-    <main className="min-h-[100dvh] px-4 py-6 [@media(max-height:760px)]:py-4 sm:py-10" style={{ background: 'var(--bg-base)' }} data-testid="cover">
-      <div className="max-w-[460px] mx-auto">
-        <div className="flex items-center justify-between">
+    <main className="min-h-[100dvh] pb-6 [@media(max-height:760px)]:pb-4 sm:pb-10" style={{ background: 'var(--bg-base)' }} data-testid="cover">
+      {/* A solid top bar that stays put, like the app's own: newer iPhones then colour the clock area to match
+          instead of blurring whatever sits under it (which smudged the logo). */}
+      <div className="sticky top-0 z-20" style={{ background: 'var(--bg-base)' }} data-testid="cover-top">
+        <div className="max-w-[460px] mx-auto px-4 h-14 sm:h-16 flex items-center justify-between">
           <Logo height={30} />
           {name && <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>Hi {name}</span>}
         </div>
-        <h1 className="text-[22px] font-black mt-6 [@media(max-height:760px)]:mt-3 mb-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Where to today?</h1>
+      </div>
+      <div className="max-w-[460px] mx-auto px-4">
+        <h1 className="text-[22px] font-black mt-2 mb-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Where to today?</h1>
         <div className="flex flex-col gap-3 [@media(max-height:760px)]:gap-2.5 mt-4 [@media(max-height:760px)]:mt-3">
           {order.map(m => {
             const l = LOOK[m]
