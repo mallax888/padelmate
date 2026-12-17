@@ -19,7 +19,7 @@ await p.click('[data-testid=court-continue]')
 ok('Booking: Ben is already in the split', /Ben Friend/.test(await p.content()))
 await p.click('[data-testid=confirm-continue]'); await p.click('[data-testid=confirm-continue]')
 const payBtn = p.locator('[data-testid=booking-pay-now]')
-ok('Booking: the big blue Pay button with the amount', /^PAY\s*\$[\d.]+\s*→$/i.test((await payBtn.innerText()).trim()))
+ok('Booking: the big blue Pay button with the amount', /^PAY\s*\$[\d.]+$/i.test((await payBtn.innerText()).trim()))
 const share = (await payBtn.innerText()).match(/\$([\d.]+)/)[1]
 await payBtn.click()
 await p.waitForURL(/localhost:12111\/pay\//, { timeout: 20000 })

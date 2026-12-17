@@ -47,7 +47,7 @@ try {
   await ap.fill('[data-testid=gift-message]', "Merry Christmas! Let's play")
   if (dec) await ap.click('[data-testid=gift-when-now]')
   const giftPay = ap.locator('[data-testid=gift-pay]')
-  ok('Gift cards: the blue PAY button says $50.00', /^PAY\s*\$50\.00\s*→$/i.test((await giftPay.innerText()).trim()), await giftPay.innerText())
+  ok('Gift cards: the blue PAY button says $50.00', /^PAY\s*\$50\.00$/i.test((await giftPay.innerText()).trim()), await giftPay.innerText())
   await giftPay.click()
   ok('Checkout: $50.00 to pay', (await pay(ap)).startsWith('50.00'))
   await ap.click('[data-testid=pay]')

@@ -31,7 +31,7 @@ export default function PayButton({ label = 'Pay', amount, suffix, onClick, busy
           <span className="leading-none whitespace-nowrap price-figure" style={{ fontSize: suffix ? 27 : 32 }}>
             {amount}{suffix && <span className="text-[14px] font-bold" style={{ letterSpacing: 0, opacity: 0.8 }}>{suffix}</span>}
           </span>
-          <span className="text-[22px] leading-none font-extrabold" aria-hidden>→</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
         </>
       ) : <span className="text-[17px] font-extrabold">{label}</span>}
     </button>
