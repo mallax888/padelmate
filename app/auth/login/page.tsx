@@ -1,13 +1,14 @@
 ﻿'use client'
-import GoogleButton from '@/components/auth/GoogleButton'
+import GoogleButton, { googleOn } from '@/components/auth/GoogleButton'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
-import { Fingerprint } from 'lucide-react'
 import { CHECK_EMAIL_KEY, nextQuery, returnTarget } from '@/lib/return-to'
-import AuthShell, { AuthCard, EyeButton, authLink, useArrivingClub } from '@/components/auth/AuthShell'
+import AuthShell, { EyeButton, authLink, useArrivingClub } from '@/components/auth/AuthShell'
+
+const LAST_KEY = 'pt-login-with' // remembers that this browser logs in with email, so the form opens straight away
 
 export default function LoginPage() {
   const supabase = createClient()
@@ -37,6 +38,16 @@ export default function LoginPage() {
     setCheckEmail(sent)
     if (sent) setEmail(sent)
   }, [])
+  // One tap first (log in B): Face ID and Google up front, email behind "Log in with email". The email form opens
+  // straight away when there is nothing else to tap, when the link asks for it (?with=email), after signing up, or when
+  // this browser logged in with email last time.
+  const [withEmail, setWithEmail] = useState(false)
+  useEffect(() => {
+    let last = ''
+    try { last = localStorage.getItem(LAST_KEY) ?? '' } catch { /* private window */ }
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('with') === 'email' || q.get('check') === 'email' || last === 'email' || (!googleOn() && !window.PublicKeyCredential)) setWithEmail(true)
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -48,6 +59,7 @@ export default function LoginPage() {
       // Someone who has only just signed up (and confirmed their email) is new here, not back.
       let firstTime = false
       try { firstTime = !!sessionStorage.getItem(CHECK_EMAIL_KEY); sessionStorage.removeItem(CHECK_EMAIL_KEY) } catch { /* private window */ }
+      try { localStorage.setItem(LAST_KEY, 'email') } catch { /* private window */ }
       toast.success(firstTime ? 'Welcome to PadelTech!' : 'Welcome back!')
       router.replace(returnTarget())
       router.refresh()
@@ -84,55 +96,82 @@ export default function LoginPage() {
     }
   }
 
+  const faceIcon = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a3.5 3.5 0 0 0 5 0" />
+    </svg>
+  )
+  const mailIcon = (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
+  )
   return (
     <AuthShell centered title="Welcome back" subtitle="Log in to book your next game" club={club}
+      heading={
+        <div className="mt-8 md:mt-2 mb-7" data-testid="login-hero">
+          <h1 className="font-black leading-[0.9] text-[56px] md:text-[60px]" style={{ border: 0, padding: 0, letterSpacing: '-0.045em', color: 'var(--text-primary)' }}>
+            LET&rsquo;S<br />PLAY<span style={{ color: 'var(--lime)' }}>.</span>
+          </h1>
+          <p className="text-[16px] mt-4" style={{ color: 'var(--text-muted)' }}>Welcome back. Log in to book your next game.</p>
+        </div>
+      }
       footer={<>
-        <p>New to PadelTech? <Link href={`/auth/signup${signupQuery}`} style={authLink}>Create a free account</Link></p>
+        <p>New here? <Link href={`/auth/signup${signupQuery}`} style={authLink}>Create a free account</Link></p>
         <p>On a club team? <Link href="/club/login" style={authLink}>Club log in</Link></p>
       </>}>
       {checkEmail !== null && (
-        <div className="rounded-2xl p-4 mb-3 text-left" style={{ background: 'var(--bg-surface)', border: '1px solid rgba(34,176,108,.55)' }} data-testid="check-email">
+        <div className="rounded-2xl p-4 mb-4 text-left" style={{ background: 'var(--bg-surface)', border: '1px solid rgba(34,176,108,.55)' }} data-testid="check-email">
           <div className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>✉️ Check your email</div>
           <p className="text-[13.5px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
             We sent a link to {checkEmail ? <b style={{ color: 'var(--text-primary)' }}>{checkEmail}</b> : 'your email'}. Tap it to confirm your account, then log in here. Not there? Check your junk folder.
           </p>
         </div>
       )}
-      <AuthCard>
-        <GoogleButton terms />
-        <form onSubmit={handleLogin}>
-          <label className="auth-label" htmlFor="login-email">Email</label>
-          <input id="login-email" type="email" className="auth-input" placeholder="you@example.com" value={email}
-            onChange={e => setEmail(e.target.value)} required autoComplete="email" />
-          <label className="auth-label mt-3.5" htmlFor="login-password">Password</label>
-          <div className="relative">
-            <input id="login-password" type={showPassword ? 'text' : 'password'} className="auth-input" placeholder="Your password" value={password}
-              onChange={e => setPassword(e.target.value)} required autoComplete="current-password" style={{ paddingRight: '2.75rem' }} />
+      <div className="flex flex-col gap-3">
+        {passkeySupported && (
+          <button type="button" onClick={handlePasskeyLogin} disabled={passkeyLoading} data-testid="passkey-login"
+            className="w-full rounded-full flex items-center justify-center gap-2.5 text-[16px] font-black disabled:opacity-70"
+            style={{ minHeight: 56, background: 'var(--lime)', color: '#14181d', boxShadow: '0 10px 28px rgba(212,245,60,.22)' }}>
+            {faceIcon}{passkeyLoading ? 'Waiting for Face ID\u2026' : 'Continue with Face ID'}
+          </button>
+        )}
+        <GoogleButton pill terms={!withEmail} />
+      </div>
+
+      <div className="flex items-center gap-3 my-5">
+        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
+        <span className="text-[12.5px]" style={{ color: 'var(--text-subtle)' }}>or use email</span>
+        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
+      </div>
+
+      {!withEmail ? (
+        <button type="button" onClick={() => setWithEmail(true)} data-testid="login-with-email"
+          className="w-full rounded-full flex items-center justify-center gap-2.5 text-[16px] font-black"
+          style={{ minHeight: 56, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border-strong, var(--border))' }}>
+          {mailIcon}Log in with email
+        </button>
+      ) : (
+        <form onSubmit={handleLogin} className="flex flex-col gap-3" data-testid="login-email-form">
+          <label className="flex items-center gap-3 rounded-full px-5" style={{ minHeight: 56, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+            <span style={{ color: 'var(--text-subtle)' }}>{mailIcon}</span>
+            <input id="login-email" type="email" placeholder="Email" aria-label="Email" value={email} autoFocus={!email}
+              onChange={e => setEmail(e.target.value)} required autoComplete="email" className="flex-1 min-w-0 bg-transparent outline-none text-[16px]" style={{ color: 'var(--text-primary)' }} />
+          </label>
+          <label className="relative flex items-center gap-3 rounded-full pl-5 pr-12" style={{ minHeight: 56, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--text-subtle)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+            <input id="login-password" type={showPassword ? 'text' : 'password'} placeholder="Password" aria-label="Password" value={password} autoFocus={!!email}
+              onChange={e => setPassword(e.target.value)} required autoComplete="current-password" className="flex-1 min-w-0 bg-transparent outline-none text-[16px]" style={{ color: 'var(--text-primary)' }} />
             <EyeButton shown={showPassword} onClick={() => setShowPassword(!showPassword)} />
-          </div>
-          <div className="text-right mt-2 text-[12.5px]">
+          </label>
+          <div className="text-right -mt-1 px-2 text-[13px]">
             <Link href="/auth/forgot-password" style={authLink}>Forgot password?</Link>
           </div>
-          <button type="submit" className="btn-main btn-main-lime mt-3.5" style={{ borderRadius: 16 }} disabled={loading}>
-            {loading ? 'Logging in…' : 'Log in'}
+          <button type="submit" disabled={loading} className="w-full rounded-full flex items-center justify-center gap-2 text-[16px] font-black disabled:opacity-70"
+            style={{ minHeight: 56, background: passkeySupported ? 'var(--brand-primary)' : 'var(--lime)', color: passkeySupported ? 'var(--brand-primary-on, #fff)' : '#14181d' }}>
+            {loading ? 'Logging in\u2026' : 'Log in'}
+            {!loading && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>}
           </button>
         </form>
-        {passkeySupported && (
-          <>
-            <div className="flex items-center gap-3 my-4">
-              <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-              <span className="text-xs" style={{ color: 'var(--text-subtle)' }}>or</span>
-              <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-            </div>
-            <button type="button" onClick={handlePasskeyLogin} disabled={passkeyLoading} data-testid="passkey-login"
-              className="w-full py-3.5 rounded-2xl text-[14.5px] font-extrabold transition-all flex items-center justify-center gap-2"
-              style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
-              <Fingerprint size={18} strokeWidth={2} />
-              {passkeyLoading ? 'Waiting for fingerprint…' : 'Use fingerprint or face'}
-            </button>
-          </>
-        )}
-      </AuthCard>
+      )}
     </AuthShell>
   )
 }

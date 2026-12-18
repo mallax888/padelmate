@@ -42,14 +42,16 @@ export default function BookedCelebration({ firstName, ticket, onDone, shareText
       {ticket && (
         <div className="pc-ticket w-full mt-5 text-left">
           <BookingTicket courtName={ticket.courtName} dateLabel={ticket.dateLabel} time={ticket.time} endTime={ticket.endTime} lengthLabel={ticket.lengthLabel}
-            venueName={ticket.venueName} you={ticket.you} friends={[]} priceLabel="You paid" price={ticket.price} />
+            venueName={ticket.venueName} venueInside={!!ticket.venueName} you={ticket.you} friends={[]} priceLabel="You paid" price={ticket.price} />
         </div>
       )}
       {(shareText || calendar) && (
         <div className="pc-ticket grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 w-full" data-testid="booked-next">
           {shareText && (
             <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" data-testid="booked-share"
-              className="btn-main btn-main-lime inline-flex items-center justify-center gap-2" style={{ minHeight: 48 }}>💬 Tell your group</a>
+              className="btn-main btn-main-lime inline-flex items-center justify-center gap-2" style={{ minHeight: 48 }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              Tell your group</a>
           )}
           {calendar && <div className="[&>*]:!min-h-[48px] [&>*]:!text-[14.5px] [&>*]:!font-extrabold [&>*]:!rounded-[14px]">{calendar}</div>}
         </div>

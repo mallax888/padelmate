@@ -859,7 +859,7 @@ function MyBookingsListInner({
 
       {hasUpcoming && justPaid && <PushRemindersPrompt highlight />}
 
-      <SidePanelLayout panelFirstOnPhone anchor="[data-testid=booking-row], [data-testid=joined-row], [data-testid=past-row]" panel={<>
+      <SidePanelLayout panelFirstOnPhone anchor="[data-testid=regular-series], [data-testid=booking-row], [data-testid=joined-row], [data-testid=past-row]" panel={<>
         <div className="hidden lg:block">
           <PanelCard title="Your account" testId="my-account">
             <PanelRow label="Credit to spend" value={formatPrice(profile?.credits ?? 0, currencyForRegion(VENUES.find(v => v.slug === homeSlug)?.region))} strong={(profile?.credits ?? 0) > 0 ? 'var(--brand-green)' : undefined} />
