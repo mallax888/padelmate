@@ -36,6 +36,15 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
   const [planFor, setPlanFor] = useState<{ id: string; name: string; tier: string } | null>(null)
   const open = openId ? players.find(p => p.id === openId) ?? null : null
   // On a computer a tap opens the player beside the list; on a phone it goes to their page as before.
+  // What a row shows on its right: credits, money owed, booked, or games. On a computer it sits on the right; on a phone it
+  // moves under the name, so nothing is squeezed beside the Message button.
+  const rowInfo = (p: ClubPlayer, phone: boolean) => segment === 'members'
+    ? <span className="text-[13px]" data-testid={phone ? undefined : 'row-credits'} style={{ color: 'var(--text-muted)' }}><b className="text-[15px]" style={{ color: 'var(--label-blue)' }}>{p.credits ?? 0}</b> {p.credits === 1 ? 'credit' : 'credits'}</span>
+    : showMoney && p.owes > 0
+    ? <MoneyBubble kind="loss" size={12} testId={phone ? undefined : 'row-owes'}>owes {formatPrice(p.owedAmount ?? 0, currency)}</MoneyBubble>
+    : showMoney && p.booked > 0 ? <span className="text-[13.5px] font-extrabold" style={{ color: 'var(--go-text)' }}>{formatPrice(p.booked, currency)} <span className="font-semibold" style={{ color: 'var(--text-muted)' }}>booked</span></span>
+    : p.games ? <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>{`${p.games} ${p.games === 1 ? 'game' : 'games'}`}</span>
+    : phone ? null : <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>not played yet</span>
   const choose = (e: React.MouseEvent, id: string) => { if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) { e.preventDefault(); setOpenId(id) } }
   const [view, setView] = useState<Segment | 'contacts'>(SEGMENTS.some(x => x.key === initialSegment) ? (initialSegment as Segment) : 'all')
   const [planFilter, setPlanFilter] = useState<string>(initialPlan ?? 'all') // Club members: which plan
@@ -214,19 +223,13 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
                   <span className="block text-[15px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}{p.memberNumber != null && <span className="ml-1.5 text-[12px] font-bold" style={{ color: 'var(--text-subtle)' }} data-testid="member-number">#{p.memberNumber}</span>}</span>
                   <span className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
                     {p.member && <span className="text-[11px] font-extrabold rounded-full px-2 py-px" data-testid="plan-badge" style={{ background: 'rgba(156,194,255,0.14)', color: 'var(--label-blue)' }}>{planName(p.tier, p.planLabel)}</span>}
-                    <span>{p.member ? '' : 'Casual · '}{lastPlayedLabel(p, today)}</span>
+                    <span className="whitespace-nowrap">{p.member ? '' : 'Casual · '}{lastPlayedLabel(p, today)}</span>
+                    {rowInfo(p, true) && <span className="sm:hidden whitespace-nowrap" data-testid="row-info-phone">{rowInfo(p, true)}</span>}
                     {p.viaLink && <span className="text-[10px] font-black rounded-full px-2 py-0.5" data-testid="via-link-tag" style={{ background: 'rgba(156,194,255,0.14)', color: 'var(--label-blue)' }}>via link</span>}
                   </span>
                 </span>
               </Link>
-              <span className="shrink-0 text-right">
-                {segment === 'members'
-                  ? <span className="text-[13px]" data-testid="row-credits" style={{ color: 'var(--text-muted)' }}><b className="text-[15px]" style={{ color: 'var(--label-blue)' }}>{p.credits ?? 0}</b> {p.credits === 1 ? 'credit' : 'credits'}</span>
-                  : showMoney && p.owes > 0
-                  ? <MoneyBubble kind="loss" size={12} testId="row-owes">owes {formatPrice(p.owedAmount ?? 0, currency)}</MoneyBubble>
-                  : showMoney && p.booked > 0 ? <span className="text-[13.5px] font-extrabold" style={{ color: 'var(--go-text)' }}>{formatPrice(p.booked, currency)} <span className="font-semibold" style={{ color: 'var(--text-muted)' }}>booked</span></span>
-                  : <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>{p.games ? `${p.games} ${p.games === 1 ? 'game' : 'games'}` : 'not played yet'}</span>}
-              </span>
+              <span className="shrink-0 text-right hidden sm:block">{rowInfo(p, false)}</span>
               {canMessage && <button type="button" onClick={() => setTarget({ playerId: p.id, name: p.name })} data-testid="message-one" className="shrink-0 lg:hidden rounded-full px-3 py-1.5 text-[11.5px] font-extrabold" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>Message</button>}
             </div>
           )})}
