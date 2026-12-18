@@ -1,0 +1,27 @@
+// On a phone, the More menu never traps you: the bottom bar stays visible and tappable while it's open, tapping the
+// tab you came from (or More again) closes it, and Back closes it too.
+import { chromium, open, visit, ok, done } from './kit.mjs'
+const b = await chromium.launch()
+const a = await open(b, 'alice', { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }); const p = a.page
+const menu = () => p.locator('[data-testid=more-menu]').count()
+const onTop = sel => p.evaluate(s => { const el = document.querySelector(s); if (!el) return false; const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && el.contains(hit) }, sel)
+await visit(p, '/mybookings')
+await p.locator('[data-testid=tab-more]').click(); await p.waitForTimeout(300)
+ok('More opens the menu', await menu() === 1)
+ok('…and the Bookings tab is still showing and tappable', await onTop('[data-testid=tab-bar] a[href="/mybookings"]'))
+const menuBottom = await p.evaluate(() => document.querySelector('[data-testid=more-menu]').getBoundingClientRect().bottom)
+const barTop = await p.evaluate(() => document.querySelector('[data-testid=tab-bar]').getBoundingClientRect().top)
+ok('…the menu stops above the bottom bar', menuBottom <= barTop + 1, `${menuBottom} / ${barTop}`)
+await p.locator('[data-testid=tab-bar] a[href="/mybookings"]').click(); await p.waitForTimeout(400)
+ok('Tapping Bookings closes the menu, back on My bookings', await menu() === 0 && new URL(p.url()).pathname === '/mybookings')
+await p.locator('[data-testid=tab-more]').click(); await p.waitForTimeout(300)
+await p.locator('[data-testid=tab-more]').click(); await p.waitForTimeout(300)
+ok('Tapping More again closes it', await menu() === 0)
+await p.locator('[data-testid=tab-more]').click(); await p.waitForTimeout(300)
+await p.goBack(); await p.waitForTimeout(400)
+ok('Back closes it and stays on My bookings', await menu() === 0 && new URL(p.url()).pathname === '/mybookings')
+await p.locator('[data-testid=tab-more]').click(); await p.waitForTimeout(300)
+await p.locator('[data-testid=tab-bar] a[href="/home"]').click(); await p.waitForURL(u => u.pathname === '/home'); await p.waitForTimeout(300)
+ok('Tapping Home from the menu goes Home with the menu closed', await menu() === 0)
+ok('No page errors', a.errors.length === 0, a.errors.join(' | '))
+await done(b)

@@ -301,6 +301,9 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   }, [])
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
+  // The bottom bar's height, so the More menu can stop just above it (the bar stays visible and tappable).
+  const [tabH, setTabH] = useState(72)
+  useEffect(() => { if (menuOpen && tabBar.current) setTabH(tabBar.current.offsetHeight) }, [menuOpen])
 
   const handleSignOut = async () => {
     await signOut()
@@ -324,7 +327,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   // no trip to the server. (From any other page it is a normal link.)
   const quickTab = (e: React.MouseEvent, href: string) => {
     const m = href.match(/^\/admin\?tab=([a-z]+)$/)
-    if (pathname !== '/admin' || !m || e.metaKey || e.ctrlKey || e.shiftKey) return
+    if (pathname !== '/admin' || !m || e.metaKey || e.ctrlKey || e.shiftKey) { if (menuOpen) menuToGo(); return }
     e.preventDefault()
     const url = new URL(window.location.href); url.searchParams.set('tab', m[1])
     window.history.replaceState(null, '', url.toString())
@@ -406,7 +409,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
       </nav>
 
       {/* Mobile bottom tab bar: docked flush with the bottom of the screen (not floating), solid, with a thin top line */}
-      <nav ref={tabBar} data-testid="tab-bar" className="fixed left-0 right-0 bottom-0 z-40 md:hidden flex items-center justify-around gap-0.5 px-1.5 pt-2"
+      <nav ref={tabBar} data-testid="tab-bar" className={`fixed left-0 right-0 bottom-0 ${menuOpen ? 'z-[60]' : 'z-40'} md:hidden flex items-center justify-around gap-0.5 px-1.5 pt-2`}
         style={{
           paddingBottom: 'calc(10px + env(safe-area-inset-bottom))',
           background: 'var(--bg-surface)',
@@ -421,7 +424,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               <TabBarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
             ))
           : TAB_BAR_ITEMS.map(item => (
-              <TabBarLink key={item.href} href={item.href} label={item.label} active={lit(item.href)} />
+              <TabBarLink key={item.href} href={item.href} label={item.label} active={lit(item.href)} onClick={() => { if (menuOpen) menuToGo() }} />
             ))}
         <button onClick={() => setMenuOpen(!menuOpen)} aria-current={moreLit ? 'page' : undefined} data-testid="tab-more" className="flex items-center justify-center transition-all" style={{
           flexDirection: 'column',
@@ -549,11 +552,11 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               Sign out at the very bottom) stays reachable regardless of how
               tall the content gets (nav items + Specials) or how short the
               screen is. */}
-          <div className="fixed top-14 left-0 right-0 z-50 md:hidden overflow-y-auto"
+          <div data-testid="more-menu" className="fixed top-14 left-0 right-0 z-50 md:hidden overflow-y-auto"
             style={{
               background: 'var(--bg-surface)',
               borderBottom: '1px solid var(--border)',
-              maxHeight: 'calc(100vh - 56px)',
+              maxHeight: `calc(100dvh - 56px - ${tabH}px)`,
               paddingBottom: 'env(safe-area-inset-bottom)',
             }}>
             <div className="px-4 py-3 space-y-1">
