@@ -34,6 +34,7 @@ export default function PlayOpening({ next, hello, name, photo }: { next: NextGa
       onTouchStart={e => { touchY.current = e.touches[0].clientY }}
       onTouchEnd={e => { if (touchY.current !== null && touchY.current - e.changedTouches[0].clientY > 60 && next) open(); touchY.current = null }}>
       <style dangerouslySetInnerHTML={{ __html: `
+        html, body { background: #14181d; color-scheme: dark; scrollbar-gutter: auto; overflow-y: auto; }
         /* The ball drops in, bounces twice (squashing as it lands), then winks: a twinkle of light and a brighter glow. 2.6s, once. */
         @keyframes pt-drop { 0% { transform: translateY(-320px); opacity: 0; animation-timing-function: cubic-bezier(.5,0,1,1) } 4% { opacity: 1 }
           18% { transform: translateY(0); animation-timing-function: cubic-bezier(0,0,.5,1) } 31% { transform: translateY(-100px); animation-timing-function: cubic-bezier(.5,0,1,1) }
@@ -119,7 +120,7 @@ export default function PlayOpening({ next, hello, name, photo }: { next: NextGa
               </Link>
             </>
           )}
-          <Link href="/home" className="block text-center text-[13px] font-bold mt-3 py-1" style={{ color: 'rgba(255,255,255,.6)' }} data-testid="play-skip">{next ? 'Tap or swipe up for Home' : 'Skip to Home'}</Link>
+          <Link href="/home" className="block text-center text-[13px] font-bold mt-3 py-1" style={{ color: 'rgba(255,255,255,.6)' }} data-testid="play-skip">{next ? <>{/* A phone says tap or swipe; a computer with a mouse says click. */}<span className="[@media(hover:hover)_and_(pointer:fine)]:hidden">Tap or swipe up for Home</span><span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">Click for Home</span></> : 'Skip to Home'}</Link>
         </div>
       </div>
     </main>
