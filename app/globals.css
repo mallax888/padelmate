@@ -45,7 +45,7 @@
   --team2:              #965a00;
   --team2-muted:        rgba(184,110,0,0.12);
   --amber-muted:        rgba(234,88,12,0.10);
-  --amber-fill:         #ea580c; /* bars, dots and the solid "Due" pill: one orange */
+  --amber-fill:         #F28C38; /* bars, dots and the solid "Due" pill: one orange, the same in light and dark */
   --amber-edge:         rgba(234,88,12,0.45);
   /* Opened booking: Chat and Cover the rest are blue outlines; Pay is the one solid blue. */
   --chat-quiet-fg:      var(--brand-primary);
@@ -57,9 +57,9 @@
   --cover-justify:      center;
   --cover-dot-bg:       transparent;
   --cover-dot-fg:       var(--brand-primary);
-  --due-chip-bg:        #ea580c;
-  --due-chip-fg:        #ffffff;
-  --due-chip-edge:      #ea580c;
+  --due-chip-bg:        #F28C38;
+  --due-chip-fg:        #1a1205;
+  --due-chip-edge:      #F28C38;
   --glow-primary:       0 0 16px 0 #1F5FB533;
   --glow-accent:        0 0 16px 0 #D8380F3D;
   --brand-blue:         #2563EB;
@@ -116,7 +116,7 @@
   --team2:              #ffb547;
   --team2-muted:        rgba(255,181,71,0.14);
   --amber-muted:        rgba(255,181,71,0.14);
-  --amber-fill:         #ffb547;
+  --amber-fill:         #F28C38;
   --amber-edge:         rgba(245,158,11,0.45);
   /* Opened booking, dark mode: the same blue outlines, in a lighter blue that reads on dark. */
   --chat-quiet-fg:      var(--brand-primary);
@@ -128,9 +128,9 @@
   --cover-justify:      center;
   --cover-dot-bg:       transparent;
   --cover-dot-fg:       var(--brand-primary);
-  --due-chip-bg:        rgba(255,181,71,0.14);
-  --due-chip-fg:        #ffb547;
-  --due-chip-edge:      rgba(245,158,11,0.45);
+  --due-chip-bg:        #F28C38;
+  --due-chip-fg:        #1a1205;
+  --due-chip-edge:      #F28C38;
   --brand-accent:       #FF5233;
   --brand-accent-on:    #2B0800;
   --brand-primary-muted:#86BBF726;
