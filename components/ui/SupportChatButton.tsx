@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
+
 declare global {
   interface Window {
     Tawk_API?: { toggle?: () => void }
@@ -7,14 +9,31 @@ declare global {
 }
 
 export default function SupportChatButton() {
+  // The page keeps room for a scrollbar on the right (so pages never jump sideways), so the bubble's real gap from the
+  // right edge of the window can be wider than 24px. Measure that real gap and use it for the bottom too, so the
+  // bubble is the same distance from the side and the bottom on every computer.
+  const ref = useRef<HTMLButtonElement>(null)
+  const [bottom, setBottom] = useState(24)
+  useEffect(() => {
+    const measure = () => {
+      const el = ref.current
+      if (!el || !el.offsetWidth) return
+      const sideGap = Math.round(window.innerWidth - el.getBoundingClientRect().right)
+      setBottom(Math.max(24, sideGap))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
   return (
     <button
+      ref={ref}
       onClick={() => window.Tawk_API?.toggle?.()}
       aria-label="Open support chat"
       className="support-chat-float hidden md:flex fixed items-center justify-center rounded-full"
       style={{
         right: 24,
-        bottom: 24,
+        bottom,
         width: 52,
         height: 52,
         zIndex: 45,
