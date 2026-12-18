@@ -32,6 +32,17 @@ await visit(p, '/find-a-game')
 ok('Open play: the Find me a game card is at the top', await p.locator('[data-testid=fmg-card][data-state=none]').count() === 1)
 await p.locator('[data-testid=fmg-card]').click(); await p.waitForURL(u => u.pathname === '/find-a-game/me'); await p.waitForSelector('[data-testid=fmg-form]')
 ok('Find me a game: the week grid, clubs and Friendly/Competitive', await p.locator('[data-testid=fmg-cell]').count() === 21 && await p.locator('[data-testid=fmg-clubs] button[aria-pressed=true]').count() >= 1)
+{
+  const more = p.locator('[data-testid=fmg-more-clubs]')
+  if (await more.count()) {
+    await more.click(); await p.waitForSelector('[data-testid=fmg-club-sheet]')
+    const all = await p.locator('[data-testid=fmg-sheet-club]').count()
+    await p.fill('[data-testid=fmg-club-search]', 'zzzz'); const none = await p.locator('[data-testid=fmg-sheet-club]').count()
+    await p.fill('[data-testid=fmg-club-search]', ''); await p.click('[data-testid=fmg-club-done]')
+    ok('More clubs: a search sheet with every club that filters as you type', all > 4 && none === 0 && await p.locator('[data-testid=fmg-club-sheet]').count() === 0)
+  }
+  ok('Friendly and Competitive are two cards, Friendly picked', await p.locator('[data-testid=fmg-kind-friendly][aria-checked=true]').count() === 1 && await p.locator('[data-testid=fmg-kind-competitive][aria-checked=false]').count() === 1)
+}
 ok('…the button waits until a time is tapped', await p.locator('[data-testid=fmg-go]').isDisabled())
 await p.locator(`[data-testid=fmg-cell][aria-label="${D1} Morning"]`).click()
 ok('…tapping a time ticks it', await p.locator(`[data-testid=fmg-cell][aria-label="${D1} Morning"][aria-pressed=true]`).count() === 1 && /1 time/.test(await p.locator('[data-testid=fmg-summary]').innerText()))

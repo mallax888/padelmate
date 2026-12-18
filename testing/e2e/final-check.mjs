@@ -33,6 +33,9 @@ try {
   ok('After sign-up: a Check your email card that stays', /Check your email/.test(await ap.locator('[data-testid=check-email]').textContent() ?? ''))
   ok('…naming the address, which is filled in', /new\.player@test\.nz/.test(await ap.locator('[data-testid=check-email]').textContent() ?? '') && await ap.inputValue('#login-email') === 'new.player@test.nz')
   await visit(ap, '/auth/login')
+  ok('Log in opens one tap first: Google, and email behind its own button', await ap.locator('[data-testid=google-button]').count() === 1 && await ap.locator('#login-email').count() === 0 && await ap.locator('[data-testid=login-with-email]').count() === 1)
+  await ap.click('[data-testid=login-with-email]')
+  ok('…tapping it shows the email form', await ap.locator('#login-email').isVisible())
   ok('An ordinary log in has no such card', await ap.locator('[data-testid=check-email]').count() === 0)
 
   // A player cancels: the app's own sheet, Keep it does nothing, Cancel booking cancels.

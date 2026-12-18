@@ -17,6 +17,8 @@ import GameCountdown from '@/components/home/GameCountdown'
 import NextGameCourt from '@/components/home/NextGameCourt'
 import { DUE_CHIP } from '@/components/ui/PayButton'
 
+const PILL = 'text-[10.5px] font-black uppercase rounded-full px-2.5 py-0.5 whitespace-nowrap'
+
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 const label = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
 const SOFT = '#cfe0ff'
@@ -313,8 +315,9 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                           <span className="block text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{b.courts?.name ?? 'Court'}{v ? ` · ${v.name.split(' ').slice(-1)[0]}` : ''}</span>
                         </span>
                         <span className="shrink-0 flex flex-col items-end gap-1">
-                          {owes ? <span className="text-[10.5px] font-black rounded-full px-2.5 py-0.5 whitespace-nowrap" style={DUE_CHIP}>Pay your share</span>
-                            : b.regular_id ? <span data-testid="coming-up-weekly" className="text-[10.5px] font-black rounded-full px-2 py-0.5 whitespace-nowrap" style={{ background: 'rgba(212,245,60,.14)', color: 'var(--lime-tag)', border: '1px solid rgba(212,245,60,.4)', letterSpacing: '0.04em' }}>WEEKLY</span> : null}
+                          {/* One pill style for both reminders: solid, dark writing, same size. Orange = money to pay, lime = weekly game. */}
+                          {owes ? <span data-testid="coming-up-owes" className={PILL} style={{ ...DUE_CHIP, letterSpacing: '0.04em' }}>Pay your share</span>
+                            : b.regular_id ? <span data-testid="coming-up-weekly" className={PILL} style={{ background: '#d4f53c', color: '#1a2205', border: '1px solid #d4f53c', letterSpacing: '0.04em' }}>Weekly</span> : null}
                           <span className="text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="coming-up-in">{inDays(b.date, todayDate)}</span>
                         </span>
                       </Link>

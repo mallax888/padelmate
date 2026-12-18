@@ -112,7 +112,7 @@ const NAV_ITEMS = [
   { href: '/home',        label: 'Home' },
   { href: '/book',        label: 'Book a court' },
   { href: '/mybookings',  label: 'My bookings' },
-  { href: '/find-a-game', label: 'Open play' },
+  { href: '/find-a-game', label: 'Play' },
   { href: '/membership',  label: 'Membership' },
   { href: '/lessons',     label: 'Lessons' },
   { href: '/gift',        label: 'Gift cards' },
@@ -130,7 +130,7 @@ const TAB_BAR_ITEMS = [
   { href: '/home',        label: 'Home' },
   { href: '/book',        label: 'Book' },
   { href: '/mybookings',  label: 'Bookings' },
-  { href: '/find-a-game', label: 'Open play' },
+  { href: '/find-a-game', label: 'Play' },
 ]
 
 // Two club modes, one job each. Manager mode runs the day and never shows money; Owner mode answers

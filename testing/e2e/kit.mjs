@@ -20,7 +20,7 @@ export async function open(browser, who, opts = {}) {
   page.on('response', async r => { try { const u = r.url(); if (u.includes(':54321') || u.startsWith(BASE)) bodies.push({ u, t: await r.text() }) } catch {} })
   page.on('pageerror', e => errors.push(String(e).slice(0, 200)))
   if (who) {
-    await page.goto(`${BASE}/auth/login`); await page.fill('#login-email', PEOPLE[who].email); await page.fill('input[type=password]', 'pw12345678')
+    await page.goto(`${BASE}/auth/login?with=email`); await page.fill('#login-email', PEOPLE[who].email); await page.fill('input[type=password]', 'pw12345678')
     await page.click('button[type=submit]'); await page.waitForURL(u => !u.pathname.startsWith('/auth'), { timeout: 30000 })
   }
   return { ctx, page, bodies, errors }

@@ -16,7 +16,7 @@ sql(`insert into auth.users (id, email, encrypted_password, raw_user_meta_data) 
   update profiles set email = '${NEW.email}' where id = '${NEW.id}'`)
 const login = async (b, email) => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage()
-  await page.goto(`${BASE}/auth/login`); await page.fill('#login-email', email); await page.fill('input[type=password]', 'pw12345678')
+  await page.goto(`${BASE}/auth/login?with=email`); await page.fill('#login-email', email); await page.fill('input[type=password]', 'pw12345678')
   await page.click('button[type=submit]'); await page.waitForURL(u => !u.pathname.startsWith('/auth'), { timeout: 30000 })
   return page
 }

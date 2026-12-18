@@ -9,7 +9,7 @@ import { loadMatchCounts } from '@/lib/matchmaking-server'
 import FindMeCard from '@/components/findgame/FindMeCard'
 import { viewMine, type MineView } from '@/lib/find-game-server'
 
-export const metadata = { title: 'Open play' }
+export const metadata = { title: 'Play' }
 
 export default async function FindGamePage() {
   const supabase = createServerClient()
@@ -62,13 +62,17 @@ export default async function FindGamePage() {
 
   return (
     <div>
+      {/* Layout A: one page called Play, with two clear sections, each with its own heading. */}
       <div className="mb-6" style={{ userSelect: 'none' }}>
-        <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Open play</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-          Games you can join, soonest first — or open one of your own when you book
-        </p>
+        <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Play</h1>
+        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Let us find you a game, or join one that&apos;s already open</p>
       </div>
-      <div className="max-w-[640px]"><FindMeCard mine={mine} /></div>
+      <section aria-labelledby="fmg-heading" className="mb-8">
+        <SectionHead id="fmg-heading" title="Find me a game" line="Matched to your level, with the court booked for you" />
+        <FindMeCard mine={mine} />
+      </section>
+      <SectionHead id="open-heading" title="Open play" line="Games with a spot left, soonest first"
+        count={(matches ?? []).length} />
       <SidePanelLayout anchor="[data-testid=your-level], [data-testid=open-game], [data-testid=open-play-empty]" panel={<>
         <PanelCard title="How open play works" testId="open-play-how">
           <ol className="text-[13.5px] leading-relaxed list-decimal pl-4 space-y-1" style={{ color: 'var(--text-muted)' }}>
@@ -98,6 +102,22 @@ export default async function FindGamePage() {
           matchCounts={matchCounts}
         />
       </SidePanelLayout>
+    </div>
+  )
+}
+
+function SectionHead({ id, title, line, count }: { id: string; title: string; line: string; count?: number }) {
+  return (
+    <div className="flex items-end justify-between gap-3 mb-3" data-testid={`section-${id}`}>
+      <div className="min-w-0">
+        <h2 id={id} className="text-[19px] font-black leading-tight flex items-center gap-2" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+          {title}
+          {count !== undefined && count > 0 && (
+            <span className="text-[11.5px] font-black rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{count}</span>
+          )}
+        </h2>
+        <p className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{line}</p>
+      </div>
     </div>
   )
 }

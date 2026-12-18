@@ -28,9 +28,10 @@ const REASONS: [string, string][] = [
   ['🏆', 'Track every match and climb the ladder'],
 ]
 
-export default function AuthShell({ title, subtitle, centered = false, back, club, children, footer }: {
+export default function AuthShell({ title, subtitle, centered = false, back, club, children, footer, heading }: {
   title: string; subtitle?: string; centered?: boolean; back?: { href: string; label: string }
   club?: string | null; children: ReactNode; footer?: ReactNode
+  heading?: ReactNode // a page's own big heading (log in's LET'S PLAY), in place of the mark + title
 }) {
   return (
     <div className="min-h-screen md:grid md:grid-cols-2" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
@@ -54,17 +55,21 @@ export default function AuthShell({ title, subtitle, centered = false, back, clu
       <main className="flex justify-center px-4 py-6 md:items-center md:py-10"
         style={{ background: 'radial-gradient(120% 50% at 50% 0%, var(--brand-primary-muted), transparent 60%)' }}>
         <div className="w-full max-w-[400px]">
-          {centered ? (
+          {heading ? (
+            <div className="md:hidden mt-2"><BrandMark size={17} /></div>
+          ) : centered ? (
             <div className="text-center mt-6 mb-6 md:hidden"><BrandMark size={30} stacked /></div>
           ) : (
             <div className="md:hidden mt-2"><BrandMark size={15} /></div>
           )}
           {/* Always a way back: the page's own (Back to log in), else the front page. */}
           <Link href={(back ?? { href: '/' }).href} className="inline-flex items-center text-[13px] font-extrabold mt-4 md:mt-0" style={{ color: 'var(--brand-primary-text)', minHeight: 32 }} data-testid="auth-back">‹ {(back ?? { label: 'Back' }).label}</Link>
-          <div className={centered ? 'text-center md:text-left mb-5' : 'mt-3 mb-5'}>
-            <h1 className={`${centered ? 'hidden md:block' : ''} text-[28px] md:text-[30px] font-black leading-tight`} style={{ border: 0, padding: 0, letterSpacing: '-0.02em' }}>{title}</h1>
-            {subtitle && <p className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>}
-          </div>
+          {heading ?? (
+            <div className={centered ? 'text-center md:text-left mb-5' : 'mt-3 mb-5'}>
+              <h1 className={`${centered ? 'hidden md:block' : ''} text-[28px] md:text-[30px] font-black leading-tight`} style={{ border: 0, padding: 0, letterSpacing: '-0.02em' }}>{title}</h1>
+              {subtitle && <p className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>}
+            </div>
+          )}
           {children}
           {footer && <div className="note-under text-center space-y-1">{footer}</div>}
         </div>

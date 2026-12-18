@@ -24,7 +24,7 @@ ok('Anyone can read the Delete your account page', /What happens/.test(pub) && /
 
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage()
 const errors = []; p.on('pageerror', e => errors.push(String(e)))
-await p.goto(`${BASE}/auth/login`); await p.fill('#login-email', EMAIL); await p.fill('input[type=password]', 'pw12345678'); await p.click('button[type=submit]')
+await p.goto(`${BASE}/auth/login?with=email`); await p.fill('#login-email', EMAIL); await p.fill('input[type=password]', 'pw12345678'); await p.click('button[type=submit]')
 await p.waitForURL(u => !u.pathname.startsWith('/auth'), { timeout: 30000 })
 await visit(p, `/players/${id}`)
 ok('Own profile: a Delete my account link', await p.locator('[data-testid=delete-account-link]').count() === 1)
@@ -45,7 +45,7 @@ ok('Their login is closed (email changed, old password no longer works)', sql(`s
 ok('Past booking kept without their name', sql(`select count(*) from bookings where notes = '${NOTE}' and user_id = '${id}'`) === '2')
 ok('Notifications cleared', sql(`select count(*) from notifications where user_id = '${id}'`) === '0')
 const again = await b.newContext(); const ap = await again.newPage()
-await ap.goto(`${BASE}/auth/login`); await ap.fill('#login-email', EMAIL); await ap.fill('input[type=password]', 'pw12345678'); await ap.click('button[type=submit]'); await ap.waitForTimeout(2500)
+await ap.goto(`${BASE}/auth/login?with=email`); await ap.fill('#login-email', EMAIL); await ap.fill('input[type=password]', 'pw12345678'); await ap.click('button[type=submit]'); await ap.waitForTimeout(2500)
 ok('Signing in again with the old details fails', new URL(ap.url()).pathname.startsWith('/auth'), ap.url())
 
 const al = await open(b, 'alice', { viewport: { width: 390, height: 844 } })

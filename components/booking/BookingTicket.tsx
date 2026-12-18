@@ -38,8 +38,10 @@ export function Avatars({ names, plus = false, size = 38 }: { names: string[]; p
   )
 }
 
-export default function BookingTicket({ courtName, dateLabel, time, endTime, lengthLabel, venueName, you, friends, who, weekly, priceLabel, price, courtTotal, onEdit, onChangeVenue, onChangePlayers, onChangeWeekly, courtPicked, onChangeCourt }: {
+export default function BookingTicket({ courtName, dateLabel, time, endTime, lengthLabel, venueName, venueInside, you, friends, who, weekly, priceLabel, price, courtTotal, onEdit, onChangeVenue, onChangePlayers, onChangeWeekly, courtPicked, onChangeCourt }: {
   courtName: string; dateLabel: string; time: string; endTime: string; lengthLabel: string; venueName: string
+  // venueInside: the club sits on the ticket under the tear line (used on "You're booked!", where nothing else goes there)
+  venueInside?: boolean
   you: string; friends: string[]
   // who: undefined while the question is still open, otherwise the words for the line ("You + Jonesy", "Just you")
   who?: string; weekly?: string
@@ -74,6 +76,12 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
                 <span className="text-[15px] font-extrabold truncate">{who}</span>
               </button>
             )}
+            {venueInside && (
+              <span data-testid="ticket-venue" className="flex items-center gap-2 text-[15px] font-extrabold min-w-0">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0, color: SOFT }}><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                <span className="truncate">{venueName}</span>
+              </span>
+            )}
             {weekly !== undefined && (
               <button type="button" onClick={onChangeWeekly} aria-label="Change Every week" data-testid="answered-regular" className="text-[12.5px] font-semibold text-left" style={{ color: SOFT }}>{weekly}</button>
             )}
@@ -84,7 +92,7 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3 px-1.5 pt-2.5">
+      {!venueInside && <div className="flex items-center justify-between gap-3 px-1.5 pt-2.5">
         <span className="text-[13px] min-w-0 truncate" style={{ color: 'var(--text-muted)' }}>
           {onChangeVenue
             ? <button type="button" onClick={onChangeVenue} aria-label="Change Where" data-testid="answered-where" className="font-semibold">{venueName}</button>
@@ -100,7 +108,7 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
           <button type="button" onClick={onEdit} aria-label="Change Your booking" className="text-[13px] font-extrabold rounded-full px-3.5 py-1.5 shrink-0"
             style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>Edit</button>
         )}
-      </div>
+      </div>}
     </div>
   )
 }

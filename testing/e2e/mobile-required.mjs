@@ -10,7 +10,7 @@ sql(`insert into auth.users (id, email, encrypted_password, raw_user_meta_data) 
 sql(`update public.profiles set email = 'join@test.nz', full_name = 'Sam Join', onboarding_completed = false, phone = null where id = '${NEW}'`)
 // An account from before every player was asked for a number: joined, no mobile.
 sql(`update public.profiles set email = 'older@test.nz', full_name = 'Olive Older', onboarding_completed = true, phone = null, home_venue_slug = 'auckland-takapuna' where id = '${OLD}'`)
-const login = async (p, email) => { await p.goto(BASE + '/auth/login'); await p.fill('#login-email', email); await p.fill('input[type=password]', 'pw12345678'); await p.click('button[type=submit]') }
+const login = async (p, email) => { await p.goto(BASE + '/auth/login?with=email'); await p.fill('#login-email', email); await p.fill('input[type=password]', 'pw12345678'); await p.click('button[type=submit]') }
 const b = await chromium.launch()
 try {
   // 1. Joining: the mobile step can't be skipped.
