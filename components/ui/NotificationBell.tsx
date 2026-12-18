@@ -162,6 +162,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   // needing payment (or released) opens My bookings, everything else the game finder.
   const destinationFor = (type: string) =>
     type.startsWith('chat:') ? `/chat/${type.slice(5)}`
+    : type.startsWith('game:') ? `/find-a-game/match/${type.slice(5)}`
     : type === 'chat_report' ? '/admin/today'
     : type.startsWith('league_') ? '/leagues'
     : type === 'club_open' ? '/book'
@@ -184,6 +185,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     if (type === 'share_covered' || type === 'split_paid' || type === 'invite_joined' || type === 'join_accepted') return { tone: 'paid', mark: type === 'join_accepted' ? '✓' : '$', group: type === 'join_accepted' ? 'games' : 'money' }
     if (/split|share_cover_due|regular_payment|booking_released/.test(type)) return { tone: 'todo', mark: '!', group: 'money' }
     if (type.startsWith('chat:')) return { tone: 'game', mark: '💬', group: 'games' }
+    if (type.startsWith('game:')) return { tone: 'game', mark: '★', group: 'games' }
     if (type === 'chat_report') return { tone: 'todo', mark: '!', group: 'other' }
     if (type === 'join_request') return { tone: 'todo', mark: '?', group: 'games' }
     if (type === 'club_open') return { tone: 'paid', mark: '★', group: 'games' }

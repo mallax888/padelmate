@@ -19,7 +19,9 @@ export async function POST(request: Request) {
     if (!session) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
-    const { bookingId, courtName, date, time, useGift } = await request.json()
+    const { bookingId, courtName, date, time, useGift, returnTo } = await request.json()
+    // Find me a game sends players back to the game they just paid for; only that page is allowed.
+    const back = typeof returnTo === 'string' && /^\/find-a-game\/match\/[0-9a-f-]{36}$/i.test(returnTo) ? returnTo : null
 
     const admin = createAdminClient()
     const verified = await verifyAndCorrectBookingPrice(admin, bookingId)
@@ -75,7 +77,7 @@ export async function POST(request: Request) {
       }
       await settleGift(admin, bookingId)
       await sendPaidBookingEmail(admin, bookingId, getAppUrl(request), 'paid with gift credit')
-      return NextResponse.json({ paid: true, url: `${getAppUrl(request)}/mybookings?payment=success` })
+      return NextResponse.json({ paid: true, url: back ? `${getAppUrl(request)}${back}?paid=1` : `${getAppUrl(request)}/mybookings?payment=success` })
     }
     const unitAmount = shareCents - giftCents
     const giftNote = giftCents > 0 ? ` · ${formatPrice(giftCents / 100, currency)} gift credit used` : ''
@@ -96,8 +98,8 @@ export async function POST(request: Request) {
         },
       ],
       mode: 'payment',
-      success_url: `${getAppUrl(request)}/mybookings?payment=success`,
-      cancel_url: `${getAppUrl(request)}/book?payment=cancelled`,
+      success_url: back ? `${getAppUrl(request)}${back}?paid=1` : `${getAppUrl(request)}/mybookings?payment=success`,
+      cancel_url: back ? `${getAppUrl(request)}${back}` : `${getAppUrl(request)}/book?payment=cancelled`,
       metadata: {
         bookingId,
         userId: session.user.id,

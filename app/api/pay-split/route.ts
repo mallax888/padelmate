@@ -18,7 +18,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    const { splitId, courtName, date, time, invitedByName } = await request.json()
+    const { splitId, courtName, date, time, invitedByName, returnTo } = await request.json()
+    // Find me a game sends players back to the game they just paid for; only that page is allowed.
+    const back = typeof returnTo === 'string' && /^\/find-a-game\/match\/[0-9a-f-]{36}$/i.test(returnTo) ? returnTo : null
     const admin = createAdminClient()
 
     const { data: split } = await admin
@@ -105,8 +107,8 @@ export async function POST(request: Request) {
         },
       ],
       mode: 'payment',
-      success_url: `${getAppUrl(request)}/mybookings?split=paid`,
-      cancel_url: `${getAppUrl(request)}/mybookings?split=cancelled`,
+      success_url: (back ? `${getAppUrl(request)}${back}?paid=1` : `${getAppUrl(request)}/mybookings?split=paid`),
+      cancel_url: (back ? `${getAppUrl(request)}${back}` : `${getAppUrl(request)}/mybookings?split=cancelled`),
       metadata: {
         splitId,
         userId: session.user.id,
