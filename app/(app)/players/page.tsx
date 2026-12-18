@@ -25,7 +25,9 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
   const supabase = createServerClient()
   // A club's own people see only that club's players. Club accounts are never on a leaderboard.
   const caller = await loadTeamCaller()
-  const managing = !!caller && isManagerRole(caller.role)
+  // The club's own list (filters, messaging, money) only in Manager or Owner view; in Player view a club account
+  // sees the same plain list as every player.
+  const managing = !!caller && isManagerRole(caller.role) && currentMode(caller.role) !== 'player'
 
   let players: any[] = []
   try {
