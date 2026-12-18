@@ -232,7 +232,7 @@ function ProfileCard({ initials, name, who, onSignOut }: { initials: string; nam
 
 function TabBarLink({ href, label, active, icon, onClick }: { href: string; label: string; active: boolean; icon?: JSX.Element; onClick?: (e: React.MouseEvent) => void }) {
   return (
-    <Link href={href} onClick={onClick} className="flex items-center justify-center transition-all" style={{
+    <Link href={href} onClick={onClick} aria-current={active ? 'page' : undefined} className="flex items-center justify-center transition-all" style={{
       flexDirection: 'column',
       gap: 2,
       padding: '6px 12px',
@@ -336,6 +336,9 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   // On a phone, a page that isn't one of the bottom tabs (anything opened from More) gets a Back button in the top bar,
   // and More shows as the tab you are in.
   const onTabPage = manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href))
+  // Which tab to light: a game's chat is opened from a booking, so it lights Bookings (it still gets a Back button).
+  const lit = (href: string) => pathname.startsWith(href) || (href === '/mybookings' && pathname.startsWith('/chat/'))
+  const moreLit = manager ? !onTabPage : !TAB_BAR_ITEMS.some(i => lit(i.href))
   const goBack = () => {
     setMenuOpen(false)
     goBackOr(router, homeHref)
@@ -418,21 +421,21 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               <TabBarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
             ))
           : TAB_BAR_ITEMS.map(item => (
-              <TabBarLink key={item.href} href={item.href} label={item.label} active={pathname.startsWith(item.href)} />
+              <TabBarLink key={item.href} href={item.href} label={item.label} active={lit(item.href)} />
             ))}
-        <button onClick={() => setMenuOpen(!menuOpen)} aria-current={!onTabPage ? 'page' : undefined} data-testid="tab-more" className="flex items-center justify-center transition-all" style={{
+        <button onClick={() => setMenuOpen(!menuOpen)} aria-current={moreLit ? 'page' : undefined} data-testid="tab-more" className="flex items-center justify-center transition-all" style={{
           flexDirection: 'column',
           gap: 2,
           padding: '6px 12px',
           minWidth: 58,
           borderRadius: 14,
-          background: menuOpen || !onTabPage ? 'var(--brand-primary)' : 'transparent',
+          background: menuOpen || moreLit ? 'var(--brand-primary)' : 'transparent',
         }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-            style={{ flexShrink: 0, color: menuOpen || !onTabPage ? 'var(--brand-primary-on)' : 'var(--text-subtle)' }}>
+            style={{ flexShrink: 0, color: menuOpen || moreLit ? 'var(--brand-primary-on)' : 'var(--text-subtle)' }}>
             <circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>
           </svg>
-          <span className="whitespace-nowrap" style={{ fontSize: 10, fontWeight: 700, color: menuOpen || !onTabPage ? 'var(--brand-primary-on)' : 'var(--text-subtle)' }}>More</span>
+          <span className="whitespace-nowrap" style={{ fontSize: 10, fontWeight: 700, color: menuOpen || moreLit ? 'var(--brand-primary-on)' : 'var(--text-subtle)' }}>More</span>
         </button>
       </nav>
 
@@ -497,7 +500,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             <>
               <div className="flex flex-col gap-0.5">
                 {PRIMARY_NAV_ITEMS.map(item => (
-                  <SidebarLink key={item.href} href={item.href} label={item.label} active={pathname.startsWith(item.href)} />
+                  <SidebarLink key={item.href} href={item.href} label={item.label} active={lit(item.href)} />
                 ))}
               </div>
 
