@@ -20,6 +20,7 @@ import { recordConnectPayment } from '@/lib/club-payments'
 import { decodeParts, weeksPhrase } from '@/lib/regular-pay'
 import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-cards-server'
 import { syncClubs } from '@/lib/clubs-sync'
+import { settleGame } from '@/lib/find-game-server'
 
 export async function POST(request: Request) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
@@ -176,6 +177,8 @@ export async function POST(request: Request) {
       if (split) {
         const payerName = split.profiles?.nickname ?? split.profiles?.full_name ?? 'Someone'
         await postUpdate(supabase, (split as any).booking_id, `${payerName.split(' ')[0]} paid their share ✓`)
+        // Find me a game: the last share in turns a found game into "Game on".
+        await settleGame(supabase, (split as any).booking_id).catch(() => null)
         const { error: notifyError } = await supabase.from('notifications').insert({
           user_id: split.invited_by,
           type: 'split_paid',
@@ -275,6 +278,8 @@ export async function POST(request: Request) {
         .eq('status', 'confirmed')
         .select('date, start_time, end_time, duration_minutes, price_nzd, user_id, courts(name, type, venue_slug)')
         .maybeSingle()
+      // Find me a game: the booker's share may be the last one in.
+      if (booking) await settleGame(supabase, bookingId).catch(() => null)
 
       if (!booking) {
         // Three ways to get here and only one of them is fine: a retried

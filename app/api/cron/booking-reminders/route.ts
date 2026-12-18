@@ -12,6 +12,7 @@ import { alertNewOpenGames } from '@/lib/open-play-alerts-server'
 import { sendDueGiftCards } from '@/lib/gift-cards-server'
 import { runIdeaJobs } from '@/lib/ideas-jobs'
 import { leagueJobs } from '@/lib/leagues-server'
+import { findGameJobs } from '@/lib/find-game-server'
 import { syncClubs } from '@/lib/clubs-sync'
 
 // The "your game is in 2 hours" email: the game at a glance, who's playing, whether everyone has paid, and directions.
@@ -127,5 +128,7 @@ export async function GET(request: Request) {
   const ideas = await runIdeaJobs(admin).catch(() => null)
   // Leagues: unplayed matches become draws the Monday after; finished leagues close.
   const leagues = await leagueJobs(admin).catch(() => null)
-  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent, ideas, leagues })
+  // Find me a game: games whose shares are all paid go ahead, holds that ran out are let go, new games are found.
+  const findGame = await findGameJobs(admin).catch(() => null)
+  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent, ideas, leagues, findGame })
 }

@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
 import OpenPlayAlerts from '@/components/matches/OpenPlayAlerts'
 import { loadMatchCounts } from '@/lib/matchmaking-server'
+import FindMeCard from '@/components/findgame/FindMeCard'
+import { viewMine, type MineView } from '@/lib/find-game-server'
 
 export const metadata = { title: 'Open play' }
 
@@ -54,6 +56,9 @@ export default async function FindGamePage() {
   // "Tell me when a game opens" (database 061), read by the server: users can't read that column themselves.
   const alertsRow = session ? await (createAdminClient() as any).from('profiles').select('open_play_alerts').eq('id', session.user.id).maybeSingle() : null
   const alerts = { on: !!alertsRow?.data?.open_play_alerts, ready: !alertsRow?.error }
+  // Find me a game: where this player is (quietly absent until the database change is run).
+  let mine: MineView | null = null
+  if (session) { try { mine = await viewMine(createAdminClient() as any, session.user.id) } catch { mine = null } }
 
   return (
     <div>
@@ -63,6 +68,7 @@ export default async function FindGamePage() {
           Games you can join, soonest first — or open one of your own when you book
         </p>
       </div>
+      <div className="max-w-[640px]"><FindMeCard mine={mine} /></div>
       <SidePanelLayout anchor="[data-testid=your-level], [data-testid=open-game], [data-testid=open-play-empty]" panel={<>
         <PanelCard title="How open play works" testId="open-play-how">
           <ol className="text-[13.5px] leading-relaxed list-decimal pl-4 space-y-1" style={{ color: 'var(--text-muted)' }}>
