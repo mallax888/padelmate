@@ -7,6 +7,8 @@ import { covers, reachOf, scopeLabel, scopeOf, type TeamScope } from '@/lib/team
 import TeamView from '@/components/admin/TeamView'
 import InviteTeam, { type PendingInvite } from '@/components/admin/InviteTeam'
 import { pickAdminClub } from '@/lib/admin-club-server'
+import { accessOf, managersClubs } from '@/lib/multi-club-server'
+import { getVenue } from '@/lib/venues'
 
 export const metadata = { title: 'Team' }
 
@@ -31,10 +33,15 @@ export default async function TeamPage() {
   // "Can see today's money" (database 056): read on its own, so the page still works before that change is run.
   const { data: moneyRows } = await (createAdminClient() as any).from('profiles').select('id, sees_money').eq('role', 'staff').eq('sees_money', true)
   const seesMoney = new Set(((moneyRows ?? []) as any[]).map(r => r.id as string))
+  // Several clubs (072): an investor's clubs, and which of them each team member runs.
+  const myAccess = !asManager && caller.reach.venueSlug ? await accessOf(createAdminClient() as any, caller.id) : null
+  const myClubs = myAccess ? Array.from(new Set([caller.reach.venueSlug!, ...myAccess])) : []
+  const theirClubs = myClubs.length > 1 ? await managersClubs(createAdminClient() as any, ((data ?? []) as any[]).map(p => p.id as string)) : {}
+  const sharesAClub = (id: string) => (theirClubs[id] ?? []).some(s => myClubs.includes(s))
   const members = ((data ?? []) as any[])
     .map(p => ({ p, scope: scopeOf(p) as TeamScope }))
     // An owner for one club or country only sees the people inside their reach.
-    .filter(({ p, scope }) => p.id === caller.id || covers(caller.reach, scope)
+    .filter(({ p, scope }) => p.id === caller.id || covers(caller.reach, scope) || sharesAClub(p.id)
       // A manager also sees the club's own owners (locked), but not the people who run PadelTech.
       || (asManager && p.role === 'admin' && scope.kind !== 'all' && covers(reachOf(p), { kind: 'club', venueSlug: caller.reach.venueSlug! })))
     .map(({ p, scope }) => ({
@@ -46,7 +53,9 @@ export default async function TeamPage() {
       scopeLabel: scopeLabel(scope),
       isMe: p.id === caller.id,
       seesMoney: seesMoney.has(p.id),
+      clubs: myClubs.length > 1 ? (theirClubs[p.id] ?? []).filter(s => myClubs.includes(s)) : undefined,
     }))
+    .map(m => (m.clubs && m.clubs.length ? { ...m, scopeLabel: m.clubs.map(s => getVenue(s).name.replace(/^Pacific Padel /, '')).join(', ') } : m))
 
   const clubs = VENUES.filter(v => covers(caller.reach, { kind: 'club', venueSlug: v.slug }))
     .map(v => ({ slug: v.slug, name: v.name }))
@@ -74,7 +83,7 @@ export default async function TeamPage() {
       <h1 className="text-2xl font-semibold">Team</h1>
       <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk. The investor gets a note when the team changes.' : 'Who can run your clubs in the app'}</p>
       <div className="mt-6">
-        <TeamView members={members} clubs={clubs} countries={countries} canGrantAll={canGrantAll} defaultClub={defaultClub || (clubs[0]?.slug ?? '')} invites={invites} asManager={asManager}
+        <TeamView members={members} myClubs={myClubs.length > 1 ? myClubs.map(s => ({ slug: s, name: getVenue(s).name })) : []} clubs={clubs} countries={countries} canGrantAll={canGrantAll} defaultClub={defaultClub || (clubs[0]?.slug ?? '')} invites={invites} asManager={asManager}
           aside={<InviteTeam clubs={clubs} canGrantAll={canGrantAll} defaultClub={defaultClub} invites={invites} ready={!inviteError} asManager={asManager} />} />
       </div>
     </div>

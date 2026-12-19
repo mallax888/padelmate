@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 export type ClubRequest = {
   id: string; clubName: string; country: string; city: string; address: string | null; courts: number | null; phone: string | null
   contactName: string; email: string; status: 'pending' | 'approved' | 'declined'; venueSlug: string | null; createdAt: string; suggestedSlug: string
+  existing?: boolean; copyFrom?: string | null // "Add another club" from an investor already on PadelTech (072)
 }
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 
@@ -56,6 +57,7 @@ function Row({ r, venues, onDone }: { r: ClubRequest; venues: { slug: string; na
     <div className="rounded-[20px] p-5" style={card} data-testid="request-row">
       <div className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{r.clubName}</div>
       <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{r.city}, {r.country}</div>
+      {r.existing && <div className="text-[12px] font-extrabold mt-1" data-testid="request-existing" style={{ color: 'var(--label-blue)' }}>Existing investor adding another club{r.copyFrom ? ` · copy ${r.copyFrom}'s set-up` : ''}. Approving adds it to their account, no invite needed.</div>}
       <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{r.contactName} · {r.email}{r.phone ? ` · ${r.phone}` : ''}{r.courts ? ` · ${r.courts} courts` : ''} · asked {new Date(r.createdAt).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</div>
       {r.address && <div className="text-xs mt-0.5" style={{ color: 'var(--text-subtle)' }}>{r.address}</div>}
       {link ? (

@@ -7,13 +7,14 @@ import { getInitials } from '@/lib/utils'
 import { copyText } from '@/lib/copy-text'
 import type { TeamScope } from '@/lib/team'
 import type { PendingInvite } from './InviteTeam'
+import { clubTint, clubShort, initials } from '@/components/club/ClubSwitcher'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 const sectionLabel = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
 
 type Role = 'admin' | 'staff'
-type Member = { id: string; name: string; email: string; role: Role; scope: TeamScope; scopeLabel: string; isMe: boolean; seesMoney?: boolean }
+type Member = { id: string; name: string; email: string; role: Role; scope: TeamScope; scopeLabel: string; isMe: boolean; seesMoney?: boolean; clubs?: string[] }
 type Club = { slug: string; name: string }
 type Found = { id: string; name: string; email: string; role: string; isMe: boolean }
 
@@ -48,6 +49,43 @@ function Option({ selected, onClick, title, text, children }: { selected: boolea
 }
 
 // "Can see today's money": one switch per manager, saved as soon as it is flipped.
+// Several clubs (072, C2): one switch per club the investor runs. On means this manager runs it. Saved as you tap.
+function ManagerClubs({ userId, name, clubs, initial, onSaved }: { userId: string; name: string; clubs: Club[]; initial: string[]; onSaved: () => void }) {
+  const [on, setOn] = useState<string[]>(initial)
+  const [busy, setBusy] = useState<string | null>(null)
+  const flip = async (slug: string) => {
+    const next = on.includes(slug) ? on.filter(s => s !== slug) : [...on, slug]
+    if (!next.length) { toast.error(`${name} needs at least one club. To take away all of them, use Remove from team.`); return }
+    setBusy(slug)
+    const res = await fetch('/api/admin/team/clubs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId, clubs: next }) })
+    const d = await res.json().catch(() => ({}))
+    setBusy(null)
+    if (!res.ok) { toast.error(d.error ?? 'Could not save that.'); return }
+    setOn(next); onSaved()
+  }
+  return (
+    <div data-testid="manager-clubs">
+      <Label>Runs</Label>
+      <div className="rounded-[16px] overflow-hidden" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
+        {clubs.map((c, i) => {
+          const active = on.includes(c.slug)
+          return (
+            <div key={c.slug} className="flex items-center gap-3 px-3.5 py-3" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}>
+              <span aria-hidden className="shrink-0 rounded-[11px] inline-flex items-center justify-center text-[11px] font-black text-white" style={{ width: 34, height: 34, background: clubTint(c.slug) }}>{initials(c.name)}</span>
+              <span className="min-w-0 flex-1 text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{clubShort(c.name)}</span>
+              <button type="button" role="switch" aria-checked={active} aria-label={`${name} runs ${clubShort(c.name)}`} disabled={!!busy} onClick={() => flip(c.slug)} data-testid="manager-club-switch" data-slug={c.slug}
+                className="shrink-0 relative rounded-full disabled:opacity-60" style={{ width: 50, height: 30, background: active ? 'var(--brand-primary)' : 'var(--border)' }}>
+                <span aria-hidden className="absolute rounded-full" style={{ top: 3, left: active ? 23 : 3, width: 24, height: 24, background: '#ffffff', transition: 'left .15s' }} />
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      <p className="text-[11.5px] mt-2" style={{ color: 'var(--text-muted)' }}>{name} only sees the clubs switched on. Changes save straight away.</p>
+    </div>
+  )
+}
+
 function MoneySwitch({ userId, name, initial, onChanged }: { userId: string; name: string; initial: boolean; onChanged: (on: boolean) => void }) {
   const [on, setOn] = useState(initial)
   const [busy, setBusy] = useState(false)
@@ -148,8 +186,8 @@ async function send(body: object): Promise<string | null> {
 
 // `asManager`: a manager's view. They add, invite and remove other managers at their club; owners are locked, and
 // only an owner can switch money on.
-export default function TeamView({ members, clubs, countries, canGrantAll, defaultClub, invites, aside, asManager = false }: {
-  members: Member[]; clubs: Club[]; countries: string[]; canGrantAll: boolean; defaultClub: string; invites: PendingInvite[]; aside: React.ReactNode; asManager?: boolean
+export default function TeamView({ members, myClubs = [], clubs, countries, canGrantAll, defaultClub, invites, aside, asManager = false }: {
+  members: Member[]; myClubs?: Club[]; clubs: Club[]; countries: string[]; canGrantAll: boolean; defaultClub: string; invites: PendingInvite[]; aside: React.ReactNode; asManager?: boolean
 }) {
   const router = useRouter()
   const defaultScope: TeamScope = clubs.length > 0 ? { kind: 'club', venueSlug: defaultClub } : canGrantAll ? { kind: 'all' } : { kind: 'country', country: countries[0] ?? '' }
@@ -366,14 +404,18 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
             <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Manager · {editing.scopeLabel}{editing.seesMoney ? ' · Sees money' : ''}. Only the investor can change who sees money.</p>
           ) : <>
           <Label>Role</Label><RolePicker role={role} setRole={setRole} />
-          <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} />
+          {myClubs.length > 1 && editing.role === 'staff' && role === 'staff'
+            ? <ManagerClubs userId={editing.id} name={editing.name.split(' ')[0]} clubs={myClubs} initial={editing.clubs ?? []} onSaved={() => router.refresh()} />
+            : <><Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} /></>}
           {editing.role === 'staff' && role === 'staff' && (
             <MoneySwitch userId={editing.id} name={editing.name.split(' ')[0]} initial={!!editing.seesMoney} onChanged={on => { setEditing({ ...editing, seesMoney: on }); router.refresh() }} />
           )}
-          <button type="button" disabled={busy} onClick={() => finish({ action: 'update', userId: editing.id, role, scope }, 'Saved')}
-            className="btn-main mt-4">
-            {busy ? 'Saving…' : 'Save changes'}
-          </button>
+          {!(myClubs.length > 1 && editing.role === 'staff' && role === 'staff') && (
+            <button type="button" disabled={busy} onClick={() => finish({ action: 'update', userId: editing.id, role, scope }, 'Saved')}
+              className="btn-main mt-4">
+              {busy ? 'Saving…' : 'Save changes'}
+            </button>
+          )}
           </>}
           {!confirmRemove ? (
             <button type="button" onClick={() => setConfirmRemove(true)} className="flex items-center justify-center w-full rounded-2xl mt-2.5 text-sm font-extrabold"

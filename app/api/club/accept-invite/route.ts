@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { validPassword } from '@/lib/club-access'
 import { emailHasAccount, lookupInvite } from '@/lib/club-server'
+import { addAccess } from '@/lib/multi-club-server'
 
 // Public (the one-time link is the proof): creates the club account from an invite.
 // The role and club come from the invite row, never from this request.
@@ -43,5 +44,6 @@ export async function POST(request: Request) {
     console.error('Could not set up the club profile', profileError)
     return NextResponse.json({ error: 'Your account was created but not finished. Ask the investor to check the team list.' }, { status: 500 })
   }
+  await addAccess(admin, userId, invite.managed_venue_slug)
   return NextResponse.json({ ok: true, email: invite.email })
 }
