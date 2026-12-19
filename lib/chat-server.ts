@@ -11,12 +11,13 @@ import { noteOwners } from '@/lib/owner-notes-server'
 import { isDeleted } from '@/lib/deleted'
 import {
   phaseOf, cleanBody, shouldAlert, guestCanAsk, nextWeek, seenBy, everyoneIn, previewLine, chatType,
-  HIDE_AFTER_REPORTS, REMATCH_QUESTION, type Phase,
+  HIDE_AFTER_REPORTS, REMATCH_QUESTION, canChangeMessage, EDIT_MINUTES, UNDO_DELETE_MINUTES, type Phase,
 } from '@/lib/chat'
 
 type Fail = { ok: false; status: number; error: string }
 const fail = (status: number, error: string): Fail => ({ ok: false, status, error })
 const NOT_ON = fail(503, "Chat isn't switched on yet. Run the 068 database change first.")
+const missingColumn = (e: any) => !!e && (e.code === '42703' || /edited_at|deleted_at/.test(e.message ?? ''))
 const missingTable = (e: any) => !!e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|schema cache/i.test(e.message ?? ''))
 
 const nameOf = (p: any) => (isDeleted(p) ? 'Deleted player' : (p?.nickname || p?.full_name?.split(' ')[0] || 'Player')) as string
@@ -87,6 +88,7 @@ async function access(admin: any, viewerId: string, bookingId: string, nowMs: nu
 export type ChatPerson = { id: string; name: string; photo: string | null; member: boolean; host: boolean }
 export type ChatMessage = {
   id: string; kind: 'text' | 'update' | 'rematch'; body: string; at: string; mine: boolean; hidden: boolean
+  edited: boolean; deleted: boolean; canChange: boolean // edit and delete (071)
   by: { id: string; name: string; photo: string | null; guest: boolean } | null
   seen?: number
   rematch?: {
@@ -127,8 +129,10 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
   if ('ok' in a) return a
   const { game, members, open, member } = a
 
-  const { data: rows, error } = await admin.from('game_chat_messages').select('id, user_id, kind, body, meta, hidden_at, created_at')
-    .eq('booking_id', game.id).order('created_at', { ascending: false }).limit(300)
+  // Edited / deleted (071) when that database change has been run; the chat works the same without it.
+  const read = (cols: string) => admin.from('game_chat_messages').select(cols).eq('booking_id', game.id).order('created_at', { ascending: false }).limit(300)
+  let { data: rows, error } = await read('id, user_id, kind, body, meta, hidden_at, created_at, edited_at, deleted_at')
+  if (error && missingColumn(error)) ({ data: rows, error } = await read('id, user_id, kind, body, meta, hidden_at, created_at'))
   if (missingTable(error)) return NOT_ON
   const messages = ((rows ?? []) as any[]).reverse()
 
@@ -147,14 +151,16 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
   const { data: votes } = rematchIds.length ? await admin.from('game_chat_votes').select('message_id, user_id, yes').in('message_id', rematchIds) : { data: [] }
 
   const otherStates = members.filter(id => id !== viewerId).map(id => stateOf.get(id) ?? {})
-  const lastMine = [...messages].reverse().find(m => m.user_id === viewerId && m.kind !== 'update')
+  const lastMine = [...messages].reverse().find(m => m.user_id === viewerId && m.kind !== 'update' && !m.deleted_at)
 
   const out: ChatMessage[] = []
   for (const m of messages) {
     const at = m.created_at as string
+    const deleted = !!m.deleted_at
     const msg: ChatMessage = {
-      id: m.id, kind: m.kind, body: m.hidden_at ? 'This message was hidden after players reported it.' : m.body, at,
-      mine: m.user_id === viewerId, hidden: !!m.hidden_at,
+      id: m.id, kind: m.kind, body: deleted ? '' : m.hidden_at ? 'This message was hidden after players reported it.' : m.body, at,
+      mine: m.user_id === viewerId, hidden: !!m.hidden_at, deleted, edited: !!m.edited_at && !deleted,
+      canChange: canChangeMessage({ kind: m.kind, mine: m.user_id === viewerId, hidden: !!m.hidden_at, deleted, atMs: Date.parse(at) }, game.phase, nowMs),
       by: m.user_id ? { ...person(m.user_id), guest: !members.includes(m.user_id) } : null,
     }
     if (lastMine && m.id === lastMine.id) msg.seen = seenBy(Date.parse(at), otherStates)
@@ -362,6 +368,48 @@ export async function setMuted(admin: any, viewerId: string, bookingId: string, 
   const { error } = await admin.from('game_chat_state').upsert({ user_id: viewerId, booking_id: a.game.id, muted }, { onConflict: 'user_id,booking_id' })
   if (error) return missingTable(error) ? NOT_ON : fail(500, 'Could not change that. Try again.')
   return { ok: true }
+}
+
+// Edit, delete and undo a delete (071): only your own text messages, for EDIT_MINUTES after sending.
+async function ownMessage(admin: any, viewerId: string, messageId: string, nowMs: number) {
+  if (!/^[0-9a-f-]{36}$/i.test(messageId)) return fail(404, "That message can't be found.")
+  const { data: m, error } = await admin.from('game_chat_messages').select('id, booking_id, user_id, kind, body, hidden_at, created_at, deleted_at').eq('id', messageId).maybeSingle()
+  if (error && missingColumn(error)) return fail(503, "Editing messages isn't switched on yet. Run the 071 database change first.")
+  if (!m || m.user_id !== viewerId || m.kind !== 'text') return fail(404, "That message can't be found.")
+  const a = await access(admin, viewerId, m.booking_id, nowMs)
+  if ('ok' in a) return a
+  return { m, game: a.game }
+}
+
+export async function editMessage(admin: any, viewerId: string, messageId: string, text: unknown, nowMs = Date.now()): Promise<{ ok: true } | Fail> {
+  const body = cleanBody(text)
+  if (!body) return fail(400, 'Type a message first.')
+  const o = await ownMessage(admin, viewerId, messageId, nowMs)
+  if ('ok' in o) return o
+  if (!canChangeMessage({ kind: o.m.kind, mine: true, hidden: !!o.m.hidden_at, deleted: !!o.m.deleted_at, atMs: Date.parse(o.m.created_at) }, o.game.phase, nowMs))
+    return fail(400, `Messages can only be changed for ${EDIT_MINUTES} minutes after sending.`)
+  if (body === o.m.body) return { ok: true }
+  const { error } = await admin.from('game_chat_messages').update({ body, edited_at: new Date(nowMs).toISOString() }).eq('id', o.m.id).eq('user_id', viewerId)
+  return error ? fail(500, 'Could not save that. Try again.') : { ok: true }
+}
+
+export async function deleteMessage(admin: any, viewerId: string, messageId: string, nowMs = Date.now()): Promise<{ ok: true } | Fail> {
+  const o = await ownMessage(admin, viewerId, messageId, nowMs)
+  if ('ok' in o) return o
+  if (o.m.deleted_at) return { ok: true }
+  if (!canChangeMessage({ kind: o.m.kind, mine: true, hidden: !!o.m.hidden_at, deleted: false, atMs: Date.parse(o.m.created_at) }, o.game.phase, nowMs))
+    return fail(400, `Messages can only be deleted for ${EDIT_MINUTES} minutes after sending.`)
+  const { error } = await admin.from('game_chat_messages').update({ deleted_at: new Date(nowMs).toISOString() }).eq('id', o.m.id).eq('user_id', viewerId)
+  return error ? fail(500, 'Could not delete that. Try again.') : { ok: true }
+}
+
+export async function undoDelete(admin: any, viewerId: string, messageId: string, nowMs = Date.now()): Promise<{ ok: true } | Fail> {
+  const o = await ownMessage(admin, viewerId, messageId, nowMs)
+  if ('ok' in o) return o
+  if (!o.m.deleted_at) return { ok: true }
+  if (nowMs - Date.parse(o.m.deleted_at) > UNDO_DELETE_MINUTES * 60000) return fail(400, 'Too late to undo that.')
+  const { error } = await admin.from('game_chat_messages').update({ deleted_at: null }).eq('id', o.m.id).eq('user_id', viewerId)
+  return error ? fail(500, 'Could not undo that. Try again.') : { ok: true }
 }
 
 // Report a message: the club's owners are told (with the message), and two reports from different players hide it.
