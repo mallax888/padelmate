@@ -72,7 +72,7 @@ export default async function TeamPage() {
     // they stack as before (invite first).
     <div className="w-full">
       <h1 className="text-2xl font-semibold">Team</h1>
-      <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk. The owner gets a note when the team changes.' : 'Who can run your clubs in the app'}</p>
+      <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk. The investor gets a note when the team changes.' : 'Who can run your clubs in the app'}</p>
       <div className="mt-6">
         <TeamView members={members} clubs={clubs} countries={countries} canGrantAll={canGrantAll} defaultClub={defaultClub || (clubs[0]?.slug ?? '')} invites={invites} asManager={asManager}
           aside={<InviteTeam clubs={clubs} canGrantAll={canGrantAll} defaultClub={defaultClub} invites={invites} ready={!inviteError} asManager={asManager} />} />

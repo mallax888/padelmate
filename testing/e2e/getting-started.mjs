@@ -39,7 +39,7 @@ try {
   const sheet = await tab.locator('[data-testid=desk-sheet]').textContent() ?? ''
   const cheapest = Number(sql(`select min(price_per_hour) from courts where venue_slug = '${CLUB}' and is_active`)).toFixed(2)
   ok('Desk guide: the PAY button shows the club\'s own price', sheet.includes(`PAY $${cheapest} →`), `${cheapest} / ${sheet.match(/PAY[^b]*/)?.[0]}`)
-  ok('Desk guide: owner and front desk steps', /Owner · first day/i.test(sheet) && /Front desk · every shift/i.test(sheet) && /Menu › Team/.test(sheet) && /Didn't turn up/.test(sheet))
+  ok('Desk guide: owner and front desk steps', /Investor · first day/i.test(sheet) && /Front desk · every shift/i.test(sheet) && /Menu › Team/.test(sheet) && /Didn't turn up/.test(sheet))
   ok('Desk guide: never says padelclub', !/padelclub/i.test(await tab.content()))
   ok('Desk guide: print button', await tab.locator('[data-testid=desk-sheet-print]').count() === 1)
   await tab.close()

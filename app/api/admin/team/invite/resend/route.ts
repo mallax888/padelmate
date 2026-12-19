@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const { data: inv } = await admin.from('team_invites').select('id, email, role, managed_venue_slug, managed_country, used_at, cancelled_at').eq('id', b.id).maybeSingle()
   if (!inv) return NextResponse.json({ error: 'We could not find that invite.' }, { status: 404 })
   if (!covers(caller.reach, scopeOf(inv))) return NextResponse.json({ error: 'That invite is outside your reach.' }, { status: 403 })
-  if (caller.role === 'staff' && inv.role !== 'staff') return NextResponse.json({ error: 'Only an owner can change an owner invite.' }, { status: 403 })
+  if (caller.role === 'staff' && inv.role !== 'staff') return NextResponse.json({ error: 'Only an investor can change an investor invite.' }, { status: 403 })
   if (inv.used_at) return NextResponse.json({ error: 'They have already joined.' }, { status: 409 })
   if (inv.cancelled_at) return NextResponse.json({ error: 'That invite was cancelled. Send a new one instead.' }, { status: 409 })
 
@@ -36,8 +36,8 @@ export async function POST(request: Request) {
   if (b?.email === false) return NextResponse.json({ ok: true, emailed: false, link })
   const where = scopeLabel(scopeOf(inv))
   const emailed = await sendClubEmail({
-    to: inv.email, subject: `${caller.name ?? 'An owner'} invited you to ${inv.role === 'admin' ? 'own' : 'manage'} a club`, heading: `Welcome to the team`,
-    intro: `${escapeHtml(caller.name ?? 'An owner')} invited you to join <b>${escapeHtml(where)}</b> on PadelTech.`,
+    to: inv.email, subject: `${caller.name ?? 'An investor'} invited you to ${inv.role === 'admin' ? 'invest in' : 'manage'} a club`, heading: `Welcome to the team`,
+    intro: `${escapeHtml(caller.name ?? 'An investor')} invited you to join <b>${escapeHtml(where)}</b> on PadelTech.`,
     rows: [{ label: 'Your role', value: roleLabel(inv.role) ?? 'Manager' }, { label: 'Your club', value: where }],
     tip: inv.role === 'admin'
       ? '<b>Your first jobs:</b> connect your bank so players can pay by card, and invite your manager. They do the rest.'

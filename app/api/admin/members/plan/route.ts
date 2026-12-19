@@ -9,7 +9,7 @@ import { memberHomeClub, setMemberPlan } from '@/lib/club-plans'
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can change a member’s plan.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an investor can change a member’s plan.' }, { status: 403 })
   const b = await request.json().catch(() => ({}))
   if (typeof b?.userId !== 'string' || typeof b.planKey !== 'string' || (b.endsOn != null && typeof b.endsOn !== 'string')) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
   const admin = createAdminClient()

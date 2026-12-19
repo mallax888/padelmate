@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const { data: inv } = await admin.from('team_invites').select('id, role, managed_venue_slug, managed_country, used_at, cancelled_at').eq('id', b.id).maybeSingle()
   if (!inv) return NextResponse.json({ error: 'We could not find that invite.' }, { status: 404 })
   if (!covers(caller.reach, scopeOf(inv))) return NextResponse.json({ error: 'That invite is outside your reach.' }, { status: 403 })
-  if (caller.role === 'staff' && inv.role !== 'staff') return NextResponse.json({ error: 'Only an owner can change an owner invite.' }, { status: 403 })
+  if (caller.role === 'staff' && inv.role !== 'staff') return NextResponse.json({ error: 'Only an investor can change an investor invite.' }, { status: 403 })
   if (inv.used_at) return NextResponse.json({ error: 'That invite was already used.' }, { status: 409 })
   if (!inv.cancelled_at) await admin.from('team_invites').update({ cancelled_at: new Date().toISOString() }).eq('id', inv.id)
   return NextResponse.json({ ok: true })

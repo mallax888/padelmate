@@ -14,7 +14,7 @@ const dayAt = (iso: string, slug: string) => venueClock(slug, new Date(iso).getT
 export async function GET(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Owners only.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Investors only.' }, { status: 403 })
   const url = new URL(request.url)
   const slug = url.searchParams.get('venueSlug') ?? ''
   const from = url.searchParams.get('from') ?? '', to = url.searchParams.get('to') ?? ''

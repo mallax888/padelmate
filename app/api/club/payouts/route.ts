@@ -17,7 +17,7 @@ import { countryNameOfVenue, feeOf, loadClubAccount, readAccount, syncAccount } 
 async function ownerFor(slug: unknown) {
   const caller = await loadTeamCaller()
   if (!caller) return { error: NextResponse.json({ error: 'Not authenticated' }, { status: 401 }) }
-  if (caller.role !== 'admin') return { error: NextResponse.json({ error: 'Only an owner can set up payouts.' }, { status: 403 }) }
+  if (caller.role !== 'admin') return { error: NextResponse.json({ error: 'Only an investor can set up payouts.' }, { status: 403 }) }
   if (typeof slug !== 'string' || !VENUES.some(v => v.slug === slug)) return { error: NextResponse.json({ error: 'Unknown club.' }, { status: 400 }) }
   if (!covers(caller.reach, { kind: 'club', venueSlug: slug })) return { error: NextResponse.json({ error: 'That club is outside your reach.' }, { status: 403 }) }
   return { caller, slug }

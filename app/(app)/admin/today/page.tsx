@@ -91,7 +91,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
               className="mt-5 flex items-center justify-center rounded-xl text-[15px] font-extrabold w-full sm:w-auto sm:inline-flex sm:px-8" style={{ minHeight: 52, background: '#ffffff', color: '#1d3f8d' }}>Set up your club</Link>
           </div>
         ) : (
-          <p className="text-sm mt-3" style={{ color: 'var(--text-muted)' }}>None of your clubs have courts set up yet. Ask the owner to set up the club.</p>
+          <p className="text-sm mt-3" style={{ color: 'var(--text-muted)' }}>None of your clubs have courts set up yet. Ask the investor to set up the club.</p>
         )}
       </div>
     )

@@ -36,7 +36,7 @@ export default function BriefingSettings({ venueSlug, settings }: { venueSlug: s
         <span className="min-w-0">
           <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Morning briefing</span>
           {s && <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{s.enabled ? hourLabel(s.hour) : 'Off'}</span>}
-          <span className="block text-xs mt-0.5" style={muted}>{s ? (s.enabled ? `Owners get yesterday's numbers at ${hourLabel(s.hour)}` : 'Off: owners get nothing') : "Not switched on yet. Run the 035 database change."}</span>
+          <span className="block text-xs mt-0.5" style={muted}>{s ? (s.enabled ? `Investors get yesterday's numbers at ${hourLabel(s.hour)}` : 'Off: investors get nothing') : "Not switched on yet. Run the 035 database change."}</span>
         </span>
         {s && (
           <button type="button" role="switch" aria-checked={s.enabled} aria-label="Morning briefing" disabled={busy} onClick={() => void save({ enabled: !s.enabled })}
@@ -59,7 +59,7 @@ export default function BriefingSettings({ venueSlug, settings }: { venueSlug: s
             <span className="text-xs font-bold" style={muted}>Send it by</span>
             <span className="flex gap-2"><Pill on={s.push} label="Phone" onClick={() => void save({ push: !s.push })} /><Pill on={s.email} label="Email" onClick={() => void save({ email: !s.email })} /></span>
           </div>
-          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-subtle)' }}>It goes to this club&apos;s owners, in the club&apos;s own time zone, and also shows in the bell. Managers never get it, because it has takings in it.</p>
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-subtle)' }}>It goes to this club&apos;s investors, in the club&apos;s own time zone, and also shows in the bell. Managers never get it, because it has takings in it.</p>
         </div>
       )}
     </div>

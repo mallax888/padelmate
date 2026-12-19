@@ -104,7 +104,7 @@ export default function ManagerSetup({ clubs, venue, hours, courts, coaches, cur
   return (
     <div className="w-full" data-testid="manager-setup">
       <h1 className="text-2xl font-semibold">Courts, hours &amp; prices</h1>
-      <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Keep {venue.name} up to date. The owner gets a short note whenever a price changes.</p>
+      <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Keep {venue.name} up to date. The investor gets a short note whenever a price changes.</p>
       {clubs.length > 1 && <div className="mt-4"><ClubPicker choices={clubs} current={venue.slug} hrefPrefix="/admin/setup?venue=" /></div>}
 
       <div className="flex flex-col gap-4 mt-5">

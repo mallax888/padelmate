@@ -17,7 +17,7 @@ const LOOK: Record<ViewMode, { title: string; blurb: string; bg: string; fg: str
     art: <><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M3 9h18" /></>,
   },
   owner: {
-    title: 'Owner', blurb: 'Money, ideas, team and settings', bg: '#ffffff', fg: '#14181d', sub: 'rgba(20,24,29,.66)', chip: '#eef1f6', go: { bg: '#14181d', fg: '#ffffff' }, border: '1px solid var(--border)',
+    title: 'Investor', blurb: 'Money, ideas, team and settings', bg: '#ffffff', fg: '#14181d', sub: 'rgba(20,24,29,.66)', chip: '#eef1f6', go: { bg: '#14181d', fg: '#ffffff' }, border: '1px solid var(--border)',
     art: <path d="M4 20V10M10 20V4M16 20v-7" />,
   },
 }

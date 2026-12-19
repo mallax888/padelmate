@@ -7,8 +7,8 @@ import { emailHasAccount, lookupInvite } from '@/lib/club-server'
 // The role and club come from the invite row, never from this request.
 const WHY: Record<string, string> = {
   used: 'This invite was already used. If that was you, log in from the club log-in page.',
-  cancelled: 'This invite was cancelled. Ask the owner to send you a new one.',
-  expired: 'This invite has expired. Ask the owner to send you a new one.',
+  cancelled: 'This invite was cancelled. Ask the investor to send you a new one.',
+  expired: 'This invite has expired. Ask the investor to send you a new one.',
   missing: 'We could not find that invite. Check the link in your email.',
 }
 
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }, { onConflict: 'id' })
   if (profileError) {
     console.error('Could not set up the club profile', profileError)
-    return NextResponse.json({ error: 'Your account was created but not finished. Ask the owner to check the team list.' }, { status: 500 })
+    return NextResponse.json({ error: 'Your account was created but not finished. Ask the investor to check the team list.' }, { status: 500 })
   }
   return NextResponse.json({ ok: true, email: invite.email })
 }

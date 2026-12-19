@@ -18,7 +18,7 @@ const price = (v: unknown): number | null | 'bad' => {
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin' && caller.role !== 'staff') return NextResponse.json({ error: 'Only an owner can change coaches.' }, { status: 403 })
+  if (caller.role !== 'admin' && caller.role !== 'staff') return NextResponse.json({ error: 'Only an investor can change coaches.' }, { status: 403 })
   const b = await request.json().catch(() => ({}))
   const slug = b?.venueSlug
   if (typeof slug !== 'string' || !VENUES.some(v => v.slug === slug)) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })

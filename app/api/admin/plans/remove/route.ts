@@ -9,7 +9,7 @@ import { removePlan } from '@/lib/club-plans'
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can change membership plans.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an investor can change membership plans.' }, { status: 403 })
   const b = await request.json().catch(() => ({}))
   if (typeof b?.venueSlug !== 'string' || !VENUES.some(v => v.slug === b.venueSlug) || typeof b.key !== 'string') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
   if (!covers(caller.reach, { kind: 'club', venueSlug: b.venueSlug })) return NextResponse.json({ error: 'That club is outside your reach.' }, { status: 403 })

@@ -149,7 +149,7 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
         </Section>
       )}
       <Link href={`/admin/suggestions?venue=${q}`} className="btn-main btn-main-lime mt-5 w-full" style={{ borderRadius: 16 }} data-testid="report-to-suggestions">See the ideas →</Link>
-      <p className="note-under text-center">Owners get this by email on the 1st of each month. Managers never see it.</p>
+      <p className="note-under text-center">Investors get this by email on the 1st of each month. Managers never see it.</p>
     </div>
   )
 }

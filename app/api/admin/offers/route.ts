@@ -10,7 +10,7 @@ import { createOffer } from '@/lib/offers'
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can send offers.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an investor can send offers.' }, { status: 403 })
 
   const b = await request.json().catch(() => ({}))
   if (typeof b?.venueSlug !== 'string' || !VENUES.some(v => v.slug === b.venueSlug)) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })

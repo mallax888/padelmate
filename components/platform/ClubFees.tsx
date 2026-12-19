@@ -20,7 +20,7 @@ export default function ClubFees({ clubs, canChange, historyReady, myEmail = nul
     <div data-testid="club-fees">
       <h2 className="text-[11.5px] font-extrabold uppercase mb-1.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', border: 0, padding: 0 }}>PadelTech&apos;s fee, per club</h2>
       <p className="text-xs mb-3 leading-relaxed" style={MUTED}>
-        Taken from each card payment to a club; the club pays Stripe&apos;s own card fee. A higher fee needs {NOTICE_DAYS} days&apos; notice and the owner is told straight away; a lower fee can start today. Never more than {MAX_FEE_PERCENT}%.
+        Taken from each card payment to a club; the club pays Stripe&apos;s own card fee. A higher fee needs {NOTICE_DAYS} days&apos; notice and the investor is told straight away; a lower fee can start today. Never more than {MAX_FEE_PERCENT}%.
       </p>
       {!historyReady && <p className="text-sm rounded-2xl p-4 mb-3" style={{ ...card, ...MUTED }}>Fee changes are switched off until database update 058 is run.</p>}
       {historyReady && !canChange && (
@@ -71,7 +71,7 @@ function Row({ club, canChange }: { club: ClubFee; canChange: boolean }) {
       {club.waiting && (
         <div className="mt-3 rounded-xl px-3.5 py-3 flex items-center gap-3 flex-wrap" data-testid="fee-waiting" style={{ background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)' }}>
           <span className="text-[13.5px] min-w-0 flex-1" style={{ color: 'var(--text-primary)' }}>
-            Changing to <b>{feeText(club.waiting.to)}</b> on <b>{dayText(club.waiting.startsOn)}</b>. Owners told {dayText(club.waiting.announcedAt.slice(0, 10))}.
+            Changing to <b>{feeText(club.waiting.to)}</b> on <b>{dayText(club.waiting.startsOn)}</b>. Investors told {dayText(club.waiting.announcedAt.slice(0, 10))}.
           </span>
           {canChange && <button type="button" disabled={busy} data-testid="fee-cancel" onClick={() => void send({ action: 'cancel', id: club.waiting!.id }, 'Change cancelled')}
             className="rounded-xl px-3.5 text-[13px] font-extrabold" style={{ minHeight: 40, background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Cancel change</button>}
@@ -95,7 +95,7 @@ function Row({ club, canChange }: { club: ClubFee; canChange: boolean }) {
               <input type="date" aria-label="Starts on" data-testid="fee-starts" value={startsOn} min={club.today} onChange={e => setStartsOn(e.target.value)} className="block mt-1 rounded-xl px-3 text-sm" style={input} />
             </label>
           </div>
-          <label className="text-xs font-bold" style={MUTED}>Note to the owner (optional)
+          <label className="text-xs font-bold" style={MUTED}>Note to the investor (optional)
             <input value={note} onChange={e => setNote(e.target.value.slice(0, 300))} placeholder="e.g. Launch pricing ends" className="block mt-1 rounded-xl px-3 text-sm w-full" style={input} />
           </label>
           {tooSoon && <p className="text-[12.5px]" style={{ color: 'var(--busy-amber)' }}>A higher fee needs {NOTICE_DAYS} days&apos; notice: the earliest start is {dayText(earliestRise(club.today))}.</p>}
@@ -109,10 +109,10 @@ function Row({ club, canChange }: { club: ClubFee; canChange: boolean }) {
       {open && confirm && (
         <div className="mt-3 rounded-xl p-4" data-testid="fee-confirm" style={{ background: rise ? 'var(--amber-muted)' : 'var(--brand-green-muted)', border: `1px solid ${rise ? 'rgba(245,158,11,.45)' : 'rgba(34,176,108,.45)'}` }}>
           <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{club.name}: {feeText(current)} → {feeText(next)} from {dayText(startsOn)}</div>
-          <p className="text-[13px] mt-1" style={MUTED}>The owner is emailed and told in the app now. Payments before then keep the old fee. {startsOn === club.today ? 'It starts straight away.' : 'It starts by itself on that day.'}</p>
+          <p className="text-[13px] mt-1" style={MUTED}>The investor is emailed and told in the app now. Payments before then keep the old fee. {startsOn === club.today ? 'It starts straight away.' : 'It starts by itself on that day.'}</p>
           <div className="flex gap-2 mt-3">
-            <button type="button" data-testid="fee-confirm-go" disabled={busy} onClick={() => void send({ venueSlug: club.venueSlug, percent, fixed, startsOn, note }, startsOn === club.today ? 'New fee is on, and the owner has been told' : 'Change scheduled, and the owner has been told')}
-              className="rounded-xl px-4 text-sm font-extrabold disabled:opacity-50" style={{ minHeight: 42, background: '#d4f53c', color: '#17240a' }}>{busy ? 'Saving…' : 'Confirm and tell the owner'}</button>
+            <button type="button" data-testid="fee-confirm-go" disabled={busy} onClick={() => void send({ venueSlug: club.venueSlug, percent, fixed, startsOn, note }, startsOn === club.today ? 'New fee is on, and the investor has been told' : 'Change scheduled, and the investor has been told')}
+              className="rounded-xl px-4 text-sm font-extrabold disabled:opacity-50" style={{ minHeight: 42, background: '#d4f53c', color: '#17240a' }}>{busy ? 'Saving…' : 'Confirm and tell the investor'}</button>
             <button type="button" onClick={() => setConfirm(false)} className="rounded-xl px-4 text-sm font-bold" style={{ minHeight: 42, ...input }}>Back</button>
           </div>
         </div>

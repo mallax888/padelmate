@@ -74,7 +74,7 @@ function Row({ r, venues, onDone }: { r: ClubRequest; venues: { slug: string; na
             </optgroup>
           </select>
           <button type="button" disabled={busy !== null || !slug} onClick={() => act('approve')} className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="approve">{busy === 'approve' ? 'Approving…' : 'Approve: list as coming soon →'}</button>
-          <p className="text-[12px] leading-snug" style={{ color: 'var(--text-muted)' }}>{slug === 'new' ? <>Adds <b>{r.clubName}</b> in {r.city} to PadelTech{r.courts ? ` with ${r.courts} courts` : ''}. </> : null}Approving emails their owner a team invite and lists the club as coming soon. Players can find it and ask to hear when it opens; the owner opens it once their hours, courts and prices are in.</p>
+          <p className="text-[12px] leading-snug" style={{ color: 'var(--text-muted)' }}>{slug === 'new' ? <>Adds <b>{r.clubName}</b> in {r.city} to PadelTech{r.courts ? ` with ${r.courts} courts` : ''}. </> : null}Approving emails their investor a team invite and lists the club as coming soon. Players can find it and ask to hear when it opens; the investor opens it once their hours, courts and prices are in.</p>
           <button type="button" disabled={busy !== null} onClick={() => act('decline')} className="self-start text-[13px] font-extrabold px-1 disabled:opacity-50" style={{ color: 'var(--text-muted)' }} data-testid="decline">Decline</button>
         </div>
       )}

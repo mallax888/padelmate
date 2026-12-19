@@ -12,7 +12,7 @@ const venueFrom = (slug: unknown): string | null => (typeof slug === 'string' &&
 export async function GET(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can message players.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an investor can message players.' }, { status: 403 })
   const slug = venueFrom(new URL(request.url).searchParams.get('venue'))
   if (!slug) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })
   if (!covers(caller.reach, { kind: 'club', venueSlug: slug })) return NextResponse.json({ error: 'That club is outside your reach.' }, { status: 403 })
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can message players.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an investor can message players.' }, { status: 403 })
   const body = await request.json().catch(() => ({}))
   const slug = venueFrom(body?.venueSlug)
   if (!slug) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })

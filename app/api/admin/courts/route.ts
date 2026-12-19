@@ -14,7 +14,7 @@ const MAX_PER_CALL = 20
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin' && caller.role !== 'staff') return NextResponse.json({ error: 'Only an owner can add courts.' }, { status: 403 })
+  if (caller.role !== 'admin' && caller.role !== 'staff') return NextResponse.json({ error: 'Only an investor can add courts.' }, { status: 403 })
 
   const body = await request.json().catch(() => ({}))
   const slug = body?.venueSlug

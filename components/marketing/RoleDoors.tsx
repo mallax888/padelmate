@@ -17,10 +17,10 @@ const DOORS: Record<Door, {
     go: { text: 'Sign up free', href: '/auth/signup' }, alt: { text: 'Log in', href: '/auth/login' }, small: 'Takes 30 seconds. Apple Pay and Google Pay welcome.',
   },
   owner: {
-    icon: '📈', label: 'CLUB OWNER', one: 'Bring your club. Watch it make money.', colour: '#d4f53c', tint: 'rgba(95,160,255,.18)', ink: '#17240a',
+    icon: '📈', label: 'CLUB INVESTOR', one: 'Bring your club. Watch it make money.', colour: '#d4f53c', tint: 'rgba(95,160,255,.18)', ink: '#17240a',
     title: 'Know your club is making money', lead: 'One number that matters, every day. Paid straight to your bank by Stripe.',
     ticks: ['Two jobs for you: connect your bank, invite your manager', 'Your manager sets up courts, hours and prices', 'See money in today, this week, this month', 'Ideas to fill quiet hours, sent to you'],
-    go: { text: 'Start your club', href: '/club' }, alt: { text: 'Owner log in', href: '/club/login' }, small: 'About 5 minutes for you. No monthly fee: we only earn when you do.',
+    go: { text: 'Start your club', href: '/club' }, alt: { text: 'Investor log in', href: '/club/login' }, small: 'About 5 minutes for you. No monthly fee: we only earn when you do.',
   },
 }
 

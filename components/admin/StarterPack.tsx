@@ -124,7 +124,7 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
 
         {money && (
           <section className="rounded-[20px] p-5" style={CARD} data-testid="starter-money">
-            <div className="flex items-center gap-2"><span className="text-[11px] font-extrabold uppercase" style={KICK}>4 · For the owner</span><span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--amber-muted)', color: 'var(--busy-amber)' }}>Owners only</span></div>
+            <div className="flex items-center gap-2"><span className="text-[11px] font-extrabold uppercase" style={KICK}>4 · For the investor</span><span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--amber-muted)', color: 'var(--busy-amber)' }}>Investors only</span></div>
             <h2 className="text-[18px] font-extrabold mt-1" style={{ ...TEXT, border: 0, padding: 0 }}>How money works</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 my-3 text-center">
               {([['Player pays', money.paid, false], ['PadelTech fee', money.fee, false], ['Stripe card fee*', money.stripe, false], ['Your bank', money.toClub, true]] as const).map(([l, v, mine]) => (

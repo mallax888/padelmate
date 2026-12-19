@@ -323,7 +323,7 @@ export default function FinancialReports({
             <div className="flex items-start gap-3">
               <div className="flex-1">
                 <div className="text-[16px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Running costs</div>
-                <p className="text-[13px] mt-1" style={{ color: 'var(--text-primary)' }}>Rent, staff, power, balls: what it costs to open each month. Only owners see this.</p>
+                <p className="text-[13px] mt-1" style={{ color: 'var(--text-primary)' }}>Rent, staff, power, balls: what it costs to open each month. Only investors see this.</p>
               </div>
               <button type="button" aria-label="Close" className="text-xl leading-none px-1" style={{ color: 'var(--text-primary)' }} onClick={() => setBoxOpen(false)}>×</button>
             </div>

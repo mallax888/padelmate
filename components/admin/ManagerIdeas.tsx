@@ -10,10 +10,10 @@ export default function ManagerIdeas({ clubs, venueSlug, clubName, sign, running
 }) {
   return (
     <div className="w-full max-w-[1100px]" data-testid="manager-ideas">
-      <PageTitle sub={`Spot something that would help ${clubName}? Suggest it and the owner decides.`}>Ideas</PageTitle>
+      <PageTitle sub={`Spot something that would help ${clubName}? Suggest it and the investor decides.`}>Ideas</PageTitle>
       {clubs.length > 1 && <ClubPicker choices={clubs} current={venueSlug} hrefPrefix="/admin/suggestions?venue=" />}
       <StarterIdeas mode="manager" venueSlug={venueSlug} sign={sign} price={null} running={[]} runningKinds={runningKinds} waiting={waiting} ready={ready} />
-      <p className="note-under ml-0.5">Prices and credit change only when the owner says yes.</p>
+      <p className="note-under ml-0.5">Prices and credit change only when the investor says yes.</p>
     </div>
   )
 }

@@ -68,7 +68,7 @@ export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, r
           {!asManager && <><SheetLabel>Invite as</SheetLabel>
           {/* Two equal choices, each saying what it allows, instead of a squashed switch. */}
           <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Invite as">
-            {([['staff', 'Manager', 'Runs the club day to day. Money only if you allow it.'], ['admin', 'Owner', 'Everything, money and settings too.']] as const).map(([v, l, sub]) => (
+            {([['staff', 'Manager', 'Runs the club day to day. Money only if you allow it.'], ['admin', 'Investor', 'Everything, money and settings too.']] as const).map(([v, l, sub]) => (
               <button key={v} type="button" aria-pressed={role === v} data-testid={`invite-role-${v}`} onClick={() => setRole(v)}
                 className="rounded-[16px] px-3.5 py-3 text-left flex flex-col justify-start" style={role === v ? PICKED : PLAIN}>
                 <span className="block text-[14.5px] font-black">{l}</span>
@@ -86,7 +86,7 @@ export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, r
             </div>
           )}
           {!allClubs && clubs.length > (asManager ? 1 : 0) && <ClubPicker choices={clubs} current={club} onPick={setClub} className="mb-0" testId="invite-club" />}
-          {asManager && <p className="text-[12.5px] mt-3" style={{ color: 'var(--text-muted)' }} data-testid="invite-money-note">🔒 New managers don&apos;t see money. Only the owner can switch that on.</p>}
+          {asManager && <p className="text-[12.5px] mt-3" style={{ color: 'var(--text-muted)' }} data-testid="invite-money-note">🔒 New managers don&apos;t see money. Only the investor can switch that on.</p>}
           <button type="submit" disabled={busy || (!allClubs && !club)} className="btn-main btn-main-lime mt-5 disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="invite-send">{busy ? 'Sending…' : 'Send invite'}</button>
         </form>
       )}
@@ -100,7 +100,7 @@ export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, r
         <div className="mt-4 lg:hidden" style={{ borderTop: '1px solid var(--border)' }}>
           {invites.map(i => (
             <div key={i.id} className="flex items-center justify-between gap-3 py-2.5" style={{ borderBottom: '1px solid var(--border)' }} data-testid="pending-invite">
-              <div className="min-w-0"><div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>{i.email}</div><div className="text-xs" style={{ color: 'var(--text-muted)' }}>{i.role === 'admin' ? 'Owner' : 'Manager'} · {i.scopeLabel}</div></div>
+              <div className="min-w-0"><div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>{i.email}</div><div className="text-xs" style={{ color: 'var(--text-muted)' }}>{i.role === 'admin' ? 'Investor' : 'Manager'} · {i.scopeLabel}</div></div>
               <div className="flex items-center gap-2 shrink-0"><span className="text-[11px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,212,0,.15)', color: 'var(--busy-amber)' }}>Invite sent</span>
                 <button type="button" onClick={() => copyLink(i.id)} className="text-xs font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="copy-invite-link-phone">Copy link</button>
                 <button type="button" onClick={() => resend(i.id, i.email)} className="text-xs font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="resend-invite-phone">Resend</button>
