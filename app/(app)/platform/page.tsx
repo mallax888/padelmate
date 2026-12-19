@@ -29,6 +29,7 @@ export default async function PlatformPage() {
   const requests: ClubRequest[] = (data ?? []).map((r: any) => ({
     id: r.id, clubName: r.club_name, country: r.country, city: r.city, address: r.address, courts: r.courts, phone: r.phone,
     contactName: r.contact_name, email: r.email, status: r.status, venueSlug: r.venue_slug, createdAt: r.created_at,
+    existing: !!r.requested_by, copyFrom: r.copy_from ? (VENUES.find(v => v.slug === r.copy_from)?.name ?? r.copy_from) : null,
     // The club the form named, if it is already in the list; otherwise a new club made from the request.
     suggestedSlug: VENUES.find(v => v.name.toLowerCase() === String(r.club_name).trim().toLowerCase())?.slug ?? 'new',
   }))

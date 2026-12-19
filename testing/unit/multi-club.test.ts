@@ -1,0 +1,20 @@
+import { canSwitch, nextManagerClubs, rankClubs, totalsByCurrency, copyCourts } from '../../lib/multi-club'
+let pass = 0, fail = 0
+const ok = (name: string, cond: boolean, detail?: unknown) => { if (cond) pass++; else { fail++; console.log('FAIL', name, detail ?? '') } }
+ok('investor can switch to a listed club', canSwitch('admin', ['a', 'b'], 'b'))
+ok('…not to a club off the list', !canSwitch('admin', ['a'], 'b'))
+ok('a player can never switch', !canSwitch('member', ['a'], 'a'))
+const m = nextManagerClubs(['a', 'x'], ['a', 'b'], ['b'])
+ok('investor swaps their own clubs, keeps the manager\'s other club', m.ok === true && (m as any).clubs.join() === 'x,b', m)
+ok('never leaves a manager with no club', nextManagerClubs(['a'], ['a'], []).ok === false)
+ok('can\'t give a club the investor doesn\'t run', (nextManagerClubs(['a'], ['a'], ['a', 'zzz']) as any).clubs.join() === 'a')
+const r = rankClubs([{ slug: 'b', name: 'B', money: 100, prevMoney: 0, change: null, full: 50, games: 3, currency: 'NZD' }, { slug: 'a', name: 'A', money: 300, prevMoney: 200, change: 50, full: 70, games: 9, currency: 'NZD' }])
+ok('most money first, top club marked', r[0].slug === 'a' && r[0].top && !r[1].top)
+ok('one club with money: no Top club tag', !rankClubs([{ slug: 'a', name: 'A', money: 5, prevMoney: 0, change: null, full: null, games: 1, currency: 'NZD' }, { slug: 'b', name: 'B', money: 0, prevMoney: 0, change: null, full: null, games: 0, currency: 'NZD' }])[0].top)
+const t = totalsByCurrency([{ slug: 'a', name: 'A', money: 100, prevMoney: 50, change: 0, full: null, games: 0, currency: 'NZD' }, { slug: 'b', name: 'B', money: 20, prevMoney: 10, change: 0, full: null, games: 0, currency: 'NZD' }, { slug: 'c', name: 'C', money: 7, prevMoney: 0, change: null, full: null, games: 0, currency: 'AUD' }])
+ok('totals never mix currencies', t.length === 2 && t.find(x => x.currency === 'NZD')!.money === 120 && t.find(x => x.currency === 'NZD')!.change === 100)
+const c = copyCourts([{ type: 'Glass', is_indoor: true, price_per_hour: 60, price_per_hour_peak: 80 }, { type: 'Panoramic', is_indoor: false, price_per_hour: 70, price_per_hour_peak: 90 }], 3)
+ok('copied courts: named in order, last one repeated', c.length === 3 && c[0].name === 'Court 1' && c[2].type === 'Panoramic' && c[2].price_per_hour === 70)
+ok('no source courts: nothing copied', copyCourts([], 4).length === 0)
+console.log(`${pass} passed, ${fail} failed`)
+if (fail) process.exit(1)

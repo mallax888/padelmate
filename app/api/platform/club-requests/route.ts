@@ -7,6 +7,7 @@ import { emailHasAccount, escapeHtml, joinLink, sendClubEmail } from '@/lib/club
 import { VENUES, COUNTRIES, addClubs, getVenue } from '@/lib/venues'
 import { planNewClub } from '@/lib/new-club-rules'
 import { syncClubs } from '@/lib/clubs-sync'
+import { grantNewClub } from '@/lib/multi-club-server'
 
 // The platform admin approves or declines a "Start a club" request. Approving creates a
 // one-time invite for the first owner of that club, emailed as a set-password link.
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
   // Approve: a club already on PadelTech's list, or ("new") a brand-new club made from the request itself.
   const makeNew = b.venueSlug === 'new'
   if (!makeNew && !VENUES.some(v => v.slug === b.venueSlug)) return NextResponse.json({ error: 'Choose which club this is, or "New club" to add it.' }, { status: 400 })
-  if (await emailHasAccount(admin, req.email)) {
+  const existing = !!req.requested_by // "Add another club" from an investor who already has an account (072)
+  if (!existing && await emailHasAccount(admin, req.email)) {
     return NextResponse.json({ error: 'That email already has a PadelTech account (probably a player). Ask them for a different work email, then decline this and have them send it again.' }, { status: 409 })
   }
   let slug: string = b.venueSlug
@@ -59,6 +61,17 @@ export async function POST(request: Request) {
     if (process.env.VERCEL_DEPLOY_HOOK_URL) await fetch(process.env.VERCEL_DEPLOY_HOOK_URL, { method: 'POST', signal: AbortSignal.timeout(5000) }).catch(() => null)
   }
   const venue = getVenue(slug)
+
+  if (existing) {
+    const { error } = await admin.from('club_requests').update({ status: 'approved', venue_slug: venue.slug, decided_by: caller.id, decided_at: new Date().toISOString() }).eq('id', req.id)
+    if (error) return NextResponse.json({ error: 'Could not save that. Please try again.' }, { status: 500 })
+    if ((await clubStates())[venue.slug] !== 'live') {
+      const listed = await setClubState(admin, venue.slug, 'soon') || await setClubState(admin, venue.slug, 'off')
+      if (listed) await admin.from('venue_settings').update({ is_open_for_booking: false, gift_cards_on: false }).eq('venue_slug', venue.slug)
+    }
+    const { copied } = await grantNewClub(admin, req, venue.slug)
+    return NextResponse.json({ ok: true, added: true, copied })
+  }
 
   const { token, hash } = newInviteToken()
   const { error: inviteError } = await admin.from('team_invites').insert({

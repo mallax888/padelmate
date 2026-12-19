@@ -10,6 +10,7 @@ import { dayHours, toMinutes } from '@/lib/venue-hours'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { COUNTRIES, getVenue } from '@/lib/venues'
 import { buildBriefing, dayTotals, DEFAULT_BRIEFING, type Briefing, type BriefingSettings } from '@/lib/briefing'
+import { accessHolders } from '@/lib/multi-club-server'
 
 export type LoadedBriefing = { briefing: Briefing; venueName: string; currency: CurrencyCode; weekday: string; yesterday: string; today: string }
 
@@ -67,8 +68,9 @@ export async function loadBriefingSettings(admin: any, venueSlug: string): Promi
 export async function briefingRecipients(admin: any, venueSlug: string): Promise<{ id: string; name: string; email: string | null }[]> {
   const { data } = await admin.from('profiles').select('id, full_name, nickname, email, managed_venue_slug, managed_country').eq('role', 'admin')
   const country = COUNTRIES.find(c => c.regions.includes(getVenue(venueSlug).region))?.name ?? null
+  const listed = await accessHolders(admin, venueSlug) // investors of several clubs (072)
   return ((data ?? []) as any[])
-    .filter(p => p.managed_venue_slug === venueSlug || (!p.managed_venue_slug && p.managed_country && p.managed_country === country))
+    .filter(p => listed.has(p.id) || p.managed_venue_slug === venueSlug || (!p.managed_venue_slug && p.managed_country && p.managed_country === country))
     .map(p => ({ id: p.id as string, name: ((p.nickname ?? p.full_name ?? '') as string).split(' ')[0] || 'there', email: (p.email ?? null) as string | null }))
 }
 

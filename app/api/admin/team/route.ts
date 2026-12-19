@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { planTeamChange, scopeOf, type TeamAction } from '@/lib/team'
 import { firstName, noteOwners } from '@/lib/owner-notes-server'
+import { addAccess, removeAllAccess } from '@/lib/multi-club-server'
 
 // Add, change or remove a member of the team. The rules live in lib/team.ts
 // (planTeamChange) so they can be tested on their own; this route only
@@ -48,6 +49,10 @@ export async function POST(request: Request) {
     console.error('Could not update team member', body.userId, error)
     return NextResponse.json({ error: 'Could not save that change. Please try again.' }, { status: 500 })
   }
+  // Several clubs (072): the club list follows the change. Removing someone takes away every club; adding or moving
+  // someone to a club adds it to their list.
+  if (action === 'remove') await removeAllAccess(admin, body.userId)
+  else await addAccess(admin, body.userId, plan.update.managed_venue_slug)
   // A new manager never starts with money showing (database 056; quietly skipped without it).
   if (action === 'add' || plan.update.role !== 'staff') await (admin as any).from('profiles').update({ sees_money: false }).eq('id', body.userId).then(() => {}, () => {})
   // A manager changed the team: tell the club's owners, so nothing happens behind their back.
