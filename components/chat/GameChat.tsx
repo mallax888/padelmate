@@ -6,7 +6,7 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 import Avatar from '@/components/ui/Avatar'
 import BackLink from '@/components/ui/BackLink'
-import { QUICK_REPLIES, MAX_LENGTH } from '@/lib/chat'
+import { QUICK_REPLIES, MAX_LENGTH, EDIT_MINUTES } from '@/lib/chat'
 import type { ChatView, ChatMessage } from '@/lib/chat-server'
 
 const POLL_MS = 4000
@@ -40,6 +40,10 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [openMsg, setOpenMsg] = useState<string | null>(null)
   const [navH, setNavH] = useState(0)
+  // Edit and delete your own messages: the menu (press and hold, or tap), the message being edited, and the delete check.
+  const [menuFor, setMenuFor] = useState<ChatMessage | null>(null)
+  const [editing, setEditing] = useState<ChatMessage | null>(null)
+  const [confirmDel, setConfirmDel] = useState<ChatMessage | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const lastCount = useRef(0)
@@ -94,10 +98,13 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
     const body = raw.trim()
     if (!body || sending) return
     setSending(true)
-    const res = await fetch(`/api/chat/${bookingId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: body }) }).catch(() => null)
+    const res = editing
+      ? await fetch('/api/chat/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: editing.id, action: 'edit', text: body }) }).catch(() => null)
+      : await fetch(`/api/chat/${bookingId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: body }) }).catch(() => null)
     const d = await res?.json().catch(() => ({}))
     setSending(false)
     if (!res?.ok) { toast.error(d?.error ?? 'Could not send that. Try again.'); return }
+    if (editing) { setEditing(null); setText(''); if (box.current) box.current.style.height = ''; await load(); return }
     setText(''); nearBottom.current = true
     if (box.current) box.current.style.height = ''
     await load()
@@ -112,6 +119,28 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
     const d = await res?.json().catch(() => ({}))
     if (!res?.ok || !d?.url) { setBusy(null); toast.error(d?.error ?? 'Could not open payment. Try again.'); return }
     window.location.href = d.url
+  }
+
+  const startEdit = (m: ChatMessage) => {
+    setMenuFor(null); setEditing(m); setText(m.body)
+    requestAnimationFrame(() => { const t = box.current; if (!t) return; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px' })
+  }
+  const cancelEdit = () => { setEditing(null); setText(''); if (box.current) box.current.style.height = '' }
+  const copy = async (m: ChatMessage) => {
+    setMenuFor(null)
+    try { await navigator.clipboard.writeText(m.body); toast.success('Copied') } catch { toast.error('Could not copy that.') }
+  }
+  const remove = async (m: ChatMessage) => {
+    setConfirmDel(null)
+    const ok = await act('delete', '/api/chat/message', 'POST', { id: m.id, action: 'delete' })
+    if (!ok) return
+    toast(t => (
+      <span className="flex items-center gap-4 text-[14px] font-bold" data-testid="chat-deleted-toast">
+        Message deleted
+        <button type="button" className="font-black" style={{ color: 'var(--brand-primary)' }} data-testid="chat-undo-delete"
+          onClick={() => { toast.dismiss(t.id); act('undo', '/api/chat/message', 'POST', { id: m.id, action: 'undo-delete' }) }}>Undo</button>
+      </span>
+    ), { duration: 5000 })
   }
 
   if (error) {
@@ -228,7 +257,8 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
               {newDay && <div className="text-center text-[11.5px] font-extrabold uppercase my-3" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{dayHeading(m.at)}</div>}
               <Message m={m} sameRun={!!sameRun} open={openMsg === m.id} onToggle={() => setOpenMsg(openMsg === m.id ? null : m.id)}
                 onReport={() => act('report', '/api/chat/message', 'POST', { id: m.id, action: 'report' }, 'Thanks. The club has been told.').then(() => setOpenMsg(null))}
-                onVote={(yes) => act('vote', '/api/chat/message', 'POST', { id: m.id, yes })} onPay={payShare} busy={busy} member={me.member} />
+                onVote={(yes) => act('vote', '/api/chat/message', 'POST', { id: m.id, yes })} onPay={payShare} busy={busy} member={me.member}
+                onMenu={() => setMenuFor(m)} beingEdited={editing?.id === m.id} />
             </div>
           )
         })}
@@ -251,19 +281,70 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
               ))}
             </div>
           )}
+          {editing && (
+            <div className="flex items-center gap-2.5 rounded-[12px] pl-3 pr-1.5 py-1.5 mb-2" data-testid="chat-editing"
+              style={{ background: 'var(--chat-quiet-bg, var(--brand-primary-muted))', borderLeft: '3px solid var(--brand-primary)' }}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11.5px] font-black" style={{ color: 'var(--brand-primary-text)' }}>Editing</span>
+                <span className="block text-[13px] truncate" style={{ color: 'var(--text-muted)' }}>{editing.body}</span>
+              </span>
+              <button type="button" onClick={cancelEdit} aria-label="Cancel editing" data-testid="chat-edit-cancel" className="grid place-items-center rounded-full shrink-0"
+                style={{ width: 30, height: 30, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+          )}
           <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); send(text) }}>
             <textarea ref={box} rows={1} value={text} maxLength={MAX_LENGTH} data-testid="chat-input"
               placeholder={me.member ? 'Message the group…' : 'Ask the players a question…'} aria-label="Message"
               className="flex-1 resize-none rounded-[22px] px-4 py-[11px] text-[15px] leading-[22px] outline-none"
               style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)', maxHeight: 132 }}
               onChange={e => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px' }}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text) } }} />
-            <button type="submit" aria-label="Send" data-testid="chat-send" disabled={!text.trim() || sending}
+              onKeyDown={e => { if (e.key === 'Escape' && editing) { e.preventDefault(); cancelEdit() } else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text) } }} />
+            <button type="submit" aria-label={editing ? 'Save' : 'Send'} data-testid="chat-send" disabled={!text.trim() || sending}
               className="w-[46px] h-[46px] rounded-full flex items-center justify-center shrink-0 transition-colors"
               style={text.trim() ? { background: 'var(--lime)', color: '#14181d' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+              {editing
+                ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>}
             </button>
           </form>
+          </div>
+        </div>
+      )}
+
+      {/* Your message's menu: the chat dims, the message lifts, then Edit, Copy and Delete. */}
+      {menuFor && (
+        <div className="fixed inset-0 z-[80] flex flex-col justify-end md:justify-center items-center px-4 pb-8 md:pb-0" role="dialog" aria-modal="true" aria-label="Message options" data-testid="chat-menu">
+          <button type="button" aria-label="Close" className="absolute inset-0" onClick={() => setMenuFor(null)}
+            style={{ background: 'rgba(5,8,12,.6)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
+          <div className="sheet-panel relative w-full max-w-[340px] flex flex-col items-end gap-2.5">
+            <div className="text-[15px] leading-[1.35] px-3.5 py-2 whitespace-pre-wrap break-words max-w-[85%]"
+              style={{ background: 'var(--brand-primary)', color: '#fff', borderRadius: '18px 18px 6px 18px', boxShadow: '0 14px 34px rgba(0,0,0,.45)', transform: 'scale(1.03)' }}>{menuFor.body}</div>
+            <div className="w-[230px] rounded-[16px] overflow-hidden" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 16px 40px rgba(0,0,0,.45)' }}>
+              {menuFor.canChange && <MenuRow label="Edit" testId="chat-menu-edit" onClick={() => startEdit(menuFor)} icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />} />}
+              <MenuRow label="Copy" testId="chat-menu-copy" onClick={() => copy(menuFor)} icon={<><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></>} />
+              {menuFor.canChange && <MenuRow label="Delete" danger testId="chat-menu-delete" onClick={() => { setConfirmDel(menuFor); setMenuFor(null) }} icon={<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />} />}
+            </div>
+            <p className="w-full text-center text-[12px] mt-1" style={{ color: '#c9d0db' }}>
+              {menuFor.canChange ? `You can edit or delete for ${EDIT_MINUTES} minutes after sending` : `Messages can only be changed for ${EDIT_MINUTES} minutes after sending`}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Delete asks once. */}
+      {confirmDel && (
+        <div className="fixed inset-0 z-[80] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Delete this message?" data-testid="chat-delete-sheet">
+          <button type="button" aria-label="Close" className="absolute inset-0" onClick={() => setConfirmDel(null)} style={{ background: 'rgba(5,8,12,.6)' }} />
+          <div className="sheet-panel relative w-full md:max-w-[400px] rounded-t-[24px] md:rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+            <div aria-hidden className="mx-auto mb-4 rounded-full md:hidden" style={{ width: 40, height: 5, background: 'var(--border-strong, var(--border))' }} />
+            <h3 className="text-[18px] font-black" style={{ color: 'var(--text-primary)' }}>Delete this message?</h3>
+            <p className="text-[13.5px] mt-1 mb-4 leading-snug" style={{ color: 'var(--text-muted)' }}>&ldquo;{confirmDel.body.length > 80 ? confirmDel.body.slice(0, 80) + '…' : confirmDel.body}&rdquo; will be removed for everyone in this chat.</p>
+            <button type="button" onClick={() => remove(confirmDel)} disabled={busy === 'delete'} data-testid="chat-delete-confirm"
+              className="w-full rounded-full text-[15px] font-black" style={{ minHeight: 50, background: '#e5484d', color: '#fff' }}>Delete for everyone</button>
+            <button type="button" onClick={() => setConfirmDel(null)} className="w-full rounded-full text-[15px] font-black mt-2.5"
+              style={{ minHeight: 50, color: 'var(--text-primary)', border: '1.5px solid var(--border-strong, var(--border))' }}>Cancel</button>
           </div>
         </div>
       )}
@@ -271,10 +352,22 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   )
 }
 
+function MenuRow({ label, icon, onClick, danger = false, testId }: { label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean; testId: string }) {
+  return (
+    <button type="button" onClick={onClick} data-testid={testId} className="w-full flex items-center justify-between px-4 text-[15px] font-bold"
+      style={{ minHeight: 48, color: danger ? '#e5484d' : 'var(--text-primary)', borderTop: '1px solid var(--border)' }}>
+      {label}
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{icon}</svg>
+    </button>
+  )
+}
+
 type Share = { splitId: string; amount: string; courtName: string; date: string; time: string; invitedByName: string }
-function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, member }: {
+function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, member, onMenu, beingEdited = false }: {
   m: ChatMessage; sameRun: boolean; open: boolean; onToggle: () => void; onReport: () => void; onVote: (yes: boolean) => void; onPay: (s: Share) => void; busy: string | null; member: boolean
+  onMenu: () => void; beingEdited?: boolean
 }) {
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null)
   if (m.kind === 'update') {
     return <div className="flex justify-center my-1"><span className="text-[12px] font-semibold rounded-full px-3 py-1 text-center" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="chat-update">{m.body}</span></div>
   }
@@ -336,16 +429,29 @@ function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, me
             {m.by.name}{m.by.guest && <span className="font-semibold" style={{ color: 'var(--text-muted)' }}> · not in the game yet</span>}
           </div>
         )}
-        <button type="button" onClick={mine || m.hidden ? undefined : onToggle} className="text-left text-[15px] leading-[1.35] px-3.5 py-2 whitespace-pre-wrap break-words"
-          style={mine
-            ? { background: 'var(--brand-primary)', color: '#fff', borderRadius: '18px 18px 6px 18px', cursor: 'default' }
-            : { background: 'var(--bg-surface)', color: m.hidden ? 'var(--text-muted)' : 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: '18px 18px 18px 6px', fontStyle: m.hidden ? 'italic' : undefined }}>
-          {m.body}
-        </button>
+        {m.deleted ? (
+          // A deleted message leaves a quiet marker so the chat still makes sense.
+          <div className="text-[14px] px-3.5 py-2 italic" data-testid="chat-deleted"
+            style={{ color: 'var(--text-muted)', border: '1.5px dashed var(--border-strong, var(--border))', borderRadius: mine ? '18px 18px 6px 18px' : '18px 18px 18px 6px' }}>Message deleted</div>
+        ) : (
+          // Your own message: tap, press and hold, or right-click for Edit, Copy and Delete. Someone else's: tap to report.
+          <button type="button" data-testid={mine ? 'chat-mine-bubble' : undefined}
+            onClick={mine ? onMenu : m.hidden ? undefined : onToggle}
+            onContextMenu={mine ? (e => { e.preventDefault(); onMenu() }) : undefined}
+            onPointerDown={mine ? (() => { hold.current = setTimeout(() => { hold.current = null; if (navigator.vibrate) navigator.vibrate(8) }, 450) }) : undefined}
+            onPointerUp={() => { if (hold.current) { clearTimeout(hold.current); hold.current = null } }}
+            onPointerLeave={() => { if (hold.current) { clearTimeout(hold.current); hold.current = null } }}
+            className="text-left text-[15px] leading-[1.35] px-3.5 py-2 whitespace-pre-wrap break-words select-none md:select-text transition-opacity"
+            style={mine
+              ? { background: 'var(--brand-primary)', color: '#fff', borderRadius: '18px 18px 6px 18px', opacity: beingEdited ? 0.45 : 1, outline: beingEdited ? '2px solid var(--brand-primary)' : undefined, outlineOffset: 2, WebkitTouchCallout: 'none' }
+              : { background: 'var(--bg-surface)', color: m.hidden ? 'var(--text-muted)' : 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: '18px 18px 18px 6px', fontStyle: m.hidden ? 'italic' : undefined }}>
+            {m.body}
+          </button>
+        )}
         <div className="text-[11px] mt-0.5 px-1" style={{ color: 'var(--text-muted)' }}>
-          {timeOf(m.at)}{m.seen !== undefined && m.seen > 0 && <span data-testid="chat-seen"> · Seen by {m.seen}</span>}
+          {timeOf(m.at)}{m.edited && <span data-testid="chat-edited"> · edited</span>}{m.seen !== undefined && m.seen > 0 && <span data-testid="chat-seen"> · Seen by {m.seen}</span>}
         </div>
-        {open && !mine && !m.hidden && (
+        {open && !mine && !m.hidden && !m.deleted && (
           <button type="button" onClick={onReport} disabled={busy === 'report'} className="text-[12.5px] font-extrabold rounded-full px-3 mt-1" data-testid="chat-report"
             style={{ minHeight: 34, background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>Report this message</button>
         )}

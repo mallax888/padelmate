@@ -76,3 +76,9 @@ export function previewLine(name: string, body: string, max = 80): string {
 // A notification's type carries its game, so tapping it in the bell opens that chat.
 export const chatType = (bookingId: string) => `chat:${bookingId}`
 export const chatIdFromType = (type: string): string | null => (type.startsWith('chat:') ? type.slice(5) : null)
+
+// Edit and delete (071): your own text messages, for 15 minutes after sending. A delete can be undone for 2 minutes.
+export const EDIT_MINUTES = 15
+export const UNDO_DELETE_MINUTES = 2
+export const canChangeMessage = (m: { kind: string; mine: boolean; hidden: boolean; deleted: boolean; atMs: number }, phase: string, nowMs: number) =>
+  m.kind === 'text' && m.mine && !m.hidden && !m.deleted && phase !== 'closed' && nowMs - m.atMs < EDIT_MINUTES * 60000
