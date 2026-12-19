@@ -177,7 +177,7 @@ export default function TodayView(p: TodayViewProps) {
       <AutoRefresh />
       {/* The same top as every home screen: greeting, date and the mode tag; the club picker under it. Switching mode is
           in the menu (the sidebar on a computer, your initials on a phone). */}
-      <PageHello greeting={p.greeting} name={p.staffName} date={p.dateLabel} role={p.canSwitchView !== false ? (p.mode === 'owner' ? 'Owner' : 'Manager') : p.roleLabel} />
+      <PageHello greeting={p.greeting} name={p.staffName} date={p.dateLabel} role={p.canSwitchView !== false ? (p.mode === 'owner' ? 'Investor' : 'Manager') : p.roleLabel} />
       <div className="mt-4"><VenuePicker venues={p.venues} value={p.venueSlug} /></div>
 
       {/* A club with no courts yet starts with the setup list; otherwise the blue day card comes first, like every home screen. */}
@@ -187,7 +187,7 @@ export default function TodayView(p: TodayViewProps) {
       {noCourts ? (
         <div className="grid gap-6 mt-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
           <div className="rounded-[20px] px-3.5 py-4 text-sm" style={{ ...card, color: 'var(--text-muted)' }}>
-            This club has no courts set up yet.{p.showMoney ? <> <Link href={`/admin/setup?${q}`} style={{ color: 'var(--brand-primary-text)', fontWeight: 700 }}>Set up this club</Link>.</> : ' Ask the owner to add them.'}
+            This club has no courts set up yet.{p.showMoney ? <> <Link href={`/admin/setup?${q}`} style={{ color: 'var(--brand-primary-text)', fontWeight: 700 }}>Set up this club</Link>.</> : ' Ask the investor to add them.'}
           </div>
           <div className="flex flex-col gap-6">{aside}</div>
         </div>

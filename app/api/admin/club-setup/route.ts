@@ -11,7 +11,7 @@ import { VIEW_COOKIE, homePathFor } from '@/lib/view-mode'
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can answer that.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an investor can answer that.' }, { status: 403 })
   const b = await request.json().catch(() => ({}))
   const slug = b?.venueSlug
   if (typeof slug !== 'string' || !VENUES.some(v => v.slug === slug)) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })

@@ -75,9 +75,9 @@ export function planInvite(input: { caller: { role: string; reach: Reach }; emai
   if (input.caller.role !== 'admin' && input.caller.role !== 'staff') return { ok: false, status: 403, error: 'Only the club team can invite team members.' }
   const email = normalEmail(input.email)
   if (!isEmail(email)) return { ok: false, status: 400, error: 'Enter a valid email address.' }
-  if (!isTeamRole(input.role)) return { ok: false, status: 400, error: 'Choose Owner or Manager.' }
-  if (input.caller.role === 'staff' && !input.caller.reach.venueSlug) return { ok: false, status: 403, error: 'Ask an owner to add team members.' }
-  if (input.caller.role === 'staff' && input.role !== 'staff') return { ok: false, status: 403, error: 'Only an owner can add an owner.' }
+  if (!isTeamRole(input.role)) return { ok: false, status: 400, error: 'Choose Investor or Manager.' }
+  if (input.caller.role === 'staff' && !input.caller.reach.venueSlug) return { ok: false, status: 403, error: 'Ask an investor to add team members.' }
+  if (input.caller.role === 'staff' && input.role !== 'staff') return { ok: false, status: 403, error: 'Only an investor can add an investor.' }
   if (!isValidScope(input.scope)) return { ok: false, status: 400, error: 'Choose which clubs they cover.' }
   if (!covers(input.caller.reach, input.scope as TeamScope)) return { ok: false, status: 403, error: 'You can only give access to clubs you cover yourself.' }
   if (input.emailHasAccount) return { ok: false, status: 409, error: 'That email already has a PadelTech account. Ask them to use a different email, or add them from the existing accounts below.' }

@@ -13,7 +13,7 @@ import { SEGMENTS, filterPlayers, type Segment } from '@/lib/club-players'
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can message players.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an investor can message players.' }, { status: 403 })
   const body = await request.json().catch(() => ({}))
   const slug = typeof body?.venueSlug === 'string' && VENUES.some(v => v.slug === body.venueSlug) ? (body.venueSlug as string) : null
   if (!slug) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })

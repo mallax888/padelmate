@@ -68,7 +68,7 @@ export default function CoachesSettings({ venueSlug, coaches, currency, canPrice
             ))}
           </div>
           </>) : (
-            <p className="text-[12.5px] mt-3" style={{ color: 'var(--text-muted)' }} data-testid="coach-price-note">The owner sets lesson prices. {form.id ? '' : 'Players see a new coach once it has a price.'}</p>
+            <p className="text-[12.5px] mt-3" style={{ color: 'var(--text-muted)' }} data-testid="coach-price-note">The investor sets lesson prices. {form.id ? '' : 'Players see a new coach once it has a price.'}</p>
           )}
           <SheetLabel>Days</SheetLabel>
           <div className="flex flex-wrap gap-2">

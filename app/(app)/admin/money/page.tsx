@@ -108,7 +108,7 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
 
   return (
     <>
-      {playerPath && <div className="w-full max-w-[1100px] mx-auto"><PlayerPageNotice path={playerPath} name={PLAYER_PAGES[playerPath]} mode={owner ? 'Owner' : 'Manager'} /></div>}
+      {playerPath && <div className="w-full max-w-[1100px] mx-auto"><PlayerPageNotice path={playerPath} name={PLAYER_PAGES[playerPath]} mode={owner ? 'Investor' : 'Manager'} /></div>}
       <MoneyTab
         owner={owner} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab} periods={periods}
         owed={{ count: owed.count, total: owed.total, lines: owed.rows.slice(0, 8).map(r => ({ id: r.id, who: r.playerName, court: r.courtName, date: r.date, time: r.startTime, amount: r.amount })) }}

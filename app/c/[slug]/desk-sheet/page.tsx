@@ -87,7 +87,7 @@ export default async function DeskSheet({ params }: { params: { slug: string } }
         <p style={{ color: MUTED, fontSize: 14.5, marginTop: 6 }}>Keep this by the desk. Everything below takes a minute or less.</p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 22, marginTop: 20 }}>
-          <Column label="Owner · first day" steps={owner} />
+          <Column label="Investor · first day" steps={owner} />
           <Column label="Front desk · every shift" steps={desk} />
         </div>
 

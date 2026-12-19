@@ -131,10 +131,10 @@ export default function StarterIdeas({ mode, venueSlug, sign, price, running, ru
                         <button type="button" className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 999, minHeight: 44, padding: '0 18px', width: 'auto', fontSize: 14 }} disabled={!ready || busy !== null}
                           onClick={() => setPick({ kind, settings: { ...DEFAULTS[kind] } })} data-testid={`idea-try-${kind}`}>Try it for 4 weeks</button>
                       ) : sent.includes(kind) ? (
-                        <span className="text-[13.5px] font-extrabold min-h-[44px] flex items-center" style={{ color: 'var(--label-blue)' }} data-testid={`idea-sent-${kind}`}>✓ Sent to the owner</span>
+                        <span className="text-[13.5px] font-extrabold min-h-[44px] flex items-center" style={{ color: 'var(--label-blue)' }} data-testid={`idea-sent-${kind}`}>✓ Sent to the investor</span>
                       ) : (
                         <button type="button" className="btn-main disabled:opacity-50" style={{ borderRadius: 999, minHeight: 44, padding: '0 18px', width: 'auto', fontSize: 14, background: 'var(--brand-primary)', color: '#fff', borderColor: 'transparent' }} disabled={!ready || busy !== null}
-                          onClick={async () => { if (await send('POST', '/api/admin/ideas/suggest', { kind }, 'Sent. The owner will see it in Ideas.', kind)) setSent(s => [...s, kind]) }} data-testid={`idea-suggest-${kind}`}>Suggest to owner</button>
+                          onClick={async () => { if (await send('POST', '/api/admin/ideas/suggest', { kind }, 'Sent. The investor will see it in Ideas.', kind)) setSent(s => [...s, kind]) }} data-testid={`idea-suggest-${kind}`}>Suggest to investor</button>
                       )}
                     </div>
                   </div>

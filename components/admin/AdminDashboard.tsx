@@ -1351,7 +1351,7 @@ function BoardView({
             No courts yet for this venue.{' '}
             {setupHref
               ? <Link href={setupHref} className="font-bold underline" style={{ color: 'var(--brand-primary-text)' }}>Set up your club</Link>
-              : 'Ask the club owner to finish setting up the club.'}
+              : 'Ask the club investor to finish setting up the club.'}
           </div>
         ) : viewMode === 'month' ? (
           <div>

@@ -9,7 +9,7 @@ import { contactsAvailable } from '@/lib/contacts-server'
 export async function ownerGuard(body: any): Promise<{ ok: true; caller: NonNullable<Awaited<ReturnType<typeof loadTeamCaller>>>; slug: string; admin: any } | { ok: false; res: NextResponse }> {
   const caller = await loadTeamCaller()
   if (!caller) return { ok: false, res: NextResponse.json({ error: 'Not authenticated' }, { status: 401 }) }
-  if (caller.role !== 'admin') return { ok: false, res: NextResponse.json({ error: 'Only an owner can import players.' }, { status: 403 }) }
+  if (caller.role !== 'admin') return { ok: false, res: NextResponse.json({ error: 'Only an investor can import players.' }, { status: 403 }) }
   const slug = typeof body?.venueSlug === 'string' && isKnownClub(body.venueSlug) ? (body.venueSlug as string) : null
   if (!slug) return { ok: false, res: NextResponse.json({ error: 'Unknown club.' }, { status: 400 }) }
   if (!covers(caller.reach, { kind: 'club', venueSlug: slug })) return { ok: false, res: NextResponse.json({ error: 'That club is outside your reach.' }, { status: 403 }) }

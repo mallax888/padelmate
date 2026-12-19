@@ -16,7 +16,7 @@ export const isManagerRole = (role: string | null | undefined): boolean => role 
 // but sees no money (revenue, reports, prices) and none of the club's settings.
 export const isOwnerRole = (role: string | null | undefined): boolean => role === 'admin'
 export const roleLabel = (role: string | null | undefined): string | null =>
-  role === 'admin' ? 'Owner' : role === 'staff' ? 'Manager' : null
+  role === 'admin' ? 'Investor' : role === 'staff' ? 'Manager' : null
 
 // The order of the tabs at the top of the dashboard matches the phone's bottom bar (Board, Bookings, Analytics), so the two read the same.
 export const ADMIN_TABS = ['board', 'bookings', 'analytics', 'reports', 'members', 'courts', 'xero'] as const
@@ -48,7 +48,7 @@ export const seesMoney = (role: string | null | undefined, mode: ViewMode | null
 export type MoneyLevel = 'full' | 'today' | 'none'
 export const moneyLevel = (role: string | null | undefined, mode: ViewMode | null | undefined, managerMoney = false): MoneyLevel =>
   isOwnerRole(role) && mode === 'owner' ? 'full' : role === 'staff' && mode === 'manager' && managerMoney ? 'today' : 'none'
-export const MODE_LABEL: Record<ViewMode, string> = { player: 'Player', manager: 'Manager', owner: 'Owner' }
+export const MODE_LABEL: Record<ViewMode, string> = { player: 'Player', manager: 'Manager', owner: 'Investor' }
 
 export const homePathFor = (mode: ViewMode): string => (mode === 'owner' ? '/admin/money' : mode === 'manager' ? '/admin/today' : '/home')
 

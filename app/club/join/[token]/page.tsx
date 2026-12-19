@@ -11,8 +11,8 @@ export const dynamic = 'force-dynamic'
 
 const WHY: Record<string, string> = {
   used: 'This invite was already used. If that was you, log in from the club log-in page.',
-  cancelled: 'This invite was cancelled. Ask the owner to send you a new one.',
-  expired: 'This invite has expired. Ask the owner to send you a new one.',
+  cancelled: 'This invite was cancelled. Ask the investor to send you a new one.',
+  expired: 'This invite has expired. Ask the investor to send you a new one.',
   missing: 'We could not find that invite. Check the link in your email.',
 }
 

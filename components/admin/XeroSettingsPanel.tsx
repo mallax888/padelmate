@@ -127,7 +127,7 @@ export default function XeroSettingsPanel() {
           Every paid booking, credit pack, membership and split payment goes straight into your books as a bank transaction. Takes 2 minutes.
         </p>
         <a href="/api/xero/connect" className="btn-main btn-main-lime" style={{ borderRadius: 16 }}>Connect Xero →</a>
-        <p className="text-[12px] mt-3" style={{ color: 'var(--text-subtle)' }}>Owners only. You can disconnect at any time.</p>
+        <p className="text-[12px] mt-3" style={{ color: 'var(--text-subtle)' }}>Investors only. You can disconnect at any time.</p>
       </div>
     )
   }

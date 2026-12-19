@@ -76,7 +76,7 @@ export default function Landing() {
             </ul>
           </div>
           {/* This part only shows what the app does; everyone starts at the top, as a Player or a Club owner. */}
-          <p className="note-under" style={{ textAlign: 'center', color: 'var(--ink-muted)' }}><a href="#choose" data-testid="back-to-doors" style={{ color: 'var(--ink)', fontWeight: 800, textDecoration: 'underline' }}>Get started: Player or Club owner ↑</a></p>
+          <p className="note-under" style={{ textAlign: 'center', color: 'var(--ink-muted)' }}><a href="#choose" data-testid="back-to-doors" style={{ color: 'var(--ink)', fontWeight: 800, textDecoration: 'underline' }}>Get started: Player or Club investor ↑</a></p>
         </section>
 
         {/* One quiet footer, centred, one size: the trust line, then the links, then the company. Live chat is a link

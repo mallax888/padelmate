@@ -28,7 +28,7 @@ ${r.heatNote ? `<div style="font-size:11px;letter-spacing:.14em;font-weight:800;
 ${ideaRows ? `<div style="font-size:11px;letter-spacing:.14em;font-weight:800;color:#2F70CC;margin:16px 0 4px">IDEAS FOR ${esc(o.nextMonthLabel.toUpperCase())}</div><table role="presentation" width="100%" cellspacing="0">${ideaRows}</table>` : ''}
 <div style="margin-top:18px"><a href="${esc(o.suggestionsUrl)}" style="display:block;text-align:center;background:#d4f53c;color:#11161b;font-weight:800;border-radius:12px;padding:12px;font-size:14px;text-decoration:none">See the suggestions →</a></div>
 <p style="margin:12px 0 0;font-size:12px;text-align:center"><a href="${esc(o.reportUrl)}" style="color:#2F70CC;font-weight:700;text-decoration:none">Open the full report</a></p>
-<p style="margin:14px 0 0;font-size:11.5px;color:#8a929c;text-align:center">Sent on the 1st of each month to the club's owners · PadelTech</p>
+<p style="margin:14px 0 0;font-size:11.5px;color:#8a929c;text-align:center">Sent on the 1st of each month to the club's investors · PadelTech</p>
 </div></div>`
   return { subject, html }
 }

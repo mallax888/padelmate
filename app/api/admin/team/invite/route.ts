@@ -32,8 +32,8 @@ export async function POST(request: Request) {
   const link = joinLink(request, token)
   const where = scopeLabel(scopeOf(plan.columns))
   const emailed = await sendClubEmail({
-    to: plan.email, subject: `${caller.name ?? 'An owner'} invited you to ${plan.role === 'admin' ? 'own' : 'manage'} a club`, heading: `Welcome to the team`,
-    intro: `${escapeHtml(caller.name ?? 'An owner')} invited you to join <b>${escapeHtml(where)}</b> on PadelTech.`,
+    to: plan.email, subject: `${caller.name ?? 'An investor'} invited you to ${plan.role === 'admin' ? 'invest in' : 'manage'} a club`, heading: `Welcome to the team`,
+    intro: `${escapeHtml(caller.name ?? 'An investor')} invited you to join <b>${escapeHtml(where)}</b> on PadelTech.`,
     rows: [{ label: 'Your role', value: roleLabel(plan.role) ?? 'Manager' }, { label: 'Your club', value: where }],
     tip: plan.role === 'admin'
       ? '<b>Your first jobs:</b> connect your bank so players can pay by card, and invite your manager. They do the rest.'

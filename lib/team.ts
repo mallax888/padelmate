@@ -79,20 +79,20 @@ export function planTeamChange(input: {
   const { action, caller, target } = input
   // The owner check comes first: nothing below should leak to anyone else.
   // Owners manage everyone in their reach. A manager manages other managers only: never an owner, never making one.
-  if (caller.role !== 'admin' && caller.role !== 'staff') return fail(403, 'Only an owner can manage the team.')
+  if (caller.role !== 'admin' && caller.role !== 'staff') return fail(403, 'Only an investor can manage the team.')
   if (!target) return fail(404, 'We could not find that person.')
   if (caller.role === 'staff') {
-    if (!caller.reach.venueSlug) return fail(403, 'Ask an owner to change the team.')
-    if (target.role === 'admin') return fail(403, 'Only an owner can change an owner.')
-    if (action !== 'remove' && input.role !== 'staff') return fail(403, 'Only an owner can add an owner.')
+    if (!caller.reach.venueSlug) return fail(403, 'Ask an investor to change the team.')
+    if (target.role === 'admin') return fail(403, 'Only an investor can change an investor.')
+    if (action !== 'remove' && input.role !== 'staff') return fail(403, 'Only an investor can add an investor.')
   }
-  if (target.id === caller.id) return fail(400, "You can't change your own role. Ask another owner.")
+  if (target.id === caller.id) return fail(400, "You can't change your own role. Ask another investor.")
 
   const onTeam = target.role === 'admin' || target.role === 'staff'
 
   if (action === 'add') {
     if (onTeam) return fail(400, 'They are already on the team.')
-    if (!isTeamRole(input.role)) return fail(400, 'Choose Owner or Manager.')
+    if (!isTeamRole(input.role)) return fail(400, 'Choose Investor or Manager.')
     if (!isValidScope(input.scope)) return fail(400, 'Choose which clubs they cover.')
     if (!covers(caller.reach, input.scope)) return fail(403, "You can only give access to clubs you cover yourself.")
     return { ok: true, update: { role: input.role, ...scopeColumns(input.scope) } }
@@ -103,12 +103,12 @@ export function planTeamChange(input: {
   if (!covers(caller.reach, target.scope)) return fail(403, "That person covers clubs outside your reach.")
   // Defensive: with the self-change rule the caller always remains an owner.
   if (target.role === 'admin' && input.otherOwners < 1 && (action === 'remove' || input.role !== 'admin')) {
-    return fail(400, 'The club needs at least one owner.')
+    return fail(400, 'The club needs at least one investor.')
   }
 
   if (action === 'remove') return { ok: true, update: { role: 'member', managed_venue_slug: null, managed_country: null } }
 
-  if (!isTeamRole(input.role)) return fail(400, 'Choose Owner or Manager.')
+  if (!isTeamRole(input.role)) return fail(400, 'Choose Investor or Manager.')
   if (!isValidScope(input.scope)) return fail(400, 'Choose which clubs they cover.')
   if (!covers(caller.reach, input.scope)) return fail(403, "You can only give access to clubs you cover yourself.")
   return { ok: true, update: { role: input.role, ...scopeColumns(input.scope) } }

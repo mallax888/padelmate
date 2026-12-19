@@ -18,7 +18,7 @@ type Club = { slug: string; name: string }
 type Found = { id: string; name: string; email: string; role: string; isMe: boolean }
 
 const ROLE_TEXT: Record<Role, { title: string; text: string; pill: string }> = {
-  admin: { title: 'Owner', text: 'Everything, including money and settings', pill: 'Owner' },
+  admin: { title: 'Investor', text: 'Everything, including money and settings', pill: 'Investor' },
   staff: { title: 'Manager', text: 'Runs the day: bookings, players, courts, hours, coaches. Never prices; money only if you allow it', pill: 'Manager' },
 }
 
@@ -255,11 +255,11 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
       <div className="hidden lg:grid grid-cols-[minmax(0,1fr)_380px] gap-4 mb-4">
         <div className={`${tile} text-white`} style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }} data-testid="role-owners">
           <div className="min-w-0">
-            <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', opacity: 0.8 }}>OWNERS</div>
+            <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', opacity: 0.8 }}>INVESTORS</div>
             <div className="flex items-baseline gap-2 mt-1"><span className="text-[44px] font-extrabold leading-none">{owners.length}</span><span className="text-base font-bold" style={{ color: '#ffffff', opacity: 0.9 }}>{owners.length === 1 ? 'person' : 'people'}</span></div>
             <div className="text-[13px] mt-1.5" style={{ opacity: 0.85 }}>Everything, including money and settings</div>
           </div>
-          {!asManager && <button type="button" className={addBtn} style={{ background: '#ffffff', color: '#1d3f8d' }} onClick={() => openAdd('admin')}>+ Add owner</button>}
+          {!asManager && <button type="button" className={addBtn} style={{ background: '#ffffff', color: '#1d3f8d' }} onClick={() => openAdd('admin')}>+ Add investor</button>}
         </div>
         <div className={tile} style={{ background: 'linear-gradient(160deg, var(--bg-raised), var(--bg-surface))', border: '1px solid var(--border)' }} data-testid="role-desk">
           <div className="min-w-0">
@@ -294,7 +294,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
             <button type="button" onClick={() => cancelInvite(i.id)} className="shrink-0 text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }} data-testid="cancel-invite-row">Cancel</button>
           </div>
         ))}
-        <p className="text-xs px-5 py-3.5 leading-relaxed mt-auto" style={{ color: 'var(--text-subtle)' }}>{asManager ? 'Already have a PadelTech account? Use Add manager and search by name. No account yet? Send an invite by email.' : 'Already have a PadelTech account? Use Add owner or Add manager and search by name. No account yet? Send an invite by email.'}</p>
+        <p className="text-xs px-5 py-3.5 leading-relaxed mt-auto" style={{ color: 'var(--text-subtle)' }}>{asManager ? 'Already have a PadelTech account? Use Add manager and search by name. No account yet? Send an invite by email.' : 'Already have a PadelTech account? Use Add investor or Add manager and search by name. No account yet? Send an invite by email.'}</p>
       </div>
 
       <div className="lg:hidden">
@@ -303,14 +303,14 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
         + Add team member
       </button>
 
-      <div className="text-[11px] font-extrabold uppercase mt-6 mb-2 px-0.5" style={sectionLabel}>Owners</div>
-      <div className="rounded-[20px] overflow-hidden" style={card}>{owners.length > 0 ? owners.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>Only owners can see the other owners.</div>}</div>
+      <div className="text-[11px] font-extrabold uppercase mt-6 mb-2 px-0.5" style={sectionLabel}>Investors</div>
+      <div className="rounded-[20px] overflow-hidden" style={card}>{owners.length > 0 ? owners.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>Only investors can see the other investors.</div>}</div>
 
       <div className="text-[11px] font-extrabold uppercase mt-6 mb-2 px-0.5" style={sectionLabel}>Managers</div>
       <div className="rounded-[20px] overflow-hidden" style={card}>{desk.length > 0 ? desk.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No managers yet. Add someone above.</div>}</div>
 
       <p className="text-xs mt-3 px-1 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>
-        Owners see everything, including money and settings. Managers run the club, and see money only if an owner allows it. Already have a PadelTech account? Use Add team member. No account yet? Send an invite.
+        Investors see everything, including money and settings. Managers run the club, and see money only if an investor allows it. Already have a PadelTech account? Use Add team member. No account yet? Send an invite.
       </p>
       </div>
       </div>
@@ -363,7 +363,7 @@ export default function TeamView({ members, clubs, countries, canGrantAll, defau
       {editing && (
         <Sheet title={<span>{editing.name}<span className="block text-xs font-normal mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-body), sans-serif' }}>{editing.email}</span></span>} onClose={closeAll}>
           {asManager ? (
-            <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Manager · {editing.scopeLabel}{editing.seesMoney ? ' · Sees money' : ''}. Only the owner can change who sees money.</p>
+            <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Manager · {editing.scopeLabel}{editing.seesMoney ? ' · Sees money' : ''}. Only the investor can change who sees money.</p>
           ) : <>
           <Label>Role</Label><RolePicker role={role} setRole={setRole} />
           <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} />

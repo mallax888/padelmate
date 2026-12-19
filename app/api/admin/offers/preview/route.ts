@@ -10,7 +10,7 @@ import { OFFER_PERCENTS } from '@/lib/offer-rules'
 export async function GET(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an owner can send offers.' }, { status: 403 })
+  if (caller.role !== 'admin') return NextResponse.json({ error: 'Only an investor can send offers.' }, { status: 403 })
   const q = new URL(request.url).searchParams
   const venueSlug = q.get('venue') ?? '', date = q.get('date') ?? '', startTime = (q.get('start') ?? '').slice(0, 5), endTime = (q.get('end') ?? '').slice(0, 5), percent = Number(q.get('percent'))
   if (!VENUES.some(v => v.slug === venueSlug) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime) || startTime >= endTime || !(OFFER_PERCENTS as readonly number[]).includes(percent)) {

@@ -192,7 +192,7 @@ export function UnpaidRow({ currency, lines, title, text, bubble, canRemind }: {
               </div>
             ))}
           </div>
-          {!canRemind && <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>The owner can send reminders too. Otherwise they go out by themselves.</p>}
+          {!canRemind && <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>The investor can send reminders too. Otherwise they go out by themselves.</p>}
         </Dialog>
       )}
     </>

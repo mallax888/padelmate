@@ -99,7 +99,7 @@ export default function ViewSwitch({ mode, modes = ['player', 'manager'], varian
                 </button>
               )
             })}
-            <p className="text-center text-[11.5px] mt-3.5" style={{ color: 'var(--text-subtle)' }}>Only club owners and managers see this switch.</p>
+            <p className="text-center text-[11.5px] mt-3.5" style={{ color: 'var(--text-subtle)' }}>Only club investors and managers see this switch.</p>
           </div>
         </div>
       )}
