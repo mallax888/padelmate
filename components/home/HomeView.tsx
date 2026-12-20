@@ -193,9 +193,11 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
             <div className="relative flex flex-wrap items-center gap-6 p-6 xl:px-7">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 mb-4 w-0 min-w-full" data-testid="kickoff-row">
-                  <span className="text-[14px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>Kick-off in · {dateParts(next.date).short} · {next.courts?.name ?? 'Court'}{nextVenue ? <> · <span style={{ color: '#ffffff' }} data-testid="next-game-club-desktop">{nextVenue.name}</span></> : null}</span>
+                  <span className="text-[14px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>Next game · {dateParts(next.date).short} · {next.courts?.name ?? 'Court'}{nextVenue ? <> · <span style={{ color: '#ffffff' }} data-testid="next-game-club-desktop">{nextVenue.name}</span></> : null}</span>
                   <span className="text-[14px] font-black rounded-full px-3.5 py-1.5 whitespace-nowrap" style={{ background: BALL, color: INK }}>{fmtClock(next.start_time)} – {fmtUntil(next.start_time, next.end_time ?? next.start_time)}{next.duration_minutes ? ` · ${next.duration_minutes} min` : ''}</span>
                 </div>
+                {/* "Kick-off in" sits right above the numbers it describes (the line above says what and where). */}
+                <div className="text-[11.5px] font-black uppercase mb-2" style={{ letterSpacing: '0.14em', color: SOFT }} data-testid="kickoff-label">Kick-off in</div>
                 <GameCountdown startMs={startsAtMs(next)} nowMs={nowMs} />
                 <div className="flex flex-wrap gap-2 mt-4">
                   <ChatButton bookingId={next.id} onTicket minHeight={38} testId="home-chat-desktop" />
