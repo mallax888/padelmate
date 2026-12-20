@@ -17,7 +17,7 @@ export function firstWeek(o: { owner: boolean; auto: Partial<Record<StepKey, boo
     s('message', 1, 'Invite your regulars', 'Send the launch message to your WhatsApp groups', 'Copy the message', '#launch-message'),
     s('poster', 2, 'Put the poster up', 'Desk, court gate, changing rooms', 'Print the poster', '#poster'),
     s('open-play', 3, 'Run an open play night', 'Players at every level join one game and get matched', 'Open play', '/find-a-game'),
-    s('offer', 5, 'Fill a quiet hour', o.owner ? 'Send an offer for your quietest time' : 'Ask your investor to send an offer for your quietest time', o.owner ? 'See ideas' : 'Open Today', o.owner ? '/admin/suggestions' : '/admin/today'),
+    s('offer', 5, 'Fill a quiet hour', o.owner ? 'Send an offer for your quietest time' : 'Ask your investor to send an offer for your quietest time', o.owner ? 'See ideas' : 'Suggest an idea', '/admin/suggestions'),
     s('week', 7, 'Check your first week', 'Bookings, new players, money in', o.owner ? 'Open Money' : 'Open Today', o.owner ? '/admin/money' : '/admin/today'),
   ]
 }

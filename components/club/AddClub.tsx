@@ -49,7 +49,7 @@ export default function AddClub({ ready, clubs, current }: { ready: boolean; clu
   const field = { background: 'var(--bg-surface)', border: '1px solid var(--border)' }
   return (
     <form onSubmit={send} className="max-w-[480px] mx-auto pb-10" data-testid="add-club">
-      <BackLink fallback="/admin/clubs" />
+      <span className="hidden md:inline"><BackLink fallback="/admin/clubs" /></span>
       <h1 className="text-[28px] font-black mt-3" style={{ color: 'var(--text-primary)', letterSpacing: '-0.03em', border: 0, padding: 0 }}>New club</h1>
       <p className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }}>It joins your account, with its own courts, prices and money.</p>
       {!ready && <p className="text-[13px] mt-3 rounded-2xl p-3" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Adding clubs isn&apos;t switched on yet. Run the 072 database change first.</p>}

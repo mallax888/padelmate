@@ -101,8 +101,12 @@ export default function ClubsLive({ clubs: initial, ready, soonReady = true }: {
                     const c = byslug.get(k.slug)!
                     const detail = c.state === 'soon' ? `${c.waiting} waiting to hear` : [c.courts ? `${c.courts} court${c.courts === 1 ? '' : 's'}` : 'No courts yet', c.stripe].filter(Boolean).join(' · ')
                     return (
-                      <div key={k.slug} className="flex items-center gap-3 px-5 min-h-[56px] py-2" style={{ borderTop: '1px solid var(--border)' }} data-testid={`club-live-row-${k.slug}`}>
-                        <span className="flex-1 min-w-0 text-[14px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</span>
+                      // On a phone the name and its detail sit on their own line above the switch, so every club can be told apart.
+                      <div key={k.slug} className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 px-5 min-h-[56px] py-2.5" style={{ borderTop: '1px solid var(--border)' }} data-testid={`club-live-row-${k.slug}`}>
+                        <span className="basis-full sm:basis-auto flex-1 min-w-0">
+                          <span className="block text-[14px] font-extrabold sm:truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</span>
+                          <span className="block sm:hidden text-[12px]" style={{ color: 'var(--text-muted)' }}>{detail}</span>
+                        </span>
                         <span className="hidden sm:inline text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{detail}</span>
                         <span className="sr-only" data-testid={`club-live-state-${k.slug}`}>{c.state === 'live' ? 'Live' : c.state === 'soon' ? 'Coming soon' : 'Off'}</span>
                         <Segment state={c.state} busy={busy === k.slug || !ready} onPick={st => setState(c, st)} name={c.name} slug={k.slug} soonReady={soonReady} />

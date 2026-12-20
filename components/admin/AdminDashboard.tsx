@@ -676,7 +676,7 @@ export default function AdminDashboard({
             </div>
             <div className="text-[10.5px] mt-1.5" style={{ color: sub }}>{trendLabel}</div>
           </div>
-          <Sparkline data={spark} color={fill ? '#ffffff' : 'var(--label-blue)'} />
+          <span className="hidden sm:contents"><Sparkline data={spark} color={fill ? '#ffffff' : 'var(--label-blue)'} /></span>
         </div>
       )
     })}

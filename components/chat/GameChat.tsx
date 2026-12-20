@@ -173,8 +173,8 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
           ))}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }} data-testid="chat-title">{game.title}</div>
-          <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{game.club} · {names.join(', ')}</div>
+          <div role="heading" aria-level={1} className="text-[16px] font-black leading-snug line-clamp-2" style={{ color: 'var(--text-primary)' }} data-testid="chat-title">{game.title}</div>
+          <div className="text-[12.5px] line-clamp-2" style={{ color: 'var(--text-muted)' }}>{game.club} · {names.join(', ')}</div>
         </div>
         {me.member && !closed && (
           <button type="button" className="h-10 rounded-full px-3 inline-flex items-center gap-1.5 text-[13px] font-extrabold shrink-0" data-testid="chat-mute"
