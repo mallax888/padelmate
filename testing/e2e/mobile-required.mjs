@@ -40,7 +40,7 @@ try {
     sql(`delete from profiles where id in (select id from auth.users where email = '${EMAIL}'); delete from auth.users where email = '${EMAIL}'`)
     const c = await b.newContext({ viewport: { width: 390, height: 844 } }); const q = await c.newPage()
     q.on('pageerror', e => errors.push(String(e).slice(0, 200)))
-    await q.goto(BASE + '/auth/signup', { waitUntil: 'networkidle' })
+    await q.goto(BASE + '/auth/signup?with=email', { waitUntil: 'networkidle' })
     ok('Sign-up form: a Mobile box, required', await q.locator('#signup-mobile').isVisible() && await q.locator('#signup-mobile').getAttribute('required') !== null)
     await q.fill('#signup-name', 'Fay Form'); await q.fill('#signup-email', EMAIL); await q.fill('#signup-mobile', '09 123 4567'); await q.fill('#signup-password', 'pw12345678')
     await q.click('button[type=submit]'); await q.waitForTimeout(1200)

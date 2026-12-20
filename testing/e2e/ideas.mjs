@@ -104,7 +104,7 @@ const a = await open(b, 'alice'); const ap = a.page
 await visit(ap, '/home')
 ok('Bring a friend: the card shows on Home with the credit', /You both get \$5/.test(await ap.locator('[data-testid=bring-friend]').innerText().catch(() => '')))
 const f = await b.newContext({ viewport: { width: 390, height: 844 } }); const fp = await f.newPage()
-await fp.goto(`${BASE}/auth/signup?ref=${PEOPLE.alice.id}&club=${CLUB}`, { waitUntil: 'networkidle' })
+await fp.goto(`${BASE}/auth/signup?with=email&ref=${PEOPLE.alice.id}&club=${CLUB}`, { waitUntil: 'networkidle' })
 await fp.fill('#signup-name', 'Rui Friend'); await fp.fill('#signup-email', FRIEND); await fp.fill('#signup-mobile', '021 555 0188'); await fp.fill('#signup-password', 'pw12345678')
 await fp.locator('button[type=submit]').click()
 await fp.waitForURL(/onboarding|home|book/, { timeout: 15000 }).catch(() => {})
