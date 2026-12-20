@@ -15,7 +15,7 @@ export type HomeBooking = {
   regular_id?: string | null
   stripe_payment_id?: string | null
   pay_by?: string | null
-  courts?: { id?: string; name?: string | null; type?: string | null; venue_slug?: string | null } | null
+  courts?: { id?: string; name?: string | null; type?: string | null; venue_slug?: string | null; is_indoor?: boolean | null } | null
 }
 
 const hhmm = (t: string): string => String(t).slice(0, 5)

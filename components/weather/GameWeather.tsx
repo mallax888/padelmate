@@ -1,0 +1,84 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { fmtHour, fmtClock } from '@/lib/clock'
+import { padelVerdict, rainWord, windWord, wxLook, type WxHour } from '@/lib/weather'
+
+type Link = { href: string; label: string }
+type Wx = { state: 'ok'; hours: WxHour[]; at: number; link: Link } | { state: 'later'; from: string; link: Link } | { state: 'none' }
+
+// One fetch per game, shared by the phone and computer copies of the card.
+const cache = new Map<string, Promise<Wx>>()
+function load(url: string): Promise<Wx> {
+  if (!cache.has(url)) cache.set(url, fetch(url).then(r => r.ok ? r.json() : { state: 'none' }).catch(() => ({ state: 'none' as const })))
+  return cache.get(url)!
+}
+
+const GOOD = 'var(--brand-green)', WARN = 'var(--amber-fill)'
+const card: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden' }
+const tile: React.CSSProperties = { background: 'var(--bg-raised)', borderRadius: 14, padding: '10px 10px 9px', minWidth: 0 }
+
+function FullForecast({ link }: { link: Link }) {
+  return (
+    <a href={link.href} target="_blank" rel="noopener noreferrer" data-testid="weather-link"
+      className="flex items-center justify-between gap-3 px-4 py-3 text-[13px] font-bold"
+      style={{ borderTop: '1px solid var(--border)', color: 'var(--brand-primary-text, var(--brand-primary))' }}>
+      <span className="truncate">Full forecast on {link.label}</span><span aria-hidden className="text-base leading-none">›</span>
+    </a>
+  )
+}
+
+export default function GameWeather({ club, date, time, indoor }: { club: string; date: string; time: string; indoor?: boolean | null }) {
+  const [wx, setWx] = useState<Wx | null>(null)
+  useEffect(() => {
+    if (indoor || !club) return
+    let live = true
+    load(`/api/weather?club=${encodeURIComponent(club)}&date=${date}&time=${time.slice(0, 5)}`).then(w => { if (live) setWx(w) })
+    return () => { live = false }
+  }, [club, date, time, indoor])
+
+  if (indoor || !wx || wx.state === 'none') return null
+
+  if (wx.state === 'later') {
+    const from = new Date(wx.from + 'T12:00:00Z').toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    return (
+      <section data-testid="game-weather" data-state="later" style={card}>
+        <div className="px-4 py-3 text-[13.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>🌤️ The weather for this game shows here from {from}.</div>
+        <FullForecast link={wx.link} />
+      </section>
+    )
+  }
+
+  const h = wx.hours[wx.at]
+  // A game runs about 90 minutes, so the rain tile shows the wettest of the game hour and the next one.
+  const rain = Math.max(h.rain, wx.hours[wx.at + 1]?.rain ?? 0)
+  const look = wxLook(h.code, h.day)
+  const v = padelVerdict(wx.hours, wx.at, fmtHour)
+  const tone = v.tone === 'good' ? GOOD : WARN
+  return (
+    <section data-testid="game-weather" data-state="ok" data-tone={v.tone} style={card} aria-label="Weather for your game">
+      <div className="flex items-center gap-2.5 px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
+        <span aria-hidden className="shrink-0 rounded-full" style={{ width: 9, height: 9, background: tone, boxShadow: `0 0 0 4px color-mix(in srgb, ${tone} 24%, transparent)` }} />
+        <span className="font-extrabold text-[14.5px] truncate" data-testid="weather-verdict" style={{ color: 'var(--text-primary)' }}>{v.text}</span>
+        <span className="ml-auto shrink-0 text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>Kick-off {fmtClock(time)}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2 p-3">
+        <div style={tile} data-testid="weather-temp">
+          <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>Temp</div>
+          <div className="flex items-center gap-1.5 mt-1 text-[22px] font-black leading-none" style={{ color: 'var(--text-primary)' }}><span aria-hidden className="text-[18px]">{look.icon}</span>{h.temp}°</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{look.word}</div>
+        </div>
+        <div style={tile} data-testid="weather-rain">
+          <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>Rain</div>
+          <div className="mt-1 text-[22px] font-black leading-none" style={{ color: 'var(--text-primary)' }}>{rain}%</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{rainWord(rain)}</div>
+        </div>
+        <div style={tile} data-testid="weather-wind">
+          <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>Wind</div>
+          <div className="mt-1 text-[22px] font-black leading-none" style={{ color: 'var(--text-primary)' }}>{h.wind}</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>km/h · {windWord(h.wind).replace(' wind', '')}</div>
+        </div>
+      </div>
+      <FullForecast link={wx.link} />
+    </section>
+  )
+}

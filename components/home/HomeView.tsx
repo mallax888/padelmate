@@ -15,6 +15,7 @@ import { countdownLabel, dayWord, greetingFor, inDays, weekStrip, levelText, nex
 import { Avatars, CourtTile } from '@/components/booking/BookingTicket'
 import GameCountdown from '@/components/home/GameCountdown'
 import NextGameCourt from '@/components/home/NextGameCourt'
+import GameWeather from '@/components/weather/GameWeather'
 import { DUE_CHIP } from '@/components/ui/PayButton'
 
 // Coming up reminders (option 3): a small coloured dot before the words. Orange = money to pay, lime = weekly game.
@@ -171,6 +172,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 </div>
               )}
             </div>
+            {next.courts?.venue_slug && <GameWeather club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} />}
             {usual && usualDate ? (
               <Link href={usualLink(usual, usualDate)} data-testid="usual-card" className="rounded-[20px] p-4 flex flex-col justify-between gap-2 min-h-[104px]" style={{ background: BALL, color: INK }}>
                 <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', opacity: 0.8 }}>Book your usual</span>
@@ -215,6 +217,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
               </div>
             </div>
           </section>
+          {next.courts?.venue_slug && <div className="hidden md:block"><GameWeather club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} /></div>}
         </>
       ) : (
         <>
