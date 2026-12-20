@@ -133,7 +133,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
   const card = 'rounded-[20px]'
   return (
     <div className="w-full space-y-4">
-      <Link href="/players" className="inline-flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>
+      <Link href="/players" className="hidden md:inline-flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>
         ‹ Back to players
       </Link>
 
@@ -144,7 +144,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
             {player.avatar_url && !isOwnProfile && canRemovePhoto && <RemovePlayerPhoto userId={player.id} />}
           </span>
           <div className="min-w-0">
-            <div className="text-[24px] md:text-[28px] font-black leading-tight truncate" style={{ letterSpacing: '-0.02em' }}>{player.nickname ?? player.full_name}</div>
+            <div role="heading" aria-level={1} className="text-[24px] md:text-[28px] font-black leading-tight truncate" style={{ letterSpacing: '-0.02em' }}>{player.nickname ?? player.full_name}</div>
             {player.nickname && <div className="text-[13px]" style={{ color: '#dbe7ff' }}>{player.full_name}</div>}
             <div className="flex flex-wrap gap-1.5 mt-2">
               <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" style={{ background: 'rgba(255,255,255,.16)' }} data-testid="player-level">{skillLabelForRating(player.skill_rating)}</span>

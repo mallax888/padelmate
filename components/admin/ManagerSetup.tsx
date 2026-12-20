@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { fmtClock } from '@/lib/clock'
 import ClubPicker from '@/components/ui/ClubPicker'
 import CoachesSettings from '@/components/admin/CoachesSettings'
 import type { Coach } from '@/lib/lessons'
 import type { CurrencyCode } from '@/lib/currency'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, fromMinutes, toMinutes, type DayKey, type WeekHours } from '@/lib/venue-hours'
+
+// Opening hours fit a phone: "7am", "10:30pm", "midnight".
+const shortClock = (t: string) => { if (t === '24:00' || t === '00:00') return 'midnight'; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}` }
 
 // A manager's part of Club settings: opening hours, courts (name, prices, indoor or outdoor, closed or open, add one)
 // and coaches with their prices. Every price a manager sets or changes sends the owner a short note.
@@ -120,11 +122,11 @@ export default function ManagerSetup({ clubs, venue, hours, courts, coaches, cur
                   {h ? (
                     <>
                       <select aria-label={`${DAY_NAMES[d]} opens`} value={h.open} onChange={e => setOpen(d, e.target.value)} className="min-w-0 flex-1 rounded-[10px] px-1.5 text-[13px] font-bold" style={field}>
-                        {TIME_CHOICES.filter(t => t !== '24:00').map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
+                        {TIME_CHOICES.filter(t => t !== '24:00').map(t => <option key={t} value={t}>{shortClock(t)}</option>)}
                       </select>
                       <span aria-hidden style={{ color: 'var(--text-subtle)' }}>–</span>
                       <select aria-label={`${DAY_NAMES[d]} closes`} value={h.close} onChange={e => setDay(d, { open: h.open, close: e.target.value })} className="min-w-0 flex-1 rounded-[10px] px-1.5 text-[13px] font-bold" style={field}>
-                        {TIME_CHOICES.filter(t => toMinutes(t) > toMinutes(h.open)).map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
+                        {TIME_CHOICES.filter(t => toMinutes(t) > toMinutes(h.open)).map(t => <option key={t} value={t}>{shortClock(t)}</option>)}
                       </select>
                     </>
                   ) : <span className="text-[12.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>Closed</span>}

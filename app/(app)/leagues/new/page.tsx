@@ -19,7 +19,7 @@ export default async function NewLeaguePage() {
   const home = clubs.find(c => c.slug === caller.homeVenueSlug) ?? clubs[0]
   return (
     <div className="max-w-[620px] mx-auto">
-      <div className="mb-4"><BackLink fallback="/leagues" /></div>
+      <div className="mb-4 hidden md:block"><BackLink fallback="/leagues" /></div>
       <h1 className="text-2xl font-semibold">New league</h1>
       <p className="text-sm mt-1 mb-5" style={{ color: 'var(--text-muted)' }}>Set it up once. Pairs enter from their phones; when you start it, every match is fixed and its court booked.</p>
       <NewLeagueForm clubs={clubs.map(c => ({ slug: c.slug, name: c.name }))} courts={(courts ?? []) as any[]} defaultClub={home?.slug ?? ''} today={home ? venueClock(home.slug, Date.now()).date : ''} />

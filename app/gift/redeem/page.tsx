@@ -29,7 +29,7 @@ export default async function RedeemPage({ searchParams }: { searchParams?: { co
 
   if (!card || card.status !== 'paid') {
     return (
-      <AuthShell title="We can't find that gift card" subtitle="Check the link in the email, or type the code on Gift cards once you're signed in.">
+      <AuthShell title={code ? "We can't find that gift card" : 'Got a gift card code?'} subtitle={code ? "Check the link in the email, or type the code on Gift cards once you're signed in." : 'Type it on Gift cards once you\'re signed in, and it comes off your next booking.'}>
         <a href="/gift" className="btn-main btn-main-lime" style={{ borderRadius: 16 }}>Go to Gift cards</a>
       </AuthShell>
     )
