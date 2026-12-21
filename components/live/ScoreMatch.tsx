@@ -19,7 +19,16 @@ function getRecognizer(): any {
 // appears once every court has finished.
 export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: string; matchId: string }) {
   const { state, reload } = useLive(tournamentId, 2500)
-  const court = state?.courts.find(c => c.matchId === matchId) ?? null
+  // This round's court, or a match from an earlier round (shown as its final score, which the club team can change).
+  const court = useMemo(() => {
+    const now = state?.courts.find(c => c.matchId === matchId)
+    if (now || !state) return now ?? null
+    for (const r of state.rounds) {
+      const m = r.matches.find(x => x.matchId === matchId)
+      if (m && m.done) return { matchId, court: m.court, round: r.round, t1: m.t1, t2: m.t2, f1: [m.t1[0].split(' ')[0], m.t1[1].split(' ')[0]] as [string, string], f2: [m.t2[0].split(' ')[0], m.t2[1].split(' ')[0]] as [string, string], score: { a: m.a ?? 0, b: m.b ?? 0 }, done: true, version: 0, started: true, ids: [] as string[] }
+    }
+    return null
+  }, [state, matchId])
   const [score, setScore] = useState<Score | null>(null)
   const [version, setVersion] = useState(0)
   const [history, setHistory] = useState<Score[]>([])
@@ -28,6 +37,11 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
   const [listening, setListening] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  const [fixing, setFixing] = useState<{ a: string; b: string } | null>(null)
+  // Say each new score out loud after voice scoring. Off unless switched on (remembered on this phone).
+  const [sayBack, setSayBack] = useState(false)
+  useEffect(() => { try { setSayBack(localStorage.getItem('pt-say-back') === '1') } catch { /* off */ } }, [])
+  const toggleSayBack = (on: boolean) => { setSayBack(on); try { localStorage.setItem('pt-say-back', on ? '1' : '0') } catch { /* fine */ } }
   const rec = useRef<any>(null)
   const voiceOk = useMemo(() => typeof window !== 'undefined' && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition), [])
   const target = state?.target ?? 24
@@ -51,7 +65,7 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
       if (r.ok) {
         setVersion(d.version)
         setHistory(h => (opts.undo ? h.slice(0, -1) : [...h, before].slice(-50)))
-        if (opts.say || mode === 'voice') speak(spokenScore(next))
+        if (opts.say && sayBack) speak(spokenScore(next))
       } else if (r.status === 409 && d.score) {
         setScore(d.score); setVersion(d.version); toast('The score was changed on another phone.')
       } else { setScore(before); toast.error(d.error ?? 'Could not save that point.') }
@@ -61,28 +75,38 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
   const tap = (team: 1 | 2) => score && void save(addPoint(score, team, target))
   const undo = () => { const last = history[history.length - 1]; if (last) void save(last, { undo: true }) }
 
-  function listen() {
-    if (listening) { rec.current?.stop(); return }
+  // Voice: tap the mic once and it keeps listening, so players just call the score out during play. Each thing
+  // heard is handled with the latest score (onHeard is refreshed every render). Tap the mic again to stop.
+  const keepOn = useRef(false)
+  const onHeard = useRef<(alts: string[]) => void>(() => {})
+  onHeard.current = (alts: string[]) => {
+    if (!court || !score) return
+    const names = { one: court.t1, two: court.t2 }
+    const said = alts.map(t => ({ t, p: parseSpoken(t, names) })).find(x => x.p) ?? { t: alts[0] ?? '', p: null }
+    if (!said.p) { if (said.t.trim()) { setHeard({ text: said.t, ok: null }); if (sayBack) speak("Sorry, I didn't catch that.") } return }
+    if (said.p.kind === 'undo') { setHeard({ text: said.t, ok: 'Undone' }); undo(); return }
+    const next = said.p.kind === 'set' ? said.p.score : addPoint(score, said.p.team, target)
+    if (!validScore(next, target)) { setHeard({ text: said.t, ok: null }); if (sayBack) speak(`That's more than ${target} points.`); return }
+    setHeard({ text: said.t, ok: `${next.a} – ${next.b}` })
+    void save(next, { say: true })
+  }
+  function stopListening() { keepOn.current = false; try { rec.current?.stop() } catch { /* already stopped */ } setListening(false) }
+  function startOnce() {
     const r = getRecognizer()
-    if (!r || !court) return
+    if (!r) { keepOn.current = false; setListening(false); return }
     rec.current = r
     r.lang = 'en-NZ'; r.interimResults = false; r.maxAlternatives = 3; r.continuous = false
-    r.onresult = (e: any) => {
-      const alts: string[] = Array.from(e.results?.[0] ?? []).map((a: any) => a.transcript)
-      const names = { one: court.t1, two: court.t2 }
-      const said = alts.map(t => ({ t, p: parseSpoken(t, names) })).find(x => x.p) ?? { t: alts[0] ?? '', p: null }
-      if (!said.p || !score) { setHeard({ text: said.t, ok: null }); speak("Sorry, I didn't catch that."); return }
-      if (said.p.kind === 'undo') { setHeard({ text: said.t, ok: 'Undone' }); undo(); return }
-      const next = said.p.kind === 'set' ? said.p.score : addPoint(score, said.p.team, target)
-      if (!validScore(next, target)) { setHeard({ text: said.t, ok: null }); speak(`That's more than ${target} points.`); return }
-      setHeard({ text: said.t, ok: `${next.a} – ${next.b}` })
-      void save(next, { say: true })
-    }
-    r.onerror = () => { setListening(false); setHeard({ text: '', ok: null }) }
-    r.onend = () => setListening(false)
-    setListening(true)
-    try { r.start() } catch { setListening(false) }
+    r.onresult = (e: any) => onHeard.current(Array.from(e.results?.[0] ?? []).map((a: any) => a.transcript))
+    r.onerror = (e: any) => { if (e?.error === 'not-allowed' || e?.error === 'service-not-allowed') { keepOn.current = false; setListening(false); toast.error('Allow the microphone for this site to score by voice.') } }
+    r.onend = () => { if (keepOn.current) setTimeout(() => { if (keepOn.current) startOnce() }, 250); else setListening(false) }
+    try { r.start() } catch { /* starting again shortly */ }
   }
+  function listen() {
+    if (keepOn.current) { stopListening(); return }
+    if (!court) return
+    keepOn.current = true; setListening(true); startOnce()
+  }
+  useEffect(() => () => { keepOn.current = false; try { rec.current?.stop() } catch { /* fine */ } }, [])
 
   async function confirm() {
     if (!score || !court) return
@@ -90,7 +114,21 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
     try {
       const r = await fetch('/api/tournament-match-score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ matchId, team1Score: score.a, team2Score: score.b }) })
       const d = await r.json().catch(() => ({}))
-      if (r.ok) { setConfirmed(true); speak(`Score saved. ${spokenScore(score)}.`); void reload() } else toast.error(d.error ?? 'Could not save the score.')
+      if (r.ok) { setConfirmed(true); stopListening(); if (sayBack) speak(`Score saved. ${spokenScore(score)}.`); void reload() } else toast.error(d.error ?? 'Could not save the score.')
+    } catch { toast.error('No connection. Try again.') }
+    setSaving(false)
+  }
+
+  // Club team: put a confirmed score right (a typo). The leaderboard is worked out again from every match.
+  async function fixScore() {
+    if (!fixing) return
+    const a = Number(fixing.a), b = Number(fixing.b)
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) { toast.error('Enter both scores as whole numbers.'); return }
+    setSaving(true)
+    try {
+      const r = await fetch('/api/tournament-match-score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ matchId, team1Score: a, team2Score: b, edit: true }) })
+      const d = await r.json().catch(() => ({}))
+      if (r.ok) { setFixing(null); toast.success('Score changed. The leaderboard is updated.'); void reload() } else toast.error(d.error ?? 'Could not change the score.')
     } catch { toast.error('No connection. Try again.') }
     setSaving(false)
   }
@@ -121,6 +159,23 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
             <div className="text-[12px] font-extrabold" style={{ color: 'var(--text-muted)', letterSpacing: '0.1em' }}>FINAL</div>
             <div className="text-[52px] font-black leading-none mt-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.03em' }}>{court.score.a} – {court.score.b}</div>
             <div className="text-[13.5px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{court.score.a === court.score.b ? 'A draw' : `${and(court.score.a > court.score.b ? court.t1 : court.t2)} win`}</div>
+            {court.done && state.manage && !fixing && (
+              <button type="button" onClick={() => setFixing({ a: String(court.score.a), b: String(court.score.b) })} data-testid="score-fix" className="mt-3 text-[13px] font-bold" style={{ color: 'var(--brand-primary-text)' }}>Change this score</button>
+            )}
+            {court.done && state.manage && fixing && (
+              <div className="mt-3 flex flex-col gap-2" data-testid="score-fix-form">
+                <div className="flex items-center justify-center gap-2">
+                  <input inputMode="numeric" aria-label={and(court.t1)} value={fixing.a} onChange={e => setFixing({ ...fixing, a: e.target.value.replace(/\D/g, '').slice(0, 3) })} data-testid="fix-1" className="w-20 text-center rounded-xl py-2 text-[22px] font-black" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+                  <span style={{ color: 'var(--text-muted)' }}>–</span>
+                  <input inputMode="numeric" aria-label={and(court.t2)} value={fixing.b} onChange={e => setFixing({ ...fixing, b: e.target.value.replace(/\D/g, '').slice(0, 3) })} data-testid="fix-2" className="w-20 text-center rounded-xl py-2 text-[22px] font-black" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={fixScore} disabled={saving} data-testid="fix-save" className="rounded-full py-2.5 text-[14px] font-extrabold" style={{ background: 'var(--brand-primary)', color: '#fff' }}>{saving ? 'Saving…' : 'Save score'}</button>
+                  <button type="button" onClick={() => setFixing(null)} className="rounded-full py-2.5 text-[14px] font-bold" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>Cancel</button>
+                </div>
+              </div>
+            )}
+            {court.done && !state.manage && <div className="text-[12px] mt-3" style={{ color: 'var(--text-subtle)' }}>Wrong score? Ask the club team to change it.</div>}
           </div>
         )}
         {state.status === 'completed' ? (
@@ -152,6 +207,7 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
 
   const s = score ?? court.score
   const done = isComplete(s, target)
+  if (done && keepOn.current) keepOn.current = false
   const played = s.a + s.b
   return shell(`${court.court} · Round ${court.round} of ${state.totalRounds}`, mode === 'voice' && listening ? 'LISTENING' : 'LIVE', (
     <>
@@ -198,7 +254,12 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
             <>
               <button type="button" onClick={listen} disabled={done} data-testid="voice-mic" aria-label={listening ? 'Stop listening' : 'Say the score'} className="mx-auto grid place-items-center rounded-full text-[46px] disabled:opacity-50"
                 style={{ width: 120, height: 120, background: 'var(--lime)', boxShadow: listening ? '0 0 0 14px rgba(212,245,60,.25), 0 0 0 30px rgba(212,245,60,.1)' : '0 0 0 10px rgba(212,245,60,.12)', margin: '8px auto' }}>🎙️</button>
-              <p className="text-center text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{listening ? 'Listening… say the score' : 'Tap and say "15 9", "point Cara" or "undo"'}</p>
+              <p className="text-center text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{listening ? 'Listening · just call out the score. Tap to stop.' : 'Tap once, then call out "15 9", "point Cara" or "undo" as you play'}</p>
+              {canSpeak() && (
+                <label className="flex items-center justify-center gap-2 text-[13px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                  <input type="checkbox" checked={sayBack} onChange={e => toggleSayBack(e.target.checked)} className="w-4 h-4" data-testid="say-back" /> Say the score back
+                </label>
+              )}
             </>
           ) : (
             <p className="text-center text-[13px] rounded-2xl p-3" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="voice-missing">Voice scoring isn&apos;t available in this browser. Use Tap instead.</p>

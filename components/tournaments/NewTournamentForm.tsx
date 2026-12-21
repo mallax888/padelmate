@@ -200,7 +200,7 @@ export default function NewTournamentForm({
                   onPick={slug => { if (slug !== venueSlug) { setVenueSlug(slug); setCourts([]) } }} />
               </div>
               {field('Date', <>
-                <input type="date" className="input text-sm" value={date} onChange={e => setDate(e.target.value)} />
+                <input type="date" className="input text-sm block w-full" value={date} onChange={e => setDate(e.target.value)} data-testid="tournament-date" />
                 {/^\d{4}-\d{2}-\d{2}$/.test(date) && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }} data-testid="date-words">{new Intl.DateTimeFormat('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'))}</p>}
               </>)}
             </div>
