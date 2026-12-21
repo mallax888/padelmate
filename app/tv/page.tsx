@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { cleanCode } from '@/lib/americano-live'
+import BackLink from '@/components/ui/BackLink'
 
 // Type this page's address into the TV's browser, then the 6-character code shown on the organiser's phone.
 export default function TvCode() {
@@ -20,7 +21,8 @@ export default function TvCode() {
     setBusy(false)
   }
   return (
-    <main className="min-h-screen grid place-items-center p-6 text-white" style={{ background: 'radial-gradient(120% 140% at 50% 0%, #1d3f8d, #0c1736 70%)' }}>
+    <main className="min-h-screen grid place-items-center p-6 text-white relative" style={{ background: 'radial-gradient(120% 140% at 50% 0%, #1d3f8d, #0c1736 70%)' }}>
+      <BackLink fallback="/tournaments" className="absolute top-6 left-6" style={{ color: '#ffffffcc' }} />
       <form onSubmit={go} className="w-full max-w-[560px] text-center" data-testid="tv-code-page">
         <div className="text-[clamp(26px,4vw,48px)] font-black">Show a tournament on this screen</div>
         <p className="text-[clamp(14px,1.6vw,20px)] opacity-80 mt-2">Type the code from the organiser&apos;s phone (Show on a screen).</p>
