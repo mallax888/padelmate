@@ -597,3 +597,8 @@ body.has-sidebar .support-chat-float { display: none !important; }
 /* The line of text under the last card on a page ("Work at a club? Log in…", "New here? …"): one gap and one size
    everywhere, the front page's. */
 .note-under { margin-top: 22px; font-size: 15px; line-height: 1.5; color: var(--text-muted); }
+
+/* iPhone draws date boxes wider than the space they're given (they poked out of the card on New tournament).
+   Let them shrink to fit like any other box. */
+input[type="date"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }

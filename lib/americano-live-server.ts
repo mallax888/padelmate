@@ -17,7 +17,7 @@ export type LiveState = {
   id: string; name: string; club: string; status: string; round: number; totalRounds: number; target: number
   scoring: 'tap' | 'voice' | 'both'; rotation: boolean; liveReady: boolean
   rows: LRow[]; courts: LiveCourt[]; sitting: string[]; firstNames: Record<string, string>
-  rounds: { round: number; matches: { court: string; t1: [string, string]; t2: [string, string]; a: number | null; b: number | null }[] }[]
+  rounds: { round: number; matches: { matchId: string; court: string; t1: [string, string]; t2: [string, string]; a: number | null; b: number | null; done: boolean }[] }[]
   mine: string[] // tournament player rows that belong to the viewer (filled in by the API when signed in)
   venueSlug: string
   manage: boolean // the viewer runs this club (filled in by the API)
@@ -51,7 +51,7 @@ export async function loadLive(admin: any, id: string, viewerId?: string | null)
     return { matchId: m.id, court: courtName(m.court_id), round: m.round_number, t1, t2, f1: [first(t1[0]), first(t1[1])], f2: [first(t2[0]), first(t2[1])], score, done, version: m.live_version ?? 0, started: done || m.live_team1 != null, ids: [m.team1_player1_id, m.team1_player2_id, m.team2_player1_id, m.team2_player2_id] }
   })
   const rounds = Array.from(new Set(matches.map(m => m.round_number))).sort((a, b) => b - a).map(r => ({
-    round: r, matches: matches.filter(m => m.round_number === r).map(m => ({ court: courtName(m.court_id), t1: [nm(m.team1_player1_id), nm(m.team1_player2_id)] as [string, string], t2: [nm(m.team2_player1_id), nm(m.team2_player2_id)] as [string, string], a: m.team1_score, b: m.team2_score })),
+    round: r, matches: matches.filter(m => m.round_number === r).map(m => ({ matchId: m.id as string, done: m.status === 'completed', court: courtName(m.court_id), t1: [nm(m.team1_player1_id), nm(m.team1_player2_id)] as [string, string], t2: [nm(m.team2_player1_id), nm(m.team2_player2_id)] as [string, string], a: m.team1_score, b: m.team2_score })),
   }))
   return {
     id: t.id, name: t.name, club: venue?.name ?? 'PadelTech', status: t.status, round: t.current_round, totalRounds: t.total_rounds, target: t.points_to_win,

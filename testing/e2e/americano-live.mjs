@@ -11,7 +11,9 @@ const get = (page, url) => page.evaluate(async u => (await fetch(u, { cache: 'no
 // A stand-in microphone and speaker: the test decides what is "heard", and records what is "said".
 const fakeVoice = () => {
   window.__spoken = []; window.__say = ''
-  class FakeSR { start() { setTimeout(() => this.onresult?.({ results: [[{ transcript: window.__say }]] }), 60); setTimeout(() => this.onend?.(), 120) } stop() { this.onend?.() } }
+  // Like a real phone: each listen hears what was said since the last one (once), then ends; the app listens again.
+  window.__heard = ''; window.__starts = 0
+  class FakeSR { start() { window.__starts++; const said = window.__say !== window.__heard ? window.__say : ''; window.__heard = window.__say; if (said) setTimeout(() => this.onresult?.({ results: [[{ transcript: said }]] }), 60); setTimeout(() => this.onend?.(), 150) } stop() { setTimeout(() => this.onend?.(), 10) } }
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR
   try { window.speechSynthesis.speak = u => window.__spoken.push(u.text); window.speechSynthesis.cancel = () => {} } catch {}
 }
@@ -42,6 +44,12 @@ ok('Tournament page: Follow live, and Score live on her match', await ap.locator
 ok("…no Club TV button for a player", await ap.locator('[data-testid=club-tv]').count() === 0)
 await visit(op, `/tournaments/${tid}`)
 ok('…the club team gets the Club TV screen', await op.locator('[data-testid=club-tv]').count() === 1)
+
+// The date box on New tournament fits the card on an iPhone
+const sp = await open(b, 'owner', devices['iPhone SE']); await visit(sp.page, '/tournaments/new')
+const fitsDate = await sp.page.evaluate(() => { const d = document.querySelector('[data-testid=tournament-date]'); if (!d) return false; let c = d.parentElement; while (c && getComputedStyle(c).borderTopWidth === '0px') c = c.parentElement; const a = d.getBoundingClientRect(), k = (c ?? document.body).getBoundingClientRect(); return a.right <= k.right + 0.5 && document.documentElement.scrollWidth <= innerWidth })
+ok('New tournament: the date box sits inside its card on a small phone', fitsDate)
+await sp.ctx.close()
 
 // Tap scoring
 await visit(ap, `/tournaments/${tid}/score/${mineCourt.matchId}`)
@@ -114,13 +122,17 @@ ok('Confirm: final score and waiting for the other court', /5 – 3/.test(await 
 // Voice scoring on the other court (the club team scoring it)
 await visit(op, `/tournaments/${tid}/score/${otherCourt.matchId}`)
 await op.locator('[data-testid=mode-voice]').click()
-const say = async text => { await op.evaluate(t => { window.__say = t }, text); await op.locator('[data-testid=voice-mic]').click(); await op.waitForTimeout(900) }
+await op.locator('[data-testid=voice-mic]').click()   // tap once: it keeps listening
+const say = async text => { await op.evaluate(t => { window.__say = t }, text); await op.waitForTimeout(1100) }
 await say('three two')
 ok('Voice: "three two" sets 3 – 2', (await op.locator('[data-testid=score-1]').innerText()) === '3' && (await op.locator('[data-testid=score-2]').innerText()) === '2')
 ok('…shows what it heard', /three two/.test(await op.locator('[data-testid=voice-heard]').innerText()))
-ok('…and says it back', (await op.evaluate(() => window.__spoken)).includes('Three, two'))
+ok('…quietly: it does not talk back unless asked', !(await op.evaluate(() => window.__spoken)).includes('Three, two'))
+ok('…and keeps listening without another tap', (await op.evaluate(() => window.__starts)) >= 3)
+await op.locator('[data-testid=say-back]').check()
 await say(`point ${otherCourt.f2[0]}`)
 ok(`"point ${otherCourt.f2[0]}" adds a point to that team`, (await op.locator('[data-testid=score-2]').innerText()) === '3')
+ok('Say the score back (switched on): "Three all"', (await op.evaluate(() => window.__spoken)).includes('Three all'))
 await say('undo')
 ok('"undo" takes it back', (await op.locator('[data-testid=score-2]').innerText()) === '2')
 await say('nice shot')
@@ -135,6 +147,21 @@ ok('Every court confirmed: round 2 is drawn by itself', sql(`select current_roun
 await ap.locator('[data-testid=score-next]').waitFor({ timeout: 10000 }).catch(() => {})
 ok("Alice's phone shows her next court", await ap.locator('[data-testid=score-next-court]').count() === 1)
 
+// Putting a confirmed score right, after the next round has been drawn
+await visit(op, `/tournaments/${tid}/score/${mineCourt.matchId}`)
+await op.locator('[data-testid=score-fix]').waitFor({ timeout: 10000 }).catch(() => {})
+ok('Club team: a confirmed round 1 score can still be changed', await op.locator('[data-testid=score-fix]').count() === 1)
+await op.locator('[data-testid=score-fix]').click()
+await op.fill('[data-testid=fix-1]', '6'); await op.fill('[data-testid=fix-2]', '2'); await op.locator('[data-testid=fix-save]').click()
+await op.waitForTimeout(1200)
+ok('…saved, and the points are worked out again', sql(`select team1_score || '-' || team2_score from tournament_matches where id = '${mineCourt.matchId}'`) === '6-2'
+  && sql(`select max(total_points) from tournament_players where tournament_id = '${tid}'`) === '6')
+ok("A player sees who to ask instead of an edit button", await (async () => { await visit(ap, `/tournaments/${tid}/score/${mineCourt.matchId}`); await ap.waitForTimeout(1500); return await ap.locator('[data-testid=score-fix]').count() === 0 && /Ask the club team/.test(await ap.locator('[data-testid=score-final]').innerText().catch(() => '')) })())
+r = await post(ap, '/api/tournament-match-score', { matchId: mineCourt.matchId, team1Score: 1, team2Score: 7, edit: true })
+ok('…and the server refuses a player changing it', r.s === 403)
+await visit(op, `/tournaments/${tid}`)
+ok('Tournament page: round 1 scores have an edit option for the club team', await op.locator('[data-testid=edit-score]').count() >= 1)
+
 // The live leaderboard, with read-outs
 await visit(ap, `/tournaments/${tid}/live`)
 await ap.locator('[data-testid=live-row]').first().waitFor({ timeout: 10000 }).catch(() => {})
@@ -143,7 +170,7 @@ ok('…the leader has 6 points', /\b6$/.test((await ap.locator('[data-testid=liv
 await ap.locator('[data-testid=tab-courts]').click()
 ok('…Courts tab shows round 2 with a link to score hers', await ap.locator('[data-testid=live-court]').count() === 2 && await ap.locator('[data-testid=live-court-link]').count() >= 1)
 await ap.locator('[data-testid=tab-rounds]').click()
-ok('…Rounds tab has round 1 results', /ROUND 1/.test(await ap.locator('[data-testid=live-board]').innerText()) && /5 – 3/.test(await ap.locator('[data-testid=live-board]').innerText()))
+ok('…Rounds tab has round 1 results (with the corrected score)', /ROUND 1/.test(await ap.locator('[data-testid=live-board]').innerText()) && /6 – 2/.test(await ap.locator('[data-testid=live-board]').innerText()))
 await ap.locator('[data-testid=readouts-toggle]').click()
 ok('Read-outs switch on', (await ap.evaluate(() => window.__spoken)).includes('Read-outs are on.'))
 
