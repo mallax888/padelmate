@@ -15,6 +15,7 @@ import PairsEditor from './PairsEditor'
 import Bracket from './Bracket'
 import StandingsTable from './StandingsTable'
 import ShareMenu from './ShareMenu'
+import ShowOnScreen from '@/components/live/ShowOnScreen'
 import { Hero, HeroChip, HeroProgress, NumTile, Pill, RankTile, SectionLabel } from '@/components/ui/BoardBits'
 
 type Person = { id: string; full_name: string | null; nickname: string | null }
@@ -261,12 +262,19 @@ export default function TournamentHub({
         </details>
       )}
 
+      {isRotationFormat(t.format) && t.status !== 'draft' && (
+        <div className="flex flex-wrap gap-2" data-testid="live-links">
+          <a href={`/tournaments/${t.id}/live`} className="flex-1 text-center rounded-full py-2.5 text-[13.5px] font-extrabold" style={{ background: 'var(--brand-primary)', color: '#fff', minWidth: 140 }} data-testid="follow-live">{t.status === 'completed' ? 'Final leaderboard' : '● Follow live'}</a>
+          {canManage && <ShowOnScreen tournamentId={t.id} />}
+        </div>
+      )}
+
       <div className={`space-y-4 empty:hidden${isRotationFormat(t.format) ? ' xl:space-y-0 xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4 xl:items-start' : ''}`}>
       {toPlay.length > 0 && (
         <div data-testid="to-play" id="to-play-anchor" className="scroll-mt-20">
           <SectionLabel>To play{isRotationFormat(t.format) ? `: round ${active}` : ''}</SectionLabel>
           <div className="space-y-2">
-            {toPlay.map(m => <MatchCard key={m.id} m={toCard(m)} canScore={canScore(m)} noTies={noTies(m)} submitting={submitting === m.id} onSubmit={submitScore} />)}
+            {toPlay.map(m => <MatchCard key={m.id} m={toCard(m)} canScore={canScore(m)} noTies={noTies(m)} submitting={submitting === m.id} onSubmit={submitScore} liveHref={isRotationFormat(t.format) ? `/tournaments/${t.id}/score/${m.id}` : null} />)}
           </div>
         </div>
       )}

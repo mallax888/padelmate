@@ -544,6 +544,12 @@ async function afterScore(db: Db, tournamentId: string): Promise<{ finished: boo
 
   if (isRotationFormat(t.format)) {
     if (t.current_round >= t.total_rounds && matches.length > 0 && matches.every(done)) return finish('All rounds played')
+    // Live scoring: once every court has confirmed, the next round is drawn by itself.
+    const latest = matches.filter(m => m.round_number === t.current_round)
+    if ((t.settings as any)?.live === true && latest.length > 0 && latest.every(done)) {
+      const next = await generateNext(db, tournamentId)
+      if ('ok' in next) return { finished: false, message: next.message }
+    }
     return { finished: false }
   }
   if (t.format === 'fixed_round_robin') {

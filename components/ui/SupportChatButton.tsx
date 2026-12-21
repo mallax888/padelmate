@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 
 declare global {
   interface Window {
@@ -25,6 +26,9 @@ export default function SupportChatButton() {
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
   }, [])
+  // Not on the club TV screens (/tv and /t/…/tv): nobody is there to chat, and it sits on the scores.
+  const path = usePathname() ?? ''
+  if (path === '/tv' || /^\/t\/[^/]+\/tv$/.test(path)) return null
   return (
     <button
       ref={ref}

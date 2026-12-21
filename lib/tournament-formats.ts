@@ -48,6 +48,8 @@ export type Settings = {
   thirdPlace?: boolean
   matchMinutes?: number // how long one match is expected to take (planning only)
   roundMinutes?: number // rotation formats
+  scoring?: 'tap' | 'voice' | 'both' // live scoring on the court's phone (rotation formats)
+  live?: boolean // live scoring: the next round is drawn by itself once every court has confirmed its score
 }
 
 const pick = <T,>(v: unknown, allowed: T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback)
@@ -60,7 +62,11 @@ const clampInt = (v: unknown, lo: number, hi: number, fallback: number): number 
 export function normalizeSettings(format: string, raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const out: Settings = {}
-  if (isRotationFormat(format)) out.roundMinutes = clampInt(r.roundMinutes, 5, 60, 15)
+  if (isRotationFormat(format)) {
+    out.roundMinutes = clampInt(r.roundMinutes, 5, 60, 15)
+    out.scoring = pick<'tap' | 'voice' | 'both'>(r.scoring as any, ['tap', 'voice', 'both'], 'tap')
+    out.live = r.live !== false
+  }
   else out.matchMinutes = clampInt(r.matchMinutes, 10, 120, 30)
   if (format === 'single_elim' || format === 'groups_knockout') out.thirdPlace = r.thirdPlace === true
   if (format === 'groups_knockout') {
