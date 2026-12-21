@@ -47,7 +47,8 @@ const ACT = {
   edit: { icon: '#ffffff' },
   calendar: { icon: '#FFD400' },
 } as const
-const actStyle = (_k: keyof typeof ACT, minHeight: number) => ({ background: '#ffffff1f', border: '1px solid #ffffff38', color: '#ffffff', minHeight })
+// Colour-coded (on the blue ticket): Edit amber; Directions and Calendar come from GameButtons.
+const actStyle = (_k: keyof typeof ACT, minHeight: number) => ({ background: 'rgba(251,191,36,.16)', border: '1.5px solid rgba(251,191,36,.45)', color: '#fcd34d', minHeight })
 function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   const c = color ?? ACT[k].icon
   const p = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }

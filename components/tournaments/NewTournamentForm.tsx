@@ -32,6 +32,9 @@ const GOALS: { id: Goal; label: string }[] = [
   { id: 'weeks', label: 'Something over weeks' },
 ]
 
+const START_TIMES = ['09:00', '10:00', '13:00', '17:00', '18:00', '19:00']
+const clock = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}` }
+
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 500 } as const
 
 function weekdayOf(date: string): string {
@@ -42,8 +45,8 @@ function weekdayOf(date: string): string {
 function Chip({ on, children, ...rest }: { on: boolean; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" aria-pressed={on} {...rest}
-      className="text-xs font-semibold px-3 py-1.5 rounded-full transition-colors"
-      style={{ background: on ? 'var(--brand-primary)' : 'var(--bg-raised)', color: on ? 'var(--brand-primary-on)' : 'var(--text-muted)', border: `1px solid ${on ? 'var(--brand-primary)' : 'var(--border)'}` }}>
+      className="text-[13px] font-extrabold px-3.5 py-2 rounded-full transition-colors whitespace-nowrap"
+      style={{ background: on ? 'var(--lime)' : 'var(--bg-raised)', color: on ? '#0b1220' : 'var(--text-muted)', border: `1px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
       {children}
     </button>
   )
@@ -51,30 +54,38 @@ function Chip({ on, children, ...rest }: { on: boolean; children: React.ReactNod
 
 // One format as a tappable card: its name, what it is, whether it fits the day.
 // Declared outside the form so it keeps its identity between renders.
-function FormatCard({ name, blurb, note, tag, on, disabled, badge, onClick, testId }: {
-  name: string; blurb: string; note?: string; tag?: { text: string; ok: boolean } | null; on: boolean; disabled?: boolean
+const FORMAT_ICON: Record<string, string> = {
+  americano: '🔄', mexicano: '📈', team_americano: '👥', fixed_round_robin: '🔁', king_of_court: '👑',
+  single_elim: '🏆', double_elim: '🥈', groups_knockout: '🗂️', swiss: '🧭',
+}
+
+function FormatCard({ id, name, blurb, note, tag, on, disabled, badge, onClick, testId }: {
+  id: string; name: string; blurb: string; note?: string; tag?: { text: string; ok: boolean } | null; on: boolean; disabled?: boolean
   badge?: string; onClick: () => void; testId: string
 }) {
   return (
     <button type="button" disabled={disabled} aria-pressed={on} onClick={onClick} data-testid={testId}
-      className="text-left rounded-xl p-3.5 transition-colors disabled:opacity-60 w-full"
-      style={{ background: on ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', border: `1px solid ${on ? 'var(--brand-primary)' : 'var(--border)'}`, boxShadow: on ? 'var(--glow-primary)' : 'none' }}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-semibold" style={{ color: on ? 'var(--brand-primary-text)' : 'var(--text-primary)' }}>{name}</span>
-        <span className="flex gap-1.5 shrink-0">
+      className="text-left rounded-[18px] p-3 transition-colors disabled:opacity-60 w-full flex gap-3 items-start"
+      style={{ background: on ? 'rgba(212,245,60,.08)' : 'var(--bg-surface)', border: `1.5px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
+      <span aria-hidden className="shrink-0 grid place-items-center rounded-[14px] text-[22px]" style={{ width: 44, height: 44, background: 'var(--bg-raised)' }}>{FORMAT_ICON[id] ?? '🎾'}</span>
+      <span className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-[15.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{name}</span>
+        <span className="flex flex-wrap gap-1.5">
           {badge && <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--text-primary)' }}>{badge}</span>}
           {tag && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: tag.ok ? 'var(--brand-green-muted)' : 'var(--brand-crimson-muted)', color: tag.ok ? 'var(--brand-green)' : 'var(--brand-crimson)' }}>{tag.text}</span>}
         </span>
       </div>
-      <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{blurb}</p>
-      {note && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{note}</p>}
+      <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{blurb}</p>
+      {note && <p className="text-xs mt-1 font-semibold" style={{ color: 'var(--text-muted)' }}>{note}</p>}
+      </span>
     </button>
   )
 }
 
 export default function NewTournamentForm({
-  players, venueSlugs, defaultVenue = '', defaultDate, formatsReady,
-}: { players: Player[]; venueSlugs: string[]; defaultVenue?: string; defaultDate: string; formatsReady: boolean }) {
+  players, venueSlugs, defaultVenue = '', defaultDate, formatsReady, initialFormat,
+}: { players: Player[]; venueSlugs: string[]; defaultVenue?: string; defaultDate: string; formatsReady: boolean; initialFormat?: string }) {
   const router = useRouter()
   const venues = useMemo(() => VENUES.filter(v => venueSlugs.includes(v.slug)), [venueSlugs])
 
@@ -89,7 +100,8 @@ export default function NewTournamentForm({
   const [mixed, setMixed] = useState(true)
   const [goal, setGoal] = useState<Goal>('social')
   // the choice
-  const [format, setFormat] = useState<FormatId>('americano')
+  // "Start one" on the Tournaments page opens this with a format already chosen.
+  const [format, setFormat] = useState<FormatId>(() => (initialFormat && formatInfo(initialFormat)?.ready ? initialFormat as FormatId : 'americano'))
   const [name, setName] = useState('')
   const [nameTouched, setNameTouched] = useState(false)
   const [pointsToWin, setPointsToWin] = useState(21)
@@ -123,7 +135,7 @@ export default function NewTournamentForm({
   const suggestedRounds = Math.max(1, Math.min(fullRounds, Math.floor(minutes / roundMinutes), 30))
   const totalRounds = rounds ?? suggestedRounds
   const recs = recommend({ ...plan, mixed, goal })
-  const endsAt = (() => { const t = 10 * 60 + est.minutes; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` })()
+  const endsAt = (() => { const [sh, sm] = (signup.startTime || '10:00').split(':').map(Number); const t = sh * 60 + (sm || 0) + est.minutes; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` })()
   const shownName = nameTouched ? name : `${weekdayOf(date)} ${info.name}`.trim()
   const odd = isPairFormat(format) && rosterCount % 2 === 1
 
@@ -148,7 +160,8 @@ export default function NewTournamentForm({
       body: JSON.stringify({
         name: shownName.trim(), format, venueSlug, date, courtIds: courts, pointsToWin, totalRounds: isRotationFormat(format) ? totalRounds : 1,
         settings, playerIds: picked, guestNames: guests,
-        ...(signup.signupOpen ? { signup: signupPayload(signup), startTime: signup.startTime } : {}),
+        startTime: signup.startTime,
+        ...(signup.signupOpen ? { signup: signupPayload(signup) } : {}),
       }),
     })
     const data = await res.json().catch(() => ({}))
@@ -158,6 +171,13 @@ export default function NewTournamentForm({
     router.push(`/tournaments/${data.id}`)
   }
 
+  const nextDays = useMemo(() => {
+    const base = new Date(`${defaultDate}T12:00:00Z`).getTime() - 24 * 60 * 60 * 1000
+    return Array.from({ length: 14 }, (_, i) => {
+      const d = new Date(base + i * 24 * 60 * 60 * 1000)
+      return { iso: d.toISOString().slice(0, 10), dow: i === 0 ? 'Today' : d.toLocaleDateString('en-NZ', { weekday: 'short', timeZone: 'UTC' }), day: d.getUTCDate() }
+    })
+  }, [defaultDate])
   const field = (label: string, node: React.ReactNode) => (<div><label className="label">{label}</label>{node}</div>)
   const fitTag = (id: FormatId) => {
     const f = formatInfo(id)
@@ -203,16 +223,46 @@ export default function NewTournamentForm({
                 <ClubPicker choices={venues} current={venueSlug} className="" testId="venue"
                   onPick={slug => { if (slug !== venueSlug) { setVenueSlug(slug); setCourts([]) } }} />
               </div>
-              {field('Date', <>
+              <div className="sm:col-span-2">
+                <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Day</div>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" data-testid="day-pills" style={{ scrollbarWidth: 'none' }}>
+                  {nextDays.map(d => {
+                    const on = d.iso === date
+                    return (
+                      <button key={d.iso} type="button" aria-pressed={on} onClick={() => setDate(d.iso)} data-testid={`day-${d.iso}`}
+                        className="shrink-0 text-center rounded-[14px] py-2" style={{ minWidth: 52, background: on ? 'var(--lime)' : 'var(--bg-raised)', color: on ? '#0b1220' : 'var(--text-muted)', border: `1px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
+                        <span className="block text-[11px] font-extrabold">{d.dow}</span>
+                        <span className="block text-[19px] font-black leading-tight">{d.day}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+              {field('Or another date', <>
                 <input type="date" className="input text-sm block w-full" value={date} onChange={e => setDate(e.target.value)} data-testid="tournament-date" />
                 {/^\d{4}-\d{2}-\d{2}$/.test(date) && <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }} data-testid="date-words">{new Intl.DateTimeFormat('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'))}</p>}
               </>)}
             </div>
+            <div>
+              <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Start time</div>
+              <div className="flex flex-wrap gap-1.5" data-testid="start-pills">
+                {START_TIMES.map(t => <Chip key={t} on={signup.startTime === t} onClick={() => setSignup(s => ({ ...s, startTime: t }))} data-testid={`start-${t}`}>{clock(t)}</Chip>)}
+              </div>
+            </div>
             {venue && (
               <div>
-                <label className="label">Courts for the day</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {venue.courts.map(c => <Chip key={c.id} on={courts.includes(c.id)} onClick={() => toggleCourt(c.id)} data-testid={`court-${c.id}`}>{c.name}</Chip>)}
+                <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Courts</div>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {venue.courts.map(c => {
+                    const on = courts.includes(c.id)
+                    return (
+                      <button key={c.id} type="button" aria-pressed={on} onClick={() => toggleCourt(c.id)} data-testid={`court-${c.id}`}
+                        className="rounded-2xl p-2.5 text-center" style={{ background: on ? 'rgba(212,245,60,.1)' : 'var(--bg-raised)', border: `1.5px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
+                        <span className="block text-[15px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</span>
+                        <span className="block text-[11px] font-extrabold mt-0.5" style={{ color: on ? 'var(--lime-tag)' : 'var(--text-muted)' }}>{on ? '✓ Picked' : 'Tap to add'}</span>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             )}
@@ -265,7 +315,7 @@ export default function NewTournamentForm({
                   const f = formatInfo(id)!
                   const r = recFormats.find(x => x.id === id)
                   return (
-                    <FormatCard key={id} testId={`rec-${id}`} name={f.name} blurb={f.blurb} note={r ? joinReasons(r.reasons) : undefined}
+                    <FormatCard key={id} id={id} testId={`rec-${id}`} name={f.name} blurb={f.blurb} note={r ? joinReasons(r.reasons) : undefined}
                       tag={fitTag(id)} on={format === id} disabled={!usable(id)} badge={f.ready && !usable(id) ? 'Setup needed' : undefined} onClick={() => setFormat(id)} />
                   )
                 })}
@@ -282,7 +332,7 @@ export default function NewTournamentForm({
                         const can = usable(f.id)
                         const outOfRange = f.ready && !estimate(f.id, plan, normalizeSettings(f.id, {})).inRange
                         return (
-                          <FormatCard key={f.id} testId={`fmt-${f.id}`} name={f.name} blurb={f.blurb}
+                          <FormatCard key={f.id} id={f.id} testId={`fmt-${f.id}`} name={f.name} blurb={f.blurb}
                             note={outOfRange ? `Better with ${f.need[0]} to ${f.need[1]} ${f.unit}` : undefined}
                             tag={fitTag(f.id)} on={format === f.id} disabled={!can}
                             badge={!f.ready ? 'Coming soon' : !can ? 'Setup needed' : undefined} onClick={() => setFormat(f.id)} />
@@ -365,7 +415,7 @@ export default function NewTournamentForm({
 
             <div className="rounded-xl p-3 text-sm" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }} data-testid="estimate">
               <div className="font-semibold">{planPlayers} players · {plan.courts} court{plan.courts === 1 ? '' : 's'}{courts.length === 0 && <span className="font-normal" style={{ color: 'var(--text-muted)' }}> (assumed until you pick your courts)</span>}</div>
-              <div style={{ color: 'var(--text-muted)' }} className="mt-0.5">{est.summary} · ends about <b style={{ color: 'var(--text-primary)' }}>{endsAt}</b> if you start at 10:00</div>
+              <div style={{ color: 'var(--text-muted)' }} className="mt-0.5">{est.summary} · ends about <b style={{ color: 'var(--text-primary)' }}>{endsAt}</b> if you start at {clock(signup.startTime || "10:00")}</div>
               {est.each && <div style={{ color: 'var(--text-muted)' }}>{est.each}</div>}
               {est.note && <div className="mt-1" style={{ color: 'var(--brand-crimson)' }}>{est.note}</div>}
               <div className="mt-1" style={{ color: est.fits ? 'var(--brand-green)' : 'var(--brand-crimson)' }}>{est.fits ? `Fits your ${hm(minutes)}.` : `Needs about ${hm(est.minutes)}, more than your ${hm(minutes)}.`}</div>

@@ -21,6 +21,9 @@ export async function POST(request: Request) {
   if (b.signup && typeof b.signup === 'object' && b.signup.signupOpen) {
     const s = await updateSignup(createAdminClient() as any, caller, result.id, { ...b.signup, startTime: b.startTime })
     if ('error' in s) return NextResponse.json({ ok: true, id: result.id, warning: s.error })
+  } else if (typeof b.startTime === 'string' && /^\d{2}:\d{2}$/.test(b.startTime)) {
+    // The start time picked on the first step, kept even without sign-ups (ignored before database 075).
+    await (createAdminClient() as any).from('tournaments').update({ start_time: b.startTime }).eq('id', result.id)
   }
   return NextResponse.json({ ok: true, id: result.id })
 }

@@ -15,15 +15,31 @@ function Move({ m, tv }: { m: number; tv?: boolean }) {
   return <span className={`w-7 text-right font-extrabold ${tv ? 'text-[14px]' : 'text-[11px]'}`} style={{ color: m > 0 ? '#22b06c' : '#e5484d' }} aria-label={m > 0 ? `up ${m}` : `down ${-m}`}>{m > 0 ? '▲' : '▼'}{Math.abs(m)}</span>
 }
 
-function Row({ r, me, tv }: { r: LRow; me: boolean; tv?: boolean }) {
+const MEDAL = ['#f5c542', '#c9d3e0', '#e0965a']
+function Row({ r, me, tv, leader }: { r: LRow; me: boolean; tv?: boolean; leader?: number }) {
+  if (!tv) {
+    // L2 · a card per player: gold, silver and bronze for the top three, how far behind first, your card in lime.
+    const medal = r.rank <= 3 ? MEDAL[r.rank - 1] : null
+    const gap = leader != null && r.points < leader ? `${r.points - leader} to 1st` : r.rank === 1 ? 'Leading' : 'Level with 1st'
+    return (
+      <div className="flex items-center gap-3 rounded-2xl px-3 py-2.5" data-testid="live-row"
+        style={{ background: 'var(--bg-surface)', border: me ? '1.5px solid var(--lime)' : '1px solid var(--border)', boxShadow: me ? '0 0 0 3px color-mix(in srgb, var(--lime) 18%, transparent)' : undefined }}>
+        <span className="grid place-items-center rounded-full font-black text-[13px] shrink-0" style={{ width: 32, height: 32, background: medal ?? 'var(--bg-raised)', color: medal ? '#0b1220' : 'var(--text-muted)' }}>{r.rank}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{r.name}{me ? ' (you)' : ''}<Move m={r.move} /></div>
+          <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{gap} · {r.won} {r.won === 1 ? 'win' : 'wins'}</div>
+        </div>
+        <span className="text-[21px] font-black tabular-nums" style={{ color: 'var(--text-primary)' }}>{r.points}</span>
+      </div>
+    )
+  }
   return (
-    <div className={`flex items-center gap-2.5 ${tv ? 'py-2 text-[21px]' : 'px-3.5 py-2.5 text-[14px]'}`} data-testid="live-row"
-      style={{ borderBottom: `1px solid ${tv ? '#ffffff1c' : 'var(--border)'}`, background: me ? 'color-mix(in srgb, var(--lime) 14%, transparent)' : undefined }}>
-      <span className={`${tv ? 'w-8' : 'w-5'} font-black`} style={{ color: tv ? (r.rank === 1 ? 'var(--lime)' : '#fff') : 'var(--text-muted)' }}>{r.rank}</span>
-      <span className={`grid place-items-center rounded-full font-extrabold shrink-0 ${tv ? 'w-10 h-10 text-[13px]' : 'w-8 h-8 text-[11px]'}`} style={{ background: tv ? '#ffffff22' : 'var(--bg-raised)' }}>{initials(r.name)}</span>
-      <span className="truncate font-semibold">{r.name}{me ? ' (you)' : ''}</span>
-      <Move m={r.move} tv={tv} />
-      <span className={`ml-auto font-black tabular-nums ${tv ? 'text-[26px]' : 'text-[16px]'}`}>{r.points}</span>
+    <div className="flex items-center gap-2.5 py-2 text-[21px]" data-testid="live-row" style={{ borderBottom: '1px solid #ffffff1c' }}>
+      <span className="w-8 font-black" style={{ color: r.rank === 1 ? 'var(--lime)' : '#fff' }}>{r.rank}</span>
+      <span className="grid place-items-center rounded-full font-extrabold shrink-0 w-10 h-10 text-[13px]" style={{ background: '#ffffff22' }}>{initials(r.name)}</span>
+      <span className="truncate font-semibold">{r.name}</span>
+      <Move m={r.move} tv />
+      <span className="ml-auto font-black tabular-nums text-[26px]">{r.points}</span>
     </div>
   )
 }
@@ -45,19 +61,21 @@ function CourtCard({ c, tv, link }: { c: LiveState['courts'][number]; tv?: boole
   return link && !c.done ? <Link href={link} data-testid="live-court-link">{body}</Link> : body
 }
 
-function ReadOutsPanel({ a, tv }: { a: ReturnType<typeof useAnnouncer>; tv?: boolean }) {
+function ReadOutsButton({ a }: { a: ReturnType<typeof useAnnouncer> }) {
   if (!canSpeak()) return null
+  return (
+    <button type="button" onClick={a.on ? a.stop : a.start} data-testid="readouts-toggle" aria-pressed={a.on} aria-label={a.on ? 'Stop reading out' : 'Read out on this device'} title={a.on ? 'Read-outs on' : 'Read out on this device'}
+      className="grid place-items-center rounded-full text-[17px] shrink-0" style={{ width: 38, height: 38, background: a.on ? 'var(--lime)' : 'var(--bg-raised)', border: '1px solid var(--border)' }}>{a.on ? '🔊' : '🔈'}</button>
+  )
+}
+function ReadOutsBar({ a }: { a: ReturnType<typeof useAnnouncer> }) {
+  if (!a.on) return null
   const opt = (k: keyof ReadOuts, label: string) => (
-    <label className="flex items-center justify-between gap-3 py-1.5 text-[13.5px] font-semibold">
-      <span>{label}</span>
-      <input type="checkbox" checked={a.what[k]} onChange={e => a.save({ ...a.what, [k]: e.target.checked })} className="w-5 h-5 accent-[#22b06c]" data-testid={`readout-${k}`} />
-    </label>
+    <label className="flex items-center gap-1.5 text-[12.5px] font-bold"><input type="checkbox" checked={a.what[k]} onChange={e => a.save({ ...a.what, [k]: e.target.checked })} className="w-4 h-4" data-testid={`readout-${k}`} />{label}</label>
   )
   return (
-    <div className="rounded-2xl p-3.5" data-testid="readouts" style={tv ? { background: '#ffffff12', border: '1px solid #ffffff22' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-      <button type="button" onClick={a.on ? a.stop : a.start} data-testid="readouts-toggle" className="w-full rounded-full py-2.5 text-[14px] font-extrabold"
-        style={a.on ? { background: 'var(--lime)', color: '#0b1220' } : { border: '1.5px solid currentColor' }}>{a.on ? '🔊 Read-outs on · tap to stop' : '🔈 Read out on this device'}</button>
-      {!tv && <div className="mt-2">{opt('results', 'Round results')}{opt('next', "Next round's courts")}{opt('points', 'Every point')}</div>}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl px-3 py-2.5" data-testid="readouts" style={{ background: 'color-mix(in srgb, var(--lime) 12%, var(--bg-surface))', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+      <span className="text-[12.5px] font-extrabold">🔊 Reading out:</span>{opt('results', 'Results')}{opt('next', 'Next round')}{opt('points', 'Every point')}
     </div>
   )
 }
@@ -85,18 +103,24 @@ export default function LiveBoard({ tournamentId, tv = false }: { tournamentId: 
           {state.courts.map(c => <CourtCard key={c.matchId} c={c} tv />)}
           {state.sitting.length > 0 && <div className="rounded-2xl px-4 py-3 font-bold text-[17px]" style={{ background: 'var(--lime)', color: '#0b1220' }}>Sitting out: {state.sitting.join(', ')}</div>}
           {state.status === 'completed' && state.rows[0] && <div className="rounded-2xl px-4 py-4 text-[24px] font-black text-center" style={{ background: 'var(--lime)', color: '#0b1220' }} data-testid="live-winner">🏆 {state.rows[0].name} wins!</div>}
-          <ReadOutsPanel a={a} tv />
+
         </div>
       </div>
     </div>
   )
 
+  const leader = state.rows[0]?.points
   return (
     <div className="max-w-[560px] mx-auto flex flex-col gap-3" data-testid="live-board">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0"><div className="text-[18px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{state.name}</div><div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{state.club}</div></div>
-        <span className="text-[10.5px] font-extrabold rounded-full px-2.5 py-1 shrink-0" data-testid="live-pill" style={{ background: state.status === 'in_progress' ? '#e5484d' : 'var(--bg-raised)', color: state.status === 'in_progress' ? '#fff' : 'var(--text-muted)', letterSpacing: '0.08em' }}>{state.status === 'in_progress' ? '● ' : ''}{pill}</span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0"><div className="text-[19px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{state.name}</div><div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{state.round > 0 && state.status !== 'completed' ? `Round ${state.round} of ${state.totalRounds} · ` : ''}{state.club}</div></div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <ReadOutsButton a={a} />
+          {state.manage && <ShowOnScreen tournamentId={state.id} icon />}
+          <span className="text-[10.5px] font-extrabold rounded-full px-2.5 py-1 shrink-0" data-testid="live-pill" style={{ background: state.status === 'in_progress' ? '#e5484d' : 'var(--bg-raised)', color: state.status === 'in_progress' ? '#fff' : 'var(--text-muted)', letterSpacing: '0.08em' }}>{state.status === 'in_progress' ? '● LIVE' : state.status === 'completed' ? 'FINISHED' : 'SOON'}</span>
+        </div>
       </div>
+      <ReadOutsBar a={a} />
       <div className="flex gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="tablist">
         {([['board', 'Leaderboard'], ['courts', 'Courts'], ['rounds', 'Rounds']] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-${k}`} className="flex-1 rounded-full text-[13px] font-bold"
@@ -104,8 +128,8 @@ export default function LiveBoard({ tournamentId, tv = false }: { tournamentId: 
         ))}
       </div>
       {tab === 'board' && (
-        <div className="rounded-[18px] overflow-hidden" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-          {state.rows.length ? state.rows.map(r => <Row key={r.id} r={r} me={mine.has(r.id)} />) : <div className="p-4 text-sm" style={{ color: 'var(--text-muted)' }}>No players yet.</div>}
+        <div className="flex flex-col gap-2">
+          {state.rows.length ? state.rows.map(r => <Row key={r.id} r={r} me={mine.has(r.id)} leader={leader} />) : <div className="p-4 text-sm rounded-2xl" style={{ color: 'var(--text-muted)', background: 'var(--bg-surface)' }}>No players yet.</div>}
         </div>
       )}
       {tab === 'courts' && (
@@ -124,8 +148,6 @@ export default function LiveBoard({ tournamentId, tv = false }: { tournamentId: 
           ))}
         </div>
       )}
-      <ReadOutsPanel a={a} />
-      {state.manage && <div className="flex"><ShowOnScreen tournamentId={state.id} /></div>}
     </div>
   )
 }

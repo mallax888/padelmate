@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase-server'
 import { VENUES } from '@/lib/venues'
 import { formatDate } from '@/lib/utils'
-import { formatName } from '@/lib/tournament-formats'
+import { formatName, isRotationFormat } from '@/lib/tournament-formats'
 import { NumTile, SectionLabel } from '@/components/ui/BoardBits'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { syncClubs } from '@/lib/clubs-sync'
@@ -10,6 +10,12 @@ import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import { fmtClock } from '@/lib/clock'
 
 export const metadata = { title: 'Tournaments' }
+
+const START_ONE = [
+  { id: 'americano', icon: '🔄', name: 'Americano', blurb: 'New partner every round · 8–24 players' },
+  { id: 'mexicano', icon: '📈', name: 'Mexicano', blurb: 'Matched by score each round · 8–24' },
+  { id: 'single_elim', icon: '🏆', name: 'Knockout', blurb: 'Pairs, a bracket, a champion · 4–32 pairs' },
+]
 
 export default async function TournamentsPage() {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
@@ -36,6 +42,20 @@ export default async function TournamentsPage() {
   const { data: rosterRows } = open.length ? await supabase.from('tournament_players').select('tournament_id').in('tournament_id', open.map(t => t.id)) : { data: [] as any[] }
   const inCount = (id: string) => ((rosterRows ?? []) as any[]).filter(r => r.tournament_id === id).length
   const openIds = new Set(open.map(t => t.id))
+  // Who leads (live) or won (finished) the rotation formats, from the running points totals.
+  const ranked = all.filter(t => (t.status === 'in_progress' || t.status === 'completed') && isRotationFormat(t.format))
+  const { data: pointRows } = ranked.length ? await supabase.from('tournament_players').select('tournament_id, player_id, guest_name, total_points').in('tournament_id', ranked.map(t => t.id)) : { data: [] as any[] }
+  const pids = Array.from(new Set(((pointRows ?? []) as any[]).map(r => r.player_id).filter(Boolean)))
+  const { data: names } = pids.length ? await supabase.from('profiles').select('id, nickname, full_name').in('id', pids) : { data: [] as any[] }
+  const nameOf = (r: any) => {
+    if (r.guest_name) return r.guest_name as string
+    const p = ((names ?? []) as any[]).find(n => n.id === r.player_id)
+    return (p?.nickname || p?.full_name?.split(' ')[0] || 'A player') as string
+  }
+  const topOf = (id: string) => {
+    const rows = ((pointRows ?? []) as any[]).filter(r => r.tournament_id === id).sort((a, b) => b.total_points - a.total_points)
+    return rows[0] && rows[0].total_points > 0 ? { name: nameOf(rows[0]), points: rows[0].total_points as number } : null
+  }
   const groups = [
     { key: 'live', label: 'On now', rows: all.filter(t => t.status === 'in_progress') },
     { key: 'soon', label: 'Coming up', rows: all.filter(t => t.status === 'draft' && !openIds.has(t.id)).sort((a, b) => String(a.date).localeCompare(String(b.date))) },
@@ -75,14 +95,24 @@ export default async function TournamentsPage() {
           <PanelCard title="At a glance" testId="tournaments-glance">
             {groups.map(g => <PanelRow key={g.key} label={g.label} value={g.rows.length} strong={g.key === 'live' && g.rows.length ? 'var(--go-text)' : undefined} />)}
           </PanelCard>
-          <PanelCard title={isStaff ? 'Run one yourself' : 'How it works'}>
-            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              {isStaff ? 'Pick a format, add players, and PadelTech draws the rounds and keeps the scores.' : 'Sign up from your phone. The draw is made for you, and scores update live as each round is played.'}
-            </p>
-            {isStaff
-              ? <Link href="/tournaments/new" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Start a tournament</Link>
-              : <Link href="/book" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Book a court</Link>}
-          </PanelCard>
+          {isStaff ? (
+            <div className="rounded-[20px] p-4" data-testid="start-one" style={{ background: 'linear-gradient(160deg,#2457c5,#163a8a)' }}>
+              <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'rgba(255,255,255,.7)' }}>Start one</div>
+              <div className="text-[18px] font-black text-white mt-0.5 mb-3">Pick a format and go</div>
+              {START_ONE.map(f => (
+                <Link key={f.id} href={`/tournaments/new?format=${f.id}`} data-testid={`start-${f.id}`} className="flex items-center gap-3 rounded-[14px] px-3 py-2.5 mb-2 text-white" style={{ background: 'rgba(255,255,255,.1)' }}>
+                  <span aria-hidden className="text-[20px]">{f.icon}</span>
+                  <span className="min-w-0 flex-1"><span className="block font-black text-[14.5px]">{f.name}</span><span className="block text-[11.5px]" style={{ opacity: 0.8 }}>{f.blurb}</span></span>
+                  <span aria-hidden>›</span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <PanelCard title="How it works">
+              <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Sign up from your phone. The draw is made for you, and scores update live as each round is played.</p>
+              <Link href="/book" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Book a court</Link>
+            </PanelCard>
+          )}
         </>}>
         <div className="space-y-6" data-testid="tournament-groups" data-list>
           {open.length > 0 && (
@@ -121,7 +151,55 @@ export default async function TournamentsPage() {
           )}
           {groups.filter(g => g.rows.length > 0).map(g => (
             <section key={g.key} data-testid={`group-${g.key}`}>
-              <SectionLabel>{g.label}</SectionLabel>
+              <SectionLabel>{g.key === 'live' ? `${g.label} · ${g.rows.length}` : g.label}</SectionLabel>
+              {g.key === 'live' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {g.rows.map(t => {
+                    const venue = VENUES.find(v => v.slug === t.venue_slug)
+                    const rot = isRotationFormat(t.format)
+                    const total = Math.max(1, t.total_rounds ?? 1), round = Math.min(total, Math.max(1, t.current_round ?? 1))
+                    const top = topOf(t.id)
+                    return (
+                      <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="tournament-row" className="block rounded-[20px] p-4"
+                        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black" style={{ background: 'rgba(229,72,77,.14)', color: 'var(--live-red, #e5484d)' }}>
+                            <span aria-hidden className="rounded-full" style={{ width: 7, height: 7, background: '#e5484d', boxShadow: '0 0 0 3px rgba(229,72,77,.25)' }} />LIVE
+                          </span>
+                          {rot && <span className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>Round {round} of {total}</span>}
+                        </div>
+                        <div className="text-[18px] font-black mt-2.5 truncate" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
+                        <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{formatName(t.format)} · {formatDate(t.date)} · {venue?.name ?? t.venue_slug}</div>
+                        {rot && <div className="h-1.5 rounded-full overflow-hidden mt-3" style={{ background: 'var(--bg-raised)' }}><div className="h-full" style={{ width: `${Math.round((round / total) * 100)}%`, background: 'var(--lime)' }} /></div>}
+                        <div className="flex items-center justify-between gap-2 mt-3">
+                          <span className="text-[13px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{top ? `🏅 ${top.name} leads · ${top.points}` : 'Under way'}</span>
+                          <span className="rounded-full px-3.5 py-1.5 text-[13px] font-extrabold shrink-0" style={{ background: 'var(--lime)', color: '#0b1220' }}>Open ›</span>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              ) : g.key === 'done' ? (
+                <div className="space-y-2.5">
+                  {g.rows.map(t => {
+                    const cancelled = t.status === 'cancelled'
+                    const top = cancelled ? null : topOf(t.id)
+                    return (
+                      <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="tournament-row" className="flex items-center gap-3 rounded-[20px] p-3.5"
+                        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+                        <span aria-hidden className="grid place-items-center rounded-[14px] shrink-0 text-[22px]" style={{ width: 46, height: 46, background: cancelled ? 'var(--bg-raised)' : 'linear-gradient(135deg,#f5c542,#e0a800)' }}>{cancelled ? '✕' : '🏆'}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
+                          <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{formatDate(t.date)} · {formatName(t.format)}{cancelled ? ' · Cancelled' : ''}</div>
+                          {top && <div className="text-[12.5px] font-extrabold truncate" style={{ color: 'var(--busy-amber)' }} data-testid="tournament-winner">🏆 {top.name} won with {top.points}</div>}
+                        </div>
+                        <span className="hidden sm:inline-flex rounded-full px-3 py-1.5 text-[12.5px] font-extrabold shrink-0" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{cancelled ? 'Details ›' : 'See results ›'}</span>
+                        <span aria-hidden className="sm:hidden" style={{ color: 'var(--text-subtle)' }}>›</span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              ) : (
               <div className="space-y-2.5">
                 {g.rows.map(t => {
                   const venue = VENUES.find(v => v.slug === t.venue_slug)
@@ -146,6 +224,7 @@ export default async function TournamentsPage() {
                   )
                 })}
               </div>
+              )}
             </section>
           ))}
         </div>

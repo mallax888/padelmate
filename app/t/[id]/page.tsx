@@ -1,52 +1,94 @@
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadShared } from '@/lib/share-server'
 import BackLink from '@/components/ui/BackLink'
+import ShareResultsButton from '@/components/tournaments/ShareResultsButton'
 
 export const dynamic = 'force-dynamic'
 
-// The public, read-only leaderboard behind a tournament's Share button. Anyone with the link can look; it shows
-// names (first name and last initial) and scores, nothing else.
+// The public, read-only results behind a tournament's Share button (R2 champion). Anyone with the link can look; it
+// shows names (first name and last initial) and scores, nothing else.
 export async function generateMetadata({ params }: { params: { id: string } }) {
   const s = await loadShared(createAdminClient() as any, params.id)
   if (!s) return { title: 'Tournament | PadelTech' }
   const title = `${s.name} · ${s.club}`
-  return { title: `${title} | PadelTech`, description: `${s.summary.heading}: ${s.summary.detail}`, openGraph: { title, description: `${s.summary.heading}. ${s.summary.detail}`, images: [`/t/${params.id}/card`] }, twitter: { card: 'summary_large_image' as const, title, images: [`/t/${params.id}/card`] } }
+  return { title: `${title} | PadelTech`, description: `${s.summary.heading}: ${s.summary.detail}`, openGraph: { title, description: `${s.summary.heading}. ${s.summary.detail}`, images: [`/t/${params.id}/card`] } }
 }
+
+const MEDAL = ['🥈', '🥉']
+// Confetti dots over the lime card: a few small repeating dots in brand colours (plain CSS, no images).
+const CONFETTI = [
+  'radial-gradient(circle at 12% 18%, rgba(11,18,32,.16) 0 2px, transparent 3px)',
+  'radial-gradient(circle at 72% 30%, rgba(36,87,197,.35) 0 2.5px, transparent 3.5px)',
+  'radial-gradient(circle at 40% 76%, rgba(255,255,255,.55) 0 2px, transparent 3px)',
+  'radial-gradient(circle at 88% 82%, rgba(229,72,77,.35) 0 2px, transparent 3px)',
+].join(',')
 
 export default async function SharedTournament({ params }: { params: { id: string } }) {
   const s = await loadShared(createAdminClient() as any, params.id)
   if (!s) notFound()
+  // Everyone in order, with points (rotation formats keep wins and games too).
+  const table = s.rotation
+    ? s.players.map(p => ({ name: p.name, points: p.points, played: p.played, won: p.won }))
+    : s.summary.rows.map(r => ({ name: r.name, points: r.score ?? 0, played: 0, won: 0 }))
+  const scored = table.some(r => r.points > 0)
+  const champ = scored ? table[0] : null
+  const max = Math.max(1, ...table.map(r => r.points))
+  const finished = s.summary.finished && !s.live
   return (
-    <main className="min-h-screen px-4 py-8" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
-      <div className="mx-auto w-full" style={{ maxWidth: 560 }}>
-        <div className="mb-4"><BackLink fallback="/tournaments" /></div>
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{s.club}</div>
-        <h1 className="text-3xl font-semibold mt-1" data-testid="shared-title">{s.name}</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{s.date} · {s.summary.detail}</p>
-        <span className="inline-block mt-3 text-[10.5px] font-bold uppercase px-2.5 py-1 rounded-full" style={{ letterSpacing: '0.06em', background: s.live ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', color: s.live ? 'var(--brand-primary-text)' : 'var(--text-muted)' }}>{s.live ? 'Live' : s.summary.finished ? 'Finished' : 'Not started'}</span>
-
-        <div className="rounded-[20px] p-5 mt-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="shared-board">
-          <div className="text-[11px] font-extrabold uppercase mb-3" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{s.summary.heading}</div>
-          {s.summary.rows.length > 0 ? (
-            <ol className="space-y-2">
-              {s.summary.rows.map(r => (
-                <li key={r.rank} className="flex items-center gap-3 text-base" style={{ fontWeight: r.rank === 1 ? 800 : 600 }}>
-                  <span className="w-6 text-center" style={{ color: 'var(--brand-primary-text)' }}>{r.rank}</span><span className="flex-1">{r.name}</span>{r.score !== null && <span className="tabular-nums">{r.score}</span>}
-                </li>
-              ))}
-            </ol>
-          ) : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No scores yet. Check back soon.</p>}
-        </div>
-
-        {s.rotation && s.players.length > 0 && s.summary.rows.length > 0 && (
-          <div className="rounded-[20px] p-5 mt-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div className="text-[11px] font-extrabold uppercase mb-3" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Everyone</div>
-            <table className="w-full text-sm tabular-nums"><thead><tr className="text-[10px] uppercase" style={{ color: 'var(--text-muted)' }}><th className="text-left pb-1.5">Player</th><th className="pb-1.5">Played</th><th className="pb-1.5">Won</th><th className="text-right pb-1.5">Pts</th></tr></thead>
-              <tbody>{s.players.map((p, i) => <tr key={i}><td className="py-1 font-medium">{p.name}</td><td className="text-center">{p.played}</td><td className="text-center">{p.won}</td><td className="text-right font-bold">{p.points}</td></tr>)}</tbody></table>
+    <main className="min-h-screen px-4 py-6" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
+      <div className="mx-auto w-full flex flex-col gap-4" style={{ maxWidth: 520 }}>
+        <div><BackLink fallback="/tournaments" /></div>
+        <section className="relative overflow-hidden rounded-[26px] px-5 py-6 text-center" data-testid="shared-board"
+          style={{ background: `${CONFETTI}, linear-gradient(160deg, #e2fb5c, #c3e52a)`, backgroundSize: '64px 64px, 88px 88px, 52px 52px, 76px 76px, auto', color: '#0b1220' }}>
+          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', opacity: 0.7 }} data-testid="shared-title">
+            {s.name} · {s.live ? 'Live' : finished ? 'Champion' : 'Coming up'}
           </div>
+          {champ ? (
+            <div data-testid="shared-podium">
+              <div className="text-[44px] leading-none mt-3" aria-hidden>{finished ? '🏆' : '🏅'}</div>
+              <div role="heading" aria-level={1} className="text-[38px] font-black leading-tight mt-1 break-words" style={{ color: '#0b1220' }}>{champ.name}</div>
+              <div className="text-[15px] font-extrabold mt-0.5">
+                {champ.points} points{champ.played > 0 ? ` · ${champ.won} ${champ.won === 1 ? 'win' : 'wins'} from ${champ.played}` : ''}{s.live ? ' · leading' : ''}
+              </div>
+              {table.length > 1 && (
+                <div className="flex flex-wrap justify-center gap-1.5 mt-3">
+                  {table.slice(1, 3).filter(r => r.points > 0).map((r, i) => (
+                    <span key={i} className="text-[12.5px] font-extrabold rounded-full px-3 py-1" style={{ background: 'rgba(11,18,32,.1)' }}>{MEDAL[i]} {r.name} {r.points}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div role="heading" aria-level={1} className="text-[28px] font-black leading-tight mt-2" style={{ color: '#0b1220' }}>{s.name}</div>
+              <p className="text-[14px] font-semibold mt-1">No scores yet. Check back soon.</p>
+            </>
+          )}
+          <div className="text-[11.5px] font-bold mt-3" style={{ opacity: 0.65 }}>{s.club} · {s.date}</div>
+        </section>
+
+        {scored && (
+          <section className="rounded-[20px] px-4 py-2" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="shared-rest">
+            {table.map((p, i) => (
+              <div key={i} className="py-2.5">
+                <div className="flex items-center gap-3 text-[15px]">
+                  <span className="w-5 font-black tabular-nums" style={{ color: i === 0 || i === 2 ? 'var(--busy-amber)' : 'var(--text-muted)' }}>{i + 1}</span>
+                  <span className="font-bold truncate">{p.name}</span>
+                  <span className="ml-auto text-[16px] font-black tabular-nums">{p.points}</span>
+                </div>
+                <div className="h-1.5 rounded-full mt-1.5 ml-8 overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
+                  <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.round((p.points / max) * 100))}%`, background: i === 0 ? 'var(--lime)' : 'var(--brand-primary)' }} />
+                </div>
+              </div>
+            ))}
+          </section>
         )}
-        <p className="text-xs mt-6 text-center" style={{ color: 'var(--text-subtle)' }}>Made with PadelTech</p>
+
+        <ShareResultsButton title={s.name} className="rounded-full py-3.5 font-extrabold text-[15px] w-full" style={{ background: 'var(--lime)', color: '#0b1220' }} />
+        <Link href="/tournaments" className="text-center text-[13.5px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }} data-testid="shared-play">Play in the next one ›</Link>
+        <p className="text-[12px] text-center" style={{ color: 'var(--text-subtle)' }}>Made with PadelTech</p>
       </div>
     </main>
   )
