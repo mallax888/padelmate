@@ -94,6 +94,7 @@ export default function NewTournamentForm({
   const [pointsToWin, setPointsToWin] = useState(21)
   const [rounds, setRounds] = useState<number | null>(null)
   const [roundMinutes, setRoundMinutes] = useState(15)
+  const [scoring, setScoring] = useState<'tap' | 'voice' | 'both'>('tap')
   const [matchMinutes, setMatchMinutes] = useState(30)
   const [thirdPlace, setThirdPlace] = useState(false)
   const [groupSize, setGroupSize] = useState<3 | 4 | 5>(4)
@@ -112,7 +113,7 @@ export default function NewTournamentForm({
   const planPlayers = rosterCount > 0 ? rosterCount : expected
   const usable = (id: string) => (formatInfo(id)?.ready ?? false) && (formatsReady || id === 'americano' || id === 'mexicano')
 
-  const settings = normalizeSettings(format, { matchMinutes, roundMinutes, thirdPlace, groupSize, advance, groupWinnersApart: apart })
+  const settings = normalizeSettings(format, { matchMinutes, roundMinutes, scoring, live: true, thirdPlace, groupSize, advance, groupWinnersApart: apart })
   // until courts are picked, plan for three so the estimate is not misleading
   const plan = { players: planPlayers, courts: courts.length || 3, minutes, matchMinutes, roundMinutes }
   const est = estimate(format, plan, settings)
@@ -306,13 +307,25 @@ export default function NewTournamentForm({
             {field('Name', <input type="text" className="input text-sm" value={shownName} onChange={e => { setName(e.target.value); setNameTouched(true) }} data-testid="name" />)}
             {isRotationFormat(format) ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {field('Points to win', <input type="number" min={1} className="input text-sm" value={pointsToWin} onChange={e => setPointsToWin(Number(e.target.value))} />)}
+                {field('Points per match', <input type="number" min={1} className="input text-sm" value={pointsToWin} onChange={e => setPointsToWin(Number(e.target.value))} data-testid="points" />)}
                 {field('Rounds', <input type="number" min={1} max={30} className="input text-sm" value={totalRounds} onChange={e => setRounds(Number(e.target.value))} data-testid="rounds" />)}
                 {field('Round length', (
                   <select className="input text-sm" value={roundMinutes} onChange={e => setRoundMinutes(Number(e.target.value))}>
                     {[10, 12, 15, 20, 25, 30].map(v => <option key={v} value={v}>{v} min</option>)}
                   </select>
                 ))}
+              </div>
+            ) : null}
+            {isRotationFormat(format) ? (
+              <div data-testid="scoring-choice">
+                <span className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-muted)' }}>Live scoring on each court</span>
+                <div className="flex gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="group" aria-label="Live scoring on each court">
+                  {([['tap', 'Tap'], ['voice', 'Voice'], ['both', 'Both']] as const).map(([v, label]) => (
+                    <button key={v} type="button" aria-pressed={scoring === v} onClick={() => setScoring(v)} data-testid={`scoring-${v}`} className="flex-1 rounded-full text-[13px] font-semibold"
+                      style={{ minHeight: 36, background: scoring === v ? 'var(--brand-primary-muted)' : 'transparent', color: scoring === v ? 'var(--brand-primary-text)' : 'var(--text-muted)', border: `1px solid ${scoring === v ? 'var(--brand-primary)' : 'transparent'}` }}>{label}</button>
+                  ))}
+                </div>
+                <span className="block text-[11px] mt-1.5" style={{ color: 'var(--text-subtle)' }}>One phone per court keeps the score{scoring !== 'tap' ? ', by voice or by tapping' : ' with big tap buttons'}. A match ends when {pointsToWin} points have been played, and the next round is drawn once every court has finished.</span>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

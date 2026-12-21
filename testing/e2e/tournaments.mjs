@@ -24,15 +24,17 @@ ok('Alice: sees her match at the top', await a.page.isVisible('[data-testid=your
 ok("Alice: can't run the tournament", await a.page.locator('[data-testid=generate]').count() === 0)
 await a.page.locator('[data-testid=input-1]').first().fill('13'); await a.page.locator('[data-testid=input-2]').first().fill('8')
 await a.page.locator('[data-testid=confirm-score]').first().click(); await a.page.waitForTimeout(1500)
-ok('Alice: her score is saved', await a.page.locator('[data-testid=input-1]').count() === 0)
+await a.page.reload(); await a.page.waitForLoadState('networkidle')
+ok('Alice: her score is saved', /13/.test(await a.page.innerText('[data-testid=results]').catch(() => '')))
+ok('…and round 2 is drawn by itself (live scoring is on)', /round 2/i.test(await a.page.innerText('[data-testid=to-play]').catch(() => '')))
 ok('Alice: no page errors', a.errors.length === 0, a.errors.join(' | '))
 await a.ctx.close()
 
-// The owner runs rounds 2 and 3.
+// The owner scores rounds 2 and 3; each next round appears by itself.
 await visit(p, url)
 ok("Owner: sees Alice's score", /13/.test(await p.innerText('[data-testid=results]')))
 for (let r = 2; r <= 3; r++) {
-  await p.click('[data-testid=generate]'); await p.waitForTimeout(1500)
+  await visit(p, url)
   await p.locator('[data-testid=input-1]').first().fill('12'); await p.locator('[data-testid=input-2]').first().fill('9')
   await p.locator('[data-testid=confirm-score]').first().click(); await p.waitForTimeout(1500)
 }

@@ -19,10 +19,11 @@ const display = { fontFamily: 'var(--font-display), Manrope, sans-serif', fontWe
 
 // One match: who is playing, where, and either the score or boxes to enter it.
 export default function MatchCard({
-  m, canScore, noTies, submitting, onSubmit, canEdit = false, onEdit,
+  m, canScore, noTies, submitting, onSubmit, canEdit = false, onEdit, liveHref = null,
 }: {
   m: MatchCardData; canScore: boolean; noTies: boolean; submitting: boolean; onSubmit: (id: string, s1: number, s2: number) => void
   canEdit?: boolean; onEdit?: (id: string, s1: number, s2: number) => void
+  liveHref?: string | null // Americano/Mexicano: keep the score point by point on this phone
 }) {
   const [t1, setT1] = useState('')
   const [t2, setT2] = useState('')
@@ -83,6 +84,9 @@ export default function MatchCard({
             <button type="button" className="btn btn-sm justify-center" onClick={() => { setEditing(false); setProblem('') }} data-testid="cancel-edit">Cancel</button>
           </div>
         </>
+      )}
+      {!m.done && canScore && liveHref && (
+        <a href={liveHref} data-testid="score-live" className="flex items-center justify-center gap-1.5 w-full rounded-full mt-2 py-2.5 text-[13.5px] font-extrabold" style={{ background: 'var(--lime)', color: '#0b1220' }}>Score live on this phone ›</a>
       )}
       {!m.done && canScore && (
         <>

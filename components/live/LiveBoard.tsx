@@ -1,0 +1,129 @@
+'use client'
+import { useState } from 'react'
+import Link from 'next/link'
+import { useAnnouncer, useLive, canSpeak, type ReadOuts } from '@/components/live/live-client'
+import type { LiveState } from '@/lib/americano-live-server'
+import type { LRow } from '@/lib/americano-live'
+import ShowOnScreen from '@/components/live/ShowOnScreen'
+
+const initials = (n: string) => n.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase()
+const pair = (n: [string, string]) => `${n[0].split(' ')[0]} & ${n[1].split(' ')[0]}`
+
+function Move({ m, tv }: { m: number; tv?: boolean }) {
+  if (!m) return <span className="w-7" />
+  return <span className={`w-7 text-right font-extrabold ${tv ? 'text-[14px]' : 'text-[11px]'}`} style={{ color: m > 0 ? '#22b06c' : '#e5484d' }} aria-label={m > 0 ? `up ${m}` : `down ${-m}`}>{m > 0 ? '▲' : '▼'}{Math.abs(m)}</span>
+}
+
+function Row({ r, me, tv }: { r: LRow; me: boolean; tv?: boolean }) {
+  return (
+    <div className={`flex items-center gap-2.5 ${tv ? 'py-2 text-[21px]' : 'px-3.5 py-2.5 text-[14px]'}`} data-testid="live-row"
+      style={{ borderBottom: `1px solid ${tv ? '#ffffff1c' : 'var(--border)'}`, background: me ? 'color-mix(in srgb, var(--lime) 14%, transparent)' : undefined }}>
+      <span className={`${tv ? 'w-8' : 'w-5'} font-black`} style={{ color: tv ? (r.rank === 1 ? 'var(--lime)' : '#fff') : 'var(--text-muted)' }}>{r.rank}</span>
+      <span className={`grid place-items-center rounded-full font-extrabold shrink-0 ${tv ? 'w-10 h-10 text-[13px]' : 'w-8 h-8 text-[11px]'}`} style={{ background: tv ? '#ffffff22' : 'var(--bg-raised)' }}>{initials(r.name)}</span>
+      <span className="truncate font-semibold">{r.name}{me ? ' (you)' : ''}</span>
+      <Move m={r.move} tv={tv} />
+      <span className={`ml-auto font-black tabular-nums ${tv ? 'text-[26px]' : 'text-[16px]'}`}>{r.points}</span>
+    </div>
+  )
+}
+
+function CourtCard({ c, tv, link }: { c: LiveState['courts'][number]; tv?: boolean; link?: string | null }) {
+  const lead = c.score.a === c.score.b ? 0 : c.score.a > c.score.b ? 1 : 2
+  const body = (
+    <div className="rounded-2xl px-3.5 py-3" data-testid="live-court" style={tv ? { background: '#ffffff12', border: '1px solid #ffffff22' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+      <div className={`font-extrabold ${tv ? 'text-[13px]' : 'text-[11px]'}`} style={{ letterSpacing: '0.12em', opacity: 0.75 }}>{c.court.toUpperCase()} · {c.done ? 'FINAL' : c.started ? 'LIVE' : 'STARTING'}</div>
+      {([[c.t1, c.score.a, 1], [c.t2, c.score.b, 2]] as const).map(([n, pts, k]) => (
+        <div key={k} className={`flex justify-between items-center ${tv ? 'text-[19px]' : 'text-[15px]'} font-bold mt-1`}>
+          <span className="truncate">{pair(n as [string, string])}</span>
+          <span className={`font-black tabular-nums ${tv ? 'text-[34px]' : 'text-[22px]'}`} style={{ color: lead === k ? (tv ? 'var(--lime)' : 'var(--brand-primary-text)') : undefined }}>{pts}</span>
+        </div>
+      ))}
+      {link && !c.done && !tv && <div className="text-[12.5px] font-bold mt-1.5" style={{ color: 'var(--brand-primary-text)' }}>Score this court ›</div>}
+    </div>
+  )
+  return link && !c.done ? <Link href={link} data-testid="live-court-link">{body}</Link> : body
+}
+
+function ReadOutsPanel({ a, tv }: { a: ReturnType<typeof useAnnouncer>; tv?: boolean }) {
+  if (!canSpeak()) return null
+  const opt = (k: keyof ReadOuts, label: string) => (
+    <label className="flex items-center justify-between gap-3 py-1.5 text-[13.5px] font-semibold">
+      <span>{label}</span>
+      <input type="checkbox" checked={a.what[k]} onChange={e => a.save({ ...a.what, [k]: e.target.checked })} className="w-5 h-5 accent-[#22b06c]" data-testid={`readout-${k}`} />
+    </label>
+  )
+  return (
+    <div className="rounded-2xl p-3.5" data-testid="readouts" style={tv ? { background: '#ffffff12', border: '1px solid #ffffff22' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+      <button type="button" onClick={a.on ? a.stop : a.start} data-testid="readouts-toggle" className="w-full rounded-full py-2.5 text-[14px] font-extrabold"
+        style={a.on ? { background: 'var(--lime)', color: '#0b1220' } : { border: '1.5px solid currentColor' }}>{a.on ? '🔊 Read-outs on · tap to stop' : '🔈 Read out on this device'}</button>
+      {!tv && <div className="mt-2">{opt('results', 'Round results')}{opt('next', "Next round's courts")}{opt('points', 'Every point')}</div>}
+    </div>
+  )
+}
+
+export default function LiveBoard({ tournamentId, tv = false }: { tournamentId: string; tv?: boolean }) {
+  const { state, error } = useLive(tournamentId, tv ? 3000 : 4000)
+  const a = useAnnouncer(state, tv ? 'pt-readouts-tv' : 'pt-readouts')
+  const [tab, setTab] = useState<'board' | 'courts' | 'rounds'>('board')
+  if (!state) return <div className="text-center py-16 text-sm" style={{ color: tv ? '#fff' : 'var(--text-muted)' }}>{error ? 'Could not load the tournament.' : 'Loading…'}</div>
+
+  const pill = state.status === 'completed' ? 'FINISHED' : state.round > 0 ? `ROUND ${state.round} OF ${state.totalRounds}` : 'NOT STARTED'
+  const mine = new Set(state.mine)
+  const scoreLink = (c: LiveState['courts'][number]) => (state.manage || c.ids.some(i => mine.has(i)) ? `/tournaments/${state.id}/score/${c.matchId}` : null)
+
+  if (tv) return (
+    <div className="min-h-screen p-[3vw] text-white" data-testid="live-tv" style={{ background: 'radial-gradient(120% 140% at 50% 0%, #1d3f8d, #0c1736 70%)' }}>
+      <div className="flex justify-between items-center gap-4 mb-[2vw]">
+        <div><div className="text-[clamp(22px,2.6vw,40px)] font-black">{state.name}</div><div className="text-[clamp(13px,1.2vw,18px)] opacity-80">{state.club}</div></div>
+        <span className="rounded-full px-4 py-2 text-[clamp(12px,1.1vw,16px)] font-extrabold" style={{ background: state.status === 'completed' ? '#ffffff22' : '#e5484d', letterSpacing: '0.08em' }} data-testid="live-pill">{state.status === 'in_progress' ? '● ' : ''}{pill}</span>
+      </div>
+      <div className="grid gap-[2.5vw]" style={{ gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)' }}>
+        <div>{state.rows.slice(0, 12).map(r => <Row key={r.id} r={r} me={false} tv />)}</div>
+        <div className="flex flex-col gap-3">
+          {state.courts.map(c => <CourtCard key={c.matchId} c={c} tv />)}
+          {state.sitting.length > 0 && <div className="rounded-2xl px-4 py-3 font-bold text-[17px]" style={{ background: 'var(--lime)', color: '#0b1220' }}>Sitting out: {state.sitting.join(', ')}</div>}
+          {state.status === 'completed' && state.rows[0] && <div className="rounded-2xl px-4 py-4 text-[24px] font-black text-center" style={{ background: 'var(--lime)', color: '#0b1220' }} data-testid="live-winner">🏆 {state.rows[0].name} wins!</div>}
+          <ReadOutsPanel a={a} tv />
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="max-w-[560px] mx-auto flex flex-col gap-3" data-testid="live-board">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0"><div className="text-[18px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{state.name}</div><div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{state.club}</div></div>
+        <span className="text-[10.5px] font-extrabold rounded-full px-2.5 py-1 shrink-0" data-testid="live-pill" style={{ background: state.status === 'in_progress' ? '#e5484d' : 'var(--bg-raised)', color: state.status === 'in_progress' ? '#fff' : 'var(--text-muted)', letterSpacing: '0.08em' }}>{state.status === 'in_progress' ? '● ' : ''}{pill}</span>
+      </div>
+      <div className="flex gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="tablist">
+        {([['board', 'Leaderboard'], ['courts', 'Courts'], ['rounds', 'Rounds']] as const).map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-${k}`} className="flex-1 rounded-full text-[13px] font-bold"
+            style={{ minHeight: 34, background: tab === k ? 'var(--bg-surface)' : 'transparent', color: tab === k ? 'var(--text-primary)' : 'var(--text-muted)' }}>{l}</button>
+        ))}
+      </div>
+      {tab === 'board' && (
+        <div className="rounded-[18px] overflow-hidden" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+          {state.rows.length ? state.rows.map(r => <Row key={r.id} r={r} me={mine.has(r.id)} />) : <div className="p-4 text-sm" style={{ color: 'var(--text-muted)' }}>No players yet.</div>}
+        </div>
+      )}
+      {tab === 'courts' && (
+        <div className="flex flex-col gap-2" style={{ color: 'var(--text-primary)' }}>
+          {state.courts.length ? state.courts.map(c => <CourtCard key={c.matchId} c={c} link={scoreLink(c)} />) : <div className="text-sm p-3" style={{ color: 'var(--text-muted)' }}>No round is being played right now.</div>}
+          {state.sitting.length > 0 && <div className="text-[13px] px-1" style={{ color: 'var(--text-muted)' }}>Sitting out: {state.sitting.join(', ')}</div>}
+        </div>
+      )}
+      {tab === 'rounds' && (
+        <div className="flex flex-col gap-2" style={{ color: 'var(--text-primary)' }}>
+          {state.rounds.map(r => (
+            <div key={r.round} className="rounded-2xl p-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+              <div className="text-[11px] font-extrabold mb-1" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>ROUND {r.round}</div>
+              {r.matches.map((m, i) => <div key={i} className="flex justify-between text-[13.5px] py-0.5"><span className="truncate">{m.court}: {pair(m.t1)} vs {pair(m.t2)}</span><span className="font-bold tabular-nums shrink-0 ml-2">{m.a ?? '–'} – {m.b ?? '–'}</span></div>)}
+            </div>
+          ))}
+        </div>
+      )}
+      <ReadOutsPanel a={a} />
+      {state.manage && <div className="flex"><ShowOnScreen tournamentId={state.id} /></div>}
+    </div>
+  )
+}
