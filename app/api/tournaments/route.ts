@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { createTournament } from '@/lib/tournament-server'
+import { updateSignup } from '@/lib/tournament-signup-server'
 
 // Set up a tournament. Club staff only, and only at the clubs they look after.
 export async function POST(request: Request) {
@@ -16,5 +17,10 @@ export async function POST(request: Request) {
     guestNames: Array.isArray(b.guestNames) ? b.guestNames.filter((x: unknown) => typeof x === 'string') : [],
   })
   if ('error' in result) return NextResponse.json({ error: result.error }, { status: result.status })
+  // Sign-ups opened at the same time (database 075). The tournament exists either way; say if this part didn't save.
+  if (b.signup && typeof b.signup === 'object' && b.signup.signupOpen) {
+    const s = await updateSignup(createAdminClient() as any, caller, result.id, { ...b.signup, startTime: b.startTime })
+    if ('error' in s) return NextResponse.json({ ok: true, id: result.id, warning: s.error })
+  }
   return NextResponse.json({ ok: true, id: result.id })
 }

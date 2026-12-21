@@ -1,4 +1,5 @@
 'use client'
+import SignupFields, { DEFAULT_SIGNUP, signupPayload, type SignupForm } from '@/components/tournaments/SignupFields'
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -95,6 +96,7 @@ export default function NewTournamentForm({
   const [rounds, setRounds] = useState<number | null>(null)
   const [roundMinutes, setRoundMinutes] = useState(15)
   const [scoring, setScoring] = useState<'tap' | 'voice' | 'both'>('tap')
+  const [signup, setSignup] = useState<SignupForm>(DEFAULT_SIGNUP)
   const [matchMinutes, setMatchMinutes] = useState(30)
   const [thirdPlace, setThirdPlace] = useState(false)
   const [groupSize, setGroupSize] = useState<3 | 4 | 5>(4)
@@ -146,11 +148,13 @@ export default function NewTournamentForm({
       body: JSON.stringify({
         name: shownName.trim(), format, venueSlug, date, courtIds: courts, pointsToWin, totalRounds: isRotationFormat(format) ? totalRounds : 1,
         settings, playerIds: picked, guestNames: guests,
+        ...(signup.signupOpen ? { signup: signupPayload(signup), startTime: signup.startTime } : {}),
       }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) { toast.error(data.error ?? 'Could not create the tournament'); setSaving(false); return }
     toast.success('Tournament created')
+    if (data.warning) toast(data.warning)
     router.push(`/tournaments/${data.id}`)
   }
 
@@ -408,7 +412,8 @@ export default function NewTournamentForm({
                 {list.length === 0 && <p className="text-xs py-2" style={{ color: 'var(--text-muted)' }}>No one matches that search.</p>}
               </div>
             </div>
-            <FlowButton onClick={create} disabled={saving || !usable(format)} testId="create-tournament">{saving ? 'Creating…' : 'Create tournament'}</FlowButton>
+            <SignupFields value={signup} onChange={setSignup} perCourt={courts.length ? courts.length * 4 : undefined} />
+            <FlowButton onClick={create} disabled={saving || !usable(format)} testId="create-tournament">{saving ? 'Creating…' : signup.signupOpen ? 'Create and open sign-ups' : 'Create tournament'}</FlowButton>
             {isPairFormat(format) && <p className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>Next you will make the pairs: a random draw, balanced by level, or picked by hand.</p>}
           </AskCard>
         )}

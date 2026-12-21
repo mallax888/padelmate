@@ -6,6 +6,8 @@ import { formatName } from '@/lib/tournament-formats'
 import { NumTile, SectionLabel } from '@/components/ui/BoardBits'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { syncClubs } from '@/lib/clubs-sync'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
+import { fmtClock } from '@/lib/clock'
 
 export const metadata = { title: 'Tournaments' }
 
@@ -24,14 +26,20 @@ export default async function TournamentsPage() {
   const statusStyle = (status: string) => {
     if (status === 'in_progress') return { background: 'var(--brand-green-muted)', color: 'var(--go-text)', label: 'Live' }
     if (status === 'completed') return { background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)', label: '🏆 Finished' }
+    if (status === 'cancelled') return { background: 'var(--bg-raised)', color: 'var(--text-muted)', label: 'Cancelled' }
     return { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', label: 'Coming up' }
   }
   // On now, coming up (soonest first), finished (latest first).
   const all = (tournaments ?? []) as any[]
+  // Open for sign-ups (database 075): players join from these cards. How full each one is.
+  const open = all.filter(t => t.signup_open && t.status === 'draft').sort((a, b) => String(a.date).localeCompare(String(b.date)))
+  const { data: rosterRows } = open.length ? await supabase.from('tournament_players').select('tournament_id').in('tournament_id', open.map(t => t.id)) : { data: [] as any[] }
+  const inCount = (id: string) => ((rosterRows ?? []) as any[]).filter(r => r.tournament_id === id).length
+  const openIds = new Set(open.map(t => t.id))
   const groups = [
     { key: 'live', label: 'On now', rows: all.filter(t => t.status === 'in_progress') },
-    { key: 'soon', label: 'Coming up', rows: all.filter(t => t.status !== 'in_progress' && t.status !== 'completed').sort((a, b) => String(a.date).localeCompare(String(b.date))) },
-    { key: 'done', label: 'Finished', rows: all.filter(t => t.status === 'completed') },
+    { key: 'soon', label: 'Coming up', rows: all.filter(t => t.status === 'draft' && !openIds.has(t.id)).sort((a, b) => String(a.date).localeCompare(String(b.date))) },
+    { key: 'done', label: 'Finished', rows: all.filter(t => t.status === 'completed' || t.status === 'cancelled') },
   ]
 
   return (
@@ -77,6 +85,40 @@ export default async function TournamentsPage() {
           </PanelCard>
         </>}>
         <div className="space-y-6" data-testid="tournament-groups" data-list>
+          {open.length > 0 && (
+            <section data-testid="group-signup">
+              <SectionLabel>Open for sign-ups</SectionLabel>
+              <div className="space-y-2.5">
+                {open.map(t => {
+                  const venue = VENUES.find(v => v.slug === t.venue_slug)
+                  const count = inCount(t.id), max = t.max_players as number | null
+                  const full = max != null && count >= max
+                  const pct = max ? Math.min(100, Math.round((count / max) * 100)) : 0
+                  const price = t.entry_cents > 0 ? formatPrice(t.entry_cents / 100, currencyForVenueSlug(t.venue_slug)) : 'Free'
+                  return (
+                    <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="signup-card" className="block rounded-[20px] p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+                      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>{formatDate(t.date)}{t.start_time ? ` · ${fmtClock(t.start_time)}` : ''}</div>
+                      <div className="text-[18px] font-black mt-0.5" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
+                      <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{formatName(t.format)} · {venue?.name ?? t.venue_slug}{t.prizes ? ` · 🏆 ${t.prizes}` : ''}</div>
+                      {max != null && (
+                        <>
+                          <div className="h-2 rounded-full overflow-hidden mt-3" style={{ background: 'var(--bg-raised)' }}><div className="h-full" style={{ width: `${pct}%`, background: full ? 'var(--amber-fill)' : 'var(--lime)' }} /></div>
+                          <div className="flex justify-between text-[12px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                            <span>{count} of {max} in</span>
+                            {full ? <span className="text-[10.5px] font-black rounded-full px-2 py-0.5" style={{ background: 'var(--amber-fill)', color: '#0b1220' }}>FULL</span> : <b style={{ color: 'var(--text-primary)' }}>{max - count} {max - count === 1 ? 'spot' : 'spots'} left</b>}
+                          </div>
+                        </>
+                      )}
+                      <div className="flex items-center justify-between mt-3">
+                        <span className="text-[24px] font-black" style={{ color: 'var(--text-primary)' }} data-testid="signup-price">{price}</span>
+                        <span className="rounded-full px-5 py-2.5 text-[14px] font-extrabold" style={full ? { border: '1.5px solid var(--border)', color: 'var(--text-primary)' } : { background: 'var(--lime)', color: '#0b1220' }}>{full ? (t.waitlist === false ? 'Full' : 'Join waiting list') : 'Join'}</span>
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            </section>
+          )}
           {groups.filter(g => g.rows.length > 0).map(g => (
             <section key={g.key} data-testid={`group-${g.key}`}>
               <SectionLabel>{g.label}</SectionLabel>
