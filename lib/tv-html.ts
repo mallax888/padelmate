@@ -69,7 +69,7 @@ export function tvBoard(s: LiveState): string {
   const rows = pod + `<div class="rest">` + s.rows.slice(top.length, 12).map(r => `<div class="row" data-testid="live-row"><span class="rk">${r.rank}</span><span class="av">${esc(initials(r.name))}</span><span class="nm">${esc(r.name)}</span><span class="mv ${r.move > 0 ? 'up' : 'dn'}">${r.move ? (r.move > 0 ? '&#9650;' : '&#9660;') + Math.abs(r.move) : ''}</span><span class="pts">${r.points}</span></div>`).join('') + `</div>`
   const courts = s.courts.map(c => {
     const lead = c.score.a === c.score.b ? 0 : c.score.a > c.score.b ? 1 : 2
-    return `<div class="court" data-testid="live-court"><div class="ck">${esc(c.court.toUpperCase())}<span class="${c.done ? 'fin' : 'live'}">${c.done ? 'FINAL' : c.started ? '&#9679; LIVE' : 'STARTING'}</span></div>`
+    return `<div class="court" data-testid="live-court"><div class="ck">${esc(c.court.toUpperCase())}<span class="${c.done || !c.started ? 'fin' : 'live'}">${c.done ? 'FINAL' : c.started ? '&#9679; LIVE' : 'STARTING'}</span></div>`
       + `<div class="cl"><span>${esc(first(c.t1[0]))} &amp; ${esc(first(c.t1[1]))}</span><span class="cs${lead === 1 ? ' lead' : ''}">${c.score.a}</span></div>`
       + `<div class="cl"><span>${esc(first(c.t2[0]))} &amp; ${esc(first(c.t2[1]))}</span><span class="cs${lead === 2 ? ' lead' : ''}">${c.score.b}</span></div></div>`
   }).join('')
@@ -97,7 +97,7 @@ export function tvPage(s: LiveState): string {
   return head(`${s.name} · Live`, '<noscript><meta http-equiv="refresh" content="5"></noscript>')
     + `<body data-testid="live-tv"><a href="/tournaments/${esc(s.id)}" data-testid="page-back">&#8249; Back</a>`
     + `<div id="wrap">${tvBoard(s)}</div>`
-    + `<div style="width:42%;margin-left:58%"><button type="button" id="ro" class="btn" data-testid="readouts-toggle">&#128264; Read out on this screen</button></div>`
+    + `<div style="position:fixed;right:2.5vw;bottom:1.5vw;width:30%"><button type="button" id="ro" class="btn" data-testid="readouts-toggle">&#128264; Read out on this screen</button></div>`
     + `<script>${SCRIPT}</script></body></html>`
 }
 

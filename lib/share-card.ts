@@ -21,7 +21,7 @@ export function shareSummary(t: VTournament, players: VPlayer[], matches: VMatch
     return {
       heading: finished ? 'Final leaderboard' : 'Leaderboard so far', finished,
       rows: scored === 0 ? [] : top.map((p, i) => ({ rank: i + 1, name: publicName(playerName(p)), score: p.total_points })),
-      detail: `${formatName(t.format)} · ${players.length} players · ${t.total_rounds} rounds`,
+      detail: `${formatName(t.format)} · ${players.length} players · ${t.total_rounds} ${t.total_rounds === 1 ? 'round' : 'rounds'}`,
     }
   }
   if (t.format === 'fixed_round_robin') {

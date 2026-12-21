@@ -69,9 +69,9 @@ function FormatCard({ id, name, blurb, note, tag, on, disabled, badge, onClick, 
       style={{ background: on ? 'rgba(212,245,60,.08)' : 'var(--bg-surface)', border: `1.5px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
       <span aria-hidden className="shrink-0 grid place-items-center rounded-[14px] text-[22px]" style={{ width: 44, height: 44, background: 'var(--bg-raised)' }}>{FORMAT_ICON[id] ?? '🎾'}</span>
       <span className="min-w-0 flex-1">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[15.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{name}</span>
-        <span className="flex gap-1.5 shrink-0">
+        <span className="flex flex-wrap gap-1.5">
           {badge && <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--text-primary)' }}>{badge}</span>}
           {tag && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: tag.ok ? 'var(--brand-green-muted)' : 'var(--brand-crimson-muted)', color: tag.ok ? 'var(--brand-green)' : 'var(--brand-crimson)' }}>{tag.text}</span>}
         </span>

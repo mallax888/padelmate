@@ -190,9 +190,8 @@ export default async function TournamentsPage() {
                         <span aria-hidden className="grid place-items-center rounded-[14px] shrink-0 text-[22px]" style={{ width: 46, height: 46, background: cancelled ? 'var(--bg-raised)' : 'linear-gradient(135deg,#f5c542,#e0a800)' }}>{cancelled ? '✕' : '🏆'}</span>
                         <div className="min-w-0 flex-1">
                           <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
-                          <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>
-                            {formatDate(t.date)} · {formatName(t.format)}{cancelled ? ' · Cancelled' : top ? <> · <b style={{ color: 'var(--busy-amber)' }}>{top.name} won with {top.points}</b></> : ''}
-                          </div>
+                          <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{formatDate(t.date)} · {formatName(t.format)}{cancelled ? ' · Cancelled' : ''}</div>
+                          {top && <div className="text-[12.5px] font-extrabold truncate" style={{ color: 'var(--busy-amber)' }} data-testid="tournament-winner">🏆 {top.name} won with {top.points}</div>}
                         </div>
                         <span className="hidden sm:inline-flex rounded-full px-3 py-1.5 text-[12.5px] font-extrabold shrink-0" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{cancelled ? 'Details ›' : 'See results ›'}</span>
                         <span aria-hidden className="sm:hidden" style={{ color: 'var(--text-subtle)' }}>›</span>
