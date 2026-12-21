@@ -14,6 +14,7 @@ import { runIdeaJobs } from '@/lib/ideas-jobs'
 import { leagueJobs } from '@/lib/leagues-server'
 import { findGameJobs } from '@/lib/find-game-server'
 import { syncClubs } from '@/lib/clubs-sync'
+import { rainJobs } from '@/lib/rain-server'
 
 // The "your game is in 2 hours" email: the game at a glance, who's playing, whether everyone has paid, and directions.
 // Best effort: a failed email never stops the reminder being marked sent.
@@ -130,5 +131,7 @@ export async function GET(request: Request) {
   const leagues = await leagueJobs(admin).catch(() => null)
   // Find me a game: games whose shares are all paid go ahead, holds that ran out are let go, new games are found.
   const findGame = await findGameJobs(admin).catch(() => null)
-  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent, ideas, leagues, findGame })
+  // Rain alerts for outdoor games (database 073; quietly nothing before it's run).
+  const rainAlerts = await rainJobs(admin).catch(() => null)
+  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent, ideas, leagues, findGame, rainAlerts })
 }

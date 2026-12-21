@@ -14,6 +14,18 @@ export async function POST(request: Request) {
   const slug = body?.venueSlug
   if (typeof slug !== 'string' || !VENUES.some(v => v.slug === slug)) return NextResponse.json({ error: 'Unknown club.' }, { status: 400 })
   if (!covers(caller.reach, { kind: 'club', venueSlug: slug })) return NextResponse.json({ error: 'That club is outside your reach.' }, { status: 403 })
+  // The rain switch (database 073): are rain cancellations of outdoor games refunded in full?
+  if (typeof body?.rainRefund === 'boolean' && Object.keys(body).filter(k => k !== 'venueSlug').length === 1) {
+    const db = createAdminClient() as any
+    const probe = await db.from('cancellation_rules').select('rain_refund').limit(1)
+    if (probe.error) return NextResponse.json({ error: "The rain switch isn't on yet. Run the 073 database change first." }, { status: 503 })
+    const { data: has } = await db.from('cancellation_rules').select('venue_slug').eq('venue_slug', slug).maybeSingle()
+    const { error } = has
+      ? await db.from('cancellation_rules').update({ rain_refund: body.rainRefund, updated_at: new Date().toISOString() }).eq('venue_slug', slug)
+      : await db.from('cancellation_rules').insert({ venue_slug: slug, rain_refund: body.rainRefund })
+    if (error) return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
+    return NextResponse.json({ ok: true })
+  }
   const v = validateRule(body)
   if ('error' in v) return NextResponse.json({ error: v.error }, { status: 400 })
 

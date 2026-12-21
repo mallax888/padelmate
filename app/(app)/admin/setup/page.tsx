@@ -16,6 +16,7 @@ import { effectivePlans } from '@/lib/plan-rules'
 import { loadPlanRows, planStats } from '@/lib/club-plans'
 import { loadBriefingSettings } from '@/lib/briefing-server'
 import { loadRule, rulesAvailable } from '@/lib/cancellation-server'
+import { rainRefundOn } from '@/lib/rain-server'
 import { NO_COSTS } from '@/lib/running-costs'
 import { loadCostsFor } from '@/lib/running-costs-server'
 import { headers } from 'next/headers'
@@ -145,6 +146,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
       bookingLink={bookingLink}
       briefing={await loadBriefingSettings(admin, slug)}
       cancellation={(await rulesAvailable(admin)) ? await loadRule(admin, slug) : null}
+      rainRefund={await rainRefundOn(admin, slug)}
       runningCosts={costsMap ? (costsMap[slug] ?? NO_COSTS) : null}
       giftCards={giftCards}
       coaches={await loadCoaches(admin, slug, true)}

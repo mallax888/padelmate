@@ -56,6 +56,7 @@ CRON_SECRET=cron_test_padelmate
 PLATFORM_ADMIN_EMAILS=owner@test.nz
 EMAIL_OUTBOX_DIR=/tmp/padelmate-outbox
 OPEN_METEO_URL=http://127.0.0.1:54399
+WEATHER_CACHE_SECONDS=0
 ENV
 fuser -k 3000/tcp >/dev/null 2>&1 || true
 cd "$ROOT"

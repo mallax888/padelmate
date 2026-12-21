@@ -19,7 +19,8 @@ const stub = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ hourly: H }))
 }).listen(54399, '127.0.0.1')
 
-const court = sql(`select id from courts where venue_slug = '${CLUB}' and is_active order by name limit 1`)
+// A court free at 6pm tomorrow and the day after (where the test moves the game).
+const court = sql(`select c.id from courts c where c.venue_slug = '${CLUB}' and c.is_active and not exists (select 1 from bookings b where b.court_id = c.id and b.date in ('${ymd[1]}', '${ymd[2]}') and b.start_time = '18:00' and b.notes is distinct from '${NOTE}') order by c.name limit 1`)
 const wasIndoor = sql(`select is_indoor from courts where id = '${court}'`)
 const clean = () => sql(`delete from bookings where notes = '${NOTE}'; update courts set is_indoor = ${wasIndoor === 't' || wasIndoor === 'true'} where id = '${court}'`)
 clean()

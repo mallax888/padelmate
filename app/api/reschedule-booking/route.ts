@@ -6,6 +6,10 @@ import { hoursUntilBooking } from '@/lib/timezone'
 import { notifyWaitlistForSlot } from '@/lib/waitlist'
 import { loadRule } from '@/lib/cancellation-server'
 import { hoursWord, isFree } from '@/lib/cancellation-rules'
+import { rainFor, setChoice } from '@/lib/rain-server'
+import { RAIN_FREE } from '@/lib/rain'
+import { postUpdate } from '@/lib/chat-server'
+import { fmtClock } from '@/lib/clock'
 
 export async function POST(request: Request) {
   const supabase = createServerClient()
@@ -14,7 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
   }
 
-  const { bookingId, newDate, newStartTime } = await request.json()
+  const { bookingId, newDate, newStartTime, rain } = await request.json()
   if (!bookingId || !newDate || !newStartTime) {
     return NextResponse.json({ error: 'Missing bookingId, newDate or newStartTime' }, { status: 400 })
   }
@@ -25,7 +29,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient()
   const { data: booking } = await admin
     .from('bookings')
-    .select('id, court_id, date, start_time, duration_minutes, status, user_id, courts(name, type, venue_slug)')
+    .select('id, court_id, date, start_time, end_time, duration_minutes, status, user_id, courts(name, type, venue_slug, is_indoor)')
     .eq('id', bookingId)
     .eq('user_id', session.user.id)
     .maybeSingle()
@@ -46,7 +50,13 @@ export async function POST(request: Request) {
     (booking.courts as any)?.venue_slug,
   )
   const rule = await loadRule(createAdminClient(), (booking.courts as any)?.venue_slug)
-  if (!isFree(hoursUntil, rule)) {
+  // Rain likely on an outdoor court: moving to a drier time is allowed whatever the notice (checked again here).
+  const wet = rain === true ? await rainFor(booking as any) : null
+  const rainMove = !!wet && wet.pct >= RAIN_FREE
+  if (rain === true && !rainMove) {
+    return NextResponse.json({ error: 'Rain is no longer likely for this game, so the usual rules apply.' }, { status: 400 })
+  }
+  if (!rainMove && !isFree(hoursUntil, rule)) {
     return NextResponse.json({ error: `Reschedule is only available more than ${hoursWord(rule.freeHours)} before your booking.` }, { status: 400 })
   }
 
@@ -71,6 +81,11 @@ export async function POST(request: Request) {
   }
   if (!updated) {
     return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+  }
+
+  if (rainMove) {
+    await setChoice(admin, bookingId, 'moved', wet!.pct).catch(() => {})
+    await postUpdate(admin, bookingId, `🌤️ Moved to a drier time because of rain: ${newDate} at ${fmtClock(newStartTime)}`)
   }
 
   // The time they left is free again: tell anyone waiting for it.
