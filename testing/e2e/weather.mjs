@@ -8,11 +8,12 @@ const CLUB = 'auckland-takapuna', NOTE = 'weather-test'
 const day = n => sql(`select to_char((now() at time zone 'Pacific/Auckland')::date + ${n}, 'YYYY-MM-DD')`)
 const ymd = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(day)
 
-// The stand-in forecast: fine everywhere, except rain from 7pm the day after tomorrow.
+// The stand-in forecast: fine everywhere, until the test turns on rain from 7pm on the game day.
+let wetDay = -1
 const stub = http.createServer((req, res) => {
   const H = { time: [], temperature_2m: [], precipitation_probability: [], weather_code: [], wind_speed_10m: [], is_day: [] }
   ymd.slice(0, 8).forEach((d, i) => { for (let h = 0; h < 24; h++) {
-    const wet = i === 2 && h >= 19
+    const wet = i === wetDay && h >= 19
     H.time.push(`${d}T${String(h).padStart(2, '0')}:00`); H.temperature_2m.push(wet ? 16.2 : 21.4); H.precipitation_probability.push(wet ? 80 : 10)
     H.weather_code.push(wet ? 61 : 2); H.wind_speed_10m.push(12.3); H.is_day.push(h >= 6 && h < 21 ? 1 : 0)
   } })
@@ -55,19 +56,21 @@ ok('…Full forecast opens MetService in a new tab', (await p.locator('[data-tes
 const order = await p.evaluate(() => { const t = document.querySelector('[data-testid=next-game]'), w = [...document.querySelectorAll('[data-testid=game-weather]')].find(e => e.offsetParent); return !!(t && w && t.getBoundingClientRect().bottom <= w.getBoundingClientRect().top) })
 ok('…sitting under the next-game ticket', order)
 
-sql(`update bookings set date = '${ymd[2]}' where id = '${id}'`)
-await visit(p, '/home')
-await p.locator('[data-testid=game-weather]:visible').waitFor({ timeout: 10000 }).catch(() => {})
-ok('Rain coming in turns the line orange', (await p.locator('[data-testid=game-weather]:visible').getAttribute('data-tone')) === 'warn')
-ok('…and the rain tile shows the wettest hour of the game', /80%/.test(await p.locator('[data-testid=weather-rain]:visible').innerText()) && /Likely/.test(await p.locator('[data-testid=weather-rain]:visible').innerText()))
-ok('…and says when', (await p.locator('[data-testid=weather-verdict]:visible').innerText().catch(() => '')) === 'Rain likely at 7 pm')
+wetDay = 1
+const s2 = await open(b, who, devices['iPhone SE']); const p2 = s2.page
+await visit(p2, '/home')
+await p2.locator('[data-testid=game-weather]:visible').waitFor({ timeout: 10000 }).catch(() => {})
+ok('Rain coming in turns the line orange', (await p2.locator('[data-testid=game-weather]:visible').getAttribute('data-tone')) === 'warn')
+ok('…and the rain tile shows the wettest hour of the game', /80%/.test(await p2.locator('[data-testid=weather-rain]:visible').innerText()) && /Likely/.test(await p2.locator('[data-testid=weather-rain]:visible').innerText()))
+ok('…and says when', (await p2.locator('[data-testid=weather-verdict]:visible').innerText().catch(() => '')) === 'Rain likely at 7 pm')
 
 sql(`update courts set is_indoor = true where id = '${court}'`)
 await visit(p, '/home')
 await p.waitForTimeout(1500)
 ok('Indoor court: no weather card', await p.locator('[data-testid=game-weather]').count() === 0)
 
-sql(`update courts set is_indoor = false where id = '${court}'; update bookings set date = '${ymd[1]}' where id = '${id}'`)
+wetDay = -1
+sql(`update courts set is_indoor = false where id = '${court}'`)
 const d = await open(b, who, { viewport: { width: 1280, height: 900 } })
 await visit(d.page, '/home')
 await d.page.locator('[data-testid=game-weather]:visible').waitFor({ timeout: 10000 }).catch(() => {})

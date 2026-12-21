@@ -5,8 +5,8 @@ import { FORECAST_DAYS, type WxHour } from '@/lib/weather'
 export type WxDay = { date: string; hours: WxHour[] }
 
 export async function fetchForecast(lat: number, lng: number): Promise<WxDay[] | null> {
-  const base = process.env.OPEN_METEO_URL || 'https://api.open-meteo.com'
-  const url = `${base}/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,is_day&timezone=auto&forecast_days=${FORECAST_DAYS + 1}`
+  const apiRoot = process.env.OPEN_METEO_URL || 'https://api.open-meteo.com'
+  const url = `${apiRoot}/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,is_day&timezone=auto&forecast_days=${FORECAST_DAYS + 1}`
   try {
     // WEATHER_CACHE_SECONDS=0 (the test kit) asks the stand-in service every time.
     const keep = Number(process.env.WEATHER_CACHE_SECONDS ?? 3600)
