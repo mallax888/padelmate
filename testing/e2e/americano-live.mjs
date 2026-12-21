@@ -75,6 +75,7 @@ if (outsider) {
 const tvCtx = await b.newContext({ viewport: { width: 1280, height: 720 } }); const tv = await tvCtx.newPage()
 await tv.goto(`${BASE}/t/${tid}/tv`); await tv.locator('[data-testid=live-court]').first().waitFor({ timeout: 10000 }).catch(() => {})
 ok('Club TV opens without signing in', await tv.locator('[data-testid=live-tv]').count() === 1 && await tv.locator('[data-testid=live-row]').count() === 8)
+ok('…with a Back button', await tv.locator('[data-testid=page-back]').count() === 1)
 ok('…showing the live score on the court', (await tv.locator('[data-testid=live-court]').allInnerTexts()).some(t => /\b5\b/.test(t) && /\b3\b/.test(t)))
 
 // Show on a screen: the club team gets a short code; a TV types it at /tv

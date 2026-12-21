@@ -5,6 +5,7 @@ import { useAnnouncer, useLive, canSpeak, type ReadOuts } from '@/components/liv
 import type { LiveState } from '@/lib/americano-live-server'
 import type { LRow } from '@/lib/americano-live'
 import ShowOnScreen from '@/components/live/ShowOnScreen'
+import BackLink from '@/components/ui/BackLink'
 
 const initials = (n: string) => n.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase()
 const pair = (n: [string, string]) => `${n[0].split(' ')[0]} & ${n[1].split(' ')[0]}`
@@ -73,6 +74,7 @@ export default function LiveBoard({ tournamentId, tv = false }: { tournamentId: 
 
   if (tv) return (
     <div className="min-h-screen p-[3vw] text-white" data-testid="live-tv" style={{ background: 'radial-gradient(120% 140% at 50% 0%, #1d3f8d, #0c1736 70%)' }}>
+      <BackLink fallback={`/tournaments/${state.id}`} className="mb-[1vw] inline-block" style={{ color: '#ffffffcc', fontSize: 'clamp(13px,1.2vw,18px)' }} />
       <div className="flex justify-between items-center gap-4 mb-[2vw]">
         <div><div className="text-[clamp(22px,2.6vw,40px)] font-black">{state.name}</div><div className="text-[clamp(13px,1.2vw,18px)] opacity-80">{state.club}</div></div>
         <span className="rounded-full px-4 py-2 text-[clamp(12px,1.1vw,16px)] font-extrabold" style={{ background: state.status === 'completed' ? '#ffffff22' : '#e5484d', letterSpacing: '0.08em' }} data-testid="live-pill">{state.status === 'in_progress' ? '● ' : ''}{pill}</span>
