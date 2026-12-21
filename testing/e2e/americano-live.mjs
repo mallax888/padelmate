@@ -91,6 +91,12 @@ ok('…a wrong code says so', /doesn't match/.test(await tv2.locator('[data-test
 await tv2.fill('[data-testid=tv-code]', code.toLowerCase()); await tv2.click('[data-testid=tv-code-go]')
 await tv2.waitForURL(/\/t\/[0-9a-f-]{36}\/tv/, { timeout: 10000 }).catch(() => {})
 ok('…the right code opens the live screen', tv2.url().endsWith(`/t/${tid}/tv`))
+// A running tournament dated long ago is still found (the date is whatever the organiser picked)
+const realDate = sql(`select date from tournaments where id = '${tid}'`)
+sql(`update tournaments set date = date - 90 where id = '${tid}'`)
+const old = await get(op, `/api/tournaments/screen-code?code=${code}`)
+ok('…even when the tournament is dated months ago, while it is still running', old.id === tid, JSON.stringify(old))
+sql(`update tournaments set date = '${realDate}' where id = '${tid}'`)
 
 // Confirm
 await ap.locator('[data-testid=score-confirm]').click()
