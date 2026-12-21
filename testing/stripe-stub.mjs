@@ -4,7 +4,7 @@
 // The card 4000 0000 0000 0002 is declined: no message is sent.
 import http from 'node:http'; import crypto from 'node:crypto'
 const PORT = 12111, APP = process.env.APP_URL ?? 'http://localhost:3000', SECRET = 'whsec_test_padelmate'
-const sessions = new Map(); let n = 0
+const sessions = new Map(); const refunds = []; let n = 0
 const parse = body => { const o = {}; for (const [k, v] of new URLSearchParams(body)) { const path = k.replace(/\]/g, '').split('['); let cur = o; path.forEach((p, i) => { if (i === path.length - 1) cur[p] = v; else cur = cur[p] ??= {} }) } return o }
 const read = req => new Promise(r => { let d = ''; req.on('data', c => d += c); req.on('end', () => r(d)) })
 const page = s => `<!doctype html><meta name=viewport content="width=device-width"><title>Test checkout</title>
@@ -36,6 +36,12 @@ http.createServer(async (req, res) => {
     console.log('webhook', s.id, r.status, await r.text())
     res.writeHead(303, { location: s.success_url }); return res.end()
   }
+  // Refunds: always succeed; the test can list them at /test/refunds.
+  if (req.method === 'POST' && url.pathname === '/v1/refunds') {
+    const p = parse(body), r = { id: `re_test_${++n}`, object: 'refund', status: 'succeeded', payment_intent: p.payment_intent }
+    refunds.push(r); res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(r))
+  }
+  if (req.method === 'GET' && url.pathname === '/test/refunds') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(refunds)) }
   if (req.method === 'GET' && url.pathname.startsWith('/v1/checkout/sessions/')) { const s = sessions.get(url.pathname.split('/').pop()); res.writeHead(s ? 200 : 404, { 'content-type': 'application/json' }); return res.end(JSON.stringify(s ?? { error: { message: 'No such session' } })) }
   res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: { message: `Test stand-in has no ${req.method} ${url.pathname}` } }))
 }).listen(PORT, () => console.log('stripe stand-in on', PORT))
