@@ -13,10 +13,14 @@ const pretty = (t: string) => { const [h, m] = t.split(':').map(Number); return 
 
 function Chip({ on, onClick, children, testId }: { on: boolean; onClick: () => void; children: React.ReactNode; testId?: string }) {
   return (
-    <button type="button" onClick={onClick} data-testid={testId} aria-pressed={on} className="rounded-full px-3.5 text-[13.5px] font-extrabold"
-      style={{ minHeight: 40, background: on ? 'var(--brand-primary)' : 'var(--bg-raised)', color: on ? '#fff' : 'var(--text-primary)', border: `1px solid ${on ? 'var(--brand-primary)' : 'var(--border)'}` }}>{children}</button>
+    <button type="button" onClick={onClick} data-testid={testId} aria-pressed={on} className="rounded-full px-3.5 text-[13.5px] font-extrabold whitespace-nowrap"
+      style={{ minHeight: 40, background: on ? 'var(--lime)' : 'var(--bg-raised)', color: on ? '#0b1220' : 'var(--text-primary)', border: `1px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>{children}</button>
   )
 }
+
+const KEY: React.CSSProperties = { letterSpacing: '0.12em', color: 'var(--text-muted)' }
+const WINDOWS = [['18:00', '21:00'], ['19:00', '22:00'], ['17:00', '20:00']] as const
+const initials = (n: string) => n.replace(/^Pacific Padel\s+/i, 'P ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
 export default function NewLeagueForm({ clubs, courts, defaultClub, today }: { clubs: { slug: string; name: string }[]; courts: Court[]; defaultClub: string; today: string }) {
   const router = useRouter()
@@ -32,6 +36,7 @@ export default function NewLeagueForm({ clubs, courts, defaultClub, today }: { c
   const [size, setSize] = useState(6)
   const [entry, setEntry] = useState('0')
   const [busy, setBusy] = useState(false)
+  const [custom, setCustom] = useState(false)
 
   const slots = useMemo(() => (endTime > startTime ? slotsOf(startTime, endTime, matchMinutes) : []), [startTime, endTime, matchMinutes])
   const room = slots.length * picked.length
@@ -50,46 +55,84 @@ export default function NewLeagueForm({ clubs, courts, defaultClub, today }: { c
     router.push(`/leagues/${d.id}`)
   }
 
+  const clubName = clubs.find(c => c.slug === club)?.name ?? ''
+  const preset = WINDOWS.some(([a, b]) => a === startTime && b === endTime)
+  const showTimes = custom || !preset
+
   return (
-    <div className="flex flex-col gap-3" data-testid="new-league-form">
-      <div className="p-4" style={CARD}>
+    <div className="flex flex-col gap-4" data-testid="new-league-form">
+      <div className="flex items-center gap-3 p-3" style={CARD}>
+        <span aria-hidden className="grid place-items-center rounded-full shrink-0 text-[14px] font-black text-white" style={{ width: 44, height: 44, background: 'linear-gradient(135deg,#0ea5e9,#2563eb)' }}>{initials(clubName)}</span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{clubName}</div>
+          <div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>Where the league is played</div>
+        </div>
         {clubs.length > 1 && (
-          <label className="block mb-4"><span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Club</span>
-            <select className="input w-full" value={club} onChange={e => { setClub(e.target.value); setPicked(courts.filter(c => c.venue_slug === e.target.value).slice(0, 2).map(c => c.id)) }}>
+          <label className="relative text-[12.5px] font-extrabold shrink-0" style={{ color: 'var(--link-change, var(--brand-primary-text))' }}>Change
+            <select aria-label="Club" className="absolute inset-0 opacity-0 cursor-pointer" value={club} onChange={e => { setClub(e.target.value); setPicked(courts.filter(c => c.venue_slug === e.target.value).slice(0, 2).map(c => c.id)) }}>
               {clubs.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
             </select></label>
         )}
-        <label className="block"><span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Name</span>
-          <input className="input w-full" value={name} maxLength={60} placeholder="Summer Social League" onChange={e => setName(e.target.value)} data-testid="league-name" /></label>
       </div>
 
-      <div className="p-4" style={CARD}>
-        <span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Night</span>
-        <div className="flex flex-wrap gap-2">{[1, 2, 3, 4, 5, 6, 0].map(d => <Chip key={d} on={night === d} onClick={() => setNight(d)} testId={`league-night-${d}`}>{DAYS[d].slice(0, 3)}</Chip>)}</div>
-        <div className="grid grid-cols-2 gap-3 mt-4">
-          <label><span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>From</span>
-            <select className="input w-full" value={startTime} onChange={e => setStart(e.target.value)} data-testid="league-from">{TIMES.map(t => <option key={t} value={t}>{pretty(t)}</option>)}</select></label>
-          <label><span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>To</span>
-            <select className="input w-full" value={endTime} onChange={e => setEnd(e.target.value)} data-testid="league-to">{TIMES.map(t => <option key={t} value={t}>{pretty(t)}</option>)}</select></label>
+      <label className="block px-4 py-3" style={CARD}><span className={LABEL} style={KEY}>Name</span>
+        <input className="w-full bg-transparent text-[17px] font-extrabold outline-none" style={{ color: 'var(--text-primary)' }} value={name} maxLength={60} placeholder="Summer Social League" onChange={e => setName(e.target.value)} data-testid="league-name" /></label>
+
+      <div>
+        <span className={LABEL} style={KEY}>Night</span>
+        <div className="grid grid-cols-7 gap-1.5">{[1, 2, 3, 4, 5, 6, 0].map(d => (
+          <button key={d} type="button" aria-pressed={night === d} aria-label={DAYS[d]} onClick={() => setNight(d)} data-testid={`league-night-${d}`}
+            className="rounded-xl py-2.5 text-[13px] font-black" style={{ background: night === d ? 'var(--lime)' : 'var(--bg-raised)', color: night === d ? '#0b1220' : 'var(--text-primary)', border: `1px solid ${night === d ? 'var(--lime)' : 'var(--border)'}` }}>{DAYS[d].slice(0, 3)}</button>
+        ))}</div>
+      </div>
+
+      <div>
+        <span className={LABEL} style={KEY}>Time</span>
+        <div className="flex flex-wrap gap-2">
+          {WINDOWS.map(([a, b]) => <Chip key={a} on={!showTimes && startTime === a && endTime === b} onClick={() => { setStart(a); setEnd(b); setCustom(false) }} testId={`league-window-${a}`}>{pretty(a).replace(/ (am|pm)$/, '')}–{pretty(b)}</Chip>)}
+          <Chip on={showTimes} onClick={() => setCustom(true)} testId="league-window-custom">Custom</Chip>
         </div>
-        <span className={LABEL + ' mt-4'} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Each match</span>
-        <div className="flex gap-2">{[60, 90, 120].map(m => <Chip key={m} on={matchMinutes === m} onClick={() => setMinutes(m)}>{m} min</Chip>)}</div>
-        <label className="block mt-4"><span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Starts</span>
-          <input type="date" className="input w-full" min={today} value={startsOn} onChange={e => setStartsOn(e.target.value)} data-testid="league-starts" /></label>
+        {showTimes && (
+          <div className="grid grid-cols-2 gap-3 mt-3">
+            <label><span className={LABEL} style={KEY}>From</span>
+              <select className="input w-full" value={startTime} onChange={e => setStart(e.target.value)} data-testid="league-from">{TIMES.map(t => <option key={t} value={t}>{pretty(t)}</option>)}</select></label>
+            <label><span className={LABEL} style={KEY}>To</span>
+              <select className="input w-full" value={endTime} onChange={e => setEnd(e.target.value)} data-testid="league-to">{TIMES.map(t => <option key={t} value={t}>{pretty(t)}</option>)}</select></label>
+          </div>
+        )}
       </div>
 
-      <div className="p-4" style={CARD}>
-        <span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Courts</span>
+      <div>
+        <span className={LABEL} style={KEY}>Each match</span>
+        <div className="flex flex-wrap gap-2">{[60, 90, 120].map(m => <Chip key={m} on={matchMinutes === m} onClick={() => setMinutes(m)}>{m} min</Chip>)}</div>
+      </div>
+
+      <div>
+        <span className={LABEL} style={KEY}>Courts</span>
         <div className="flex flex-wrap gap-2">{clubCourts.map(c => <Chip key={c.id} on={picked.includes(c.id)} onClick={() => setPicked(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])} testId="league-court">{c.name}</Chip>)}</div>
-        <div className="grid grid-cols-2 gap-3 mt-4">
-          <label><span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Pairs per division</span>
-            <select className="input w-full" value={size} onChange={e => setSize(Number(e.target.value))}>{[3, 4, 5, 6, 7, 8, 10, 12].map(n => <option key={n} value={n}>{n} pairs</option>)}</select></label>
-          <label><span className={LABEL} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Entry per pair ($)</span>
-            <input className="input w-full" inputMode="decimal" value={entry} onChange={e => setEntry(e.target.value.replace(/[^0-9.]/g, ''))} data-testid="league-entry" /></label>
+      </div>
+
+      <div>
+        <span className={LABEL} style={KEY}>Pairs per division</span>
+        <div className="flex flex-wrap gap-2">{[4, 5, 6, 8, 10, 12].map(n => <Chip key={n} on={size === n} onClick={() => setSize(n)} testId={`league-size-${n}`}>{n}</Chip>)}</div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className="block px-3.5 py-2.5 min-w-0" style={CARD}><span className={LABEL + ' !mb-1'} style={KEY}>Starts</span>
+          <input type="date" className="w-full min-w-0 bg-transparent text-[15px] font-black outline-none" style={{ color: 'var(--text-primary)', WebkitAppearance: 'none' }} min={today} value={startsOn} onChange={e => setStartsOn(e.target.value)} data-testid="league-starts" /></label>
+        <label className="block px-3.5 py-2.5 min-w-0" style={CARD}><span className={LABEL + ' !mb-1'} style={KEY}>Entry / pair</span>
+          <span className="flex items-center gap-0.5 text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>$<input className="w-full min-w-0 bg-transparent outline-none" inputMode="decimal" value={entry} onChange={e => setEntry(e.target.value.replace(/[^0-9.]/g, ''))} data-testid="league-entry" /></span></label>
+      </div>
+
+      <div className="rounded-[18px] p-4 text-white" style={{ background: 'linear-gradient(160deg,#2457c5,#163a8a)' }} data-testid="league-summary">
+        <div className="grid grid-cols-3 text-center">
+          {[[room, room === 1 ? 'match a night' : 'matches a night'], [size, 'pairs per division'], [Math.max(0, size - 1), 'matches each']].map(([n, l]) => (
+            <div key={String(l)}><div className="text-[26px] font-black leading-none">{n}</div><div className="text-[11px] font-bold mt-1" style={{ opacity: 0.8 }}>{l}</div></div>
+          ))}
         </div>
-        <p className="text-[13px] mt-3 rounded-xl px-3 py-2.5" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="league-room">
+        <p className="text-[12.5px] mt-3 text-center" style={{ opacity: 0.85 }} data-testid="league-room">
           {room
-            ? <>Each night: <b style={{ color: 'var(--text-primary)' }}>{slots.length} {slots.length === 1 ? 'time' : 'times'} × {picked.length} {picked.length === 1 ? 'court' : 'courts'} = {room} matches</b>, enough for {divisionsFit} {divisionsFit === 1 ? 'division' : 'divisions'} of {size}. Each pair plays {size % 2 ? size : size - 1} matches.</>
+            ? <>Each night: {slots.length} {slots.length === 1 ? 'time' : 'times'} × {picked.length} {picked.length === 1 ? 'court' : 'courts'} = {room} matches, enough for {divisionsFit} {divisionsFit === 1 ? 'division' : 'divisions'}</>
             : 'Pick at least one court and a time long enough for a match.'}
         </p>
       </div>

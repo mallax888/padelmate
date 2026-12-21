@@ -31,6 +31,15 @@ a{color:#ffffffcc;color:rgba(255,255,255,.8);text-decoration:none;font-weight:80
 .cs{font-weight:900;font-size:34px;font-size:2.6vw}.lead{color:#d4f53c}
 .lime{background:#d4f53c;color:#0b1220;border-radius:16px;padding:1vw 1.3vw;font-weight:800;font-size:17px;font-size:1.3vw;margin-bottom:1vw}
 .win{text-align:center;font-size:24px;font-size:2vw;font-weight:900}
+.podium{display:-webkit-box;display:flex;-webkit-box-pack:center;justify-content:center;-webkit-box-align:end;align-items:flex-end;margin-bottom:1.4vw}
+.pod{width:11vw;margin:0 .6vw;text-align:center}
+.pav{width:4.4vw;height:4.4vw;line-height:4.4vw;border-radius:50%;margin:0 auto;font-weight:900;font-size:1.6vw;color:#0b1220}
+.pav.one{width:5.4vw;height:5.4vw;line-height:5.4vw;font-size:2vw}
+.pnm{font-weight:900;font-size:1.45vw;margin-top:.5vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ppt{font-size:1.05vw;opacity:.8}
+.pblk{margin-top:.5vw;border-radius:14px 14px 0 0;color:#0b1220;font-weight:900;font-size:2.6vw;text-align:center}
+.rest .row{font-size:1.4vw;padding:.45vw 0}.rest .pts{font-size:1.6vw}
+.live{background:#e5484d;color:#fff;border-radius:999px;padding:.15vw .7vw;font-size:.85vw;font-weight:900;letter-spacing:.06em;float:right}
+.fin{background:#2a3a66;color:#fff;border-radius:999px;padding:.15vw .7vw;font-size:.85vw;font-weight:900;letter-spacing:.06em;float:right}
 .btn{display:block;width:100%;border-radius:999px;border:2px solid #ffffff;background:transparent;color:#ffffff;padding:.8vw;font-size:15px;font-size:1.1vw;font-weight:800;margin-top:.5vw}
 .btn.on{background:#d4f53c;color:#0b1220;border-color:#d4f53c}
 .form{max-width:640px;margin:6vw auto 0;text-align:center}
@@ -51,18 +60,26 @@ export function tvBoard(s: LiveState): string {
   const doneBefore = s.round > 1 ? roundDoneText(s.round - 1, firstRows, false) : ''
   const fin = s.status === 'completed' ? roundDoneText(s.round, firstRows, true) : ''
   const pill = s.status === 'completed' ? 'FINISHED' : s.round > 0 ? `&#9679; ROUND ${s.round} OF ${s.totalRounds}` : 'NOT STARTED'
-  const rows = s.rows.slice(0, 12).map(r => `<div class="row" data-testid="live-row"><span class="rk${r.rank === 1 ? ' one' : ''}">${r.rank}</span><span class="av">${esc(initials(r.name))}</span><span class="nm">${esc(r.name)}</span><span class="mv ${r.move > 0 ? 'up' : 'dn'}">${r.move ? (r.move > 0 ? '&#9650;' : '&#9660;') + Math.abs(r.move) : ''}</span><span class="pts">${r.points}</span></div>`).join('')
+  // T1 · the top three on a podium (gold, silver, bronze), everyone else beneath.
+  const MED = ['#f5c542', '#c9d3e0', '#e0965a'], H = [12, 8.6, 6.6]
+  const scored = s.rows.some(r => r.points > 0)
+  const top = scored ? s.rows.slice(0, 3) : []
+  const pod = top.length ? `<div class="podium">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]
+    return `<div class="pod" data-testid="live-row"><div class="pav${i === 0 ? ' one' : ''}" style="background:${MED[i]}">${esc(initials(r.name))}</div><div class="pnm">${esc(r.name)}</div><div class="ppt">${r.points} pts</div><div class="pblk" style="height:${H[i]}vw;line-height:${H[i]}vw;background:${i === 0 ? '#d4f53c' : MED[i]}">${i + 1}</div></div>` }).join('')}</div>` : ''
+  const rows = pod + `<div class="rest">` + s.rows.slice(top.length, 12).map(r => `<div class="row" data-testid="live-row"><span class="rk">${r.rank}</span><span class="av">${esc(initials(r.name))}</span><span class="nm">${esc(r.name)}</span><span class="mv ${r.move > 0 ? 'up' : 'dn'}">${r.move ? (r.move > 0 ? '&#9650;' : '&#9660;') + Math.abs(r.move) : ''}</span><span class="pts">${r.points}</span></div>`).join('') + `</div>`
   const courts = s.courts.map(c => {
     const lead = c.score.a === c.score.b ? 0 : c.score.a > c.score.b ? 1 : 2
-    return `<div class="court" data-testid="live-court"><div class="ck">${esc(c.court.toUpperCase())} &middot; ${c.done ? 'FINAL' : c.started ? 'LIVE' : 'STARTING'}</div>`
+    return `<div class="court" data-testid="live-court"><div class="ck">${esc(c.court.toUpperCase())}<span class="${c.done ? 'fin' : 'live'}">${c.done ? 'FINAL' : c.started ? '&#9679; LIVE' : 'STARTING'}</span></div>`
       + `<div class="cl"><span>${esc(first(c.t1[0]))} &amp; ${esc(first(c.t1[1]))}</span><span class="cs${lead === 1 ? ' lead' : ''}">${c.score.a}</span></div>`
       + `<div class="cl"><span>${esc(first(c.t2[0]))} &amp; ${esc(first(c.t2[1]))}</span><span class="cs${lead === 2 ? ' lead' : ''}">${c.score.b}</span></div></div>`
   }).join('')
   const sitting = s.sitting.length ? `<div class="lime">Sitting out: ${esc(s.sitting.join(', '))}</div>` : ''
+  const left = s.courts.filter(c => !c.done).length
+  const nextUp = s.status === 'in_progress' && s.round < s.totalRounds && s.courts.length ? `<div class="lime">Next up: Round ${s.round + 1} &middot; drawn when ${left === 0 ? 'the organiser starts it' : left === 1 ? 'the last court finishes' : `all ${left} courts finish`}</div>` : ''
   const winner = s.status === 'completed' && s.rows[0] ? `<div class="lime win" data-testid="live-winner">&#127942; ${esc(s.rows[0].name)} wins!</div>` : ''
   return `<div id="board" data-round="${s.round}" data-status="${esc(s.status)}" data-next="${esc(next)}" data-done="${esc(doneBefore)}" data-final="${esc(fin)}">`
     + `<div class="top"><div><div class="name">${esc(s.name)}</div><div class="club">${esc(s.club)}</div></div><span class="pill${s.status === 'in_progress' ? '' : ' off'}" data-testid="live-pill">${pill}</span></div>`
-    + `<div class="cols"><div class="left">${rows || '<div class="p">No players yet.</div>'}</div><div class="right">${courts}${sitting}${winner}</div></div></div>`
+    + `<div class="cols"><div class="left">${rows || '<div class="p">No players yet.</div>'}</div><div class="right">${courts}${sitting}${nextUp}${winner}</div></div></div>`
 }
 
 // Old-style script (no modern syntax) so it runs on old TV browsers.

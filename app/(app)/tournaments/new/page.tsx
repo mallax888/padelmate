@@ -11,7 +11,7 @@ import { FLOW_FRAME } from '@/lib/flow-frame'
 
 export const metadata = { title: 'New tournament' }
 
-export default async function NewTournamentPage() {
+export default async function NewTournamentPage({ searchParams }: { searchParams?: { format?: string } }) {
   const caller = await loadTeamCaller()
   if (!caller || (caller.role !== 'staff' && caller.role !== 'admin')) redirect('/tournaments')
 
@@ -38,7 +38,7 @@ export default async function NewTournamentPage() {
         <h1 className="text-2xl font-semibold">New tournament</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Plan the day, pick a format, add your players</p>
       </div>
-      <NewTournamentForm players={players ?? []} venueSlugs={venueSlugs} defaultVenue={myClub} defaultDate={defaultDate} formatsReady={ready} />
+      <NewTournamentForm players={players ?? []} venueSlugs={venueSlugs} defaultVenue={myClub} defaultDate={defaultDate} formatsReady={ready} initialFormat={typeof searchParams?.format === 'string' ? searchParams.format : undefined} />
     </div>
   )
 }
