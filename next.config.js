@@ -3,6 +3,11 @@ const nextConfig = {
   // Required on Next 14 for instrumentation.ts to run, which is what loads
   // the server and edge Sentry configs. Harmless when Sentry is switched off.
   experimental: { instrumentationHook: true },
+  // The TV code page with a stray full stop or comma typed on a TV remote ("/tv."). Done on the server, because old TV
+  // browsers can't run the app's own fix-ups. (Matching ignores capitals, so "/TV." is covered too.)
+  async redirects() {
+    return ['/tv.', '/tv,', '/tv;'].map(source => ({ source, destination: '/tv', permanent: false }))
+  },
 }
 
 // Error reporting is opt-in: with no NEXT_PUBLIC_SENTRY_DSN there is no
