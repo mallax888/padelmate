@@ -56,7 +56,8 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null }: {
+export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null, rainKept = false }: {
+  rainKept?: boolean // the booker chose to keep the next game after a rain alert
   giftName?: string | null // the club the Christmas card is for (the club whose games are showing)
   bringFriend?: { userId: string; slug: string; club: string; credit: string } | null // the home club runs Bring a friend (Ideas)
   whoWon?: GameToRecord | null // a game an hour or more ago with no result yet ("Who won?")
@@ -172,7 +173,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 </div>
               )}
             </div>
-            {next.courts?.venue_slug && <GameWeather club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} />}
+            {next.courts?.venue_slug && <GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} />}
             {usual && usualDate ? (
               <Link href={usualLink(usual, usualDate)} data-testid="usual-card" className="rounded-[20px] p-4 flex flex-col justify-between gap-2 min-h-[104px]" style={{ background: BALL, color: INK }}>
                 <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', opacity: 0.8 }}>Book your usual</span>
@@ -217,7 +218,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
               </div>
             </div>
           </section>
-          {next.courts?.venue_slug && <div className="hidden md:block"><GameWeather club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} /></div>}
+          {next.courts?.venue_slug && <div className="hidden md:block"><GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} /></div>}
         </>
       ) : (
         <>

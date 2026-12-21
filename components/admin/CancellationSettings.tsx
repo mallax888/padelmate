@@ -9,10 +9,21 @@ const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)
 const muted = { color: 'var(--text-muted)' } as const
 
 // A club's cancellation rule. Saves as it is changed. Players see it before they pay and when they cancel.
-export default function CancellationSettings({ venueSlug, rule }: { venueSlug: string; rule: CancellationRule | null }) {
+export default function CancellationSettings({ venueSlug, rule, rainRefund = null }: { venueSlug: string; rule: CancellationRule | null; rainRefund?: boolean | null }) {
   const router = useRouter()
   const [r, setR] = useState<CancellationRule | null>(rule)
   const [busy, setBusy] = useState(false)
+  const [rain, setRain] = useState<boolean | null>(rainRefund)
+  const saveRain = async (on: boolean) => {
+    const before = rain
+    setRain(on); setBusy(true)
+    try {
+      const res = await fetch('/api/admin/cancellation-rule', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug, rainRefund: on }) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setRain(before); toast.error(data.error ?? 'Could not save.') } else { toast.success('Saved'); router.refresh() }
+    } catch { setRain(before); toast.error('Could not save. Check your connection and try again.') }
+    setBusy(false)
+  }
 
   const save = async (patch: Partial<CancellationRule>) => {
     if (!r) return
@@ -52,6 +63,16 @@ export default function CancellationSettings({ venueSlug, rule }: { venueSlug: s
                 <Seg id="after-half" on={r.after === 'half'} label="Half back" onClick={() => void save({ after: 'half' })} />
               </div>
             </div>
+            {rain !== null && (
+              <div data-testid="rain-refund-setting">
+                <span className="block text-xs font-bold mb-1.5" style={muted}>Rain on an outdoor court</span>
+                <div className="flex gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="group" aria-label="Rain on an outdoor court">
+                  <Seg id="rain-full" on={rain} label="Full refund" onClick={() => void saveRain(true)} />
+                  <Seg id="rain-usual" on={!rain} label="Usual rules" onClick={() => void saveRain(false)} />
+                </div>
+                <span className="block text-[11px] mt-1.5 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>When rain is likely during an outdoor game, players are told the day before and can move indoors or to a drier time for free. Full refund also lets them cancel for their money back.</span>
+              </div>
+            )}
             <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-subtle)' }}>{afterText(r)} Half back means account credit to use on their next booking. Everyone else on a split booking is always refunded in full, and a booking you cancel yourself is always refunded in full.</p>
           </div>
         </>

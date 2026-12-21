@@ -123,7 +123,8 @@ async function amountPaidCents(
 export async function applyCancellationRefund(
   admin: SupabaseClient<Database>,
   booking: CancellableBooking,
-  options: { byStaff?: boolean } = {},
+  // rain: an outdoor game cancelled because rain is likely, at a club that refunds those in full (lib/rain-server.ts).
+  options: { byStaff?: boolean; rain?: boolean } = {},
 ): Promise<CancellationResult> {
   const isPaid = !!booking.stripe_payment_id || booking.payment_method === 'credits' || booking.payment_method === 'gift'
   // Measured against the court's own clock. Reading the booking's wall time
@@ -139,7 +140,7 @@ export async function applyCancellationRefund(
   const hoursUntil = hoursUntilBooking(booking.date, booking.start_time, court?.venue_slug)
   // The club's own rule: how long before play is free, and what comes back after that (half as credit by default).
   const rule = await loadRule(admin, court?.venue_slug)
-  const fullRefund = options.byStaff === true || isFree(hoursUntil, rule)
+  const fullRefund = options.byStaff === true || options.rain === true || isFree(hoursUntil, rule)
   const lateCredit = rule.after === 'half'
 
   let creditAmount = 0

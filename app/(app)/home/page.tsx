@@ -49,6 +49,10 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   const usual = usualOf(bookings, nowMs)
   const saved = savedLast30(bookings, nowMs)
   const later = comingUp(bookings, next, nowMs)
+  // Already told us to keep the game after a rain alert? (database 073; quietly no before it's run)
+  const rainKept = next?.courts?.is_indoor === false
+    ? ((await (createAdminClient() as any).from('rain_alerts').select('choice').eq('booking_id', next.id).maybeSingle())?.data?.choice === 'keep')
+    : false
 
   // Who has paid their share of the next game (only the booker can read these rows).
   let shares = { paid: [] as string[], waiting: [] as string[], guests: [] as string[] }
@@ -120,5 +124,5 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   // "Who won?": a game that needs a result, and any result another player sent this player to confirm.
   const resultsAdmin = createAdminClient() as any
   const [whoWon, toConfirm] = await Promise.all([gameToRecord(resultsAdmin, userId, nowMs).catch(() => null), claimToConfirm(resultsAdmin, userId).catch(() => null)])
-  return <HomeView whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  return <HomeView rainKept={rainKept} whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }

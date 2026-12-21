@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { fmtHour, fmtClock } from '@/lib/clock'
 import { padelVerdict, rainWord, windWord, wxLook, type WxHour } from '@/lib/weather'
 
@@ -27,8 +28,10 @@ function FullForecast({ link }: { link: Link }) {
   )
 }
 
-export default function GameWeather({ club, date, time, indoor }: { club: string; date: string; time: string; indoor?: boolean | null }) {
+export default function GameWeather({ club, date, time, indoor, bookingId, kept = false }: { club: string; date: string; time: string; indoor?: boolean | null; bookingId?: string; kept?: boolean }) {
   const [wx, setWx] = useState<Wx | null>(null)
+  const [keep, setKeep] = useState(kept)
+  const [saving, setSaving] = useState(false)
   useEffect(() => {
     if (indoor || !club) return
     let live = true
@@ -53,6 +56,16 @@ export default function GameWeather({ club, date, time, indoor }: { club: string
   const rain = Math.max(h.rain, wx.hours[wx.at + 1]?.rain ?? 0)
   const look = wxLook(h.code, h.day)
   const v = padelVerdict(wx.hours, wx.at, fmtHour)
+  // Rain (or a storm) coming in during the game: one tap to the booker's options, or keep the game.
+  const wet = v.tone === 'warn' && rain >= 50
+  async function keepIt() {
+    setSaving(true)
+    try {
+      const res = await fetch('/api/rain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookingId, action: 'keep' }) })
+      if (res.ok) setKeep(true)
+    } catch { /* stays as it was */ }
+    setSaving(false)
+  }
   const tone = v.tone === 'good' ? GOOD : WARN
   return (
     <section data-testid="game-weather" data-state="ok" data-tone={v.tone} style={card} aria-label="Weather for your game">
@@ -78,6 +91,21 @@ export default function GameWeather({ club, date, time, indoor }: { club: string
           <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>km/h · {windWord(h.wind).replace(' wind', '')}</div>
         </div>
       </div>
+      {wet && bookingId && (
+        <div className="px-3 pb-3 -mt-1" data-testid="weather-rain-actions">
+          {keep ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-[12.5px]" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="weather-kept">
+              <span>Keeping it. We'll check again 3 hours before.</span>
+              <Link href={`/rain/${bookingId}`} className="shrink-0 font-bold" style={{ color: 'var(--brand-primary-text)' }}>Options ›</Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <Link href={`/rain/${bookingId}`} data-testid="weather-options" className="text-center rounded-full py-2.5 text-[13.5px] font-extrabold" style={{ background: 'var(--lime)', color: '#0b1220' }}>See my options</Link>
+              <button type="button" disabled={saving} onClick={keepIt} data-testid="weather-keep" className="rounded-full py-2.5 text-[13.5px] font-bold disabled:opacity-60" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>Keep it</button>
+            </div>
+          )}
+        </div>
+      )}
       <FullForecast link={wx.link} />
     </section>
   )

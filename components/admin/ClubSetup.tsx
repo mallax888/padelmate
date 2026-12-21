@@ -71,7 +71,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, runningCosts = null, briefing = null, giftCards = null, coaches = null, payouts = null, listing = null }: {
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, rainRefund = null, runningCosts = null, briefing = null, giftCards = null, coaches = null, payouts = null, listing = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -94,6 +94,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   coaches?: Coach[] | null
   // This club's cancellation rule. Null when the 037 database change hasn't been run.
   cancellation?: CancellationRule | null
+  // Rain cancellations refunded in full? Null before the 073 database change.
+  rainRefund?: boolean | null
   // This club's running costs (for the breakeven line on Reports). Null when the 042 database change hasn't been run.
   runningCosts?: RunningCosts | null
   // Where this club is on the map for "clubs near me". Null when the 031 database change hasn't been run.
@@ -375,7 +377,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     hours: { title: 'Opening hours', body: <><p className="text-xs" style={{ color: 'var(--text-muted)' }}>The hours players can book. Times outside them aren&apos;t offered.</p>{hoursBody}</> },
     courts: { title: 'Courts & prices', body: courtsBody },
     ...(coaches ? { coaches: { title: 'Coaches', body: <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} /> } } : {}),
-    cancellation: { title: 'Cancellations', body: <CancellationSettings venueSlug={venue.slug} rule={cancellation} /> },
+    cancellation: { title: 'Cancellations', body: <CancellationSettings venueSlug={venue.slug} rule={cancellation} rainRefund={rainRefund} /> },
     ...(regularsCard ? { regulars: { title: 'Weekly regulars', body: regularsCard } } : {}),
     ...(giftCard ? { gifts: { title: 'Gift cards', body: giftCard } } : {}),
     payouts: { title: 'Get paid', body: <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} /> },
@@ -477,7 +479,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
           {!bento && <>
             {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}
             <BriefingSettings venueSlug={venue.slug} settings={briefing} />
-            <CancellationSettings venueSlug={venue.slug} rule={cancellation} />
+            <CancellationSettings venueSlug={venue.slug} rule={cancellation} rainRefund={rainRefund} />
             <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} />
             <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} />
             {memberships && <MembershipPlans venueSlug={venue.slug} currency={currency} plans={memberships.plans} stats={memberships.stats} examplePrice={memberships.examplePrice} />}

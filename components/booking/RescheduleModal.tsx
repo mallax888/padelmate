@@ -18,6 +18,7 @@ export default function RescheduleModal({
   hours,
   onClose,
   onRescheduled,
+  rain = false,
 }: {
   bookingId: string
   courtId: string
@@ -29,6 +30,8 @@ export default function RescheduleModal({
   hours?: WeekHours | null
   onClose: () => void
   onRescheduled: () => void
+  // Moving because rain is likely: the server allows it whatever the notice.
+  rain?: boolean
 }) {
   const supabase = createClient()
   const minDate = localDateStr(new Date(Date.now() + 24 * 60 * 60 * 1000))
@@ -87,7 +90,7 @@ export default function RescheduleModal({
     const res = await fetch('/api/reschedule-booking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bookingId, newDate: date, newStartTime: time }),
+      body: JSON.stringify({ bookingId, newDate: date, newStartTime: time, ...(rain ? { rain: true } : {}) }),
     })
     const data = await res.json()
     setSubmitting(false)
