@@ -1,13 +1,15 @@
 ﻿import { redirect } from 'next/navigation'
 import LaunchHome from '@/components/ui/LaunchHome'
 import { createServerClient } from '@/lib/supabase-server'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import Navbar from '@/components/ui/Navbar'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { isPlatformAdmin, splitOn } from '@/lib/club-access'
 import { VIEW_COOKIE, modesFor, resolveViewMode } from '@/lib/view-mode'
 import { switcherView } from '@/lib/multi-club-server'
 import ClubSwitcher from '@/components/club/ClubSwitcher'
+import { safeNext } from '@/lib/return-to'
+import ViewSwitchedNote from '@/components/ui/ViewSwitchedNote'
 
 export default async function AppLayout({
   children,
@@ -18,7 +20,9 @@ export default async function AppLayout({
   const { data: { session } } = await supabase.auth.getSession()
 
   if (!session) {
-    redirect('/auth/login')
+    // Back to the page they were opening once they've logged in (a link in a message, say), not just Home.
+    const opened = safeNext(headers().get('x-pathname'))
+    redirect(opened && opened !== '/' ? `/auth/login?next=${encodeURIComponent(opened)}` : '/auth/login')
   }
 
   const { data: profile } = await supabase
@@ -49,6 +53,7 @@ export default async function AppLayout({
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg-base)' }}>
       <LaunchHome />
+      <ViewSwitchedNote />
       <Navbar viewMode={viewMode} modes={modesFor((profile as any)?.role, splitOn())} managerMoney={managerMoney} isPlatform={isPlatformAdmin({ role: (profile as any)?.role, reach: { venueSlug: (profile as any)?.managed_venue_slug ?? null, country: (profile as any)?.managed_venue_slug ? null : (profile as any)?.managed_country ?? null }, email: session!.user.email ?? null })} />
       {/* md:ml offsets the fixed desktop sidebar; the inner wrapper keeps the
           content width, centred on every screen so no page sits to one side, however wide it is. */}
