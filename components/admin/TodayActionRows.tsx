@@ -1,5 +1,6 @@
 'use client'
 
+import toast from 'react-hot-toast'
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -59,17 +60,20 @@ export function OverdueRow({ currency, lines, total, notDueCount, notDueTotal, a
   const money = (n: number) => formatPrice(n, currency)
   const someSent = left.length < lines.length
 
-  async function post(id: string): Promise<number | null> {
+  async function post(id: string, say = false): Promise<number | null> {
     try {
       const res = await fetch('/api/admin/remind-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
       if (!res.ok) return null
-      return (await res.json().catch(() => ({ told: 0 }))).told ?? 0
+      const d = await res.json().catch(() => ({ told: 0 }))
+      // One at a time: say who was told (the friend, and the booker's copy).
+      if (say && d.summary) toast.success(d.summary, { duration: 6000 })
+      return d.told ?? 0
     } catch { return null }
   }
 
   async function remindOne(id: string) {
     setError(null); setOne(o => ({ ...o, [id]: 'busy' }))
-    const n = await post(id)
+    const n = await post(id, true)
     if (n === null) { setOne(o => { const c = { ...o }; delete c[id]; return c }); setError('We could not send that reminder. Please try again in a moment.'); return }
     setOne(o => ({ ...o, [id]: 'sent' })); setTold(t => t + n)
     // That was the last one: same ending as "Remind all".

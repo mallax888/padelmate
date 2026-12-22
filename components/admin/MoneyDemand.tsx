@@ -111,6 +111,9 @@ function OverdueCard({ venueSlug, rows, now, currency }: { venueSlug: string; ro
     try {
       const res = await fetch('/api/admin/remind-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
       setSent(p => ({ ...p, [id]: res.ok ? 'sent' : 'error' }))
+      const d = await res.json().catch(() => ({}))
+      if (res.ok && d.summary) toast.success(d.summary, { duration: 6000 })
+      else if (!res.ok) toast.error(d.error ?? 'Could not send the reminder.')
     } catch { setSent(p => ({ ...p, [id]: 'error' })) }
   }
   const none = s.overdue.length === 0

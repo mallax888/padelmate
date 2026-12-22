@@ -1,3 +1,5 @@
+import SystemCheck from '@/components/platform/SystemCheck'
+import { systemChecks } from '@/lib/system-check'
 import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
@@ -70,6 +72,7 @@ export default async function PlatformPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
         <ClubsLive clubs={liveClubs} ready={!liveError} soonReady={!soonProbe.error} />
         <div className="flex flex-col gap-4">
+          <SystemCheck checks={systemChecks()} />
           {error ? <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Club requests aren&apos;t switched on yet: the database change 033 has not been run.</p> : <ClubRequests requests={requests} venues={venues} />}
           <div className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
             <div className="text-[11.5px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>When you switch a club off</div>
