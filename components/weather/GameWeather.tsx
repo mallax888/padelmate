@@ -16,8 +16,14 @@ function load(url: string): Promise<Wx> {
 
 const GOOD = 'var(--brand-green)', WARN = 'var(--amber-fill)'
 const card: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden' }
-// Colour-coded tiles: Temp orange, Rain sky blue, Wind teal (app/globals.css, light and dark).
-const tile = (k: 'temp' | 'rain' | 'wind'): React.CSSProperties => ({ background: `var(--wx-${k}-bg)`, color: `var(--wx-${k}-fg)`, borderRadius: 14, padding: '10px 10px 9px', minWidth: 0 })
+// Plain tiles with the words in the normal text colour; only the small icons are coloured
+// (Temp orange, Rain sky blue, Wind teal: app/globals.css, light and dark).
+const tile: React.CSSProperties = { background: 'var(--bg-raised)', color: 'var(--text-primary)', borderRadius: 14, padding: '10px 10px 9px', minWidth: 0 }
+const wi = (k: 'temp' | 'rain' | 'wind') => ({ width: 12, height: 12, viewBox: '0 0 24 24', fill: 'none', stroke: `var(--wx-${k}-icon)`, strokeWidth: 2.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true, className: 'shrink-0' })
+const Thermo = () => <svg {...wi('temp')}><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" /></svg>
+const Drop = () => <svg {...wi('rain')}><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z" /></svg>
+const Wind = () => <svg {...wi('wind')}><path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2" /></svg>
+const label = 'flex items-center gap-1 text-[10.5px] font-extrabold uppercase'
 
 function FullForecast({ link }: { link: Link }) {
   return (
@@ -76,20 +82,20 @@ export default function GameWeather({ club, date, time, indoor, bookingId, kept 
         <span className="ml-auto shrink-0 text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>Kick-off {fmtClock(time)}</span>
       </div>
       <div className="grid grid-cols-3 gap-2 p-3">
-        <div style={tile('temp')} data-testid="weather-temp">
-          <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', opacity: 0.8 }}>Temp</div>
+        <div style={tile} data-testid="weather-temp">
+          <div className={label} style={{ letterSpacing: '0.08em' }}><Thermo />Temp</div>
           <div className="flex items-center gap-1.5 mt-1 text-[22px] font-black leading-none"><span aria-hidden className="text-[18px]">{look.icon}</span>{h.temp}°</div>
-          <div className="text-[11.5px] mt-1 truncate" style={{ opacity: 0.8 }}>{look.word}</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{look.word}</div>
         </div>
-        <div style={tile('rain')} data-testid="weather-rain">
-          <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', opacity: 0.8 }}>Rain</div>
+        <div style={tile} data-testid="weather-rain">
+          <div className={label} style={{ letterSpacing: '0.08em' }}><Drop />Rain</div>
           <div className="mt-1 text-[22px] font-black leading-none">{rain}%</div>
-          <div className="text-[11.5px] mt-1 truncate" style={{ opacity: 0.8 }}>{rainWord(rain)}</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{rainWord(rain)}</div>
         </div>
-        <div style={tile('wind')} data-testid="weather-wind">
-          <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', opacity: 0.8 }}>Wind</div>
+        <div style={tile} data-testid="weather-wind">
+          <div className={label} style={{ letterSpacing: '0.08em' }}><Wind />Wind</div>
           <div className="mt-1 text-[22px] font-black leading-none">{h.wind}</div>
-          <div className="text-[11.5px] mt-1 truncate" style={{ opacity: 0.8 }}>km/h · {windWord(h.wind).replace(' wind', '')}</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>km/h · {windWord(h.wind).replace(' wind', '')}</div>
         </div>
       </div>
       {wet && bookingId && (
