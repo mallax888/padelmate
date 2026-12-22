@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { squareJpeg } from '@/components/players/PhotoEditor'
 import { useRouter } from 'next/navigation'
@@ -248,7 +249,7 @@ export default function OnboardingFlow({
             {stepIndex > 0 && (
               <button type="button" onClick={goBack} className="btn btn-sm" disabled={saving}>Back</button>
             )}
-            <button type="button" onClick={goNext} className="btn btn-primary flex-1 justify-center disabled:opacity-50" disabled={saving || (step === 'mobile' && !mobileOk)} data-testid="onboarding-next">
+            <button type="button" {...whyNot(!saving && step === 'mobile' && !mobileOk && 'Enter your mobile number first', goNext)} className="btn btn-primary flex-1 justify-center disabled:opacity-50" disabled={saving} data-testid="onboarding-next">
               {saving ? 'Saving…' : stepIndex === steps.length - 1 ? "Let's play" : 'Continue'}
             </button>
           </div>

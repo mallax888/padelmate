@@ -1,6 +1,7 @@
 'use client'
 // The button on /delete-account. Checks first whether the account can go now (upcoming games, club team accounts),
 // then asks them to type DELETE.
+import { whyNot } from '@/lib/why'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
@@ -29,7 +30,7 @@ export default function DeleteAccountForm() {
     <div className="rounded-2xl p-5 flex flex-col gap-3" style={box} data-testid="delete-form">
       <label className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }} htmlFor="delete-confirm">Type DELETE to confirm</label>
       <input id="delete-confirm" className="input" value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" placeholder="DELETE" data-testid="delete-confirm" />
-      <button type="button" onClick={go} disabled={busy || typed.trim().toUpperCase() !== 'DELETE'} className="rounded-full text-[15px] font-black disabled:opacity-40"
+      <button type="button" {...whyNot(!busy && typed.trim().toUpperCase() !== 'DELETE' && 'Type DELETE in the box first', go)} disabled={busy} className="rounded-full text-[15px] font-black disabled:opacity-40"
         style={{ minHeight: 48, background: '#c0392b', color: '#fff' }} data-testid="delete-go">{busy ? 'Deleting…' : 'Delete my account for good'}</button>
       <span className="text-[13px]" style={{ color: 'var(--text-subtle)' }}>This can&apos;t be undone.</span>
     </div>

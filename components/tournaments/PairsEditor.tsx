@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { pairViews, playerName, type VPlayer } from '@/lib/tournament-view'
@@ -84,7 +85,7 @@ export default function PairsEditor({
               )
             })}
           </div>
-          <button className="btn btn-sm mt-2" disabled={picked.length !== 2} onClick={pairUp} data-testid="pair-up">Pair them up</button>
+          <button className="btn btn-sm mt-2" {...whyNot(picked.length !== 2 && `Pick two players to pair up (${picked.length} picked)`, pairUp)} data-testid="pair-up">Pair them up</button>
         </div>
       )}
 

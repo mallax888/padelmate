@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import type { Venue } from '@/lib/venues'
 import type { OfferLite } from '@/lib/offer-rules'
@@ -103,8 +104,8 @@ export default function NearMe({ venues, courtCounts, settings, offers, homeSlug
 
       <div className="space-y-2.5">
         {shown.map(r => (
-          <button key={r.slug} type="button" data-testid="near-club" disabled={!r.bookable}
-            onClick={() => onPick(r.v)} className="w-full text-left rounded-2xl p-3.5 flex gap-3 items-start" style={{ ...card, opacity: r.bookable ? 1 : 0.55, cursor: r.bookable ? 'pointer' : 'not-allowed' }}>
+          <button key={r.slug} type="button" data-testid="near-club"
+            {...whyNot(!r.bookable && `${r.v.name} isn't taking bookings on PadelTech yet`, () => onPick(r.v))} className="w-full text-left rounded-2xl p-3.5 flex gap-3 items-start" style={{ ...card, opacity: r.bookable ? 1 : 0.55, cursor: r.bookable ? 'pointer' : 'not-allowed' }}>
             <span className="shrink-0 w-[54px] text-center rounded-xl py-2" style={{ background: 'var(--bg-raised)' }}>
               {r.km !== null && r.precise ? (
                 <><b className="block text-[17px]" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', color: 'var(--text-primary)' }}>{formatKm(r.km)}</b><span className="text-[10.5px]" style={{ color: 'var(--text-subtle)' }}>km</span></>

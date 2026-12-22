@@ -314,7 +314,7 @@ export default function RecordMatchForm({
             </div>
             {teamBlock(1)}
             {teamBlock(2)}
-            <FlowButton onClick={goScore} disabled={!whoReady} testId="flow-continue">Continue</FlowButton>
+            <FlowButton onClick={goScore} why={!whoReady && 'Pick a player for each team first'} testId="flow-continue">Continue</FlowButton>
           </AskCard>
         )}
 
@@ -376,7 +376,7 @@ export default function RecordMatchForm({
               <label className="label">Notes (optional)</label>
               <textarea className="input text-sm" rows={2} placeholder="Any notes about the match..." value={notes} onChange={e => setNotes(e.target.value)} maxLength={200} />
             </div>
-            <FlowButton onClick={handleSubmit} disabled={submitting || !team1p1 || !team2p1 || !matchWinner} testId="record-match">
+            <FlowButton onClick={handleSubmit} disabled={submitting} why={!team1p1 || !team2p1 ? 'Pick a player for each team first' : !matchWinner && 'Enter the scores so we know who won'} testId="record-match">
               {submitting ? 'Recording...' : 'Record match & update leaderboard'}
             </FlowButton>
           </AskCard>

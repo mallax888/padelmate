@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -365,8 +366,8 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
                 {results.map(r => {
                   const onTeam = r.role === 'admin' || r.role === 'staff'
                   return (
-                    <button key={r.id} type="button" disabled={onTeam} onClick={() => setPicked(r)}
-                      className="flex items-center gap-3 px-3 py-2 w-full text-left disabled:opacity-60" style={{ minHeight: 60, borderBottom: '1px solid var(--border)' }}>
+                    <button key={r.id} type="button" {...whyNot(onTeam && 'Already on your team', () => setPicked(r))}
+                      className="flex items-center gap-3 px-3 py-2 w-full text-left aria-disabled:!opacity-60" style={{ minHeight: 60, borderBottom: '1px solid var(--border)' }}>
                       <span aria-hidden className="inline-flex items-center justify-center rounded-full text-xs font-extrabold shrink-0" style={{ width: 36, height: 36, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{getInitials(r.name)}</span>
                       <span className="min-w-0"><span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{r.name}</span><span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{r.email}</span></span>
                       {onTeam && <span className="ml-auto text-[10.5px] font-extrabold uppercase px-2 py-1 rounded-full" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{r.isMe ? 'You' : 'On team'}</span>}

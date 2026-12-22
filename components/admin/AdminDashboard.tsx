@@ -1050,7 +1050,7 @@ export default function AdminDashboard({
         const allDay = blockForm.minutes === (blockBounds.lastHour - blockBounds.firstHour) * 60 && blockForm.time === blockSlots[0]
         return (
           <Sheet label="Block a court" title="Close a court for a while" onClose={() => setShowBlock(false)} testId="block-sheet"
-            action={court ? `Block ${court.name} · ${allDay ? 'all day' : range}` : 'Pick a court'} onAction={blockCourt} disabled={!court}>
+            action={court ? `Block ${court.name} · ${allDay ? 'all day' : range}` : 'Pick a court'} onAction={blockCourt} why={!court && 'Pick a court first'}>
             <SheetLabel>Court</SheetLabel>
             <div className="flex flex-wrap gap-2.5">
               {venueCourts.map(c => {
@@ -1098,7 +1098,7 @@ export default function AdminDashboard({
       {/* Add or edit a court */}
       {editingCourt && (
         <Sheet label={editingCourt === 'new' ? 'Add a court' : 'Edit court'} title={editingCourt === 'new' ? 'A new court players can book' : courtForm.name || 'Court'}
-          onClose={() => setEditingCourt(null)} onAction={saveCourt} busy={savingCourt} disabled={!courtForm.name.trim() || !courtForm.type.trim() || !courtForm.price_per_hour}
+          onClose={() => setEditingCourt(null)} onAction={saveCourt} busy={savingCourt} why={!courtForm.name.trim() ? 'Give the court a name' : !courtForm.type.trim() ? 'Choose the court type' : !courtForm.price_per_hour && 'Set a price per hour'}
           action={editingCourt === 'new' ? `Add ${courtForm.name.trim() || 'court'}` : 'Save changes'} testId="court-sheet">
           <SheetLabel>Name</SheetLabel>
           <input type="text" className="input" placeholder="Court 5" value={courtForm.name} onChange={e => setCourtForm(f => ({ ...f, name: e.target.value }))} data-testid="court-name" />

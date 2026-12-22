@@ -614,3 +614,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   --act-dir-icon: #7dd3fc; --act-cal-icon: #c4b5fd; --act-edit-icon: #f59e0b;
   --wx-temp-icon: #fb923c; --wx-rain-icon: #38bdf8; --wx-wind-icon: #2dd4bf;
 }
+
+/* A button that can't be used yet but still says why when tapped (lib/why.ts): greyed out like a disabled one. */
+:where([aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }

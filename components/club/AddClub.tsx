@@ -2,6 +2,7 @@
 // Add another club (B2). Three boxes and a court counter, then where to start: copy one of your clubs' set-up (court
 // prices, opening hours, cancellation rule, memberships, weekly games) or start fresh. It goes to PadelTech to approve;
 // until then it shows as Pending in the club row.
+import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -20,6 +21,7 @@ export default function AddClub({ ready, clubs, current }: { ready: boolean; clu
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState<string | null>(null)
   const canSend = ready && name.trim().length >= 2 && address.trim().length >= 4 && city.trim().length >= 2 && !busy
+  const missing = busy ? null : !ready ? "Adding another club isn't switched on yet" : name.trim().length < 2 ? "Add the club's name" : address.trim().length < 4 ? 'Add the street address' : city.trim().length < 2 && 'Add the town or city'
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -103,8 +105,8 @@ export default function AddClub({ ready, clubs, current }: { ready: boolean; clu
       </div>
       <p className="note-under mt-3">Same fee as your other clubs. PadelTech checks and approves new clubs, usually within a day.</p>
 
-      <button type="submit" disabled={!canSend} data-testid="add-club-send"
-        className="w-full rounded-full flex items-center justify-between pl-6 pr-2 mt-5 text-[16px] font-black disabled:opacity-100"
+      <button type="submit" {...whyNot(missing)} disabled={busy} data-testid="add-club-send"
+        className="w-full rounded-full flex items-center justify-between pl-6 pr-2 mt-5 text-[16px] font-black disabled:opacity-100 aria-disabled:opacity-100"
         style={{ minHeight: 58, background: canSend ? 'var(--lime)' : 'var(--bg-raised)', color: canSend ? '#14181d' : 'var(--text-muted)', border: canSend ? 'none' : '1px solid var(--border)' }}>
         {busy ? 'Sending…' : 'Send for approval'}
         <span aria-hidden className="grid place-items-center rounded-full" style={{ width: 44, height: 44, background: canSend ? '#14181d' : 'var(--bg-surface)', color: canSend ? '#d4f53c' : 'var(--text-muted)' }}>

@@ -1,4 +1,5 @@
 'use client'
+import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -26,7 +27,7 @@ const weekday = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en
 function Option({ icon, title, sub, tag, best, dashed, onClick, disabled, testid, children }: { icon: string; title: string; sub: string; tag?: string; best?: boolean; dashed?: boolean; onClick?: () => void; disabled?: boolean; testid: string; children?: React.ReactNode }) {
   return (
     <div className="rounded-2xl" data-testid={testid} style={{ border: `1.5px ${dashed ? 'dashed' : 'solid'} ${best ? 'var(--lime)' : 'var(--border)'}`, background: best ? 'color-mix(in srgb, var(--lime) 10%, transparent)' : 'transparent', opacity: disabled ? 0.55 : 1 }}>
-      <button type="button" onClick={onClick} disabled={disabled || !onClick} className="w-full flex items-center gap-3 p-3 text-left disabled:cursor-default">
+      <button type="button" {...whyNot((disabled || !onClick) && sub, onClick)} className="w-full flex items-center gap-3 p-3 text-left aria-disabled:!opacity-100 aria-disabled:cursor-default">
         <span aria-hidden className="shrink-0 grid place-items-center rounded-xl text-[19px]" style={{ width: 40, height: 40, background: 'var(--bg-raised)' }}>{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{title}{tag && <span className="text-[10px] font-black rounded-full px-1.5 py-0.5" style={{ background: 'var(--lime)', color: '#0b1220', letterSpacing: '0.05em' }}>{tag}</span>}</span>

@@ -1,5 +1,7 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
+import { useOrigin } from '@/lib/use-origin'
 import { ask } from '@/components/ui/AskHost'
 import { clockAt, fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import { moneyVars } from '@/components/ui/MoneyBubble'
@@ -142,7 +144,8 @@ const RemindButton = ({ name, amount, court, venueName, when }: {
   venueName: string
   when: string
 }) => {
-  const message = `Hey ${name.split(' ')[0]} — your share for ${court} at ${venueName}, ${when} is ${amount}.\n\nYou can pay it here: ${typeof window === 'undefined' ? '' : window.location.origin}/mybookings`
+  const origin = useOrigin()
+  const message = `Hey ${name.split(' ')[0]} — your share for ${court} at ${venueName}, ${when} is ${amount}.\n\nYou can pay it here: ${origin}/mybookings`
   return (
     <a
       href={`https://wa.me/?text=${encodeURIComponent(message)}`}
@@ -517,7 +520,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
         <>
           <div className="text-[12px] mt-3 pt-3" style={{ color: 'var(--text-muted)', borderTop: '1px solid var(--border)' }}>{club} · held until {fmtShort(lastDate)} · {bookedWeekCount(rows)} of {r.weeks} weeks booked</div>
           <div className="flex justify-center gap-6 mt-2.5">
-            <button type="button" onClick={() => setSheet(true)} disabled={skippable.length === 0} className="text-[13px] font-extrabold disabled:opacity-40" style={{ color: 'var(--label-blue)' }}>Skip a week</button>
+            <button type="button" {...whyNot(skippable.length === 0 && 'No coming weeks can be skipped right now', () => setSheet(true))} className="text-[13px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Skip a week</button>
             <button type="button" onClick={stop} disabled={stopping} className="text-[13px] font-extrabold disabled:opacity-40" style={{ color: 'var(--text-muted)' }}>{stopping ? 'Stopping…' : 'Stop regular'}</button>
           </div>
         </>
@@ -834,15 +837,23 @@ function MyBookingsListInner({
         const share = bookerShareCents(paidBooking.price_nzd, splits.length + 1) / 100
         return (
           <BookedCelebration firstName={String(profile?.full_name ?? '').split(' ')[0]} onDone={() => router.replace('/mybookings')}
-            shareText={(() => {
-              const seat = outgoingSplits.find(x => x.booking_id === paidBooking.id && x.invite_token && !x.user_id)
-              // One link works for everyone in the group chat: each person who taps it gets the next open spot.
-              const open = outgoingSplits.filter(x => x.booking_id === paidBooking.id && x.invite_token && !x.user_id).length
+            shareText={(origin: string) => {
+              // Message A: when, where, your share, then one link. An open spot gets its own join link (each person who
+              // taps it takes the next one); otherwise the game link, which opens My bookings to pay or chat.
+              const open = outgoingSplits.filter(x => x.booking_id === paidBooking.id && x.invite_token && !x.user_id)
+              const owes = splits.length > 0
               const venueName = VENUES.find(v => v.slug === venueSlug)?.name ?? 'the club'
-              const origin = typeof window === 'undefined' ? '' : window.location.origin
-              return `🎾 Padel's booked! ${paidBooking.courts?.name ?? 'Court'} at ${venueName}, ${formatDate(paidBooking.date)} at ${fmtClock(paidBooking.start_time)}.`
-                + (seat ? `\n\n${open > 1 ? `There are ${open} spots, grab one here` : "There's a spot for you, grab it here"}: ${origin}/join/${seat.invite_token}` : venueSlug ? `\n\n${origin}/c/${venueSlug}` : '')
-            })()}
+              const lines = [
+                '🎾 *Padel is on!*',
+                `📅 ${formatDate(paidBooking.date)} · ${fmtClock(paidBooking.start_time)} – ${fmtClock(paidBooking.end_time)}`,
+                `📍 ${paidBooking.courts?.name ?? 'Court'} · ${venueName}`,
+                ...(owes ? [`💳 Your share: *${formatPrice(share, currency)}*`] : []),
+              ]
+              const link = open.length
+                ? `${open.length > 1 ? `🙋 ${open.length} spots left, grab one here` : '🙋 One spot left, grab it here'} 👇\n${origin}/join/${open[0].invite_token}`
+                : `${owes ? 'Pay and chat here' : 'Game details and chat'} 👇\n${origin}/g/${paidBooking.id}`
+              return `${lines.join('\n')}\n\n${link}`
+            }}
             calendar={VENUES.find(v => v.slug === venueSlug) ? <AddToCalendarButton booking={paidBooking} courtLabel={`${paidBooking.courts?.name} — ${paidBooking.courts?.type}`} venueAddress={VENUES.find(v => v.slug === venueSlug)!.address} full /> : null}
             ticket={{ courtName: paidBooking.courts?.name ?? 'Court', dateLabel: formatDate(paidBooking.date), time: fmtClock(paidBooking.start_time), endTime: fmtUntil(paidBooking.start_time, paidBooking.end_time),
               lengthLabel: durationLabel(paidBooking.duration_minutes), venueName: VENUES.find(v => v.slug === venueSlug)?.name ?? '', you: profile?.full_name ?? 'You', price: formatPrice(share, currency) }} />

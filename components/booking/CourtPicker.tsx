@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { courtLayout, courtNumber, type ListedPosition } from '@/lib/court-pick'
 
 // "Which court?" on Book a court. Any court first and already chosen, then one big tile for every court laid out the way
@@ -45,7 +46,7 @@ export default function CourtPicker({ courts, listed, freeIds, priceLabel, timeL
           // "Court 1" only repeats the number in its tile: shown only when a court has a name of its own (Centre Court).
           const ownName = !(num !== null && /^court\s*\d+$/i.test(court.name.trim()))
           return (
-            <button key={court.id} type="button" disabled={!free} onClick={() => onPick(court.id)} aria-pressed={on}
+            <button key={court.id} type="button" {...whyNot(!free && `${court.name} is already booked at that time`, () => onPick(court.id))} aria-pressed={on}
               data-testid={`court-tile-${num ?? court.name}`} data-court={court.name} data-free={free ? 'yes' : 'no'}
               className={`relative flex rounded-[20px] ${tight ? 'flex-col items-center justify-center text-center gap-1.5 p-2.5' : 'items-center gap-3 text-left p-3'}`}
               style={{

@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -100,7 +101,7 @@ function Row({ club, canChange }: { club: ClubFee; canChange: boolean }) {
           </label>
           {tooSoon && <p className="text-[12.5px]" style={{ color: 'var(--busy-amber)' }}>A higher fee needs {NOTICE_DAYS} days&apos; notice: the earliest start is {dayText(earliestRise(club.today))}.</p>}
           <div className="flex gap-2">
-            <button type="button" data-testid="fee-continue" disabled={tooSoon || !percent} onClick={() => setConfirm(true)} className="rounded-xl px-4 text-sm font-extrabold disabled:opacity-50" style={{ minHeight: 42, background: '#d4f53c', color: '#17240a' }}>Continue</button>
+            <button type="button" data-testid="fee-continue" {...whyNot(tooSoon ? `A higher fee needs ${NOTICE_DAYS} days' notice. Pick a later start date` : !percent && 'Enter the new fee first', () => setConfirm(true))} className="rounded-xl px-4 text-sm font-extrabold" style={{ minHeight: 42, background: '#d4f53c', color: '#17240a' }}>Continue</button>
             <button type="button" onClick={() => setOpen(false)} className="rounded-xl px-4 text-sm font-bold" style={{ minHeight: 42, ...input }}>Back</button>
           </div>
         </div>

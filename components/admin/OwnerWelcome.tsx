@@ -1,4 +1,5 @@
 'use client'
+import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -65,7 +66,7 @@ export default function OwnerWelcome({ venue, initialRunBy, bankOn, bankDone, ma
             </button>
           ))}
         </div>
-        <button type="button" disabled={!runBy || busy} onClick={saveWho} className="btn-main btn-main-lime mt-6 disabled:opacity-50" data-testid="welcome-continue">{busy ? 'Saving…' : 'Continue'}</button>
+        <button type="button" {...whyNot(!busy && !runBy && 'Choose who runs the club first', saveWho)} disabled={busy} className="btn-main btn-main-lime mt-6 disabled:opacity-50" data-testid="welcome-continue">{busy ? 'Saving…' : 'Continue'}</button>
       </>}
 
       {step === 'manager' && <>

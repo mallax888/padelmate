@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { useState, useEffect, useRef } from 'react'
@@ -1449,8 +1450,7 @@ export default function BookingFlow({
                 )
               }
               return (
-                <button key={t} disabled={!available}
-                  onClick={() => { setTime(t); setStep(courtChoice ? 'court' : 'confirm'); playSelectionSound() }}
+                <button key={t} {...whyNot(!available && "That time isn't free. Pick another one", () => { setTime(t); setStep(courtChoice ? 'court' : 'confirm'); playSelectionSound() })}
                   className="rounded-xl px-1.5 py-3 text-center transition-all whitespace-nowrap"
                   data-picked={time === t ? 'yes' : undefined}
                   style={time === t && available ? { ...PICKED, cursor: 'pointer' } : {
@@ -1622,8 +1622,8 @@ export default function BookingFlow({
                           Send them a link on WhatsApp or email. They join when they sign up.
                         </span>
                       </span>
-                      <button type="button" disabled={seatsFull} onClick={() => setInviteSeats(n => n + 1)}
-                        className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap disabled:opacity-40"
+                      <button type="button" {...whyNot(seatsFull && 'Every spot in this game is already taken', () => setInviteSeats(n => n + 1))}
+                        className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap"
                         style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', border: '1px solid var(--brand-primary)' }}>
                         + Invite
                       </button>
