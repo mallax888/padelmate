@@ -5,6 +5,7 @@ run() { out=$("$@" 2>&1); code=$?; echo "$out" > "/tmp/padelmate-$(basename "${@
 run npx -y tsx@4.19.2 testing/unit/logic.test.ts
 run npx -y tsx@4.19.2 testing/unit/insights.test.ts
 run npx -y tsx@4.19.2 testing/unit/phone.test.ts
+run npx -y tsx@4.19.2 testing/unit/apns.test.ts
 run npx -y tsx@4.19.2 testing/unit/find-game.test.ts
 run npx -y tsx@4.19.2 testing/unit/multi-club.test.ts
 run npx -y tsx@4.19.2 testing/unit/multi-club.test.ts
@@ -29,5 +30,5 @@ run npx -y tsx@4.19.2 testing/unit/weather.test.ts
 run npx -y tsx@4.19.2 testing/unit/rain.test.ts
 run npx -y tsx@4.19.2 testing/unit/americano-live.test.ts
 run npx -y tsx@4.19.2 testing/unit/tournament-signup.test.ts
-for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money lessons roles money-tab manager-setup texts page-widths fee-safety two-doors starter-pack emails look-and-play settings-board logo member-price card-sizes club-clock mobile-required job-dates no-tampering phone-speed book-instant new-club new-club-create back-links club-link-signup back-everywhere ideas helpers players-levels photos delete-account chat leagues cover play-opening small-phone players-view chat-tab more-menu find-game several-clubs weather rain americano-live typed-address tournament-signup why-not message-links; do run node testing/e2e/$t.mjs; done
+for t in walk-all privacy picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money lessons roles money-tab manager-setup texts page-widths fee-safety two-doors starter-pack emails look-and-play settings-board logo member-price card-sizes club-clock mobile-required job-dates no-tampering phone-speed book-instant new-club new-club-create back-links club-link-signup back-everywhere ideas helpers players-levels photos delete-account chat leagues cover play-opening small-phone players-view chat-tab more-menu find-game several-clubs weather rain americano-live typed-address tournament-signup why-not message-links native-app; do run node testing/e2e/$t.mjs; done
 exit $fails

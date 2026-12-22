@@ -1,5 +1,6 @@
 'use client'
 import GoogleButton, { googleOn } from '@/components/auth/GoogleButton'
+import { appleInApp } from '@/lib/native-app'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -36,7 +37,7 @@ export default function SignupPage() {
   // Like Log in: Google first, the email form behind "Sign up with email". The form opens straight away when Google
   // isn't switched on (nothing else to tap), or when the link asks for it (?with=email).
   const [withEmail, setWithEmail] = useState(false)
-  useEffect(() => { if (!googleOn() || new URLSearchParams(window.location.search).get('with') === 'email') setWithEmail(true) }, [])
+  useEffect(() => { if ((!googleOn() && !appleInApp()) || new URLSearchParams(window.location.search).get('with') === 'email') setWithEmail(true) }, [])
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -95,7 +96,7 @@ export default function SignupPage() {
       </>}>
       {club && <JoiningTicket club={club} />}
       <GoogleButton pill terms={!withEmail} />
-      {googleOn() && (
+      {(googleOn() || appleInApp()) && (
         <div className="flex items-center gap-3 my-5">
           <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
           <span className="text-[12.5px]" style={{ color: 'var(--text-subtle)' }}>or use email</span>

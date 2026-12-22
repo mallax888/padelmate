@@ -1,5 +1,6 @@
 ﻿'use client'
 import GoogleButton, { googleOn } from '@/components/auth/GoogleButton'
+import { appleInApp } from '@/lib/native-app'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -46,7 +47,7 @@ export default function LoginPage() {
     let last = ''
     try { last = localStorage.getItem(LAST_KEY) ?? '' } catch { /* private window */ }
     const q = new URLSearchParams(window.location.search)
-    if (q.get('with') === 'email' || q.get('check') === 'email' || last === 'email' || (!googleOn() && !window.PublicKeyCredential)) setWithEmail(true)
+    if (q.get('with') === 'email' || q.get('check') === 'email' || last === 'email' || (!googleOn() && !appleInApp() && !window.PublicKeyCredential)) setWithEmail(true)
   }, [])
 
   const handleLogin = async (e: React.FormEvent) => {

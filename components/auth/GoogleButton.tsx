@@ -3,7 +3,9 @@
 // is "on"), so nobody meets a button that can't work yet. A first sign-in makes the account and goes through the usual
 // welcome steps (name, level, home club, mobile); after that it is one tap. Wherever they were going (an invite, a
 // club's booking page) is kept.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import AppleButton from '@/components/auth/AppleButton'
+import { appleInApp, isNativeApp } from '@/lib/native-app'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase-browser'
@@ -24,7 +26,11 @@ function GoogleMark() {
 
 export default function GoogleButton({ terms = false, pill = false }: { terms?: boolean; pill?: boolean }) {
   const [busy, setBusy] = useState(false)
-  if (!googleOn()) return null
+  // In the iPhone app Google won't sign people in (it refuses app web views), so Apple's sign-in takes its place.
+  const [app, setApp] = useState<'web' | 'apple' | 'none'>('web')
+  useEffect(() => { if (isNativeApp()) setApp(appleInApp() ? 'apple' : 'none') }, [])
+  if (app === 'none') return null
+  if (!googleOn() && app !== 'apple') return null
   async function go() {
     setBusy(true)
     const next = safeNext(new URLSearchParams(window.location.search).get('next'))
@@ -36,11 +42,11 @@ export default function GoogleButton({ terms = false, pill = false }: { terms?: 
   }
   return (
     <div data-testid="google-signin">
-      <button type="button" onClick={go} disabled={busy} data-testid="google-button"
+      {app === 'apple' ? <AppleButton pill={pill} /> : <button type="button" onClick={go} disabled={busy} data-testid="google-button"
         className={`w-full flex items-center justify-center gap-2.5 ${pill ? 'rounded-full text-[16px] font-black' : 'rounded-2xl text-[15px] font-extrabold'} disabled:opacity-60`}
         style={{ minHeight: pill ? 56 : 52, background: '#ffffff', color: '#1f1f1f', border: '1px solid rgba(15,21,28,.18)' }}>
         <GoogleMark />{busy ? 'Opening Google…' : 'Continue with Google'}
-      </button>
+      </button>}
       {terms && (
         <p className="text-[11.5px] text-center mt-2" style={{ color: 'var(--text-subtle)' }}>
           By continuing you agree to the <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.

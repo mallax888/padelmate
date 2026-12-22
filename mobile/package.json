@@ -1,0 +1,19 @@
+{
+  "name": "padeltech-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The PadelTech iPhone app: a native shell around the website, with phone alerts and Sign in with Apple.",
+  "scripts": {
+    "sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor-community/apple-sign-in": "^7.1.0",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/ios": "^7.6.11",
+    "@capacitor/push-notifications": "^7.0.7",
+    "@capacitor/splash-screen": "^7.0.5"
+  }
+}

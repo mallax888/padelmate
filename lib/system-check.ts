@@ -18,12 +18,16 @@ export function systemChecks(env: Record<string, string | undefined> = process.e
       : { name: 'Emails', state: 'off', detail: 'No emails are sent', fix: 'Add RESEND_API_KEY and RESEND_FROM.' },
     env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? { name: 'Phone alerts', state: 'on', detail: 'Players who allow alerts get them' }
       : { name: 'Phone alerts', state: 'off', detail: 'No phone alerts are sent', fix: 'Add the VAPID keys.' },
+    env.APNS_KEY && env.APNS_KEY_ID && env.APNS_TEAM_ID ? { name: 'iPhone app alerts', state: 'on', detail: 'Alerts reach the iPhone app through Apple' }
+      : { name: 'iPhone app alerts', state: 'warn', detail: 'Off: the iPhone app gets no alerts yet', fix: 'Add APNS_KEY, APNS_KEY_ID and APNS_TEAM_ID (mobile/README.md).' },
     sms && sms !== 'log' ? { name: 'Reminder texts', state: 'on', detail: `Sent through ${sms === 'clicksend' ? 'ClickSend' : 'Twilio'}` }
       : { name: 'Reminder texts', state: 'warn', detail: 'Off: reminders go by app and email only', fix: 'To send texts, set SMS_PROVIDER and that provider’s keys (see lib/sms.ts).' },
     env.CRON_SECRET ? { name: 'Scheduled jobs', state: 'on', detail: 'Reminders and clean-ups can run' }
       : { name: 'Scheduled jobs', state: 'off', detail: 'Reminders and clean-ups cannot run', fix: 'Add CRON_SECRET.' },
     site ? { name: 'Site address in emails and texts', state: /vercel\.app/.test(site) ? 'warn' : 'on', detail: site, ...( /vercel\.app/.test(site) ? { fix: 'Change NEXT_PUBLIC_APP_URL once padeltech.co.nz is set up.' } : {}) }
       : { name: 'Site address in emails and texts', state: 'warn', detail: 'Not set: worked out from each visit', fix: 'Set NEXT_PUBLIC_APP_URL.' },
+    env.APPLE_TEAM_ID ? { name: 'iPhone app link', state: 'on', detail: 'Face ID and links open in the iPhone app' }
+      : { name: 'iPhone app link', state: 'warn', detail: 'Face ID won’t work in the iPhone app yet', fix: 'Add APPLE_TEAM_ID (mobile/README.md).' },
     env.ANDROID_PACKAGE_NAME && env.ANDROID_SHA256_FINGERPRINTS ? { name: 'Android app link', state: 'on', detail: 'The app opens full-screen' }
       : { name: 'Android app link', state: 'warn', detail: 'The Android app would show an address bar', fix: 'Add ANDROID_PACKAGE_NAME and ANDROID_SHA256_FINGERPRINTS (android/README.md).' },
   ]
