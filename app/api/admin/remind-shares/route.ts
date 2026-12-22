@@ -60,5 +60,11 @@ export async function POST(request: Request) {
     body: shareText({ first: first(split.user_id) === 'A player' ? null : first(split.user_id), amount, court, club: getVenue(venueSlug).name,
       when: shortWhen(split.bookings.date, String(split.bookings.start_time)), payUrl: url, stopUrl: stopUrl(origin, split.user_id) }),
   })
-  return NextResponse.json({ ok: true, told: messages.length, texted })
+  // Say who was told, so a tap on Remind isn't a mystery (the booker gets a copy, and it may be the person tapping).
+  const friend = first(split.user_id)
+  const copy = split.invited_by && split.invited_by !== split.user_id
+    ? (split.invited_by === caller.id ? ' You got a copy, as you made the booking.' : ` ${first(split.invited_by)}, who booked, got a copy.`)
+    : ''
+  const summary = `${friend} has been reminded in the app${texted ? ' and by text' : ''}.${copy}`
+  return NextResponse.json({ ok: true, told: messages.length, texted, summary })
 }

@@ -148,7 +148,9 @@ export default function SignupPanel({ t, view, me, initial }: { t: T; view: Sign
   if (mine?.status === 'paid' || (joined && mine && mine.status !== 'waiting' && mine.status !== 'offered')) {
     const share = async () => {
       const url = `${window.location.origin}/tournaments/${t.id}`
-      try { if (navigator.share) await navigator.share({ title: t.name, text: `Join me at ${t.name}`, url }); else { await navigator.clipboard.writeText(url); toast.success('Link copied') } } catch { /* closed */ }
+      // Share sheet where there is one; otherwise copy the link. Always say what happened.
+      if (navigator.share) { try { await navigator.share({ title: t.name, text: `Join me at ${t.name}`, url }); return } catch (e) { if ((e as Error)?.name === 'AbortError') return } }
+      try { await navigator.clipboard.writeText(url); toast.success('Link copied. Paste it to a friend') } catch { toast(`Send this link to a friend: ${url}`, { duration: 8000 }) }
     }
     return (
       <section className="flex flex-col gap-3 text-center" data-testid="signup-in">

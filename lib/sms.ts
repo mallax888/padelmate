@@ -44,7 +44,7 @@ export function providerRequest(p: Exclude<SmsProvider, 'log'>, to: string, body
   if (p === 'clicksend') {
     const auth = Buffer.from(`${env.CLICKSEND_USERNAME}:${env.CLICKSEND_API_KEY}`).toString('base64')
     return { url: 'https://rest.clicksend.com/v3/sms/send', init: { method: 'POST', headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{ source: 'padelmate', to, body, ...(env.SMS_FROM ? { from: env.SMS_FROM } : {}) }] }) } }
+      body: JSON.stringify({ messages: [{ source: 'padeltech', to, body, ...(env.SMS_FROM ? { from: env.SMS_FROM } : {}) }] }) } }
   }
   const auth = Buffer.from(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`).toString('base64')
   const form = new URLSearchParams({ To: to, Body: body })

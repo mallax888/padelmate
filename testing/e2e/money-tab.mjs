@@ -68,6 +68,7 @@ const remindBtn = dp.locator('[data-testid=money-remind]').first()
 if (await remindBtn.count()) {
   await remindBtn.click(); await dp.waitForTimeout(1200)
   ok('Manager: Remind sends', /Sent/.test(await remindBtn.innerText()), await remindBtn.innerText())
+  ok('…and says who was told', await dp.locator('[role=status]').filter({ hasText: /has been reminded in the app/ }).count() > 0)
 } else ok('Manager: Remind sends (nobody owes in this data)', true)
 await visit(dp, `/admin/today?venue=${CLUB}`)
 const todayDollars = (await dp.locator('main').innerText()).match(/\$[  ]?\d[\d,]*/g) ?? []

@@ -1,6 +1,7 @@
 'use client'
 // A game's chat (lib/chat-server.ts): the players' messages, game updates in grey, quick replies, and the buttons
 // that only make sense in a chat about a booking: pay your share, find a 4th on Open play, and "Same time next week?".
+import { whyNot } from '@/lib/why'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
@@ -301,7 +302,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
               style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)', maxHeight: 132 }}
               onChange={e => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px' }}
               onKeyDown={e => { if (e.key === 'Escape' && editing) { e.preventDefault(); cancelEdit() } else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text) } }} />
-            <button type="submit" aria-label={editing ? 'Save' : 'Send'} data-testid="chat-send" disabled={!text.trim() || sending}
+            <button type="submit" aria-label={editing ? 'Save' : 'Send'} data-testid="chat-send" {...whyNot(!sending && !text.trim() && 'Type a message first')} disabled={sending}
               className="w-[46px] h-[46px] rounded-full flex items-center justify-center shrink-0 transition-colors"
               style={text.trim() ? { background: 'var(--lime)', color: '#14181d' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
               {editing
