@@ -603,21 +603,14 @@ body.has-sidebar .support-chat-float { display: none !important; }
 input[type="date"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 
-/* Colour-coded game buttons and weather tiles (option 2): Directions sky, Edit amber, Calendar violet;
-   weather Temp orange, Rain sky, Wind teal. Light first, then dark. On the blue ticket the dark set is always used. */
+/* Coloured icons only (the buttons and tiles stay plain): Directions sky, Edit amber, Calendar violet;
+   weather Temp orange, Rain sky, Wind teal. Light first (deeper shades so they read on white), then dark.
+   On the blue ticket the bright set is always used (components/booking/GameButtons.tsx). */
 :root {
-  --act-dir-bg: #e0f2fe;  --act-dir-fg: #075985;  --act-dir-edge: #7dd3fc;
-  --act-edit-bg: #fef3c7; --act-edit-fg: #92400e; --act-edit-edge: #fcd34d;
-  --act-cal-bg: #ede9fe;  --act-cal-fg: #5b21b6;  --act-cal-edge: #c4b5fd;
-  --wx-temp-bg: #ffedd5;  --wx-temp-fg: #9a3412;
-  --wx-rain-bg: #e0f2fe;  --wx-rain-fg: #075985;
-  --wx-wind-bg: #ccfbf1;  --wx-wind-fg: #115e59;
+  --act-dir-icon: #0284c7; --act-cal-icon: #7c3aed; --act-edit-icon: #d97706;
+  --wx-temp-icon: #ea580c; --wx-rain-icon: #0284c7; --wx-wind-icon: #0d9488;
 }
 .dark {
-  --act-dir-bg: rgba(56,189,248,.18);  --act-dir-fg: #7dd3fc;  --act-dir-edge: rgba(56,189,248,.45);
-  --act-edit-bg: rgba(251,191,36,.16); --act-edit-fg: #fcd34d; --act-edit-edge: rgba(251,191,36,.45);
-  --act-cal-bg: rgba(167,139,250,.18); --act-cal-fg: #c4b5fd;  --act-cal-edge: rgba(167,139,250,.45);
-  --wx-temp-bg: rgba(251,146,60,.14);  --wx-temp-fg: #fdba74;
-  --wx-rain-bg: rgba(56,189,248,.14);  --wx-rain-fg: #7dd3fc;
-  --wx-wind-bg: rgba(45,212,191,.14);  --wx-wind-fg: #5eead4;
+  --act-dir-icon: #7dd3fc; --act-cal-icon: #c4b5fd; --act-edit-icon: #f59e0b;
+  --wx-temp-icon: #fb923c; --wx-rain-icon: #38bdf8; --wx-wind-icon: #2dd4bf;
 }
