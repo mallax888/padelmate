@@ -1,6 +1,7 @@
 'use client'
 // Lessons for players: choose a coach, pick a time (the coach and a court both free), check and pay. A lesson is a
 // booking with the coach on it, paid on the usual blue PAY button.
+import { whyNot } from '@/lib/why'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import ClubPicker from '@/components/ui/ClubPicker'
@@ -104,7 +105,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
           <button key={t} type="button" onClick={() => setTime(t)} aria-pressed={time === t} data-testid="lesson-time"
             className="rounded-[14px] py-3 text-[14.5px] font-extrabold" style={time === t ? PICKED : { ...card, color: 'var(--text-primary)' }}>{fmtClock(t)}</button>))}</div>}
       <p className="text-[12.5px] mt-2.5" style={{ color: 'var(--text-subtle)' }}>Only times when {coach.name.split(' ')[0]} and a court are both free. We book the court for you.</p>
-      <button type="button" disabled={!time} onClick={() => setStep('pay')} className="btn-main btn-main-lime mt-5 disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="lesson-continue">Continue</button>
+      <button type="button" {...whyNot(!time && 'Pick a time first', () => setStep('pay'))} className="btn-main btn-main-lime mt-5" style={{ borderRadius: 16 }} data-testid="lesson-continue">Continue</button>
     </div>
   )
 

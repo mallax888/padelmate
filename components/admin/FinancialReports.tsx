@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -236,9 +237,9 @@ export default function FinancialReports({
         <div className="flex flex-col md:flex-row md:items-center gap-2 w-full md:w-auto">
           <button className="btn-main btn-main-lime md:!w-auto md:px-6 uppercase !text-[13px] tracking-wide" style={{ minHeight: 44 }} data-testid="report-xlsx" disabled={exporting} onClick={downloadExcel}>{exporting ? 'Preparing…' : 'Download Excel'}</button>
           <button className="hidden md:inline-flex items-center justify-center rounded-full px-5 text-[13px] font-extrabold uppercase tracking-wide" style={{ minHeight: 44, border: '1px solid var(--border-strong, var(--border))', color: 'var(--text-primary)' }} data-testid="report-print" onClick={() => window.print()}>Print or save as PDF</button>
-          <button type="button" className="hidden md:inline text-xs font-bold px-1 disabled:opacity-40" data-testid="report-csv-bookings" disabled={summary.bookings === 0}
+          <button type="button" className="hidden md:inline text-xs font-bold px-1 disabled:opacity-40" data-testid="report-csv-bookings"
             style={{ color: 'var(--text-primary)', textDecoration: 'underline' }} title="A plain text file with no formatting, for accounting software"
-            onClick={() => save(file('bookings'), detailedCsv(rows, range, { clubName, venueSlug, currency }))}>Plain CSV</button>
+            {...whyNot(summary.bookings === 0 && 'No bookings in this period to put in a file', () => save(file('bookings'), detailedCsv(rows, range, { clubName, venueSlug, currency })))}>Plain CSV</button>
           <p className="md:hidden text-center text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>PDF and CSV are on the PC</p>
         </div>
       </div>

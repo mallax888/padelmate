@@ -1,4 +1,5 @@
 'use client'
+import { whyNot } from '@/lib/why'
 import Slogan from '@/components/ui/Slogan'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -77,9 +78,9 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
               <p className="text-[13.5px] leading-relaxed" style={MUTED}>Players scan the code, pick a time and pay their share. Put one by the desk, one on the court gate and one in the changing rooms.</p>
               {!live && <p className="text-[12.5px] mt-2 font-bold" style={{ color: 'var(--busy-amber)' }} data-testid="poster-not-live">Your poster prints once your club is switched on for bookings.</p>}
               <div className="flex gap-2 flex-wrap mt-3">
-                <button type="button" disabled={!live} onClick={() => open(posters.dark, 'poster')} className="rounded-[12px] px-4 text-[14px] font-extrabold disabled:opacity-50" style={LIME} data-testid="print-poster">Print A4 poster</button>
-                <button type="button" disabled={!live} onClick={() => open(posters.light, 'poster')} className="rounded-[12px] px-4 text-[14px] font-extrabold disabled:opacity-50" style={GHOST} data-testid="print-poster-light">White poster</button>
-                <button type="button" disabled={!live} onClick={() => open(posters.a5, 'poster')} className="rounded-[12px] px-4 text-[14px] font-extrabold disabled:opacity-50" style={GHOST} data-testid="print-desk-card">Desk card (A5)</button>
+                <button type="button" {...whyNot(!live && 'Your poster prints once your club is switched on for bookings', () => open(posters.dark, 'poster'))} className="rounded-[12px] px-4 text-[14px] font-extrabold" style={LIME} data-testid="print-poster">Print A4 poster</button>
+                <button type="button" {...whyNot(!live && 'Your poster prints once your club is switched on for bookings', () => open(posters.light, 'poster'))} className="rounded-[12px] px-4 text-[14px] font-extrabold" style={GHOST} data-testid="print-poster-light">White poster</button>
+                <button type="button" {...whyNot(!live && 'Your poster prints once your club is switched on for bookings', () => open(posters.a5, 'poster'))} className="rounded-[12px] px-4 text-[14px] font-extrabold" style={GHOST} data-testid="print-desk-card">Desk card (A5)</button>
                 <a href={posters.desk} target="_blank" rel="noreferrer" className="rounded-[12px] px-4 inline-flex items-center text-[14px] font-extrabold" style={GHOST} data-testid="print-desk-guide">Desk guide</a>
               </div>
             </div>

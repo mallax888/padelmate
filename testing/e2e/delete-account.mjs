@@ -35,6 +35,8 @@ sql(`update bookings set status = 'cancelled' where notes = '${NOTE}' and date >
 await visit(p, '/delete-account')
 await p.locator('[data-testid=delete-form]').waitFor({ timeout: 8000 }).catch(() => {})
 ok('The button stays off until DELETE is typed', await p.locator('[data-testid=delete-go]').isDisabled())
+await p.locator('[data-testid=delete-go]').click({ force: true })
+ok('…and a tap on it says to type DELETE (nothing is deleted)', await p.locator('[role=status]').filter({ hasText: /Type DELETE/ }).first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false))
 await p.fill('[data-testid=delete-confirm]', 'delete')
 await p.locator('[data-testid=delete-go]').click()
 await p.locator('[data-testid=delete-done]').waitFor({ timeout: 10000 }).catch(() => {})

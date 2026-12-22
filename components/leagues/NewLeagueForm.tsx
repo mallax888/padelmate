@@ -1,5 +1,6 @@
 'use client'
 // Set up a league once (lib/leagues-server.ts createLeague).
+import { whyNot } from '@/lib/why'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -138,7 +139,7 @@ export default function NewLeagueForm({ clubs, courts, defaultClub, today }: { c
       </div>
 
       {/* Grey until there's a name and room for matches (a faded lime reads as olive on dark). */}
-      <button type="button" className="btn-main btn-main-lime" disabled={busy || !name.trim() || !room} onClick={save} data-testid="league-save"
+      <button type="button" className="btn-main btn-main-lime aria-disabled:!opacity-100" {...whyNot(!busy && (!name.trim() ? 'Give the league a name first' : !room && 'Pick at least one court and a time long enough for a match'), save)} disabled={busy} data-testid="league-save"
         style={{ borderRadius: 999, ...(!name.trim() || !room ? { background: 'var(--bg-raised)', color: 'var(--text-muted)', borderColor: 'var(--border)', opacity: 1 } : {}) }}>
         {busy ? 'Saving…' : 'Open sign-ups'}
       </button>

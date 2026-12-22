@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -53,8 +54,8 @@ function Progress({ done }: { done: number }) {
   )
 }
 
-const Primary = ({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) => (
-  <button type="button" onClick={onClick} disabled={disabled}
+const Primary = ({ children, onClick, disabled, why }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; why?: string | false }) => (
+  <button type="button" {...whyNot(!disabled && why, onClick)} disabled={disabled}
     className="btn-main mt-4">{children}</button>
 )
 const Ghost = ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => (
@@ -294,7 +295,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
           </>
         )}
         <Ghost onClick={() => { void addAnother() }}>+ Add another court</Ghost>
-        {!bento && <Primary disabled={courts.length === 0} onClick={() => setStep('home')}>Continue</Primary>}
+        {!bento && <Primary why={courts.length === 0 && 'Add at least one court first'} onClick={() => setStep('home')}>Continue</Primary>}
 </>
   const regularsCard = regulars ? (
 <div className="rounded-[20px] p-5" style={card} data-testid="regulars-rules">

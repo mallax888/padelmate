@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import type { ReactNode } from 'react'
 import { FLOW_FRAME } from '@/lib/flow-frame'
 
@@ -48,9 +49,10 @@ export function AskCard({ n, total, title, subtitle, children }: { n: number; to
 }
 
 // The full-width button that moves to the next question or finishes the page.
-export function FlowButton({ children, onClick, disabled, testId }: { children: ReactNode; onClick: () => void; disabled?: boolean; testId?: string }) {
+// `why`: it can't be used yet; a tap says why. `disabled` is only for while it's saving.
+export function FlowButton({ children, onClick, disabled, why, testId }: { children: ReactNode; onClick: () => void; disabled?: boolean; why?: string | false | null; testId?: string }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} data-testid={testId} className="btn-main">
+    <button type="button" {...whyNot(!disabled && why, onClick)} disabled={disabled} data-testid={testId} className="btn-main">
       {children}
     </button>
   )

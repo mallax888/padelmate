@@ -1,4 +1,5 @@
 'use client'
+import { whyNot } from '@/lib/why'
 import SignupFields, { DEFAULT_SIGNUP, signupPayload, type SignupForm } from '@/components/tournaments/SignupFields'
 
 import { useMemo, useState } from 'react'
@@ -64,7 +65,7 @@ function FormatCard({ id, name, blurb, note, tag, on, disabled, badge, onClick, 
   badge?: string; onClick: () => void; testId: string
 }) {
   return (
-    <button type="button" disabled={disabled} aria-pressed={on} onClick={onClick} data-testid={testId}
+    <button type="button" {...whyNot(disabled && (badge === 'Coming soon' ? `${name} is coming soon` : `${name} needs a one-off set-up first`), onClick)} aria-pressed={on} data-testid={testId}
       className="text-left rounded-[18px] p-3 transition-colors disabled:opacity-60 w-full flex gap-3 items-start"
       style={{ background: on ? 'rgba(212,245,60,.08)' : 'var(--bg-surface)', border: `1.5px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
       <span aria-hidden className="shrink-0 grid place-items-center rounded-[14px] text-[22px]" style={{ width: 44, height: 44, background: 'var(--bg-raised)' }}>{FORMAT_ICON[id] ?? '🎾'}</span>
@@ -266,7 +267,7 @@ export default function NewTournamentForm({
                 </div>
               </div>
             )}
-            <FlowButton onClick={nextStep} disabled={!whereReady} testId="flow-continue">Continue</FlowButton>
+            <FlowButton onClick={nextStep} why={!venueSlug ? 'Pick a club first' : courts.length === 0 && 'Pick at least one court for the day'} testId="flow-continue">Continue</FlowButton>
           </AskCard>
         )}
 
@@ -347,7 +348,7 @@ export default function NewTournamentForm({
             <button type="button" onClick={() => setShowAll(v => !v)} data-testid="see-all-formats" className="text-[13px] font-bold self-start" style={{ color: 'var(--brand-primary-text)' }}>
               {showAll ? '‹ Back to the suggestions' : `See all ${FORMATS.length} formats ›`}
             </button>
-            <FlowButton onClick={nextStep} disabled={!usable(format)} testId="flow-continue">Continue with {info.name}</FlowButton>
+            <FlowButton onClick={nextStep} why={!usable(format) && `${info.name} isn't available yet. Pick another format`} testId="flow-continue">Continue with {info.name}</FlowButton>
           </AskCard>
         )}
 
@@ -463,7 +464,7 @@ export default function NewTournamentForm({
               </div>
             </div>
             <SignupFields value={signup} onChange={setSignup} perCourt={courts.length ? courts.length * 4 : undefined} />
-            <FlowButton onClick={create} disabled={saving || !usable(format)} testId="create-tournament">{saving ? 'Creating…' : signup.signupOpen ? 'Create and open sign-ups' : 'Create tournament'}</FlowButton>
+            <FlowButton onClick={create} disabled={saving} why={!usable(format) && `${info.name} isn't available yet. Pick another format`} testId="create-tournament">{saving ? 'Creating…' : signup.signupOpen ? 'Create and open sign-ups' : 'Create tournament'}</FlowButton>
             {isPairFormat(format) && <p className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>Next you will make the pairs: a random draw, balanced by level, or picked by hand.</p>}
           </AskCard>
         )}

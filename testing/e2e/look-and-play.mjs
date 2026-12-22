@@ -59,6 +59,18 @@ try {
   const cel = p.page.locator('[data-testid=booked-celebration]')
   ok('after booking: Tell your group (WhatsApp) and Add to calendar', /wa\.me/.test(await cel.locator('[data-testid=booked-share]').getAttribute('href') ?? '') && await cel.locator('[data-testid=booked-next] >> text=/calendar/i').count() === 1)
   ok('…and no Done button', !/\bDone\b/.test(await cel.innerText()))
+  {
+    // The WhatsApp message: message A, with a full link (https://…) that opens, not just "/c/…".
+    const msg = decodeURIComponent((await cel.locator('[data-testid=booked-share]').getAttribute('href') ?? '').split('text=')[1] ?? '')
+    ok('…the message says when, where and has a full link', /Padel is on!/.test(msg) && /📅 .+ · .+ – .+/.test(msg) && /📍 /.test(msg) && /https?:\/\/[^\s]+\/(g|join)\/[\w-]+/.test(msg), msg)
+    const gm = msg.match(/https?:\/\/[^\s]+\/g\/[\w-]+/)
+    if (gm) {
+      const html = await (await fetch(gm[0].replace(/^https?:\/\/[^/]+/, BASE))).text()
+      ok('…the game link has a preview picture for WhatsApp', /property="og:image"[^>]+\/g\/[\w-]+\/card/.test(html))
+      const img = await fetch(gm[0].replace(/^https?:\/\/[^/]+/, BASE) + '/card')
+      ok('…and the picture loads', img.status === 200 && /image\/png/.test(img.headers.get('content-type') ?? ''))
+    }
+  }
   await cel.locator('[data-testid=booked-done]').click(); await p.page.waitForURL(u => !u.search.includes('payment'), { timeout: 8000 }).catch(() => {})
   ok('the ✕ puts it away', await p.page.locator('[data-testid=booked-celebration]').count() === 0)
 

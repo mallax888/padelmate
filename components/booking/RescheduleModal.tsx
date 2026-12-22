@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
@@ -139,8 +140,7 @@ export default function RescheduleModal({
               <button
                 key={t}
                 type="button"
-                disabled={!available}
-                onClick={() => setTime(t)}
+                {...whyNot(!available && "That time isn't free. Pick another one", () => setTime(t))}
                 className="text-xs font-semibold py-1.5 rounded-lg"
                 style={{
                   background: selected ? 'var(--brand-primary)' : 'var(--bg-raised)',

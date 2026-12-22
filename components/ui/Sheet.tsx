@@ -1,6 +1,7 @@
 'use client'
 // One frame for every pop-up: a small blue label, a plain question, the choices, then Cancel (grey, left) and the
 // action (lime, right) saying exactly what it will do. Centred on a computer; slides up from the bottom on a phone.
+import { whyNot } from '@/lib/why'
 import { useEffect, type ReactNode } from 'react'
 
 const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' } as const
@@ -22,9 +23,9 @@ export function Choice({ on, onClick, children, testId }: { on: boolean; onClick
   )
 }
 
-export default function Sheet({ label, title, onClose, children, action, onAction, busy = false, disabled = false, cancelText = 'Cancel', testId }: {
+export default function Sheet({ label, title, onClose, children, action, onAction, busy = false, disabled = false, why, cancelText = 'Cancel', testId }: {
   label: string; title: string; onClose: () => void; children: ReactNode
-  action: string; onAction: () => void; busy?: boolean; disabled?: boolean; cancelText?: string; testId?: string
+  action: string; onAction: () => void; busy?: boolean; disabled?: boolean; /** What's missing: a tap on the greyed-out button says it. */ why?: string | false | null; cancelText?: string; testId?: string
 }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -49,7 +50,7 @@ export default function Sheet({ label, title, onClose, children, action, onActio
         {/* Pinned to the bottom of the pop-up, so the buttons are always in reach on a phone however long it is. */}
         <div className="grid grid-cols-[1fr_2fr] gap-3 mt-6 sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-1" style={{ background: 'var(--bg-surface)' }}>
           <button type="button" onClick={onClose} className="btn-main" style={{ borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }} data-testid="sheet-cancel">{cancelText}</button>
-          <button type="button" onClick={onAction} disabled={busy || disabled} className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="sheet-action">{busy ? 'Saving…' : action}</button>
+          <button type="button" {...whyNot(!busy && (why || (disabled && 'Fill in the details above first')), onAction)} disabled={busy} className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="sheet-action">{busy ? 'Saving…' : action}</button>
         </div>
       </div>
     </div>

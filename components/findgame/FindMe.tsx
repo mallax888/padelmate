@@ -2,6 +2,7 @@
 
 // Find me a game: tap when you're free, pick your clubs and friendly or competitive, and we look. While we look, a
 // calm "We're on it" screen; the moment a game is found it opens.
+import { whyNot } from '@/lib/why'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -145,8 +146,8 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
             ...PARTS.map(p => {
               const on = picked.has(key(d, p)), ok = usable(d, p)
               return (
-                <button key={key(d, p)} type="button" onClick={() => toggle(d, p)} disabled={!ok} aria-pressed={on} aria-label={`${d} ${PART_LABEL[p]}`} data-testid="fmg-cell"
-                  className="rounded-[11px] flex items-center justify-center transition-colors disabled:opacity-30" style={{ height: 40, background: on ? 'var(--brand-primary)' : 'var(--bg-raised)', border: `1px solid ${on ? 'var(--brand-primary)' : 'var(--border)'}`, color: '#fff' }}>
+                <button key={key(d, p)} type="button" {...whyNot(!ok && 'That time has already passed', () => toggle(d, p))} aria-pressed={on} aria-label={`${d} ${PART_LABEL[p]}`} data-testid="fmg-cell"
+                  className="rounded-[11px] flex items-center justify-center transition-colors aria-disabled:!opacity-30" style={{ height: 40, background: on ? 'var(--brand-primary)' : 'var(--bg-raised)', border: `1px solid ${on ? 'var(--brand-primary)' : 'var(--border)'}`, color: '#fff' }}>
                   {on && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
                 </button>
               )
@@ -208,7 +209,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
 
       {/* The button stays at the bottom of the screen and says what you picked. */}
       <div className="fixed z-30 left-0 right-0 px-3 pt-4 pb-2 bottom-[calc(64px+env(safe-area-inset-bottom))] md:static md:z-auto md:px-0 md:pt-0 md:pb-0 md:mt-6 md:!bg-none" data-testid="fmg-go-bar" style={{ background: 'linear-gradient(180deg, transparent, var(--bg-base) 40%)' }}>
-        <button type="button" onClick={save} disabled={busy || !count || !venues.length} data-testid="fmg-go"
+        <button type="button" {...whyNot(!busy && (!venues.length ? 'Pick at least one club' : !count && 'Tap at least one time you can play'), save)} disabled={busy} data-testid="fmg-go"
           className="w-full rounded-full flex items-center justify-between gap-3 pl-6 pr-2 text-left disabled:opacity-100"
           style={{ minHeight: 60, background: ready ? 'var(--lime)' : 'var(--bg-raised)', color: ready ? '#14181d' : 'var(--text-muted)', boxShadow: ready ? '0 10px 28px rgba(212,245,60,.25)' : 'none', border: ready ? 'none' : '1px solid var(--border)' }}>
           <span className="min-w-0">

@@ -1,4 +1,5 @@
 'use client'
+import { whyNot } from '@/lib/why'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
@@ -271,9 +272,9 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
         <button type="button" onClick={confirm} disabled={saving} data-testid="score-confirm" className="rounded-full py-3.5 font-extrabold text-[15px]" style={{ background: 'var(--lime)', color: '#0b1220' }}>{saving ? 'Saving…' : `Confirm ${s.a} – ${s.b}`}</button>
       ) : null}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={undo} disabled={!history.length || saving} data-testid="score-undo" className="rounded-full py-2.5 text-[14px] font-bold disabled:opacity-40" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>↶ Undo</button>
+        <button type="button" {...whyNot(!saving && !history.length && 'Nothing to undo yet', undo)} disabled={saving} data-testid="score-undo" className="rounded-full py-2.5 text-[14px] font-bold disabled:opacity-40" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>↶ Undo</button>
         {mode === 'tap'
-          ? <button type="button" onClick={() => speak(spokenScore(s))} disabled={!canSpeak()} data-testid="score-read" className="rounded-full py-2.5 text-[14px] font-bold disabled:opacity-40" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>🔊 Read score</button>
+          ? <button type="button" {...whyNot(!canSpeak() && "Reading the score out isn't available in this browser", () => speak(spokenScore(s)))} data-testid="score-read" className="rounded-full py-2.5 text-[14px] font-bold" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>🔊 Read score</button>
           : <button type="button" onClick={() => setMode('tap')} className="rounded-full py-2.5 text-[14px] font-bold" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>Tap instead</button>}
       </div>
     </>

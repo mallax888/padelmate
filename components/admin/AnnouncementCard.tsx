@@ -1,5 +1,6 @@
 'use client'
 
+import { whyNot } from '@/lib/why'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -72,7 +73,7 @@ export default function AnnouncementCard({ venueSlug, venueName, groups, onGroup
           </>
         )}
         <p className="text-sm" style={muted}>{who === 'all' ? <>{groups ? 'A closure, an event or news.' : `Tell everyone who plays at ${venueName} about a closure, an event or news.`}{info && info.available ? ` Reaches ${info.reach} ${info.reach === 1 ? 'person' : 'people'}.` : ''}{groups ? ' It can also sit on their Home screen.' : ''}</> : `A note to just these players, by app notification and, if you like, email.`}</p>
-        <button type="button" onClick={() => (who === 'all' ? setOpen(true) : onGroup?.(who))} className="btn-main btn-main-lime mt-3" data-testid="announce-open" disabled={who === 'all' && info !== null && !info.available}>
+        <button type="button" {...whyNot(who === 'all' && info !== null && !info.available && "Messages to everyone aren't switched on for your club yet", () => (who === 'all' ? setOpen(true) : onGroup?.(who)))} className="btn-main btn-main-lime mt-3" data-testid="announce-open">
           {who === 'all' && info !== null && !info.available ? 'Not switched on yet' : groups ? 'Write a message \u2192' : 'Write a message'}
         </button>
         {groups && info?.recent?.[0] && <div className="text-[12px] mt-4 pt-3" style={{ ...muted, borderTop: '1px solid var(--border)' }} data-testid="last-sent">Last sent: <b style={{ color: 'var(--text-primary)' }}>{info.recent[0].title}</b> · {ageLabel(info.recent[0].created_at, Date.now())}</div>}
