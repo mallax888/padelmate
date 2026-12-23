@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import SystemCheck from '@/components/platform/SystemCheck'
 import { systemChecks } from '@/lib/system-check'
 import { redirect } from 'next/navigation'
@@ -16,6 +17,7 @@ import { applyDueFeeChanges, loadFeeHistory } from '@/lib/fee-changes-server'
 import { canChangeFees } from '@/lib/fee-changes'
 import { venueClock } from '@/lib/today'
 import { syncClubs } from '@/lib/clubs-sync'
+import { launchChecklistOpen } from '@/lib/launch-checklist-server'
 
 export const metadata = { title: 'Clubs and fees' }
 export const dynamic = 'force-dynamic'
@@ -25,6 +27,7 @@ export default async function PlatformPage() {
   const caller = await loadTeamCaller()
   if (!caller) redirect('/club/login')
   if (!isPlatformAdmin(caller)) redirect('/')
+  const launchOpen = await launchChecklistOpen()
   await syncClubs({ force: true }) // the latest club list: approving checks whether a club is already on it
 
   const { data, error } = await (createAdminClient() as any).from('club_requests').select('*').order('created_at', { ascending: false }).limit(100)
@@ -72,6 +75,10 @@ export default async function PlatformPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
         <ClubsLive clubs={liveClubs} ready={!liveError} soonReady={!soonProbe.error} />
         <div className="flex flex-col gap-4">
+          {launchOpen && <Link href="/platform/launch" data-testid="launch-link" className="rounded-[20px] p-4 flex items-center justify-between gap-3" style={{ background: 'linear-gradient(135deg,#1e3a8a,#2563eb)', color: '#fff', boxShadow: 'var(--shadow-float)' }}>
+            <span><span className="block text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'rgba(255,255,255,.75)' }}>Launch</span><span className="block text-[15px] font-extrabold">Launch checklist</span></span>
+            <span className="text-[13px] font-extrabold" style={{ color: 'var(--lime)' }}>Open ›</span>
+          </Link>}
           <SystemCheck checks={systemChecks()} />
           {error ? <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Club requests aren&apos;t switched on yet: the database change 033 has not been run.</p> : <ClubRequests requests={requests} venues={venues} />}
           <div className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
