@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import SystemCheck from '@/components/platform/SystemCheck'
 import { systemChecks } from '@/lib/system-check'
 import { redirect } from 'next/navigation'
@@ -72,6 +73,10 @@ export default async function PlatformPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
         <ClubsLive clubs={liveClubs} ready={!liveError} soonReady={!soonProbe.error} />
         <div className="flex flex-col gap-4">
+          <Link href="/platform/launch" data-testid="launch-link" className="rounded-[20px] p-4 flex items-center justify-between gap-3" style={{ background: 'linear-gradient(135deg,#1e3a8a,#2563eb)', color: '#fff', boxShadow: 'var(--shadow-float)' }}>
+            <span><span className="block text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'rgba(255,255,255,.75)' }}>Launch</span><span className="block text-[15px] font-extrabold">Launch checklist</span></span>
+            <span className="text-[13px] font-extrabold" style={{ color: 'var(--lime)' }}>Open ›</span>
+          </Link>
           <SystemCheck checks={systemChecks()} />
           {error ? <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Club requests aren&apos;t switched on yet: the database change 033 has not been run.</p> : <ClubRequests requests={requests} venues={venues} />}
           <div className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>

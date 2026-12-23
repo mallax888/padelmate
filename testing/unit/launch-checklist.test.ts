@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict'
+import { buildChecklist, allItems, isDone, manualKeys, launchDate, daysToGo } from '../../lib/launch-checklist'
+
+const none = { liveClubs: [], stripeReady: [], teamClubs: [], pricedClubs: [] }
+// Nothing set: no auto step is done, no hand step is done.
+const empty = allItems(buildChecklist({}, none, {}))
+assert.equal(empty.filter(isDone).length, 0)
+assert.ok(empty.length >= 25, 'every section has its steps')
+assert.equal(new Set(empty.map(i => i.key)).size, empty.length, 'keys are unique')
+
+// Test mode is a warning, live is done; never shows a key.
+const test = allItems(buildChecklist({ STRIPE_SECRET_KEY: 'sk_test_abc123' }, none, {}))
+assert.equal(test.find(i => i.key === 'stripe-live')!.auto, 'warn')
+assert.ok(!JSON.stringify(test).includes('sk_test_abc123'), 'no key in the checklist')
+assert.equal(allItems(buildChecklist({ STRIPE_SECRET_KEY: 'sk_live_x' }, none, {})).find(i => i.key === 'stripe-live')!.auto, 'on')
+
+// Site and email address.
+const env = { NEXT_PUBLIC_APP_URL: 'https://padelclub-nz.vercel.app', RESEND_FROM: 'PadelTech <hello@padeltech.co.nz>' }
+const e = allItems(buildChecklist(env, none, {}))
+assert.equal(e.find(i => i.key === 'site')!.auto, 'warn')
+assert.equal(e.find(i => i.key === 'email-from')!.auto, 'on')
+assert.equal(allItems(buildChecklist({ NEXT_PUBLIC_APP_URL: 'https://padeltech.co.nz/' }, none, {})).find(i => i.key === 'site')!.auto, 'on')
+
+// Pilot club: done only when every live club has it.
+const facts = { liveClubs: ['a', 'b'], stripeReady: ['a'], teamClubs: ['a', 'b'], pricedClubs: ['a', 'b'] }
+const c = allItems(buildChecklist({}, facts, {}))
+assert.equal(c.find(i => i.key === 'club-live')!.auto, 'on')
+assert.equal(c.find(i => i.key === 'club-stripe')!.auto, 'warn')
+assert.equal(c.find(i => i.key === 'club-team')!.auto, 'on')
+
+// Hand ticks.
+const t = allItems(buildChecklist({}, none, { company: { done: true, by: 'MP', at: '2027-01-05T00:00:00Z' } }))
+assert.equal(isDone(t.find(i => i.key === 'company')!), true)
+assert.ok(manualKeys().includes('company') && !manualKeys().includes('stripe-live'), 'only hand steps can be ticked')
+
+// Launch day.
+assert.equal(launchDate({}), '2027-02-28'); assert.equal(launchDate({ LAUNCH_DATE: '2027-03-15' }), '2027-03-15'); assert.equal(launchDate({ LAUNCH_DATE: 'soon' }), '2027-02-28')
+assert.equal(daysToGo('2027-02-27', '2027-02-28'), 1); assert.equal(daysToGo('2026-12-23', '2027-02-28'), 67); assert.equal(daysToGo('2027-03-01', '2027-02-28'), -1)
+console.log('launch checklist: all passed')

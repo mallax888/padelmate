@@ -1,0 +1,45 @@
+{
+	"appId": "nz.padeltech.app",
+	"appName": "PadelTech",
+	"webDir": "www",
+	"server": {
+		"url": "https://padelclub-nz.vercel.app",
+		"allowNavigation": [
+			"padelclub-nz.vercel.app",
+			"padeltech.co.nz",
+			"*.padeltech.co.nz",
+			"checkout.stripe.com",
+			"*.stripe.com",
+			"*.supabase.co",
+			"appleid.apple.com"
+		],
+		"errorPath": "offline.html"
+	},
+	"ios": {
+		"contentInset": "never",
+		"scheme": "PadelTech",
+		"backgroundColor": "#1F2328",
+		"limitsNavigationsToAppBoundDomains": false
+	},
+	"plugins": {
+		"SplashScreen": {
+			"launchShowDuration": 600,
+			"backgroundColor": "#1F2328",
+			"showSpinner": false
+		},
+		"PushNotifications": {
+			"presentationOptions": [
+				"badge",
+				"sound",
+				"alert"
+			]
+		}
+	},
+	"packageClassList": [
+		"SignInWithApple",
+		"AppPlugin",
+		"HapticsPlugin",
+		"PushNotificationsPlugin",
+		"SplashScreenPlugin"
+	]
+}

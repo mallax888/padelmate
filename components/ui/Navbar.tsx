@@ -94,6 +94,9 @@ const ICONS: Record<string, JSX.Element> = {
   '/platform': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
   ),
+  '/platform/launch': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 15h8"/></svg>
+  ),
   '/tournaments': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3a2 2 0 0 1-2 4M7 5H4a2 2 0 0 0 2 4"/><circle cx="12" cy="9" r="2.2"/></svg>
   ),
@@ -495,6 +498,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                   <SidebarGroupLabel>Platform admin</SidebarGroupLabel>
                   <div className="flex flex-col gap-0.5">
                     <SidebarLink href="/platform" label="Clubs and fees" active={pathname === '/platform'} />
+                    <SidebarLink href="/platform/launch" label="Launch checklist" active={pathname === '/platform/launch'} />
                   </div>
                 </>
               )}
@@ -568,7 +572,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                           { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => withMoney || i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
                           { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM] },
                         ]),
-                    ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }] }] : []),
+                    ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, { href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] }] : []),
                   ]
                 : [{ label: null as string | null, items: NAV_ITEMS as { href: string; label: string; tab?: string | null }[] }]
               ).map(section => (
