@@ -3,7 +3,7 @@ import BackLink from '@/components/ui/BackLink'
 import { loadTeamCaller } from '@/lib/team-server'
 import { isPlatformAdmin } from '@/lib/club-access'
 import { loadLaunchChecklist } from '@/lib/launch-checklist-server'
-import { launchDate, daysToGo } from '@/lib/launch-checklist'
+import { launchDate, daysToGo, allItems, isDone } from '@/lib/launch-checklist'
 import { venueClock } from '@/lib/today'
 import LaunchChecklist from '@/components/platform/LaunchChecklist'
 
@@ -16,6 +16,7 @@ export default async function LaunchPage() {
   if (!caller) redirect('/club/login')
   if (!isPlatformAdmin(caller)) redirect('/')
   const { sections, ready } = await loadLaunchChecklist()
+  if (allItems(sections).every(isDone)) redirect('/platform')
   const launch = launchDate()
   const days = daysToGo(venueClock('auckland-takapuna', Date.now()).date, launch)
   const month = new Date(launch + 'T00:00:00Z').toLocaleDateString('en-NZ', { month: 'long', timeZone: 'UTC' })

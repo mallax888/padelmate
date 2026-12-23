@@ -5,6 +5,7 @@ import { cookies, headers } from 'next/headers'
 import Navbar from '@/components/ui/Navbar'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { isPlatformAdmin, splitOn } from '@/lib/club-access'
+import { launchChecklistOpen } from '@/lib/launch-checklist-server'
 import { VIEW_COOKIE, modesFor, resolveViewMode } from '@/lib/view-mode'
 import { switcherView } from '@/lib/multi-club-server'
 import ClubSwitcher from '@/components/club/ClubSwitcher'
@@ -50,11 +51,14 @@ export default async function AppLayout({
   // An investor in Manager view sees just their clubs: no money leaderboard, no adding clubs.
   const switcher = clubs && viewMode !== 'owner' ? { ...clubs, investor: false, pending: [] } : clubs
 
+  const isPlatform = isPlatformAdmin({ role: (profile as any)?.role, reach: { venueSlug: (profile as any)?.managed_venue_slug ?? null, country: (profile as any)?.managed_venue_slug ? null : (profile as any)?.managed_country ?? null }, email: session!.user.email ?? null })
+  const launchOpen = isPlatform ? await launchChecklistOpen() : false
+
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg-base)' }}>
       <LaunchHome />
       <ViewSwitchedNote />
-      <Navbar viewMode={viewMode} modes={modesFor((profile as any)?.role, splitOn())} managerMoney={managerMoney} isPlatform={isPlatformAdmin({ role: (profile as any)?.role, reach: { venueSlug: (profile as any)?.managed_venue_slug ?? null, country: (profile as any)?.managed_venue_slug ? null : (profile as any)?.managed_country ?? null }, email: session!.user.email ?? null })} />
+      <Navbar viewMode={viewMode} modes={modesFor((profile as any)?.role, splitOn())} managerMoney={managerMoney} isPlatform={isPlatform} launchOpen={launchOpen} />
       {/* md:ml offsets the fixed desktop sidebar; the inner wrapper keeps the
           content width, centred on every screen so no page sits to one side, however wide it is. */}
       <main className="md:ml-[220px] px-3 sm:px-4 md:px-8 pt-6 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-6 overflow-x-hidden">

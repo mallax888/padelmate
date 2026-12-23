@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase-admin'
-import { buildChecklist, type Facts, type Section, type Tick } from '@/lib/launch-checklist'
+import { buildChecklist, allItems, isDone, type Facts, type Section, type Tick } from '@/lib/launch-checklist'
 
 // Loads the launch checklist: the hand ticks (database 077) plus live facts about the clubs. ready = false when the
 // database change has not been run yet (the auto steps still show; ticking is refused with a clear message).
@@ -22,4 +22,10 @@ export async function loadLaunchChecklist(): Promise<{ sections: Section[]; read
     pricedClubs: uniq(courtRes.data, 'venue_slug'),
   }
   return { sections: buildChecklist(process.env, facts, ticks), ready: !ticksRes.error }
+}
+
+// Once every step is done the checklist has done its job: its card and menu item go away by themselves.
+export async function launchChecklistOpen(): Promise<boolean> {
+  const { sections } = await loadLaunchChecklist()
+  return !allItems(sections).every(isDone)
 }

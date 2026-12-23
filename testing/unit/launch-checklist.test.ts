@@ -36,4 +36,13 @@ assert.ok(manualKeys().includes('company') && !manualKeys().includes('stripe-liv
 // Launch day.
 assert.equal(launchDate({}), '2027-02-28'); assert.equal(launchDate({ LAUNCH_DATE: '2027-03-15' }), '2027-03-15'); assert.equal(launchDate({ LAUNCH_DATE: 'soon' }), '2027-02-28')
 assert.equal(daysToGo('2027-02-27', '2027-02-28'), 1); assert.equal(daysToGo('2026-12-23', '2027-02-28'), 67); assert.equal(daysToGo('2027-03-01', '2027-02-28'), -1)
+// Everything done (all switched on, every club ready, every hand step ticked): the checklist is finished, so it hides.
+const fullEnv = { STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_WEBHOOK_SECRET: 'w', NEXT_PUBLIC_APP_URL: 'https://padeltech.co.nz', RESEND_API_KEY: 'r',
+  RESEND_FROM: 'hello@padeltech.co.nz', CRON_SECRET: 'c', NEXT_PUBLIC_VAPID_PUBLIC_KEY: 'v', VAPID_PRIVATE_KEY: 'v', SMS_PROVIDER: 'clicksend',
+  NEXT_PUBLIC_SENTRY_DSN: 's', NEXT_PUBLIC_GOOGLE_SIGNIN: 'on' }
+const ready = { liveClubs: ['a'], stripeReady: ['a'], teamClubs: ['a'], pricedClubs: ['a'] }
+const ticked = Object.fromEntries(manualKeys().map(k => [k, { done: true, by: 'MP', at: null }]))
+assert.equal(allItems(buildChecklist(fullEnv, ready, ticked)).every(isDone), true, 'all done → finished')
+const oneLeft = { ...ticked, 'real-test': { done: false, by: null, at: null } }
+assert.equal(allItems(buildChecklist(fullEnv, ready, oneLeft)).every(isDone), false, 'one step left → still shown')
 console.log('launch checklist: all passed')

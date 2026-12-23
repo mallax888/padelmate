@@ -261,7 +261,7 @@ function SidebarGroupLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function Navbar({ viewMode = 'player', modes = ['player'], isPlatform = false, managerMoney = false }: { viewMode?: ViewMode; modes?: ViewMode[]; isPlatform?: boolean; managerMoney?: boolean }) {
+export default function Navbar({ viewMode = 'player', modes = ['player'], isPlatform = false, launchOpen = false, managerMoney = false }: { viewMode?: ViewMode; modes?: ViewMode[]; isPlatform?: boolean; launchOpen?: boolean; managerMoney?: boolean }) {
   const isOwner = viewMode === 'owner'
   const withMoney = !isOwner && managerMoney
   const tabItems = isOwner ? OWNER_TAB_ITEMS : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS
@@ -498,7 +498,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                   <SidebarGroupLabel>Platform admin</SidebarGroupLabel>
                   <div className="flex flex-col gap-0.5">
                     <SidebarLink href="/platform" label="Clubs and fees" active={pathname === '/platform'} />
-                    <SidebarLink href="/platform/launch" label="Launch checklist" active={pathname === '/platform/launch'} />
+                    {launchOpen && <SidebarLink href="/platform/launch" label="Launch checklist" active={pathname === '/platform/launch'} />}
                   </div>
                 </>
               )}
@@ -572,7 +572,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                           { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => withMoney || i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
                           { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM] },
                         ]),
-                    ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, { href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] }] : []),
+                    ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, ...(launchOpen ? [{ href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] : [])] }] : []),
                   ]
                 : [{ label: null as string | null, items: NAV_ITEMS as { href: string; label: string; tab?: string | null }[] }]
               ).map(section => (
