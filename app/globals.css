@@ -33,6 +33,7 @@
   --brand-primary:      #1F5FB5;
   --brand-primary-on:   #FFFFFF;
   --brand-primary-text: #1B57A6;
+  --lime-text:          #4d7c0f; /* lime as text or a tick on a light background */
   --brand-accent:       #D8380F;
   --brand-accent-on:    #FFFFFF;
   --brand-primary-muted:#1F5FB526;
@@ -111,6 +112,7 @@
   --brand-primary:      #2F70CC;
   --brand-primary-on:   #FFFFFF;
   --brand-primary-text: #86BBF7;
+  --lime-text:          #d4f53c;
   --label-blue:         #9cc2ff;
   --busy-amber:         #ffb547;
   --team2:              #ffb547;
