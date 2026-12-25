@@ -50,12 +50,21 @@ export const moneyLevel = (role: string | null | undefined, mode: ViewMode | nul
   isOwnerRole(role) && mode === 'owner' ? 'full' : role === 'staff' && mode === 'manager' && managerMoney ? 'today' : 'none'
 export const MODE_LABEL: Record<ViewMode, string> = { player: 'Player', manager: 'Manager', owner: 'Investor' }
 
+// What the switch offers: the three sides of the app, plus Admin for whoever runs PadelTech itself (platform admins
+// only: Clubs and fees, Launch checklist). Admin is remembered in the same cookie; everywhere else it reads as the
+// person's club side, so only the menu and the home screen change.
+export type SwitchMode = ViewMode | 'admin'
+export const SWITCH_LABEL: Record<SwitchMode, string> = { ...MODE_LABEL, admin: 'Admin' }
+export const ADMIN_HOME = '/platform'
+export const switchHome = (mode: SwitchMode): string => (mode === 'admin' ? ADMIN_HOME : homePathFor(mode))
+export const isAdminView = (cookieValue: string | null | undefined, platform: boolean): boolean => platform && cookieValue === 'admin'
+
 export const homePathFor = (mode: ViewMode): string => (mode === 'owner' ? '/admin/money' : mode === 'manager' ? '/admin/today' : '/home')
 
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
 
 // Browser only.
-export function rememberViewMode(mode: ViewMode) {
+export function rememberViewMode(mode: SwitchMode) {
   if (typeof document === 'undefined') return
   const secure = window.location.protocol === 'https:' ? '; Secure' : ''
   document.cookie = `${VIEW_COOKIE}=${mode}; Max-Age=${ONE_YEAR_SECONDS}; Path=/; SameSite=Lax${secure}`

@@ -1,108 +1,104 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { MODE_LABEL, homePathFor, rememberViewMode, type ViewMode } from '@/lib/view-mode'
+import { SWITCH_LABEL, switchHome, rememberViewMode, type SwitchMode } from '@/lib/view-mode'
 
-const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
-
-// "View the app as Player · Manager · Owner". Only ever rendered for club accounts, who are the only
-// people with more than one side: owners get all three, managers Player and Manager. The choice is
-// remembered (cookie) so the next visit opens on the same side.
-const MODE_TEXT: Record<ViewMode, string> = {
-  player: 'Book a court, open play, my games',
-  manager: 'Run the day: Today, board, bookings, players',
-  owner: 'Is the club making money? Reports, prices, team',
+// "Viewing as" card: one card says which side of the app you're in; tap it for a short list of the others, each with
+// what it's for. On a computer the list opens above the card; on a phone it slides up from the bottom. Only people with
+// more than one side see it (investors and managers, plus Admin for platform admins). Remembered in a cookie.
+const MODE_TEXT: Record<SwitchMode, string> = {
+  player: 'Book and play',
+  manager: 'Run the club day to day',
+  owner: 'Money and the big picture',
+  admin: 'Clubs, fees and launch',
 }
+const ICON: Record<SwitchMode, JSX.Element> = {
+  player: <><circle cx="12" cy="12" r="8.5" /><path d="M5.5 7.5c3 1.2 4.6 3.6 4.6 6.6M18.5 16.5c-3-1.2-4.6-3.6-4.6-6.6" /></>,
+  manager: <><rect x="5" y="4" width="14" height="17" rx="2.5" /><path d="M9 4V3h6v1M8.5 11l2 2 4-4M8.5 17h7" /></>,
+  owner: <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
+  admin: <><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6L12 3z" /><path d="M9 12l2 2 4-4" /></>,
+}
+const Icon = ({ m, size = 18 }: { m: SwitchMode; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICON[m]}</svg>
+)
 
-export default function ViewSwitch({ mode, modes = ['player', 'manager'], variant = 'pill', onNavigate }: {
-  mode: ViewMode
-  modes?: ViewMode[]
-  variant?: 'pill' | 'row' | 'segment'
+export default function ViewSwitch({ mode, modes = ['player', 'manager'], onNavigate }: {
+  mode: SwitchMode
+  modes?: SwitchMode[]
   onNavigate?: () => void
 }) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<null | 'pop' | 'sheet'>(null)
+  const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null) }
+    const onDown = (e: MouseEvent) => { if (open === 'pop' && box.current && !box.current.contains(e.target as Node)) setOpen(null) }
+    window.addEventListener('keydown', onKey); document.addEventListener('mousedown', onDown)
+    return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
   }, [open])
 
-  const choose = (next: ViewMode) => {
-    setOpen(false)
-    onNavigate?.()
+  const choose = (next: SwitchMode) => {
+    setOpen(null)
     if (next === mode) return
+    onNavigate?.()
     rememberViewMode(next)
-    router.push(homePathFor(next))
+    router.push(switchHome(next))
     router.refresh()
   }
+  const toggle = () => setOpen(o => (o ? null : window.matchMedia('(min-width: 768px)').matches ? 'pop' : 'sheet'))
 
-  const label = MODE_LABEL[mode]
-  const others = modes.filter(m => m !== mode).map(m => MODE_LABEL[m]).join(' or ')
+  const list = (
+    <div role="menu" aria-label="View the app as" className="flex flex-col gap-0.5">
+      {modes.map(m => {
+        const on = m === mode
+        return (
+          <button key={m} type="button" role="menuitemradio" aria-checked={on} onClick={() => choose(m)} data-testid={`view-${m}`}
+            className="flex items-center gap-3 w-full text-left rounded-[13px] px-2.5 py-2.5"
+            style={{ background: on ? 'rgba(212,245,60,.14)' : 'transparent', boxShadow: on ? 'inset 0 0 0 1px rgba(212,245,60,.35)' : 'none' }}>
+            <span className="inline-flex items-center justify-center rounded-[10px] shrink-0"
+              style={{ width: 32, height: 32, background: on ? 'var(--lime)' : 'var(--bg-raised)', color: on ? '#0b1220' : 'var(--text-primary)' }}><Icon m={m} size={17} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{SWITCH_LABEL[m]}</span>
+              <span className="block text-[12px] mt-px" style={{ color: 'var(--text-muted)' }}>{MODE_TEXT[m]}</span>
+            </span>
+            {on && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--lime-text, #65a30d)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 view-tick"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+          </button>
+        )
+      })}
+    </div>
+  )
 
   return (
-    <>
-      {variant === 'segment' ? (
-        <div className="flex p-[3px] rounded-full" style={{ background: 'var(--bg-raised)' }} role="group" aria-label="View the app as">
-          <span className="sr-only">View as {label}. Tap to switch to {others}.</span>
-          {modes.map(m => (
-            <button key={m} type="button" onClick={() => choose(m)} aria-pressed={mode === m} data-testid={`view-${m}`} className="flex-1 rounded-full py-1.5 text-[12.5px] font-extrabold"
-              style={mode === m ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { color: 'var(--text-primary)', opacity: 0.85 }}>{MODE_LABEL[m]}</button>
-          ))}
-        </div>
-      ) : variant === 'pill' ? (
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
-          className="inline-flex items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-extrabold shrink-0"
-          style={{ minHeight: 40, background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' }}>
-          <span aria-hidden>⇄</span> {label}
-        </button>
-      ) : (
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
-          className="flex items-center justify-between w-full px-3 py-3 rounded-lg text-base"
-          style={{ color: 'var(--text-primary)', background: 'var(--bg-raised)' }}>
-          <span className="min-w-0 text-left">
-            <span className="block">View as <b style={{ color: 'var(--brand-primary-text)' }}>{label}</b></span>
-            <span className="block text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Tap to switch to {others}</span>
-          </span>
-          <span aria-hidden style={{ color: 'var(--text-subtle)' }}>⇄</span>
-        </button>
+    <div ref={box} className="relative" data-testid="view-switch">
+      {open === 'pop' && (
+        <div className="absolute left-0 right-0 bottom-full mb-2 z-[60] rounded-[18px] p-1.5"
+          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 18px 40px rgba(0,0,0,.28)' }}>{list}</div>
       )}
-
-      {open && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="View the app as">
-          <div className="absolute inset-0" style={{ background: 'rgba(10,12,15,0.55)' }} onClick={() => setOpen(false)} />
-          <div className="relative w-full max-w-md rounded-t-[26px] md:rounded-[26px] px-4 pt-3.5"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
-            <div className="mx-auto mb-3.5 md:hidden" style={{ width: 42, height: 4, borderRadius: 4, background: 'var(--text-subtle)', opacity: 0.6 }} />
-            <div className="text-[19px] font-extrabold" style={{ ...display, color: 'var(--text-primary)' }}>View the app as</div>
-            {[...modes].reverse().map(id => ({ id, letter: MODE_LABEL[id][0], title: MODE_LABEL[id], text: MODE_TEXT[id] })).map(o => {
-              const selected = o.id === mode
-              return (
-                <button key={o.id} type="button" onClick={() => choose(o.id)} aria-pressed={selected}
-                  className="flex items-center gap-3.5 w-full text-left rounded-2xl p-3.5 mt-3"
-                  style={{
-                    minHeight: 68,
-                    background: selected ? 'var(--brand-primary-muted)' : 'var(--bg-raised)',
-                    border: `1px solid ${selected ? 'var(--brand-primary)' : 'var(--border)'}`,
-                  }}>
-                  <span className="inline-flex items-center justify-center rounded-[11px] font-extrabold shrink-0"
-                    style={{ width: 34, height: 34, background: selected ? 'var(--brand-primary)' : 'var(--bg-surface)', color: selected ? 'var(--brand-primary-on)' : 'var(--text-primary)', border: selected ? 'none' : '1px solid var(--border)' }}>{o.letter}</span>
-                  <span className="min-w-0">
-                    <span className="block text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{o.title}</span>
-                    <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{o.text}</span>
-                  </span>
-                  <span aria-hidden className="ml-auto shrink-0 rounded-full"
-                    style={{ width: 22, height: 22, border: `2px solid ${selected ? 'var(--brand-primary)' : 'var(--text-subtle)'}`, background: selected ? 'radial-gradient(circle, var(--brand-primary) 0 45%, transparent 50%)' : 'transparent' }} />
-                </button>
-              )
-            })}
-            <p className="text-center text-[11.5px] mt-3.5" style={{ color: 'var(--text-subtle)' }}>Only club investors and managers see this switch.</p>
+      <button type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={!!open} data-testid="view-card"
+        className="flex items-center gap-3 w-full text-left rounded-[16px] px-3 py-2.5"
+        style={{ background: 'linear-gradient(135deg,#1e3a8a,#2563eb)', color: '#fff', boxShadow: '0 8px 22px -8px rgba(37,99,235,.7)' }}>
+        <span className="inline-flex items-center justify-center rounded-[11px] shrink-0" style={{ width: 34, height: 34, background: 'rgba(255,255,255,.16)' }}><Icon m={mode} size={18} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'rgba(255,255,255,.72)' }}>Viewing as</span>
+          <span className="block text-[15px] font-black leading-tight" data-testid="view-current">{SWITCH_LABEL[mode]}</span>
+        </span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden
+          style={{ transform: open ? 'none' : 'rotate(180deg)', transition: 'transform .2s' }}><path d="M6 15l6-6 6 6" /></svg>
+      </button>
+      {open === 'sheet' && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center" role="dialog" aria-modal="true" aria-label="View the app as">
+          <div className="absolute inset-0" style={{ background: 'rgba(10,12,15,0.55)' }} onClick={() => setOpen(null)} />
+          <div className="relative w-full max-w-md rounded-t-[26px] px-3 pt-3"
+            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', paddingBottom: 'calc(18px + env(safe-area-inset-bottom))' }}>
+            <div className="mx-auto mb-3" style={{ width: 42, height: 4, borderRadius: 4, background: 'var(--text-subtle)', opacity: 0.6 }} />
+            <div className="px-2.5 pb-2 text-[17px] font-extrabold" style={{ color: 'var(--text-primary)' }}>View the app as</div>
+            {list}
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }

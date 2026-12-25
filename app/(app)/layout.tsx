@@ -6,7 +6,7 @@ import Navbar from '@/components/ui/Navbar'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { isPlatformAdmin, splitOn } from '@/lib/club-access'
 import { launchChecklistOpen } from '@/lib/launch-checklist-server'
-import { VIEW_COOKIE, modesFor, resolveViewMode } from '@/lib/view-mode'
+import { VIEW_COOKIE, modesFor, resolveViewMode, isAdminView } from '@/lib/view-mode'
 import { switcherView } from '@/lib/multi-club-server'
 import ClubSwitcher from '@/components/club/ClubSwitcher'
 import { safeNext } from '@/lib/return-to'
@@ -58,7 +58,7 @@ export default async function AppLayout({
     <div className="min-h-screen" style={{ background: 'var(--bg-base)' }}>
       <LaunchHome />
       <ViewSwitchedNote />
-      <Navbar viewMode={viewMode} modes={modesFor((profile as any)?.role, splitOn())} managerMoney={managerMoney} isPlatform={isPlatform} launchOpen={launchOpen} />
+      <Navbar viewMode={viewMode} modes={[...modesFor((profile as any)?.role, splitOn()), ...(isPlatform ? ['admin' as const] : [])]} managerMoney={managerMoney} isPlatform={isPlatform} launchOpen={launchOpen} adminView={isAdminView(cookies().get(VIEW_COOKIE)?.value, isPlatform)} />
       {/* md:ml offsets the fixed desktop sidebar; the inner wrapper keeps the
           content width, centred on every screen so no page sits to one side, however wide it is. */}
       <main className="md:ml-[220px] px-3 sm:px-4 md:px-8 pt-6 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-6 overflow-x-hidden">

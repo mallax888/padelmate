@@ -76,10 +76,10 @@ ok('Manager: Today itself still shows no dollar figures', todayDollars.length ==
 
 // Owner in Manager mode: Money stays with Owner mode
 await visit(p, '/admin/money')
-await p.locator('aside [data-testid=view-manager]').click(); await p.waitForURL(/\/admin\/today/)
+await p.locator('aside [data-testid=view-card]').click(); await p.locator('aside [data-testid=view-manager]').click(); await p.waitForURL(/\/admin\/today/)
 await visit(p, '/admin/money')
 ok('Owner in Manager mode: Money sends them to Today', p.url().includes('/admin/today'), p.url())
-await p.locator('aside [data-testid=view-owner]').click(); await p.waitForURL(/\/admin\/money/)
+await p.locator('aside [data-testid=view-card]').click(); await p.locator('aside [data-testid=view-owner]').click(); await p.waitForURL(/\/admin\/money/)
 
 sql(`update profiles set sees_money = false where email = 'desk@test.nz'; set session_replication_role = replica; delete from bookings where notes = 'money-tab test'`)
 await done(b)
