@@ -1,3 +1,5 @@
+import { endedLine, endedOf, needsResults } from '@/lib/tournament-end'
+import { venueClock } from '@/lib/today'
 import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase-server'
 import { VENUES } from '@/lib/venues'
@@ -29,7 +31,10 @@ export default async function TournamentsPage() {
     .select('*')
     .order('date', { ascending: false })
 
-  const statusStyle = (status: string) => {
+  const statusStyle = (t: any) => {
+    const status = t.status as string
+    if (needsResults(t, venueClock(t.venue_slug, Date.now()).date)) return { background: 'rgba(251,191,36,.18)', color: 'var(--busy-amber)', label: 'Needs results' }
+    if (status === 'completed' && endedOf(t)) return { background: 'var(--bg-raised)', color: 'var(--text-muted)', label: endedOf(t)!.scored === 0 ? 'Ended' : 'Ended early' }
     if (status === 'in_progress') return { background: 'var(--brand-green-muted)', color: 'var(--go-text)', label: 'Live' }
     if (status === 'completed') return { background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)', label: '🏆 Finished' }
     if (status === 'cancelled') return { background: 'var(--bg-raised)', color: 'var(--text-muted)', label: 'Cancelled' }
@@ -163,9 +168,13 @@ export default async function TournamentsPage() {
                       <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="tournament-row" className="block rounded-[20px] p-4"
                         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black" style={{ background: 'rgba(229,72,77,.14)', color: 'var(--live-red, #e5484d)' }}>
+                          {needsResults(t, venueClock(t.venue_slug, Date.now()).date) ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black uppercase" style={{ background: 'rgba(251,191,36,.18)', color: 'var(--busy-amber)' }} data-testid="row-needs-results">
+                              <span aria-hidden className="rounded-full" style={{ width: 7, height: 7, background: '#fbbf24' }} />Needs results
+                            </span>
+                          ) : (<span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black" style={{ background: 'rgba(229,72,77,.14)', color: 'var(--live-red, #e5484d)' }}>
                             <span aria-hidden className="rounded-full" style={{ width: 7, height: 7, background: '#e5484d', boxShadow: '0 0 0 3px rgba(229,72,77,.25)' }} />LIVE
-                          </span>
+                          </span>)}
                           {rot && <span className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>Round {round} of {total}</span>}
                         </div>
                         <div className="text-[18px] font-black mt-2.5 truncate" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
@@ -190,7 +199,7 @@ export default async function TournamentsPage() {
                         <span aria-hidden className="grid place-items-center rounded-[14px] shrink-0 text-[22px]" style={{ width: 46, height: 46, background: cancelled ? 'var(--bg-raised)' : 'linear-gradient(135deg,#f5c542,#e0a800)' }}>{cancelled ? '✕' : '🏆'}</span>
                         <div className="min-w-0 flex-1">
                           <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
-                          <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{formatDate(t.date)} · {formatName(t.format)}{cancelled ? ' · Cancelled' : ''}</div>
+                          <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{formatDate(t.date)} · {formatName(t.format)}{cancelled ? ' · Cancelled' : endedOf(t) ? ` · ${endedOf(t)!.scored === 0 ? 'Ended with no results' : endedLine(endedOf(t)!)}` : ''}</div>
                           {top && <div className="text-[12.5px] font-extrabold truncate" style={{ color: 'var(--busy-amber)' }} data-testid="tournament-winner">🏆 {top.name} won with {top.points}</div>}
                         </div>
                         <span className="hidden sm:inline-flex rounded-full px-3 py-1.5 text-[12.5px] font-extrabold shrink-0" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{cancelled ? 'Details ›' : 'See results ›'}</span>
@@ -203,7 +212,7 @@ export default async function TournamentsPage() {
               <div className="space-y-2.5">
                 {g.rows.map(t => {
                   const venue = VENUES.find(v => v.slug === t.venue_slug)
-                  const s = statusStyle(t.status)
+                  const s = statusStyle(t)
                   const d = new Date(`${t.date}T12:00:00Z`)
                   return (
                     <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="tournament-row"
@@ -217,7 +226,7 @@ export default async function TournamentsPage() {
                         </div>
                       </div>
                       <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-full shrink-0 inline-flex items-center gap-1.5" style={{ background: s.background, color: s.color }}>
-                        {t.status === 'in_progress' && <span aria-hidden className="rounded-full" style={{ width: 6, height: 6, background: '#22b06c' }} />}{s.label}
+                        {t.status === 'in_progress' && <span aria-hidden className="rounded-full" style={{ width: 6, height: 6, background: s.label === 'Live' ? '#22b06c' : '#fbbf24' }} />}{s.label}
                       </span>
                       <span aria-hidden style={{ color: 'var(--text-subtle)' }}>›</span>
                     </Link>

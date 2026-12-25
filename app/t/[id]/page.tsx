@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { loadShared } from '@/lib/share-server'
+import { endedLine, loadShared } from '@/lib/share-server'
 import BackLink from '@/components/ui/BackLink'
 import ShareResultsButton from '@/components/tournaments/ShareResultsButton'
 
@@ -43,7 +43,7 @@ export default async function SharedTournament({ params }: { params: { id: strin
         <section className="relative overflow-hidden rounded-[26px] px-5 py-6 text-center" data-testid="shared-board"
           style={{ background: `${CONFETTI}, linear-gradient(160deg, #e2fb5c, #c3e52a)`, backgroundSize: '64px 64px, 88px 88px, 52px 52px, 76px 76px, auto', color: '#0b1220' }}>
           <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', opacity: 0.7 }} data-testid="shared-title">
-            {s.name} · {s.live ? 'Live' : finished ? 'Champion' : 'Coming up'}
+            {s.name} · {s.live ? 'Live' : s.ended?.early && s.ended.scored > 0 ? endedLine(s.ended) : s.ended ? 'Ended' : finished ? 'Champion' : 'Coming up'}
           </div>
           {champ ? (
             <div data-testid="shared-podium">
@@ -63,7 +63,7 @@ export default async function SharedTournament({ params }: { params: { id: strin
           ) : (
             <>
               <div role="heading" aria-level={1} className="text-[28px] font-black leading-tight mt-2" style={{ color: '#0b1220' }}>{s.name}</div>
-              <p className="text-[14px] font-semibold mt-1">No scores yet. Check back soon.</p>
+              <p className="text-[14px] font-semibold mt-1" data-testid="shared-empty">{s.ended ? 'Ended with no results: no matches were scored.' : 'No scores yet. Check back soon.'}</p>
             </>
           )}
           <div className="text-[11.5px] font-bold mt-3" style={{ opacity: 0.65 }}>{s.club} · {s.date}</div>

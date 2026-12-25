@@ -17,6 +17,8 @@ import StandingsTable from './StandingsTable'
 import ShareMenu from './ShareMenu'
 import ShowOnScreen from '@/components/live/ShowOnScreen'
 import { Hero, HeroChip, HeroProgress, NumTile, Pill, RankTile, SectionLabel } from '@/components/ui/BoardBits'
+import Sheet from '@/components/ui/Sheet'
+import { endSummary, endedLine, endedOf, needsResults, STALE_DAYS } from '@/lib/tournament-end'
 
 type Person = { id: string; full_name: string | null; nickname: string | null }
 type Tournament = VTournament & { name: string; venue_slug: string; date: string }
@@ -24,7 +26,7 @@ type Tournament = VTournament & { name: string; venue_slug: string; date: string
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 
 export default function TournamentHub({
-  tournament, tournamentPlayers, matches, allPlayers, canManage, currentUserId,
+  tournament, tournamentPlayers, matches, allPlayers, canManage, currentUserId, today = '',
 }: {
   tournament: Tournament
   tournamentPlayers: VPlayer[]
@@ -32,6 +34,8 @@ export default function TournamentHub({
   allPlayers: Person[]
   canManage: boolean
   currentUserId: string
+  /** The club's date today, so a live tournament whose day has gone shows "Needs results". */
+  today?: string
 }) {
   const router = useRouter()
   const t = tournament
@@ -43,6 +47,20 @@ export default function TournamentHub({
   const [showRoster, setShowRoster] = useState(tournamentPlayers.length === 0)
   const [search, setSearch] = useState('')
   const [guestText, setGuestText] = useState('')
+  const [ending, setEnding] = useState<'ask' | 'busy' | null>(null)
+  const overdue = !!today && needsResults(t, today)
+  const ended = t.status === 'completed' ? endedOf(t as any) : null
+  const noResults = !!ended && ended.scored === 0
+  const endWhat = endSummary(matches)
+  const endNow = async () => {
+    setEnding('busy')
+    const res = await fetch('/api/tournaments/end', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tournamentId: t.id }) }).catch(() => null)
+    const d = await res?.json().catch(() => ({})) ?? {}
+    setEnding(null)
+    if (!res?.ok) { toast.error(d.error ?? 'Could not end the tournament. Please try again.'); return }
+    toast.success(d.message ?? 'Ended.')
+    router.refresh()
+  }
 
   const step = nextStep(t, tournamentPlayers, matches)
   const progress = progressLabel(t, matches)
@@ -122,17 +140,17 @@ export default function TournamentHub({
     return pairs.filter(p => !inFirst.has(p.no)).map(p => p.name)
   })()
   const winner = (() => {
-    if (t.status !== 'completed') return null
+    if (t.status !== 'completed' || noResults) return null
     if (t.format === 'single_elim' || t.format === 'groups_knockout') return champion(matches, tournamentPlayers)
     if (t.format === 'fixed_round_robin') return rrTable[0] ? { name: rrTable[0].name, runnerUp: rrTable[1]?.name ?? '' } : null
     return leaderboard[0] ? { name: playerName(leaderboard[0]), runnerUp: leaderboard[1] ? playerName(leaderboard[1]) : '' } : null
   })()
-  const statusChip = t.status === 'in_progress' ? { label: 'Live', bg: 'var(--brand-primary-muted)', fg: 'var(--brand-primary-text)' }
+  const statusChip = overdue ? { label: 'Needs results', bg: '', fg: '' } : ended ? { label: 'Ended', bg: '', fg: '' } : t.status === 'in_progress' ? { label: 'Live', bg: 'var(--brand-primary-muted)', fg: 'var(--brand-primary-text)' }
     : t.status === 'completed' ? { label: 'Finished', bg: 'var(--bg-raised)', fg: 'var(--text-muted)' } : { label: 'Draft', bg: 'var(--brand-yellow-muted)', fg: 'var(--text-primary)' }
   const noTies = (m: VMatch) => stage(m) === 'ko' || stage(m) === 'third_place'
   const playedCount = matches.filter(m => m.status === 'completed').length
   // How far through: rotation formats by round (and the matches scored in it), the others by matches played.
-  const heroProgress = t.status === 'completed' ? 1 : matches.length === 0 ? 0
+  const heroProgress = noResults ? 0 : t.status === 'completed' ? 1 : matches.length === 0 ? 0
     : isRotationFormat(t.format) && t.total_rounds > 0 ? ((active > 0 ? active - 1 : t.total_rounds) + (roundTotal ? roundScored / roundTotal : 0)) / t.total_rounds
     : playedCount / matches.length
   // The signed-in player's next match: in the round being played first, then any later one already drawn.
@@ -144,8 +162,9 @@ export default function TournamentHub({
       <Hero testId="tournament-hero">
         <div className="flex items-center gap-2 flex-wrap">
           <Pill>{formatName(t.format)}</Pill>
-          <HeroChip tone={t.status === 'in_progress' ? 'live' : 'glass'}>
-            {t.status === 'in_progress' && <span aria-hidden className="rounded-full" style={{ width: 7, height: 7, background: '#22b06c' }} />}
+          <HeroChip tone={t.status === 'in_progress' && !overdue ? 'live' : 'glass'}>
+            {overdue && <span aria-hidden className="rounded-full" style={{ width: 7, height: 7, background: '#fbbf24' }} />}
+            {t.status === 'in_progress' && !overdue && <span aria-hidden className="rounded-full" style={{ width: 7, height: 7, background: '#22b06c' }} />}
             <span data-testid="status">{statusChip.label}</span>
           </HeroChip>
           {t.status !== 'draft' && <span className="ml-auto"><ShareMenu tournamentId={t.id} name={t.name} club={venue?.name ?? t.venue_slug} onBlue /></span>}
@@ -155,7 +174,7 @@ export default function TournamentHub({
           {formatName(t.format)} · {venue?.name ?? t.venue_slug} · {formatDate(t.date)}{tournamentPlayers.length > 0 ? ` · ${tournamentPlayers.length} players` : ''}
         </p>
         <div className="flex items-center justify-between gap-3 mt-4 text-[12px] font-extrabold uppercase" style={{ color: '#dbe7ff', letterSpacing: '0.04em' }}>
-          <span data-testid="progress" className="normal-case" style={{ letterSpacing: 0 }}>{progress}</span>
+          <span data-testid="progress" className="normal-case" style={{ letterSpacing: 0 }}>{ended ? endedLine(ended) : progress}</span>
           {matches.length > 0 && <span className="normal-case font-bold" style={{ letterSpacing: 0 }}>{playedCount} of {matches.length} {matches.length === 1 ? 'match' : 'matches'} played</span>}
         </div>
         <HeroProgress value={heroProgress} testId="round-bar" />
@@ -191,8 +210,43 @@ export default function TournamentHub({
           <div className="text-[11px] font-bold uppercase tracking-wide opacity-80">{t.format === 'americano' || t.format === 'mexicano' ? 'Top of the leaderboard' : 'Champions'}</div>
           <div className="text-xl font-black mt-0.5">{winner.name}</div>
           {winner.runnerUp && <div className="text-sm mt-0.5 opacity-80">Runners-up: {winner.runnerUp}</div>}
+          {ended?.early && <div className="text-[12px] font-extrabold mt-1 opacity-80" data-testid="ended-early">{endedLine(ended)}</div>}
           </div>
         </div>
+      )}
+
+      {overdue && (canManage ? (
+        <div className="rounded-[20px] p-4" data-testid="needs-results" style={{ ...card, border: '1px solid rgba(251,191,36,.5)', background: 'linear-gradient(180deg, rgba(251,191,36,.10), var(--bg-surface))' }}>
+          <div className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>This was on {formatDate(t.date)}</div>
+          <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>
+            {progress}{matches.length > 0 ? ` · ${playedCount} of ${matches.length} ${matches.length === 1 ? 'match' : 'matches'} scored` : ''}. Add the scores you have, or end it with what&apos;s been played. If nothing changes, it ends by itself {STALE_DAYS} days after the day.
+          </p>
+          <div className="flex gap-2 mt-3 flex-wrap">
+            {toPlay.length > 0 && <a href="#to-play-anchor" className="flex-1 text-center rounded-full px-4 py-2.5 text-[13.5px] font-black" style={{ background: '#d4f53c', color: '#17240a', minWidth: 130 }} data-testid="needs-results-score">Enter scores</a>}
+            <button type="button" onClick={() => setEnding('ask')} className="flex-1 rounded-full px-4 py-2.5 text-[13.5px] font-black" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)', minWidth: 130 }} data-testid="end-tournament">End tournament</button>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-[20px] p-4 text-[13.5px]" style={{ ...card, color: 'var(--text-muted)' }} data-testid="waiting-results">Waiting for the organiser to add the results.</div>
+      ))}
+
+      {noResults && (
+        <div className="rounded-[20px] p-4" style={card} data-testid="no-results">
+          <div className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>Ended with no results</div>
+          <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>No matches were scored, so there&apos;s no winner this time.</p>
+          <a href={canManage ? '/tournaments/new' : '/tournaments'} className="block text-center rounded-full px-4 py-2.5 mt-3 text-[13.5px] font-black" style={{ background: '#d4f53c', color: '#17240a' }} data-testid="run-again">{canManage ? 'Run it again' : 'See other tournaments'}</a>
+        </div>
+      )}
+
+      {ending && (
+        <Sheet label="End tournament" title={`End ${t.name}?`} onClose={() => setEnding(null)} action={ending === 'busy' ? 'Ending…' : 'End it'} onAction={endNow} busy={ending === 'busy'} cancelText="Keep it going" testId="end-sheet">
+          <ul className="mt-4 space-y-2.5 text-[14px]" style={{ color: 'var(--text-primary)' }}>
+            <li className="flex gap-2.5"><span aria-hidden>🏆</span><span>Final standings use the <b>matches already scored</b>.</span></li>
+            {endWhat.unplayed > 0 && <li className="flex gap-2.5"><span aria-hidden>✂️</span><span>{endWhat.unplayed} unplayed {endWhat.unplayed === 1 ? 'match is' : 'matches are'} dropped.</span></li>}
+            <li className="flex gap-2.5"><span aria-hidden>🔔</span><span>Players get the result, or a note that it ended.</span></li>
+          </ul>
+          {endWhat.scored === 0 && <div className="rounded-[14px] p-3 mt-4 text-[13px]" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="end-no-scores">No matches were scored, so this will end <b style={{ color: 'var(--text-primary)' }}>with no results</b>.</div>}
+        </Sheet>
       )}
 
       {canManage && t.status !== 'completed' && (
@@ -203,6 +257,9 @@ export default function TournamentHub({
             </button>
           )}
           <p className="text-sm" style={{ color: 'var(--text-muted)' }} data-testid="hint">{step.hint}</p>
+          {t.status === 'in_progress' && !overdue && (
+            <button type="button" onClick={() => setEnding('ask')} className="text-[13px] font-bold" style={{ color: 'var(--text-muted)', textDecoration: 'underline' }} data-testid="end-early">End the tournament now</button>
+          )}
         </div>
       )}
 
@@ -262,7 +319,7 @@ export default function TournamentHub({
         </details>
       )}
 
-      {isRotationFormat(t.format) && t.status !== 'draft' && (
+      {isRotationFormat(t.format) && t.status !== 'draft' && !noResults && (
         <div className="flex flex-wrap gap-2" data-testid="live-links">
           <a href={`/tournaments/${t.id}/live`} className="flex-1 text-center rounded-full py-2.5 text-[13.5px] font-extrabold" style={{ background: 'var(--brand-primary)', color: '#fff', minWidth: 140 }} data-testid="follow-live">{t.status === 'completed' ? 'Final leaderboard' : '● Follow live'}</a>
           {canManage && <ShowOnScreen tournamentId={t.id} />}

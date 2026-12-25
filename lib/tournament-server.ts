@@ -4,6 +4,9 @@
 // identified and checked against the tournament's club, so a front-desk person can only
 // run tournaments at the clubs they cover and nobody can create a half-built bracket.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { endSummary, isStale, type Ended } from '@/lib/tournament-end'
+import { sendPushToUser } from '@/lib/push'
+import { venueClock } from '@/lib/today'
 import { VENUES } from '@/lib/venues'
 import { covers, type Reach } from '@/lib/team'
 import { pairMexicanoRound } from '@/lib/tournament'
@@ -565,4 +568,41 @@ async function afterScore(db: Db, tournamentId: string): Promise<{ finished: boo
     }
   }
   return { finished: false }
+}
+
+// ------------------------------------------------------------------ end early
+
+// End a live tournament with the matches already scored: unplayed matches are dropped, standings stand as they are,
+// players are told. The club team (or the job, a week after the day: auto) only.
+export async function endTournament(db: Db, caller: Caller | null, tournamentId: string, opts: { auto?: boolean } = {}): Promise<{ ok: true; scored: number; message: string } | Fail> {
+  const all = await loadAll(db, tournamentId)
+  if (!all) return fail('Tournament not found.', 404)
+  const { t, players, matches } = all
+  if (!opts.auto && (!caller || !canManage(caller, t))) return fail('Only the club team can end this tournament.', 403)
+  if (t.status === 'completed') return fail('This tournament is already finished.', 409)
+  if (t.status !== 'in_progress') return fail('This tournament hasn\'t started, so there is nothing to end. Cancel it instead.', 409)
+  const sum = endSummary(matches)
+  const ended: Ended = { early: sum.unplayed > 0 || (isRotationFormat(t.format) && t.current_round < t.total_rounds), afterRound: sum.afterRound, scored: sum.scored, auto: !!opts.auto, at: new Date().toISOString() }
+  if (sum.unplayed > 0) await (db as any).from('tournament_matches').delete().eq('tournament_id', t.id).eq('status', 'pending')
+  const { data: saved, error } = await (db as any).from('tournaments').update({ status: 'completed', settings: { ...((t.settings as any) ?? {}), ended } }).eq('id', t.id).eq('status', 'in_progress').select('id')
+  if (error) return fail('Could not end the tournament. Please try again.', 500)
+  if (!saved || saved.length === 0) return fail('This tournament is already finished.', 409)
+  const message = sum.scored === 0 ? `${t.name} has ended. No matches were scored, so there's no winner this time.` : `${t.name} has ended${ended.early ? ` after round ${sum.afterRound}` : ''}. See the final standings.`
+  const ids = Array.from(new Set(players.map(p => p.player_id).filter(Boolean))) as string[]
+  for (const id of ids) {
+    try { await (db as any).from('notifications').insert({ user_id: id, type: 'tournament_ended', message: message.slice(0, 500) }) } catch { /* best effort */ }
+    await sendPushToUser(db, id, { title: 'Tournament ended', body: message.slice(0, 140), url: `/tournaments/${t.id}` }).catch(() => null)
+  }
+  return { ok: true, scored: sum.scored, message: sum.scored === 0 ? 'Ended. No matches were scored, so there are no results.' : 'Ended. The standings are final.' }
+}
+
+// The job: end every tournament still live a week after its day (the club's date).
+export async function endStaleTournaments(db: Db, nowMs = Date.now()): Promise<number> {
+  const { data } = await (db as any).from('tournaments').select('id, status, date, venue_slug').eq('status', 'in_progress')
+  let n = 0
+  for (const t of (data ?? []) as any[]) {
+    if (!isStale(t, venueClock(t.venue_slug, nowMs).date)) continue
+    if ('ok' in (await endTournament(db, null, t.id, { auto: true }))) n++
+  }
+  return n
 }

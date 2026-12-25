@@ -7,6 +7,7 @@ import SignupPanel from '@/components/tournaments/SignupPanel'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { signupView } from '@/lib/tournament-signup-server'
 import { getVenue } from '@/lib/venues'
+import { venueClock } from '@/lib/today'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { formatName } from '@/lib/tournament-formats'
 import { DEFAULT_SIGNUP } from '@/lib/tournament-signup'
@@ -63,6 +64,7 @@ export default async function TournamentPage({ params }: { params: { id: string 
       allPlayers={allPlayers ?? []}
       canManage={canManage}
       currentUserId={caller?.id ?? ''}
+      today={venueClock((tournament as any).venue_slug, Date.now()).date}
     />
     </>
   )

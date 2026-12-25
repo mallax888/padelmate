@@ -5,8 +5,10 @@ import { formatDate } from '@/lib/utils'
 import { publicName, shareSummary, type ShareSummary } from '@/lib/share-card'
 import { playerName } from '@/lib/tournament-view'
 import { isRotationFormat } from '@/lib/tournament-formats'
+import { endedOf, endedLine, type Ended } from '@/lib/tournament-end'
+export { endedLine }
 
-export type SharedTournament = { id: string; name: string; club: string; date: string; summary: ShareSummary; players: { name: string; points: number; played: number; won: number }[]; live: boolean; rotation: boolean }
+export type SharedTournament = { id: string; name: string; club: string; date: string; summary: ShareSummary; players: { name: string; points: number; played: number; won: number }[]; live: boolean; rotation: boolean; ended: Ended | null }
 
 export async function loadShared(admin: any, id: string): Promise<SharedTournament | null> {
   if (!/^[0-9a-zA-Z_-]{3,64}$/.test(id)) return null
@@ -19,5 +21,5 @@ export async function loadShared(admin: any, id: string): Promise<SharedTourname
   const summary = shareSummary(t, (players ?? []) as any, (matches ?? []) as any)
   const rows = ((players ?? []) as any[]).map(p => ({ name: publicName(playerName(p)), points: p.total_points ?? 0, played: p.games_played ?? 0, won: p.games_won ?? 0 }))
     .sort((a, b) => b.points - a.points)
-  return { id: t.id, name: t.name, club: getVenue(t.venue_slug)?.name ?? 'PadelTech', date: formatDate(t.date), summary, players: rows, live: t.status === 'in_progress', rotation: isRotationFormat(t.format) }
+  return { id: t.id, name: t.name, club: getVenue(t.venue_slug)?.name ?? 'PadelTech', date: formatDate(t.date), summary, players: rows, live: t.status === 'in_progress', rotation: isRotationFormat(t.format), ended: t.status === 'completed' ? endedOf(t) : null }
 }

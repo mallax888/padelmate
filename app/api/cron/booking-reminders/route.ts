@@ -1,3 +1,4 @@
+import { endStaleTournaments } from '@/lib/tournament-server'
 import { fmtClock } from '@/lib/clock'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -136,5 +137,7 @@ export async function GET(request: Request) {
   const rainAlerts = await rainJobs(admin).catch(() => null)
   // Tournament sign-ups: held spots that ran out go to the next person; reminders the day before (database 075).
   const signups = await signupJobs(admin).catch(() => null)
-  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent, ideas, leagues, findGame, rainAlerts, signups })
+  // Tournaments still live a week after their day end by themselves (lib/tournament-end.ts).
+  const tournamentsEnded = await endStaleTournaments(admin as any).catch(() => null)
+  return NextResponse.json({ remindersSent: due.length, openPlayAlerts, giftCardsSent, ideas, leagues, findGame, rainAlerts, signups, tournamentsEnded })
 }
