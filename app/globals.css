@@ -619,3 +619,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 
 /* A button that can't be used yet but still says why when tapped (lib/why.ts): greyed out like a disabled one. */
 :where([aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
+
+/* FitRow: a crowded row of buttons shows icons only (components/ui/FitRow.tsx). */
+.fit-row[data-tight] .fit-word { display: none; }
