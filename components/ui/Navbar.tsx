@@ -13,7 +13,7 @@ import SpecialsMenu from '@/components/ui/SpecialsMenu'
 import { SPECIALS, cadencePill } from '@/lib/specials'
 import { useEffect, useRef, useState } from 'react'
 import ViewSwitch from '@/components/ui/ViewSwitch'
-import { homePathFor, roleLabel, type ViewMode } from '@/lib/view-mode'
+import { homePathFor, roleLabel, ADMIN_HOME, type ViewMode, type SwitchMode } from '@/lib/view-mode'
 import { tierLabel } from '@/lib/plan-rules'
 import { goBackOr } from '@/lib/back'
 import { useBackCloses } from '@/lib/use-back-closes'
@@ -261,10 +261,14 @@ function SidebarGroupLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function Navbar({ viewMode = 'player', modes = ['player'], isPlatform = false, launchOpen = false, managerMoney = false }: { viewMode?: ViewMode; modes?: ViewMode[]; isPlatform?: boolean; launchOpen?: boolean; managerMoney?: boolean }) {
+export default function Navbar({ viewMode = 'player', modes = ['player'], isPlatform = false, launchOpen = false, adminView = false, managerMoney = false }: { viewMode?: ViewMode; modes?: SwitchMode[]; isPlatform?: boolean; launchOpen?: boolean; adminView?: boolean; managerMoney?: boolean }) {
   const isOwner = viewMode === 'owner'
   const withMoney = !isOwner && managerMoney
-  const tabItems = isOwner ? OWNER_TAB_ITEMS : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS
+  // Admin view (platform admins): only PadelTech's own pages.
+  const adminItems = [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, ...(launchOpen ? [{ href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] : [])]
+  const admin = adminView && isPlatform
+  const switchMode: SwitchMode = admin ? 'admin' : viewMode
+  const tabItems = admin ? adminItems : isOwner ? OWNER_TAB_ITEMS : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS
   const { profile, signOut } = useAuth()
   const pathname = usePathname()
   const urlTab = useSearchParams()?.get('tab') ?? 'board'
@@ -325,7 +329,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   // Closing because you're going somewhere (a menu link): the history is left for the new page.
   const menuToGo = useBackCloses(menuOpen, () => setMenuOpen(false))
   const meToGo = useBackCloses(meOpen, () => setMeOpen(false))
-  const homeHref = homePathFor(viewMode)
+  const homeHref = admin ? ADMIN_HOME : homePathFor(viewMode)
   // On the dashboard every tab's data is already on the page, so switching tab is instant: change the address and tell the page,
   // no trip to the server. (From any other page it is a normal link.)
   const quickTab = (e: React.MouseEvent, href: string) => {
@@ -391,7 +395,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                     <span className="fixed inset-0 z-40" onClick={() => setMeOpen(false)} aria-hidden />
                     <div role="menu" data-testid="me-menu" className="absolute right-0 top-10 z-50 w-[250px] rounded-[16px] p-2.5 flex flex-col gap-2"
                       style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-                      <ViewSwitch mode={viewMode} modes={modes} variant="segment" onNavigate={() => meToGo()} />
+                      <ViewSwitch mode={switchMode} modes={modes} onNavigate={() => meToGo()} />
                       <Link href={`/players/${profile.id}`} onClick={() => meToGo()} className="rounded-[10px] px-2.5 py-2 text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>Your profile</Link>
                     </div>
                   </>
@@ -458,7 +462,14 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             {profile && <span className="sidebar-icon-btn" data-testid="sidebar-bell"><NotificationBell userId={profile.id} panelPosition="flyout" /></span>}
           </div>
 
-          {manager ? (
+          {admin ? (
+            <>
+              <SidebarGroupLabel>PadelTech admin</SidebarGroupLabel>
+              <div className="flex flex-col gap-0.5" data-testid="admin-menu">
+                {adminItems.map(item => <SidebarLink key={item.href} href={item.href} label={item.label} active={pathname === item.href} />)}
+              </div>
+            </>
+          ) : manager ? (
             <>
               {/* One menu for every club page: the daily ones first. (The dashboard used to have a second menu of its own
                   inside the page, which pushed its pages sideways; its tabs live here now.) */}
@@ -490,15 +501,6 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                     <SidebarLink href={MANAGER_TEAM_ITEM.href} label={MANAGER_TEAM_ITEM.label} active={pathname.startsWith(MANAGER_TEAM_ITEM.href)} />
                     <SidebarLink href={STARTER_ITEM.href} label={STARTER_ITEM.label} active={pathname.startsWith(STARTER_ITEM.href)} />
                     <SidebarLink href={MANAGER_IDEAS_ITEM.href} label={MANAGER_IDEAS_ITEM.label} active={pathname.startsWith(MANAGER_IDEAS_ITEM.href)} />
-                  </div>
-                </>
-              )}
-              {isPlatform && (
-                <>
-                  <SidebarGroupLabel>Platform admin</SidebarGroupLabel>
-                  <div className="flex flex-col gap-0.5">
-                    <SidebarLink href="/platform" label="Clubs and fees" active={pathname === '/platform'} />
-                    {launchOpen && <SidebarLink href="/platform/launch" label="Launch checklist" active={pathname === '/platform/launch'} />}
                   </div>
                 </>
               )}
@@ -535,7 +537,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
 
           {canSwitch && (
             <div className="pt-3">
-              <ViewSwitch mode={viewMode} modes={modes} variant="segment" />
+              <ViewSwitch mode={switchMode} modes={modes} />
             </div>
           )}
 
@@ -564,7 +566,9 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               paddingBottom: 'env(safe-area-inset-bottom)',
             }}>
             <div className="px-4 py-3 space-y-1">
-              {(manager
+              {(admin
+                ? [{ label: 'PadelTech admin' as string | null, items: adminItems }]
+                : manager
                 ? [
                     ...(isOwner
                       ? [{ label: null as string | null, items: OWNER_MORE_ITEMS }]
@@ -572,7 +576,6 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                           { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => withMoney || i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
                           { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM] },
                         ]),
-                    ...(isPlatform ? [{ label: 'Platform admin', items: [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, ...(launchOpen ? [{ href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] : [])] }] : []),
                   ]
                 : [{ label: null as string | null, items: NAV_ITEMS as { href: string; label: string; tab?: string | null }[] }]
               ).map(section => (
@@ -599,7 +602,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               ))}
               {canSwitch && (
                 <div className="pt-2">
-                  <ViewSwitch mode={viewMode} modes={modes} variant="row" onNavigate={() => menuToGo()} />
+                  <ViewSwitch mode={switchMode} modes={modes} onNavigate={() => menuToGo()} />
                 </div>
               )}
               {!manager && SPECIALS.length > 0 && (

@@ -38,10 +38,11 @@ ok('The server refuses ticking an Auto step', autoPost === 400, String(autoPost)
 
 // Phone: fits with no sideways scroll.
 const p = await open(b, 'owner', { viewport: { width: 375, height: 667 } })
+await p.page.context().addCookies([{ name: 'pc_view', value: 'admin', url: 'http://localhost:3000' }])
 await visit(p.page, '/platform/launch')
 const wide = await p.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
 ok('Phone: no sideways scroll', !wide)
-ok('Phone: menu has Launch checklist', /Launch checklist/.test(await p.page.content()))
+ok('Phone, Admin view: menu has Launch checklist', /Launch checklist/.test(await p.page.content()))
 
 // Nobody else.
 const d = await open(b, 'desk')
