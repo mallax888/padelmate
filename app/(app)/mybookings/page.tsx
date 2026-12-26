@@ -13,6 +13,7 @@ import { localDateStr } from '@/lib/utils'
 import { effectivePlans, planOf } from '@/lib/plan-rules'
 import { loadPlanRows } from '@/lib/club-plans'
 import { syncClubs } from '@/lib/clubs-sync'
+import { hireViews } from '@/lib/hire-server'
 
 export const metadata = { title: 'My bookings' }
 export default async function MyBookingsPage({ searchParams }: { searchParams?: { open?: string } }) {
@@ -102,6 +103,10 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
     }
   }
   const nowMs = Date.now()
+  // Racket and ball hire (078) for games still to come: yours, and ones you've paid a share of.
+  const upcomingGames = [...((bookingRows ?? []) as any[]), ...((joinedGames ?? []) as any[]).map((j: any) => j.bookings)]
+    .filter((g: any) => g && g.status === 'confirmed' && !gameHasEnded(g.date, g.end_time ?? g.start_time, g.courts?.venue_slug, nowMs))
+  const hire = (await hireViews(createAdminClient(), upcomingGames, session!.user.id, nowMs).catch(err => { console.error('Could not load hire', err); return null })) ?? {}
   const waits = ((waitRes.error ? [] : waitRes.data ?? []) as any[])
     .filter(w => venueInstant(w.date, String(w.start_time).slice(0, 5) + ':00', timezoneForVenueSlug(w.venue_slug)).getTime() > nowMs)
   // Their plan at their home club: its name, and how many days ahead they can book.
@@ -118,7 +123,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
         </div>
         <Link href="/book" data-testid="new-booking" aria-label="New booking" className="shrink-0 rounded-full px-4 text-[13px] font-extrabold inline-flex items-center" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>+ New</Link>
       </div>
-      <MyBookingsList openGone={openGone} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
+      <MyBookingsList openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import PageHello from '@/components/ui/PageHello'
+import { PinIcon } from '@/components/ui/Icons'
 import BringFriendCard from '@/components/home/BringFriendCard'
 import { ConfirmResult, WhoWonCard } from '@/components/home/WhoWon'
 import type { ClaimToConfirm, GameToRecord } from '@/lib/results-server'
@@ -143,7 +144,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                     <div className="text-[11px] font-extrabold uppercase whitespace-nowrap truncate" style={{ letterSpacing: '0.12em', color: SOFT }}>Next game · {dateParts(next.date).short}</div>
                     <h2 className="font-black leading-none" style={{ fontSize: 38, letterSpacing: '-0.03em', color: '#ffffff' }}>{fmtClock(next.start_time)}</h2>
                     <div className="text-[14px] font-bold mt-1.5" style={{ color: SOFT }}>until {fmtUntil(next.start_time, next.end_time ?? next.start_time)}{next.duration_minutes ? ` · ${next.duration_minutes} min` : ''}</div>
-                    {nextVenue && <div className="text-[13.5px] font-extrabold mt-1.5 truncate" style={{ color: '#ffffff' }} data-testid="next-game-club">📍 {nextVenue.name}</div>}
+                    {nextVenue && <div className="text-[13.5px] font-extrabold mt-1.5 truncate" style={{ color: '#ffffff' }} data-testid="next-game-club"><span className="inline-flex items-center gap-1.5 max-w-full"><PinIcon size={13} /><span className="truncate">{nextVenue.name}</span></span></div>}
                   </div>
                 </div>
                 <div className="relative" style={{ height: 0 }} aria-hidden>

@@ -17,6 +17,7 @@ import type { FillGap, OverdueLine } from '@/lib/today-actions'
 import MoneyBubble from '@/components/ui/MoneyBubble'
 import GettingStarted, { type GettingStartedProps } from '@/components/admin/GettingStarted'
 import { CheckInButton, NotCheckedIn, type LateGame } from '@/components/admin/CheckIn'
+import HireToday, { type DeskHireRow } from '@/components/hire/HireToday'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
@@ -61,6 +62,8 @@ export type TodayViewProps = {
   gettingStarted?: GettingStartedProps | null
   // Check-in (065): who has arrived, who is still to come, who owes, and games that started with nobody checked in.
   checkIn?: { arrived: number; toCome: number; owes: number; late: LateGame[]; at: Record<string, string | null> } | null
+  // Racket and ball hire (078): today's paid gear, to hand out. Null or empty: the card is hidden.
+  hire?: DeskHireRow[] | null
 }
 
 function AttentionRow({ href, tone, mark, title, text, bubble }: { href: string; tone: 'red' | 'yellow' | 'blue'; mark: string; title: string; text: string; bubble?: React.ReactNode }) {
@@ -141,6 +144,7 @@ export default function TodayView(p: TodayViewProps) {
           </div>
         )}
         {p.checkIn && p.checkIn.late.length > 0 && <div className="mb-3"><NotCheckedIn games={p.checkIn.late} /></div>}
+        {p.hire && p.hire.length > 0 && <HireToday venueSlug={p.venueSlug} rows={p.hire} />}
         <div className="text-[11.5px] font-extrabold uppercase mb-2 px-0.5" style={sectionLabel}>Next up</div>
       <div className="rounded-[20px] overflow-hidden" style={{ ...card, background: 'var(--today-grad), var(--bg-surface)', border: '1px solid var(--today-edge)' }} data-testid="next-up">
         {s.nextUp.length === 0 ? (

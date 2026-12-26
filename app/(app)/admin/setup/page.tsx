@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { loadHireSettings } from '@/lib/hire-server'
 import { loadCoaches } from '@/lib/lessons-server'
 import { pickAdminClub } from '@/lib/admin-club-server'
 import { createServerClient } from '@/lib/supabase-server'
@@ -55,7 +56,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
     return (
       <ManagerSetup clubs={mine} venue={{ slug: mslug, name: getVenue(mslug).name }} hours={settings[mslug]?.hours ?? null} currency={currencyForVenueSlug(mslug)}
         courts={all.filter(c => c.venue_slug === mslug).map(c => ({ id: c.id as string, name: c.name as string, isIndoor: c.is_indoor !== false, isActive: c.is_active !== false, price: Number(c.price_per_hour), peak: c.price_per_hour_peak == null ? null : Number(c.price_per_hour_peak) }))}
-        coaches={await loadCoaches(admin, mslug, true)} />
+        coaches={await loadCoaches(admin, mslug, true)} hire={await loadHireSettings(admin, mslug)} />
     )
   }
 
@@ -150,6 +151,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
       runningCosts={costsMap ? (costsMap[slug] ?? NO_COSTS) : null}
       giftCards={giftCards}
       coaches={await loadCoaches(admin, slug, true)}
+      hire={await loadHireSettings(admin, slug)}
       stripeReturn={searchParams?.stripe === 'return' || searchParams?.stripe === 'refresh' ? searchParams.stripe : null}
     />
   )

@@ -9,6 +9,7 @@ import { isFree } from '@/lib/cancellation-rules'
 import { loadRule } from '@/lib/cancellation-server'
 import { returnGift } from '@/lib/gift-cards-server'
 import { withLink } from '@/lib/notify-links'
+import { refundHiresFor } from '@/lib/hire-server'
 import { sendPushToUser } from '@/lib/push'
 import { formatDate } from '@/lib/utils'
 import { fmtClock } from '@/lib/clock'
@@ -273,6 +274,8 @@ export async function applyCancellationRefund(
   }
 
   await tellSharePlayers(admin, booking, told, options).catch(() => {})
+  // Gear hired for the game comes back in full: it was never used.
+  await refundHiresFor(admin, booking.id).catch(err => reportMoneyIssue('Could not refund gear hire for a cancelled game', { bookingId: booking.id, error: String(err) }))
   return { isPaid, hoursUntil, creditAmount, creditsRefunded, refundFailed, splitsRefunded, splitsWithdrawn, giftBackCents }
 }
 

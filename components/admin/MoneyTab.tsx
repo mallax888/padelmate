@@ -20,11 +20,13 @@ const Dot = ({ colour }: { colour: string }) => <span aria-hidden className="inl
 
 type OwedLine = { id: string; who: string; court: string; date: string; time: string; amount: number }
 
-export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, tab: t, periods, owed, idea, mode, modes, today, start = null, hello = null }: {
+export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, tab: t, periods, owed, idea, mode, modes, today, start = null, hello = null, hire = null }: {
   owner: boolean; clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; currency: CurrencyCode
   tab: Tab; periods: Period[]; owed: { count: number; total: number; lines: OwedLine[] }; idea: { title: string; sub: string } | null
   mode: ViewMode; modes: ViewMode[]; today: string; start?: React.ReactNode
   hello?: { greeting: string; name: string | null; date: string } | null
+  // Racket and ball hire paid for games in the period (078). Shown under Money in when there is some.
+  hire?: { amount: number; count: number } | null
 }) {
   const sign = currency === 'zar' ? 'R' : '$'
   const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -98,6 +100,7 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
           <div className="text-[12.5px] font-bold" style={MUTED}>{owner ? 'Money in' : `Taken ${periodWord}`}</div>
           <div className="flex items-center justify-between gap-2 mt-1"><span className="text-[22px] price-figure" style={TEXT}>{money(t.money)}</span>{owner && change(t.moneyChange)}</div>
           {owner && <div className="text-[11.5px] mt-1" style={MUTED}>vs {money(t.prevMoney)} {t.prevLabel}</div>}
+          {owner && hire && hire.count > 0 && <div className="text-[11.5px] mt-1 font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="money-hire">+ {money(hire.amount)} gear hire ({hire.count})</div>}
         </div>
         <div className="rounded-[18px] p-4" style={CARD}>
           <div className="text-[12.5px] font-bold" style={MUTED}>Bookings</div>

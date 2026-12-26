@@ -22,6 +22,7 @@ import { decodeParts, weeksPhrase } from '@/lib/regular-pay'
 import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-cards-server'
 import { syncClubs } from '@/lib/clubs-sync'
 import { settleGame } from '@/lib/find-game-server'
+import { markHirePaid } from '@/lib/hire-server'
 
 export async function POST(request: Request) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
@@ -255,6 +256,9 @@ export async function POST(request: Request) {
     } else if (type === 'league_entry' && session.metadata.leagueTeamId) {
       // A league entry fee: the pair is in. Only the first delivery finds it unpaid.
       await markEntryPaid(supabase, session.metadata.leagueTeamId, session.payment_intent ?? null)
+    } else if (type === 'hire' && session.metadata.hireId) {
+      // Racket and ball hire: ready at the desk (or straight back, if the game was cancelled while they paid).
+      await markHirePaid(supabase, session.metadata.hireId, session.payment_intent ?? null)
     } else if (type === 'tournament_entry' && session.metadata.entryId) {
       // A tournament entry fee: the player is in (or refunded, if the spot went while they paid). First delivery only.
       await markTournamentEntryPaid(supabase, session.metadata.entryId, session.payment_intent ?? null)

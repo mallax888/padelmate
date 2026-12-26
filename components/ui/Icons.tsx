@@ -1,0 +1,42 @@
+// One look for every small icon in the app: line icons, the same weight, drawn in the colour of the words beside them
+// (white on the blue ticket and in dark mode, dark in light mode). Use these instead of emoji (📍 ✏️ 📅) next to words.
+type P = { size?: number; className?: string }
+const base = (size: number) => ({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true, style: { flexShrink: 0 } })
+
+export const PinIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+)
+export const PencilIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+)
+export const CalendarIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>
+)
+export const CompassIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>
+)
+// A padel racket, tilted: an oval head with holes and a thick grip.
+export const RacketIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <g transform="rotate(45 12 12)">
+      <ellipse cx="12" cy="8" rx="5.2" ry="6" />
+      <path d="M12 14v6.6" strokeWidth="3.2" />
+      <circle cx="10.2" cy="6.3" r=".9" fill="currentColor" stroke="none" /><circle cx="13.8" cy="6.3" r=".9" fill="currentColor" stroke="none" />
+      <circle cx="10.2" cy="9.6" r=".9" fill="currentColor" stroke="none" /><circle cx="13.8" cy="9.6" r=".9" fill="currentColor" stroke="none" />
+    </g>
+  </svg>
+)
+export const BallIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className}><circle cx="12" cy="12" r="8.5" /><path d="M5 7.5c3 2 3 7 0 9M19 7.5c-3 2-3 7 0 9" /></svg>
+)
+
+// Status as a coloured dot and plain words (Home's Coming up, My bookings): orange to pay, green paid, lime weekly.
+export type DotKind = 'owe' | 'paid' | 'reg'
+export const DOT_COLOUR: Record<DotKind, string> = { owe: '#F28C38', paid: '#22b06c', reg: '#c4e62a' }
+export function StatusDot({ kind, text, testId, extra }: { kind: DotKind; text: string; testId?: string; extra?: Record<string, string> }) {
+  return (
+    <span data-testid={testId} data-chip={kind} {...extra} className="inline-flex items-center gap-1.5 text-[12px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
+      <span aria-hidden data-dot className="rounded-full shrink-0" style={{ width: 8, height: 8, background: DOT_COLOUR[kind] }} />{text}
+    </span>
+  )
+}
