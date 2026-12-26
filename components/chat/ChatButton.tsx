@@ -23,12 +23,13 @@ function ask(id: string) {
 }
 
 const Bubble = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" />
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.4-.2-3.4-.7L4 19.5l1.3-3.6C4.5 14.7 4 13.2 4 11.5 4 7.4 7.6 4 12 4s8 3.4 8 7.5z" />
+    <circle cx="8.5" cy="11.5" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="11.5" r="1" fill="currentColor" stroke="none" /><circle cx="15.5" cy="11.5" r="1" fill="currentColor" stroke="none" />
   </svg>
 )
 
-// `compact`: just the icon on the narrowest phones (under 380px), where a row has no room for the word.
+// `compact`: in a FitRow, the word drops (icon only) when the row has no room for it.
 export default function ChatButton({ bookingId, onTicket = false, full = false, compact = false, quiet = false, minHeight = 40, testId = 'chat-button' }: { bookingId: string; onTicket?: boolean; full?: boolean; compact?: boolean; quiet?: boolean; minHeight?: number; testId?: string }) {
   const [n, setN] = useState(known[bookingId] ?? 0)
   useEffect(() => {
@@ -38,14 +39,15 @@ export default function ChatButton({ bookingId, onTicket = false, full = false, 
   }, [bookingId])
   return (
     <Link href={`/chat/${bookingId}`} data-testid={testId} onClick={e => e.stopPropagation()} aria-label={n ? `Chat, ${n} new` : 'Chat'}
-      className={`relative inline-flex items-center justify-center gap-[7px] text-[13px] font-extrabold rounded-full whitespace-nowrap shrink-0 ${full ? 'w-full px-3' : compact ? 'px-3 max-[379px]:px-2.5' : 'px-4'}`}
+      className={`relative inline-flex items-center justify-center gap-[7px] text-[13px] font-extrabold rounded-full whitespace-nowrap shrink-0 ${full ? 'w-full px-3' : compact ? 'px-2.5' : 'px-4'}`}
       style={onTicket
-        ? { minHeight, background: '#ffffff', color: 'var(--brand-primary)', border: '1.5px solid #ffffff' }
+        // On the blue ticket: a see-through pill with a white bubble and the word, like Edit beside it.
+        ? { minHeight, background: 'rgba(255,255,255,.16)', color: '#ffffff', border: '1px solid rgba(255,255,255,.3)' }
         : quiet
         // Beside a Pay button, so Pay is the one solid blue button: a blue outline.
         ? { minHeight, background: 'var(--chat-quiet-bg)', color: 'var(--chat-quiet-fg)', border: '1.5px solid var(--chat-quiet-edge)' }
         : { minHeight, background: 'var(--brand-primary)', color: '#ffffff', border: '1.5px solid var(--brand-primary)' }}>
-      <Bubble /><span className={compact ? 'max-[379px]:hidden' : ''}>Chat</span>
+      <Bubble /><span className={compact ? 'fit-word' : ''}>Chat</span>
       {n > 0 && (
         <span className="absolute -top-2 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-black flex items-center justify-center" data-testid="chat-unread"
           style={{ background: 'var(--lime)', color: '#14181d', boxShadow: '0 0 0 2px var(--bg-base)' }}>{n > 9 ? '9+' : n}</span>

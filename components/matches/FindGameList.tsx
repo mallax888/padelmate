@@ -1,5 +1,6 @@
 ﻿'use client'
 import ChatButton from '@/components/chat/ChatButton'
+import FitRow from '@/components/ui/FitRow'
 
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
@@ -532,8 +533,8 @@ export default function FindGameList({
                     <span style={{ color: 'var(--text-primary)' }}>{rangeText}</span>
                   </div>
 
-                  {/* Who is in, each with their level, the open seats, and the one action. */}
-                  <div className="flex items-end gap-2.5 mt-3">
+                  {/* Who is in, each with their level, the open seats, and the one action (words drop to icons if crowded). */}
+                  <FitRow className="flex items-end gap-2.5 mt-3">
                     {acceptedPlayers.map(p => {
                       const r = ratingOf(p.profiles?.skill_rating)
                       return (
@@ -560,7 +561,7 @@ export default function FindGameList({
                         </Link>
                       ))}
                     {action}
-                  </div>
+                  </FitRow>
 
                   {/* Pending requests: only the organiser sees these, right on the card. */}
                   {isOrganizer && pendingPlayers.length > 0 && (

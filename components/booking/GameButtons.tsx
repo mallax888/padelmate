@@ -6,8 +6,8 @@ import { buildBookingIcsDataUri } from '@/lib/ics'
 
 const mapsHref = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
 // Plain outlined pills; only the icon is coloured (Directions sky blue, Calendar violet; Edit, on Home, is amber).
-// On the blue ticket they're white on blue with the bright icons; on a card the icons follow light and dark mode.
-const TICKET_ICON = { dir: '#7dd3fc', cal: '#c4b5fd' }
+// On the blue ticket they're all white (text and icon); on a card the icons follow light and dark mode.
+const TICKET_ICON = { dir: '#ffffff', cal: '#ffffff' }
 const look = (onTicket: boolean, full: boolean, minHeight: number) => ({
   className: `inline-flex items-center justify-center gap-[7px] text-[13px] font-extrabold rounded-full whitespace-nowrap transition-colors ${full ? 'w-full px-3' : 'px-4'}`,
   style: onTicket

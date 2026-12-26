@@ -5,6 +5,7 @@ import type { ClaimToConfirm, GameToRecord } from '@/lib/results-server'
 import ClubPicker from '@/components/ui/ClubPicker'
 import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
 import ChatButton from '@/components/chat/ChatButton'
+import FitRow from '@/components/ui/FitRow'
 import Link from 'next/link'
 import { InviteMateButton, type InviteInfo } from '@/components/home/InviteMate'
 import { christmasFor } from '@/lib/gift-cards'
@@ -48,13 +49,13 @@ const ACT = {
   calendar: { icon: '#FFD400' },
 } as const
 // Colour-coded (on the blue ticket): Edit amber; Directions and Calendar come from GameButtons.
-// Edit on the ticket: a white pill like Chat, with an amber pencil (the bright amber, as it's always on white).
-const actStyle = (_k: keyof typeof ACT, minHeight: number) => ({ background: '#ffffff', border: '1.5px solid #ffffff', color: 'var(--brand-primary)', minHeight })
+// Edit on the ticket: a see-through pill like Chat, with a white pencil and the word.
+const actStyle = (_k: keyof typeof ACT, minHeight: number) => ({ background: 'rgba(255,255,255,.16)', border: '1px solid rgba(255,255,255,.3)', color: '#ffffff', minHeight })
 function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   const c = color ?? ACT[k].icon
   const p = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
   if (k === 'directions') return <svg {...p}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-  if (k === 'edit') return <svg {...p}><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>
+  if (k === 'edit') return <svg {...p} width={15} height={15}><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
@@ -152,14 +153,14 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 </div>
                 <div className="px-5 pt-4 pb-5 flex flex-col gap-3" data-testid="next-game-actions">
                   {/* Top: who's in, the countdown, and a small Edit. Below: Directions and Add to calendar, side by side. */}
-                  <div className="flex items-center gap-2">
+                  <FitRow className="flex items-center gap-1.5 min-w-0" testId="ticket-row">
                     {seatsOpen > 0
                       ? <InviteMateButton info={inviteInfo} label="Invite a friend"><Avatars names={seatNames} plus size={28} /></InviteMateButton>
                       : <Avatars names={seatNames} size={28} />}
                     <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
-                    <span className="ml-auto"><ChatButton bookingId={next.id} onTicket compact minHeight={32} testId="home-chat" /></span>
-                    <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-3 max-[379px]:px-2.5 text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0" style={actStyle('edit', 32)}><ActIcon k="edit" color="#d97706" /><span className="max-[379px]:hidden">Edit</span></Link>
-                  </div>
+                    <span className="ml-auto"><ChatButton bookingId={next.id} onTicket compact minHeight={36} testId="home-chat" /></span>
+                    <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-2.5 text-[13px] font-extrabold inline-flex items-center justify-center gap-[5px] whitespace-nowrap shrink-0" style={actStyle('edit', 36)}><ActIcon k="edit" color="#ffffff" /><span className="fit-word">Edit</span></Link>
+                  </FitRow>
                   <div className="grid grid-cols-2 gap-2">
                     {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket full minHeight={38} />}
                     <span className={nextVenue ? '' : 'col-span-2'}><CalendarButton booking={{ id: next.id, date: next.date, start_time: next.start_time, end_time: next.end_time ?? next.start_time }} courtLabel={next.courts?.name ?? 'Court'} venueAddress={nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : ''} onTicket full minHeight={38} /></span>
@@ -207,7 +208,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                 <div className="flex flex-wrap gap-2 mt-4">
                   <ChatButton bookingId={next.id} onTicket minHeight={38} testId="home-chat-desktop" />
                   {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket minHeight={38} testId="directions-desktop" />}
-                  <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-4 text-[12px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" color="#d97706" />Edit</Link>
+                  <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" color="#ffffff" />Edit</Link>
                   <CalendarButton booking={{ id: next.id, date: next.date, start_time: next.start_time, end_time: next.end_time ?? next.start_time }} courtLabel={next.courts?.name ?? 'Court'} venueAddress={nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : ''} onTicket minHeight={38} testId="add-to-calendar-desktop" />
                 </div>
               </div>
