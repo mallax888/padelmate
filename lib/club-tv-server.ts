@@ -34,7 +34,7 @@ async function tournamentsAt(admin: any, slug: string, today: string) {
   const pick = async (cols: string) => Promise.all([
     admin.from('tournaments').select(cols).eq('venue_slug', slug).eq('status', 'in_progress').limit(6),
     admin.from('tournaments').select(cols).eq('venue_slug', slug).eq('status', 'draft').gte('date', today).lte('date', addDaysStr(today, 14)).order('date').limit(12),
-    admin.from('tournaments').select(cols).eq('venue_slug', slug).eq('status', 'completed').gte('date', addDaysStr(today, -14)).order('date', { ascending: false }).limit(5),
+    admin.from('tournaments').select(cols).eq('venue_slug', slug).eq('status', 'completed').gte('date', addDaysStr(today, -14)).order('date', { ascending: false }).limit(10),
   ])
   let res = await pick(full)
   if (res.some(r => r.error)) res = await pick('id, name, status, date') // before database change 075
@@ -103,7 +103,8 @@ export async function clubTvBoard(admin: any, slug: string, nowMs: number, origi
   }
 
   let champion: ClubScreen['champion'] = null
-  const last = done[0]
+  // The champion of whichever finished most recently (not the latest date: a tournament can be dated ahead)
+  const last = [...done].filter(t => lastResult.has(t.id)).sort((x, y) => lastResult.get(y.id)! - lastResult.get(x.id)!)[0]
   if (last) {
     try {
       const st = await loadLive(admin, last.id, null)
