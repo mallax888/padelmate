@@ -32,7 +32,7 @@ const cases = [
   ['open_play_alert', '/find-a-game', null],
   ['court_offer', '/book?offer=1', null],
 ]
-sql(`insert into notifications (user_id, type, message) values ${cases.map(([t], i) => `('${PEOPLE.alice.id}', '${t}', 'Landing ${i} ${t.split(':')[0]}')`).join(', ')}`)
+sql(`insert into notifications (user_id, type, message) values ${cases.map(([t], i) => `('${PEOPLE.alice.id}', '${t}', 'Landing [${i}] ${t.split(':')[0]}')`).join(', ')}`)
 
 const b = await chromium.launch()
 const d = await open(b, 'alice'); const p = d.page
@@ -40,7 +40,7 @@ for (const [type, want, check] of cases) {
   const i = cases.findIndex(c => c[0] === type)
   await visit(p, '/home'); await p.waitForTimeout(400)
   await p.click('[data-testid=sidebar-bell] button'); await p.waitForTimeout(400)
-  const row = p.locator('[data-testid=notif-row]', { hasText: `Landing ${i} ` }).first()
+  const row = p.locator('[data-testid=notif-row]', { hasText: `Landing [${i}]` }).first()
   if (!(await row.count())) { ok(`${type.split(':')[0]}: shows in the bell`, false); continue }
   const resp = p.waitForResponse(r => r.request().isNavigationRequest() || r.url().includes('_rsc'), { timeout: 8000 }).catch(() => null)
   await row.click(); await resp

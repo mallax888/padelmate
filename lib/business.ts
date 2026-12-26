@@ -5,7 +5,7 @@ export const BUSINESS = {
   legalName: 'Forge Ripple Limited',
   companyNumber: null as string | null,
   address: null as string | null,
-  supportEmail: null as string | null,
+  supportEmail: 'support@padeltech.co.nz' as string | null,
   phone: null as string | null,
   gstNumber: null as string | null,
   lastUpdated: '19 November 2026',
