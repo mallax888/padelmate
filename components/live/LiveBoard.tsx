@@ -1,72 +1,65 @@
 'use client'
-import { TrophyIcon } from '@/components/ui/Icons'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useAnnouncer, useLive, canSpeak, type ReadOuts } from '@/components/live/live-client'
 import type { LiveState } from '@/lib/americano-live-server'
 import type { LRow } from '@/lib/americano-live'
 import ShowOnScreen from '@/components/live/ShowOnScreen'
-import BackLink from '@/components/ui/BackLink'
 
-const initials = (n: string) => n.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase()
 const pair = (n: [string, string]) => `${n[0].split(' ')[0]} & ${n[1].split(' ')[0]}`
 
-function Move({ m, tv }: { m: number; tv?: boolean }) {
+function Move({ m }: { m: number }) {
   if (!m) return <span className="w-7" />
-  return <span className={`w-7 text-right font-extrabold ${tv ? 'text-[14px]' : 'text-[11px]'}`} style={{ color: m > 0 ? '#22b06c' : '#e5484d' }} aria-label={m > 0 ? `up ${m}` : `down ${-m}`}>{m > 0 ? '▲' : '▼'}{Math.abs(m)}</span>
+  return <span className="w-7 text-right font-extrabold text-[11px]" style={{ color: m > 0 ? '#22b06c' : '#e5484d' }} aria-label={m > 0 ? `up ${m}` : `down ${-m}`}>{m > 0 ? '▲' : '▼'}{Math.abs(m)}</span>
 }
 
 const MEDAL = ['#f5c542', '#c9d3e0', '#e0965a']
-function Row({ r, me, tv, leader }: { r: LRow; me: boolean; tv?: boolean; leader?: number }) {
-  if (!tv) {
-    // L2 · a card per player: gold, silver and bronze for the top three, how far behind first, your card in lime.
-    const medal = r.rank <= 3 ? MEDAL[r.rank - 1] : null
-    const gap = leader != null && r.points < leader ? `${r.points - leader} to 1st` : r.rank === 1 ? 'Leading' : 'Level with 1st'
-    return (
-      <div className="flex items-center gap-3 rounded-2xl px-3 py-2.5" data-testid="live-row"
-        style={{ background: 'var(--bg-surface)', border: me ? '1.5px solid var(--lime)' : '1px solid var(--border)', boxShadow: me ? '0 0 0 3px color-mix(in srgb, var(--lime) 18%, transparent)' : undefined }}>
-        <span className="grid place-items-center rounded-full font-black text-[13px] shrink-0" style={{ width: 32, height: 32, background: medal ?? 'var(--bg-raised)', color: medal ? '#0b1220' : 'var(--text-muted)' }}>{r.rank}</span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{r.name}{me ? ' (you)' : ''}<Move m={r.move} /></div>
-          <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{gap} · {r.won} {r.won === 1 ? 'win' : 'wins'}</div>
-        </div>
-        <span className="text-[21px] font-black tabular-nums" style={{ color: 'var(--text-primary)' }}>{r.points}</span>
-      </div>
-    )
-  }
+function Row({ r, me, leader }: { r: LRow; me: boolean; leader?: number }) {
+  // L2 · a card per player: gold, silver and bronze for the top three, how far behind first, your card in lime.
+  const medal = r.rank <= 3 ? MEDAL[r.rank - 1] : null
+  const gap = leader != null && r.points < leader ? `${r.points - leader} to 1st` : r.rank === 1 ? 'Leading' : 'Level with 1st'
   return (
-    <div className="flex items-center gap-2.5 py-2 text-[21px]" data-testid="live-row" style={{ borderBottom: '1px solid #ffffff1c' }}>
-      <span className="w-8 font-black" style={{ color: r.rank === 1 ? 'var(--lime)' : '#fff' }}>{r.rank}</span>
-      <span className="grid place-items-center rounded-full font-extrabold shrink-0 w-10 h-10 text-[13px]" style={{ background: '#ffffff22' }}>{initials(r.name)}</span>
-      <span className="truncate font-semibold">{r.name}</span>
-      <Move m={r.move} tv />
-      <span className="ml-auto font-black tabular-nums text-[26px]">{r.points}</span>
+    <div className="flex items-center gap-3 rounded-2xl px-3 py-2.5" data-testid="live-row"
+      style={{ background: 'var(--bg-surface)', border: me ? '1.5px solid var(--lime)' : '1px solid var(--border)', boxShadow: me ? '0 0 0 3px color-mix(in srgb, var(--lime) 18%, transparent)' : undefined }}>
+      <span className="grid place-items-center rounded-full font-black text-[13px] shrink-0" style={{ width: 32, height: 32, background: medal ?? 'var(--bg-raised)', color: medal ? '#0b1220' : 'var(--text-muted)' }}>{r.rank}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{r.name}{me ? ' (you)' : ''}<Move m={r.move} /></div>
+        <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{gap} · {r.won} {r.won === 1 ? 'win' : 'wins'}</div>
+      </div>
+      <span className="text-[21px] font-black tabular-nums" style={{ color: 'var(--text-primary)' }}>{r.points}</span>
     </div>
   )
 }
 
-function CourtCard({ c, tv, link }: { c: LiveState['courts'][number]; tv?: boolean; link?: string | null }) {
+function CourtCard({ c, link }: { c: LiveState['courts'][number]; link?: string | null }) {
   const lead = c.score.a === c.score.b ? 0 : c.score.a > c.score.b ? 1 : 2
   const body = (
-    <div className="rounded-2xl px-3.5 py-3" data-testid="live-court" style={tv ? { background: '#ffffff12', border: '1px solid #ffffff22' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-      <div className={`font-extrabold ${tv ? 'text-[13px]' : 'text-[11px]'}`} style={{ letterSpacing: '0.12em', opacity: 0.75 }}>{c.court.toUpperCase()} · {c.done ? 'FINAL' : c.started ? 'LIVE' : 'STARTING'}</div>
+    <div className="rounded-2xl px-3.5 py-3" data-testid="live-court" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+      <div className="font-extrabold text-[11px]" style={{ letterSpacing: '0.12em', opacity: 0.75 }}>{c.court.toUpperCase()} · {c.done ? 'FINAL' : c.started ? 'LIVE' : 'STARTING'}</div>
       {([[c.t1, c.score.a, 1], [c.t2, c.score.b, 2]] as const).map(([n, pts, k]) => (
-        <div key={k} className={`flex justify-between items-center ${tv ? 'text-[19px]' : 'text-[15px]'} font-bold mt-1`}>
+        <div key={k} className="flex justify-between items-center text-[15px] font-bold mt-1">
           <span className="truncate">{pair(n as [string, string])}</span>
-          <span className={`font-black tabular-nums ${tv ? 'text-[34px]' : 'text-[22px]'}`} style={{ color: lead === k ? (tv ? 'var(--lime)' : 'var(--brand-primary-text)') : undefined }}>{pts}</span>
+          <span className="font-black tabular-nums text-[22px]" style={{ color: lead === k ? 'var(--brand-primary-text)' : undefined }}>{pts}</span>
         </div>
       ))}
-      {link && !c.done && !tv && <div className="text-[12.5px] font-bold mt-1.5" style={{ color: 'var(--brand-primary-text)' }}>Score this court ›</div>}
+      {link && !c.done && <div className="text-[12.5px] font-bold mt-1.5" style={{ color: 'var(--brand-primary-text)' }}>Score this court ›</div>}
     </div>
   )
   return link && !c.done ? <Link href={link} data-testid="live-court-link">{body}</Link> : body
 }
 
+function SpeakerIcon({ on, size = 18 }: { on: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 9h4l5-4v14l-5-4H4z" />{on && <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />}
+    </svg>
+  )
+}
 function ReadOutsButton({ a }: { a: ReturnType<typeof useAnnouncer> }) {
   if (!canSpeak()) return null
   return (
     <button type="button" onClick={a.on ? a.stop : a.start} data-testid="readouts-toggle" aria-pressed={a.on} aria-label={a.on ? 'Stop reading out' : 'Read out on this device'} title={a.on ? 'Read-outs on' : 'Read out on this device'}
-      className="grid place-items-center rounded-full text-[17px] shrink-0" style={{ width: 38, height: 38, background: a.on ? 'var(--lime)' : 'var(--bg-raised)', border: '1px solid var(--border)' }}>{a.on ? '🔊' : '🔈'}</button>
+      className="grid place-items-center rounded-full shrink-0" style={{ width: 38, height: 38, background: a.on ? 'var(--lime)' : 'var(--bg-raised)', color: a.on ? '#0b1220' : 'var(--text-primary)', border: '1px solid var(--border)' }}><SpeakerIcon on={a.on} /></button>
   )
 }
 function ReadOutsBar({ a }: { a: ReturnType<typeof useAnnouncer> }) {
@@ -76,39 +69,19 @@ function ReadOutsBar({ a }: { a: ReturnType<typeof useAnnouncer> }) {
   )
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl px-3 py-2.5" data-testid="readouts" style={{ background: 'color-mix(in srgb, var(--lime) 12%, var(--bg-surface))', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-      <span className="text-[12.5px] font-extrabold">🔊 Reading out:</span>{opt('results', 'Results')}{opt('next', 'Next round')}{opt('points', 'Every point')}
+      <span className="text-[12.5px] font-extrabold inline-flex items-center gap-1.5"><SpeakerIcon on size={15} />Reading out:</span>{opt('results', 'Results')}{opt('next', 'Next round')}{opt('points', 'Every point')}
     </div>
   )
 }
 
-export default function LiveBoard({ tournamentId, tv = false }: { tournamentId: string; tv?: boolean }) {
-  const { state, error } = useLive(tournamentId, tv ? 3000 : 4000)
-  const a = useAnnouncer(state, tv ? 'pt-readouts-tv' : 'pt-readouts')
+export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
+  const { state, error } = useLive(tournamentId, 4000)
+  const a = useAnnouncer(state, 'pt-readouts')
   const [tab, setTab] = useState<'board' | 'courts' | 'rounds'>('board')
-  if (!state) return <div className="text-center py-16 text-sm" style={{ color: tv ? '#fff' : 'var(--text-muted)' }}>{error ? 'Could not load the tournament.' : 'Loading…'}</div>
+  if (!state) return <div className="text-center py-16 text-sm" style={{ color: 'var(--text-muted)' }}>{error ? 'Could not load the tournament.' : 'Loading…'}</div>
 
-  const pill = state.status === 'completed' ? 'FINISHED' : state.round > 0 ? `ROUND ${state.round} OF ${state.totalRounds}` : 'NOT STARTED'
   const mine = new Set(state.mine)
   const scoreLink = (c: LiveState['courts'][number]) => (state.manage || c.ids.some(i => mine.has(i)) ? `/tournaments/${state.id}/score/${c.matchId}` : null)
-
-  if (tv) return (
-    <div className="min-h-screen p-[3vw] text-white" data-testid="live-tv" style={{ background: 'radial-gradient(120% 140% at 50% 0%, #1d3f8d, #0c1736 70%)' }}>
-      <BackLink fallback={`/tournaments/${state.id}`} className="mb-[1vw] inline-block" style={{ color: '#ffffffcc', fontSize: 'clamp(13px,1.2vw,18px)' }} />
-      <div className="flex justify-between items-center gap-4 mb-[2vw]">
-        <div><div className="text-[clamp(22px,2.6vw,40px)] font-black">{state.name}</div><div className="text-[clamp(13px,1.2vw,18px)] opacity-80">{state.club}</div></div>
-        <span className="rounded-full px-4 py-2 text-[clamp(12px,1.1vw,16px)] font-extrabold" style={{ background: state.status === 'completed' ? '#ffffff22' : '#e5484d', letterSpacing: '0.08em' }} data-testid="live-pill">{state.status === 'in_progress' ? '● ' : ''}{pill}</span>
-      </div>
-      <div className="grid gap-[2.5vw]" style={{ gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)' }}>
-        <div>{state.rows.slice(0, 12).map(r => <Row key={r.id} r={r} me={false} tv />)}</div>
-        <div className="flex flex-col gap-3">
-          {state.courts.map(c => <CourtCard key={c.matchId} c={c} tv />)}
-          {state.sitting.length > 0 && <div className="rounded-2xl px-4 py-3 font-bold text-[17px]" style={{ background: 'var(--lime)', color: '#0b1220' }}>Sitting out: {state.sitting.join(', ')}</div>}
-          {state.status === 'completed' && state.rows[0] && <div className="rounded-2xl px-4 py-4 text-[24px] font-black text-center" style={{ background: 'var(--lime)', color: '#0b1220' }} data-testid="live-winner"><span className="inline-flex items-center gap-2"><TrophyIcon size={24} />{state.rows[0].name} wins!</span></div>}
-
-        </div>
-      </div>
-    </div>
-  )
 
   const leader = state.rows[0]?.points
   return (
