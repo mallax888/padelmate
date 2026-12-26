@@ -621,7 +621,10 @@ function MyBookingsListInner({
   sharesOn = false,
   prepayOn = false,
   plan = null,
+  openGone = null,
 }: {
+  /** The game a link pointed at, if it has since been cancelled (?open=<id>). */
+  openGone?: { date: string; time: string; court: string; status: string } | null
   bookings: BookingWithCourt[]
   profile: Profile
   splitRequests?: SplitRequest[]
@@ -665,11 +668,12 @@ function MyBookingsListInner({
         ? document.querySelector('[data-share-row]')
         : document.getElementById(`share-${openParam}`) ?? document.getElementById(`booking-${openParam}`)
       if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      else if (openGone) { /* the card at the top says it */ }
       else if (openParam === 'owed') toast.success('Nothing to pay right now. You\u2019re all square.')
       else toast('That game isn\u2019t in your upcoming bookings any more.')
     }, 250)
     return () => clearTimeout(t)
-  }, [openParam])
+  }, [openParam, openGone])
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [payingSplit, setPayingSplit] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
@@ -800,6 +804,12 @@ function MyBookingsListInner({
 
   return (
     <div>
+      {openGone && (
+        <div className="rounded-2xl p-4 mb-6" data-testid="open-gone" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+          <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>This game was cancelled</div>
+          <div className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{openGone.court} · {formatDate(openGone.date)} · {fmtClock(openGone.time)}. There&apos;s nothing to pay. If you&apos;d already paid a share, it has gone back to your card.</div>
+        </div>
+      )}
       {splitRequests.length > 0 && (
         <div className="rounded-2xl p-4 mb-6" style={{ background: 'var(--brand-crimson-muted)', border: '1px solid var(--brand-crimson)' }}>
           <div className="text-sm font-extrabold mb-3 uppercase tracking-wide" style={{ color: 'var(--brand-crimson)' }}>Outstanding split requests</div>

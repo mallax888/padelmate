@@ -11,7 +11,7 @@ export const baseType = (type: string): string => {
 const BOOKING_TYPES = new Set([
   'split_reminder', 'split_payment', 'split_paid', 'share_cover_due', 'share_covered', 'cover_shares',
   'regular_created', 'regular_payment', 'regular_paid', 'regular_prepay', 'booking_released', 'booking_rescheduled',
-  'booking_moved_indoors', 'rain_alert', 'refund', 'invite_joined',
+  'booking_moved_indoors', 'booking_cancelled', 'rain_alert', 'refund', 'invite_joined',
 ])
 
 export function destinationFor(type: string): string {

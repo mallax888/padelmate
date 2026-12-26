@@ -9,6 +9,9 @@ import { CHECK_EMAIL_KEY, nextQuery, returnTarget } from '@/lib/return-to'
 import AuthShell, { EyeButton, authLink, useArrivingClub } from '@/components/auth/AuthShell'
 
 const LAST_KEY = 'pt-login-with' // remembers that this browser logs in with email, so the form opens straight away
+// Set on a phone that has Face ID / fingerprint sign-in (set up in the profile, or used here before). Only then is the
+// Face ID button offered: on a phone without it the button did nothing useful, and it was the first thing people saw.
+const PASSKEY_HERE_KEY = 'pt-passkey-here'
 
 export default function LoginPage() {
   const supabase = createClient()
@@ -21,7 +24,11 @@ export default function LoginPage() {
   // Read after mount: the server render has no window, so deciding this while rendering
   // shows the fingerprint button in the browser but not in the server's HTML (a hydration mismatch).
   const [passkeySupported, setPasskeySupported] = useState(false)
-  useEffect(() => { setPasskeySupported(!!window.PublicKeyCredential) }, [])
+  useEffect(() => {
+    let here = false
+    try { here = localStorage.getItem(PASSKEY_HERE_KEY) === '1' } catch { /* private window */ }
+    setPasskeySupported(!!window.PublicKeyCredential && here)
+  }, [])
   // Carried onto the sign-up link so someone who came here from an invite
   // doesn't lose it by choosing to make an account instead. Read after mount:
   // the server render has no window, and a link whose href differs between
@@ -80,6 +87,7 @@ export default function LoginPage() {
         return
       }
       if (data.session) {
+        try { localStorage.setItem(PASSKEY_HERE_KEY, '1') } catch { /* private window */ }
         toast.success('Welcome back!')
         router.replace(returnTarget())
         router.refresh()

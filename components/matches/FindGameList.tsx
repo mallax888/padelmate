@@ -534,7 +534,7 @@ export default function FindGameList({
                   </div>
 
                   {/* Who is in, each with their level, the open seats, and the one action (words drop to icons if crowded). */}
-                  <FitRow className="flex items-end gap-2.5 mt-3">
+                  <FitRow wrap className="flex items-end gap-2.5 mt-3" testId="game-row">
                     {acceptedPlayers.map(p => {
                       const r = ratingOf(p.profiles?.skill_rating)
                       return (
@@ -550,7 +550,7 @@ export default function FindGameList({
                         <span className="text-[10px] font-extrabold" style={{ color: 'var(--text-primary)', opacity: 0.75 }}>open</span>
                       </span>
                     ))}
-                    <span className="flex-1" />
+                    <span className="flex-1 fit-push" />
                     {match.booking_id && (isOrganizer || myEntry?.status === 'accepted'
                       ? <ChatButton bookingId={match.booking_id} compact minHeight={38} testId="open-game-chat" />
                       : spotsLeft > 0 && (

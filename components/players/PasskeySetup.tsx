@@ -62,6 +62,7 @@ export default function PasskeySetup() {
       if (data?.id) {
         await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName: deviceLabel() })
       }
+      try { localStorage.setItem('pt-passkey-here', '1') } catch { /* private window */ } // the log in page offers Face ID on this phone from now on
       toast.success('Fingerprint sign-in is set up!')
       refresh()
     } catch (e: any) {
