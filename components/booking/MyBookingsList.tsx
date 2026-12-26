@@ -8,7 +8,8 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import HireCard, { PickupLine } from '@/components/hire/HireCard'
-import { PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import { BallIcon, PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import { spotsLeftLine } from '@/lib/first-come'
 import { gearLine, type HireView } from '@/lib/hire-rules'
 import { cn, formatDate } from '@/lib/utils'
 import { weekGroup } from '@/lib/home-rules'
@@ -31,7 +32,7 @@ import ChatButton, { ChatUnread } from '@/components/chat/ChatButton'
 const chatOpenFor = (b: { status: string; date: string }, past?: boolean) => b.status !== 'cancelled' && b.status !== 'blocked' && (!past || Date.now() - Date.parse(b.date + 'T00:00:00Z') < 8 * 864e5)
 import dynamic from 'next/dynamic'
 import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
-import { shareSchedule, shareStage, coverCents, bookerShareCents } from '@/lib/share-rules'
+import { shareSchedule, shareStage, coverCents, bookerShareCents, friendShareCents } from '@/lib/share-rules'
 import { canSkipWeek, weekRows, upcomingWeeks, bookedWeekCount, weekdayPlural, seriesDates, type WeekRow } from '@/lib/regulars-rules'
 import PushRemindersPrompt from '@/components/ui/PushRemindersPrompt'
 import BookedCelebration from '@/components/booking/BookedCelebration'
@@ -668,6 +669,8 @@ function MyBookingsListInner({
   // on it rather than waiting to be found in the navbar.
   const justPaid = searchParams?.get('payment') === 'success' || searchParams?.get('split') === 'paid'
   const hirePaid = searchParams?.get('hire') === 'paid'
+  const joinedPaid = searchParams?.get('joined') === '1'
+  useEffect(() => { if (joinedPaid) toast.success("You're in! Your spot is paid for.", { id: 'fc-joined', duration: 5000 }) }, [joinedPaid])
   useEffect(() => { if (hirePaid) toast.success('Gear paid for. It will be waiting at the desk.', { id: 'hire-paid' }) }, [hirePaid])
   const [hireSkipped, setHireSkipped] = useState(false)
   // A link to one game (an email's Pay button, a notification): ?open=<booking id> lands on that game, its share lit
@@ -890,7 +893,7 @@ function MyBookingsListInner({
                 ...(owes ? [`💳 Your share: *${formatPrice(share, currency)}*`] : []),
               ]
               const link = open.length
-                ? `${open.length > 1 ? `🙋 ${open.length} spots left, grab one here` : '🙋 One spot left, grab it here'} 👇\n${origin}/join/${open[0].invite_token}`
+                ? `🏃 *${open.length === 1 ? '1 spot' : `${open.length} spots`}, first come, first serve.* Pay and you're in 👇\n${origin}/join/${open[0].invite_token}`
                 : `${owes ? 'Pay and chat here' : 'Game details and chat'} 👇\n${origin}/g/${paidBooking.id}`
               return `${lines.join('\n')}\n\n${link}`
             }}
@@ -1222,12 +1225,30 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             </div>
           )}
 
-          {openSeats.length > 0 && (
+          {/* First come, first serve: one link for the group, however many spots are open; the first to pay take them. */}
+          {openSeats.filter(x => !isFreeSeat(x)).length > 0 && (
+            <div className={`col-span-2 ${tile}`} style={tileStyle} data-testid="fcfs-tile">
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-extrabold uppercase inline-flex items-center gap-1.5" style={label}><BallIcon size={13} />First come, first serve</div>
+                <StatusDot kind="owe" text={spotsLeftLine(openSeats.filter(x => !isFreeSeat(x)).length)} testId="fcfs-left" />
+              </div>
+              <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Share the link with your group. The first to pay get the spots, and you&apos;ll get a buzz as each one does.</div>
+              <InviteShare
+                token={openSeats.find(x => !isFreeSeat(x))!.invite_token as string}
+                court={b.courts?.name ?? 'the court'}
+                venueName={venue?.name ?? 'the club'}
+                when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`}
+                amount={formatPrice(friendShareCents(b.price_nzd, shareCount) / 100, bookingCurrency)}
+                spotsLeft={openSeats.filter(x => !isFreeSeat(x)).length}
+              />
+            </div>
+          )}
+          {openSeats.filter(x => isFreeSeat(x)).length > 0 && (
             <div className={`col-span-2 ${tile}`} style={tileStyle}>
-              {openSeats.map((seat, i) => (
+              {openSeats.filter(x => isFreeSeat(x)).map((seat, i, free) => (
                 <div key={seat.id} className="flex flex-col gap-2">
                   <div className="font-extrabold uppercase" style={label}>
-                    {openSeats.length > 1 ? `Spot ${i + 1} is waiting for a friend` : 'A spot is waiting for a friend'}
+                    {free.length > 1 ? `Spot ${i + 1} is waiting for a friend` : 'A spot is waiting for a friend'}
                     <span className="normal-case font-medium" style={{ letterSpacing: 0 }}> · send them the link</span>
                   </div>
                   <InviteShare

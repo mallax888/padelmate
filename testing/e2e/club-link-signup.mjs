@@ -46,7 +46,9 @@ try {
   for (const who of ['ben', 'cara']) {
     const f = await open(b, who, { ...devices['Pixel 7'] })
     await f.page.goto(`${BASE}/join/${tokens[0]}`, { waitUntil: 'networkidle' })
-    await f.page.click('[data-testid=invite-join]'); await f.page.waitForTimeout(2500)
+    // First come, first serve: paying takes the spot.
+    await f.page.click('[data-testid=invite-join]'); await f.page.waitForURL(/12111\/pay/, { timeout: 20000 })
+    await f.page.getByTestId('pay').click(); await f.page.waitForURL(/mybookings/, { timeout: 20000 }); await f.page.waitForTimeout(1200)
     await f.ctx.close()
   }
   ok('Group link: Ben gets the first spot, Cara (same link) the next one', seatOf('ben') === tokens[0] && seatOf('cara') === tokens[1], `${seatOf('ben')} / ${seatOf('cara')}`)

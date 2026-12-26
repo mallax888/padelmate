@@ -23,6 +23,7 @@ import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-card
 import { syncClubs } from '@/lib/clubs-sync'
 import { settleGame } from '@/lib/find-game-server'
 import { markHirePaid } from '@/lib/hire-server'
+import { claimPaidSeat } from '@/lib/first-come-server'
 
 export async function POST(request: Request) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
@@ -256,6 +257,10 @@ export async function POST(request: Request) {
     } else if (type === 'league_entry' && session.metadata.leagueTeamId) {
       // A league entry fee: the pair is in. Only the first delivery finds it unpaid.
       await markEntryPaid(supabase, session.metadata.leagueTeamId, session.payment_intent ?? null)
+    } else if (type === 'first_come' && session.metadata.splitId && session.metadata.bookingId && userId) {
+      // First come, first serve: the payment takes the spot (or is refunded if the game filled up meanwhile).
+      const r = await claimPaidSeat(supabase, { splitId: session.metadata.splitId, bookingId: session.metadata.bookingId, userId, paymentIntent: session.payment_intent ?? null, amount: amountPaid, currency: paidCurrency })
+      if (r.joined) await syncReceiveMoneyToXero(supabase, appUrl, { amount: amountPaid, currency: paidCurrency, description: 'First come, first serve spot', reference: `Spot ${session.id}`, contactName: r.payerName, idempotencyKey: session.id })
     } else if (type === 'hire' && session.metadata.hireId) {
       // Racket and ball hire: ready at the desk (or straight back, if the game was cancelled while they paid).
       await markHirePaid(supabase, session.metadata.hireId, session.payment_intent ?? null)

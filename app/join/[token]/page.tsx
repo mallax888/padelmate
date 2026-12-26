@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { firstComeReady, spotView } from '@/lib/first-come-server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { invitePreview, inviteState, loadInvite, nextOpenSeat } from '@/lib/invites'
@@ -60,8 +61,14 @@ export default async function JoinPage({ params }: { params: { token: string } }
     return <JoinInvite token={params.token} state="invalid" preview={null} signedIn={!!session} isOwnBooking={false} alreadyJoined={false} />
   }
 
+  // First come, first serve (database change 079): paying takes the spot, so the page shows who's in and how many are left.
+  const firstCome = !record.free && await firstComeReady(admin)
+  const spots = firstCome ? await spotView(admin, record.bookingId, record.organiserName ?? 'Host', session?.user.id ?? null, Date.now()) : null
+
   return (
     <JoinInvite
+      firstCome={firstCome}
+      spots={spots}
       token={params.token}
       state={inviteState(record)}
       preview={invitePreview(record)}
