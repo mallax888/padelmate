@@ -49,8 +49,8 @@ body{color:#fff;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;overflow:hi
 .lime{color:#d4f53c}.faded{opacity:.55}
 .prog{position:absolute;left:22px;right:22px;bottom:9px;height:4px;border-radius:4px;background:rgba(255,255,255,.08)}
 .prog b{display:block;height:100%;border-radius:4px;background:#7cc4ff}
-.strip{left:40px;width:700px;bottom:30px}
-.sit{background:#d4f53c;color:#0b1220;border-radius:16px;padding:12px 18px;font-size:19px;font-weight:900;white-space:nowrap;margin-right:14px}
+.strip{left:40px;bottom:30px}
+.sit{background:#d4f53c;color:#0b1220;border-radius:16px;padding:12px 18px;font-size:19px;font-weight:900;max-width:300px;margin-right:14px}
 .sit .cap{font-size:12px;display:block;opacity:.7}
 .next{-webkit-box-flex:1;-webkit-flex:1;flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 18px;font-size:17px;font-weight:700;color:#d6def0}
 .next .cap{font-size:12px;display:block;color:#9fb4d6}
@@ -70,6 +70,13 @@ body{color:#fff;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;overflow:hi
 .up{background:rgba(61,214,140,.18);color:#3dd68c}.dn{background:rgba(229,72,77,.18);color:#ff6b70}
 .pts{position:relative;margin-left:auto;font-weight:900}
 .more{color:#9fb4d6;font-size:15px;font-weight:700;padding-left:44px}
+.cols2{-webkit-box-align:start;-webkit-align-items:flex-start;align-items:flex-start}.cols2>div{width:250px}.cols2>div+div{margin-left:16px}
+.row.cmp .bar{left:34px}.row.cmp .rk{width:26px;margin-right:8px}.row.cmp .nm{max-width:150px}.row.cmp .mv{font-size:12px;padding:1px 4px;margin-left:5px;border-radius:6px}
+.cline{-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;width:100%;font-weight:900}
+.cline span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:12px}
+.ccol{display:block;width:100%}
+.pager{top:110px;color:#9fb4d6;text-align:right}
+.pd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;background:rgba(255,255,255,.25);vertical-align:1px}.pd.on{background:#d4f53c}
 .card{position:absolute;-webkit-transform:skewX(-8deg);transform:skewX(-8deg);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.08);background:linear-gradient(160deg,rgba(255,255,255,.15),rgba(255,255,255,.04))}
 .cin{-webkit-transform:skewX(8deg);transform:skewX(8deg);position:relative;height:100%;padding:0 34px}
 .big{position:absolute;right:26px;top:50%;margin-top:-118px;font-size:230px;font-weight:900;line-height:1;color:rgba(255,255,255,.05);-webkit-text-stroke:2px rgba(255,255,255,.16)}
@@ -155,7 +162,14 @@ function header(s: LiveState): string {
     + `<div class="rl"><div class="cap">${label[0]}</div><div class="rn">${label[1]}</div></div>${pill}</div></div>`
 }
 
+// Up to 16 players: one column of big rows. More: two columns in a wider panel, so everyone stays on screen
+// (up to 48). The courts share whatever room is left on the left.
+const WIDE = 16, MAXROWS = 48
+const isWide = (s: LiveState) => s.rows.length > WIDE
+const leftWidth = (s: LiveState) => (isWide(s) ? 620 : 700)
+
 function standingsPanel(s: LiveState, glow: Set<string> | null): string {
+  if (isWide(s)) return widePanel(s, glow)
   const done = s.status === 'completed'
   const max = Math.max(1, ...s.rows.map(r => r.points))
   const room = 530, cap = 24
@@ -175,47 +189,79 @@ function standingsPanel(s: LiveState, glow: Set<string> | null): string {
     + (extra ? `<div class="more" style="height:${h}px;line-height:${h}px">+ ${extra} more</div>` : '') + '</div>'
 }
 
-function courtsArea(s: LiveState): string {
+function widePanel(s: LiveState, glow: Set<string> | null): string {
+  const done = s.status === 'completed'
+  const max = Math.max(1, ...s.rows.map(r => r.points))
+  const shown = s.rows.length > MAXROWS ? s.rows.slice(0, MAXROWS - 1) : s.rows
+  const extra = s.rows.length - shown.length
+  const per = Math.ceil((shown.length + (extra ? 1 : 0)) / 2)
+  const h = Math.min(34, Math.floor(530 / per)), fs = Math.min(17, Math.round(h * 0.55)), md = Math.min(30, Math.round(h * 0.88))
+  const row = (r: LRow) => {
+    const cls = ['row', 'fx', 'cmp', r.rank === 1 && r.points > 0 ? 'one' : '', glow ? (glow.has(r.id) ? 'glow' : 'dim') : ''].filter(Boolean).join(' ')
+    const mv = !done && r.move ? `<span class="mv ${r.move > 0 ? 'up' : 'dn'}">${r.move > 0 ? '&#9650;' : '&#9660;'}${Math.abs(r.move)}</span>` : ''
+    return `<div class="${cls}" style="height:${h}px;font-size:${fs}px" data-testid="live-row" data-pid="${esc(r.id)}" data-rank="${r.rank}">`
+      + `<span class="bar" style="top:${Math.round(h * 0.15)}px;bottom:${Math.round(h * 0.15)}px;width:${Math.max(6, Math.round(r.points / max * 190))}px"></span>`
+      + `<span class="rk">${r.rank <= 3 && r.points > 0 ? medal(md, r.rank) : r.rank}</span><span class="nm">${esc(r.name)}</span>${mv}<span class="pts" style="font-size:${fs + 1}px">${r.points}</span></div>`
+  }
+  const more = extra ? `<div class="more" style="height:${h}px;line-height:${h}px;padding-left:34px">+ ${extra} more</div>` : ''
+  return `<div class="abs panel" style="width:560px"><div class="ph fx"><span class="cap">${done ? 'Final standings' : 'Live standings'} &middot; ${s.rows.length} players</span><span>points</span></div>`
+    + `<div class="fx cols2"><div>${shown.slice(0, per).map(row).join('')}</div><div>${shown.slice(per).map(row).join('')}${more}</div></div></div>`
+}
+
+function courtsArea(s: LiveState, now: number): string {
   const n = s.courts.length
   if (!n) {
     const mid = s.status === 'in_progress'
     return `<div class="abs empty">${mid ? 'Next round coming up' : 'Starting soon'}<div>${mid ? 'It is drawn when the organiser starts it.' : 'Courts and live scores appear here as soon as the first round starts.'}</div></div>`
   }
-  const cols = n <= 3 ? 1 : n <= 8 ? 2 : 3, rowsN = Math.ceil(n / cols)
-  const top = 138, area = 462, gapY = cols === 1 ? 22 : 18, gapX = 16, width = 700
+  // Up to 8 courts at once; more than that take turns, a page every 12 seconds (chosen on the server, so it
+  // turns even on TVs without scripts).
+  const pages = Math.ceil(n / 8), per = Math.ceil(n / pages), page = Math.floor(now / 12000) % pages
+  const list = s.courts.slice(page * per, page * per + per), m = list.length
+  const width = leftWidth(s), cols = m <= 3 ? 1 : 2, rowsN = Math.ceil(m / cols)
+  const top = 138, area = 462, gapY = cols === 1 ? 22 : 18, gapX = 16
   const h = Math.min(160, Math.floor((area - gapY * (rowsN - 1)) / rowsN)), w = Math.floor((width - gapX * (cols - 1)) / cols)
-  const team = cols === 1 ? 26 : cols === 2 ? 18 : 14, score = Math.min(cols === 1 ? 78 : cols === 2 ? 46 : 34, Math.round(h * 0.56))
-  return s.courts.map((c, i) => {
+  const pager = pages > 1 ? `<div class="abs cap pager" style="left:40px;width:${width}px" data-testid="court-pager">Courts ${page * per + 1}&ndash;${page * per + m} of ${n}${Array.from({ length: pages }, (_, i) => `<span class="pd${i === page ? ' on' : ''}"></span>`).join('')}</div>` : ''
+  return pager + list.map((c, i) => {
     const x = 40 + (i % cols) * (w + gapX), y = top + Math.floor(i / cols) * (h + gapY)
     const aw = c.done && c.score.a > c.score.b, bw = c.done && c.score.b > c.score.a
     const tag = c.done ? 'FINAL &#10003;' : c.started ? '<span class="red">&#9679;</span> PLAYING' : 'STARTING'
-    return `<div class="court fx${c.done ? ' done' : ''}" data-testid="live-court" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">`
-      + `<span class="ctag">${esc(c.court.toUpperCase())} &middot; ${tag}</span>`
-      + `<div class="team${bw ? ' faded' : ''}" style="font-size:${team}px"><div>${esc(c.t1[0])}</div><div>${esc(c.t1[1])}</div></div>`
-      + `<div class="sc" style="font-size:${score}px"><span${aw ? ' class="lime"' : ''}>${c.score.a}</span><i>&ndash;</i><span${bw ? ' class="lime"' : ''}>${c.score.b}</span></div>`
-      + `<div class="team${aw ? ' faded' : ''}" style="font-size:${team}px;text-align:right"><div>${esc(c.t2[0])}</div><div>${esc(c.t2[1])}</div></div>`
-      + (c.done ? '' : `<div class="prog"><b style="width:${Math.min(100, Math.round((c.score.a + c.score.b) / Math.max(1, s.target) * 100))}%"></b></div>`)
-      + '</div>'
+    const prog = c.done ? '' : `<div class="prog"><b style="width:${Math.min(100, Math.round((c.score.a + c.score.b) / Math.max(1, s.target) * 100))}%"></b></div>`
+    const open = `<div class="court fx${c.done ? ' done' : ''}" data-testid="live-court" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px${cols > 1 ? ';padding:0 20px' : ''}"><span class="ctag">${esc(c.court.toUpperCase())} &middot; ${tag}</span>`
+    if (cols === 1) {
+      const team = 26, score = Math.min(78, Math.round(h * 0.56))
+      return open
+        + `<div class="team${bw ? ' faded' : ''}" style="font-size:${team}px"><div>${esc(c.t1[0])}</div><div>${esc(c.t1[1])}</div></div>`
+        + `<div class="sc" style="font-size:${score}px"><span${aw ? ' class="lime"' : ''}>${c.score.a}</span><i>&ndash;</i><span${bw ? ' class="lime"' : ''}>${c.score.b}</span></div>`
+        + `<div class="team${aw ? ' faded' : ''}" style="font-size:${team}px;text-align:right"><div>${esc(c.t2[0])}</div><div>${esc(c.t2[1])}</div></div>`
+        + prog + '</div>'
+    }
+    // Two lines: each pair with its score on the right, so full names fit
+    const fs = Math.min(19, Math.round(h * 0.19)), sc = Math.min(40, Math.round(h * 0.34))
+    const line = (t: [string, string], pts: number, win: boolean, lose: boolean) =>
+      `<div class="cline fx${lose ? ' faded' : ''}" style="font-size:${fs}px"><span>${esc(t[0])} &amp; ${esc(t[1])}</span><span style="font-size:${sc}px;line-height:1"${win ? ' class="lime"' : ''}>${pts}</span></div>`
+    return open + `<div class="ccol" style="margin-top:${cols > 1 ? 4 : 0}px">${line(c.t1, c.score.a, aw, bw)}<div style="height:${Math.max(2, Math.round(h * 0.04))}px"></div>${line(c.t2, c.score.b, bw, aw)}</div>` + prog + '</div>'
   }).join('')
 }
 
 function bottomStrip(s: LiveState, chance: LRow[] | null): string {
   if (s.status !== 'in_progress' || !s.courts.length) return ''
-  const sit = s.sitting.length ? `<div class="sit"><span class="cap">Sitting out</span>${esc(s.sitting.join(', '))}</div>` : ''
+  const sit = s.sitting.length ? `<div class="sit"${s.sitting.length > 2 ? ' style="font-size:15px"' : ''}><span class="cap">Sitting out</span>${esc(s.sitting.join(', '))}</div>` : ''
   if (chance && chance.length) {
     const one = chance.length === 1, open = chance.length > 4
     const label = one ? 'Can’t be caught' : open ? 'Still wide open' : 'Still in with a chance'
     const who = open ? `${chance.length} players can still win it` : chance.map(r => esc(r.name)).join(' &middot; ')
-    return `<div class="abs strip fx">${sit}<div class="next chance fx" data-testid="still-in"><span class="lime" style="margin-right:14px;line-height:0">${TROPHY(34)}</span><div><span class="cap">${label}</span>${who}</div></div></div>`
+    return `<div class="abs strip fx" style="width:${leftWidth(s)}px">${sit}<div class="next chance fx" data-testid="still-in"><span class="lime" style="margin-right:14px;line-height:0">${TROPHY(34)}</span><div><span class="cap">${label}</span>${who}</div></div></div>`
   }
   const left = s.courts.filter(c => !c.done).length
   const when = left === 0 ? 'when the organiser starts it' : left === 1 ? 'when the last court finishes' : `when all ${left} courts finish`
   const next = s.round < s.totalRounds ? `<div class="next"><span class="cap">Up next &middot; Round ${s.round + 1}</span>Drawn ${when}</div>` : ''
-  return sit || next ? `<div class="abs strip fx">${sit}${next}</div>` : ''
+  return sit || next ? `<div class="abs strip fx" style="width:${leftWidth(s)}px">${sit}${next}</div>` : ''
 }
 
 function finishedCards(s: LiveState): string {
   const [one, two, three] = s.rows
+  const W = leftWidth(s), cw = Math.round((W - 40) / 2)
   if (!one) return ''
   const joint = !!two && two.rank === 1
   const tie = two && two.points === one.points
@@ -226,26 +272,26 @@ function finishedCards(s: LiveState): string {
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280 }
   const confetti = Array.from({ length: 30 }, (_, i) => {
     const rot = Math.round(rnd() * 180), delay = (rnd() * 0.6).toFixed(2)
-    return `<span class="conf drop" style="left:${Math.round(420 + rnd() * 340)}px;top:${Math.round(108 + rnd() * 26)}px;background:${colours[i % 5]};-webkit-transform:rotate(${rot}deg);transform:rotate(${rot}deg);-webkit-animation-delay:${delay}s;animation-delay:${delay}s"></span>`
+    return `<span class="conf drop" style="left:${Math.round(420 + rnd() * (W - 360))}px;top:${Math.round(108 + rnd() * 26)}px;background:${colours[i % 5]};-webkit-transform:rotate(${rot}deg);transform:rotate(${rot}deg);-webkit-animation-delay:${delay}s;animation-delay:${delay}s"></span>`
   }).join('')
   const small = (r: LRow | undefined, left: number, cls: string) => {
     if (!r) return ''
     const acc = r.rank === 1 ? '#f6c544' : r.rank === 2 ? '#dbe3ee' : '#f0a36b'
-    return `<div class="card ${cls}" style="left:${left}px;top:466px;width:330px;height:220px;border-top:6px solid ${acc}"><div class="cin fx" style="padding:0 26px">`
+    return `<div class="card ${cls}" style="left:${left}px;top:466px;width:${cw}px;height:220px;border-top:6px solid ${acc}"><div class="cin fx" style="padding:0 26px">`
       + `<div class="big" style="font-size:170px;margin-top:-88px">${Math.min(r.rank, 9)}</div>${medal(104, r.rank)}<div style="margin-left:18px;min-width:0;position:relative">`
       + `<div class="cap" style="color:${acc};font-size:15px">${s.rows.filter(x => x.rank === r.rank).length > 1 ? 'Joint ' : ''}${ordinal(r.rank)}</div>`
-      + `<div style="font-size:30px;font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px">${esc(r.name)}</div>`
+      + `<div style="font-size:${cw < 320 ? (r.name.length > 9 ? 22 : 26) : 30}px;font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:${cw - 150}px">${esc(r.name)}</div>`
       + `<div><span style="font-size:40px;font-weight:900;color:${acc}">${r.points}</span> <span style="font-size:14px;font-weight:800;color:#b9c6e4;letter-spacing:.1em">PTS</span></div>`
       + `<div style="font-size:15px;color:#d6def0;font-weight:600">${wins(r)}</div></div></div></div>`
   }
   return confetti
-    + `<div class="card in1" data-testid="live-winner" style="left:52px;top:140px;width:690px;height:300px;border-top:7px solid #d4f53c;box-shadow:0 0 60px rgba(212,245,60,.18)"><div class="cin fx">`
+    + `<div class="card in1" data-testid="live-winner" style="left:52px;top:140px;width:${W - 10}px;height:300px;border-top:7px solid #d4f53c;box-shadow:0 0 60px rgba(212,245,60,.18)"><div class="cin fx">`
     + `<div class="big">1</div>${medal(190, 1)}<div style="margin-left:24px;min-width:0;position:relative">`
     + `<div class="fx lime">${TROPHY(42)}<span style="font-size:${joint ? 32 : 42}px;font-weight:900;letter-spacing:.14em;line-height:1;margin-left:12px">${joint ? 'JOINT CHAMPION' : 'CHAMPION'}</span></div>`
-    + `<div style="font-size:${one.name.length > 13 ? 50 : 66}px;font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px">${esc(one.name)}</div>`
+    + `<div style="font-size:${one.name.length > 13 ? 50 : 66}px;font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:${W - 300}px">${esc(one.name)}</div>`
     + `<div><span style="font-size:52px;font-weight:900;color:#d4f53c;line-height:1">${one.points}</span> <span style="font-size:17px;font-weight:800;color:#b9c6e4;letter-spacing:.1em">PTS</span><span style="font-size:17px;font-weight:700;color:#d6def0;margin-left:14px">${wins(one)}</span></div>`
     + (tie ? `<div style="font-size:16px;color:#d6def0;font-weight:600;margin-top:8px">${tie}</div>` : '') + '</div></div></div>'
-    + small(two, 40, 'in2') + small(three, 400, 'in3')
+    + small(two, 40, 'in2') + small(three, 40 + cw + 30, 'in3')
 }
 
 // Every result from this round and the last, so the screen can put up a banner for each new one.
@@ -259,7 +305,7 @@ function results(s: LiveState): string {
 const sig = (t: string) => { let x = 5381; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return (x >>> 0).toString(36) }
 
 // The board itself (also what the refresh fetches). Carries the words the announcer reads out.
-export function tvBoard(s: LiveState): string {
+export function tvBoard(s: LiveState, now = Date.now()): string {
   medalId = 0
   const firstRows = s.rows.map(r => ({ ...r, name: s.firstNames[r.id] ?? first(r.name) }))
   const next = s.round > 0 && s.courts.length ? nextRoundText(s.round, s.courts.map(c => ({ court: c.court, t1: c.f1, t2: c.f2 })), s.sitting.map(first)) : ''
@@ -267,7 +313,7 @@ export function tvBoard(s: LiveState): string {
   const fin = s.status === 'completed' ? roundDoneText(s.round, firstRows, true) : ''
   const chance = stillInIt(s)
   const glow = chance && chance.length && chance.length <= 4 ? new Set(chance.map(r => r.id)) : null
-  const left = s.status === 'completed' ? finishedCards(s) : courtsArea(s) + bottomStrip(s, chance)
+  const left = s.status === 'completed' ? finishedCards(s) : courtsArea(s, now) + bottomStrip(s, chance)
   const names = JSON.stringify(Object.fromEntries(s.rows.map(r => [r.id, r.name])))
   const inner = header(s) + left + standingsPanel(s, glow) + results(s)
   return `<div id="board" data-sig="${sig(inner + s.status + s.round)}" data-round="${s.round}" data-status="${esc(s.status)}" data-next="${esc(next)}" data-done="${esc(doneBefore)}" data-final="${esc(fin)}" data-names="${esc(names)}">` + inner + '</div>'

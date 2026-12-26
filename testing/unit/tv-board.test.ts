@@ -47,4 +47,21 @@ assert.ok(html.includes('JOINT CHAMPION'))
 const sig = (h: string) => h.match(/data-sig="([0-9a-z]+)"/)![1]
 assert.equal(sig(tvBoard(base({}))), sig(tvBoard(base({}))))
 assert.notEqual(sig(tvBoard(base({}))), sig(tvBoard(base({ rows: [row('a', 51, 1)] }))))
+// Big events: the table stays on screen (two columns past 16), courts take turns 8 at a time
+const many = (n: number, courtsN: number) => base({ round: 3, rows: Array.from({ length: n }, (_, i) => row('p' + i, 80 - i, i + 1)),
+  courts: Array.from({ length: courtsN }, (_, c) => ({ ...court(['p' + c * 4, 'p' + (c * 4 + 1), 'p' + (c * 4 + 2), 'p' + (c * 4 + 3)], 5, 4), matchId: 'm' + c, court: `Court ${c + 1}` })) })
+const courtsOn = (h: string) => (h.match(/data-testid="live-court"/g) ?? []).length
+const rowsOn = (h: string) => (h.match(/data-testid="live-row"/g) ?? []).length
+html = tvBoard(many(12, 3), 0)
+assert.equal(courtsOn(html), 3); assert.equal(rowsOn(html), 12); assert.ok(!html.includes('court-pager') && !html.includes('cols2'))
+html = tvBoard(many(32, 8), 0)
+assert.equal(courtsOn(html), 8, 'eight courts fit at once'); assert.equal(rowsOn(html), 32, 'all 32 on the table'); assert.ok(html.includes('cols2') && !html.includes('court-pager'))
+html = tvBoard(many(40, 10), 0)
+assert.equal(courtsOn(html), 5); assert.ok(html.includes('Courts 1&ndash;5 of 10') && html.includes('Court 1 ') === false || html.includes('COURT 1 '))
+assert.equal(rowsOn(html), 40, 'the table stays whole while courts turn')
+const page2 = tvBoard(many(40, 10), 12000)
+assert.ok(page2.includes('Courts 6&ndash;10 of 10') && page2.includes('COURT 10 ') && !page2.includes('COURT 1 &middot;'))
+assert.ok(tvBoard(many(40, 10), 24000).includes('Courts 1&ndash;5 of 10'), 'and back round again')
+html = tvBoard(many(60, 10), 0)
+assert.equal(rowsOn(html), 47); assert.ok(html.includes('+ 13 more'), 'past 48 the last line says how many more')
 console.log('tv board: all good')
