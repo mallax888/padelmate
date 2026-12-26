@@ -3,12 +3,13 @@
 // dark mode, with every booking opened.
 import { chromium, devices, open, ok, done } from './kit.mjs'
 const PAGES = ['/home','/book','/mybookings','/play','/find-a-game','/tournaments','/leagues','/ladders','/lessons','/membership','/players','/gift','/record-match','/texts']
+const PUBLIC = ['/', '/auth/login', '/auth/signup', '/auth/forgot-password', '/club', '/contact', '/terms', '/privacy', '/refunds', '/club-terms', '/gift/redeem', '/start']
 const OWNER = ['/admin/today','/admin/money','/admin/setup','/admin/team','/admin/report','/admin/suggestions','/admin/clubs','/admin/starter','/platform','/platform/launch']
 const b = await chromium.launch()
 const out = []
-const ALLOWED = [/pills: In \d+ (hrs?|mins?|days?)/, /emoji: Receipt ↗/, /icons: Viewing as/]
-const scan = async (who, list) => {
-  const { page } = await open(b, who, { ...devices['iPhone SE'], colorScheme: 'dark' })
+const ALLOWED = [/emoji: © /, /pills: In \d+ (hrs?|mins?|days?)/, /emoji: Receipt ↗/, /icons: Viewing as/]
+const scan = async (who, list, opts = { ...devices['iPhone SE'], colorScheme: 'dark' }) => {
+  const { page } = await open(b, who, opts)
   for (const path of list) {
     try { await page.goto('http://localhost:3000' + path, { waitUntil: 'networkidle', timeout: 20000 }) } catch {}
     await page.waitForTimeout(500)
@@ -22,7 +23,7 @@ const scan = async (who, list) => {
       for (const el of document.querySelectorAll('button, a, label, h1, h2, h3, span, div')) {
         if (!vis(el) || el.children.length > 3) continue
         const t = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()
-        if (t && EMO.test(t) && t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]/gu, '').length > 1) res.emoji.push(t.slice(0, 50))
+        if (t && EMO.test(t.replace(/[©®™]/g, '')) && t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]/gu, '').length > 1) res.emoji.push(t.slice(0, 50))
       }
       // pill-shaped status labels with a filled background
       const WORDS = /^(paid|due|unpaid|owes?|pending|confirmed|cancelled|refunded|skipped|later|waiting|full|open|live|to pay|\d+ to pay|all paid|not paid|in|out|done)\b/i
@@ -42,10 +43,14 @@ const scan = async (who, list) => {
       }
       return res
     })
-    for (const k of ['emoji', 'pills', 'icons']) for (const x of new Set(r[k])) out.push(`${who} ${path} · ${k}: ${x}`)
+    for (const k of ['emoji', 'pills', 'icons']) for (const x of new Set(r[k])) out.push(`${who ?? 'visitor'} ${path} · ${k}: ${x}`)
   }
 }
 await scan('alice', PAGES); await scan('owner', OWNER)
+// Light mode and a computer screen too, plus the front desk, and pages anyone can open without logging in.
+await scan('alice', PAGES, { viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
+await scan('desk', ['/admin/today', '/admin/setup', '/home', '/mybookings'])
+await scan(null, PUBLIC)
 const found = [...new Set(out)].filter(x => !ALLOWED.some(r => r.test(x)))
 ok('No emoji icons, old status pills or odd-coloured icons on any page', found.length === 0, found.join(' | '))
 await done(b)

@@ -30,6 +30,7 @@ run npx -y tsx@4.19.2 testing/unit/leagues.test.ts
 run npx -y tsx@4.19.2 testing/unit/weather.test.ts
 run npx -y tsx@4.19.2 testing/unit/rain.test.ts
 run npx -y tsx@4.19.2 testing/unit/americano-live.test.ts
+run npx -y tsx@4.19.2 testing/unit/tv-board.test.ts
 run npx -y tsx@4.19.2 testing/unit/tournament-signup.test.ts
 run npx -y tsx@4.19.2 testing/unit/tournament-end.test.ts
 run npx -y tsx@4.19.2 testing/unit/notify-links.test.ts
