@@ -53,6 +53,10 @@ async function payerEmail(params: Stripe.Checkout.SessionCreateParams): Promise<
 export async function createCheckout(params: Stripe.Checkout.SessionCreateParams, target: PaymentTarget | null) {
   const email = await payerEmail(params)
   if (email) params = { ...params, customer_email: email }
+  // Stripe keeps a payment page open for 24 hours unless told otherwise, so a page left open could be paid long after
+  // the court, share or spot had gone (each is refunded if that happens, but better not to take the money at all).
+  // 32 minutes: Stripe's shortest allowed (30) plus a little for clock drift.
+  if (!params.expires_at) params = { ...params, expires_at: Math.floor(Date.now() / 1000) + 32 * 60 }
   if (!target) return stripe.checkout.sessions.create(params)
   return stripe.checkout.sessions.create(
     {

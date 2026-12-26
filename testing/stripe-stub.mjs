@@ -20,7 +20,7 @@ http.createServer(async (req, res) => {
     const p = parse(body), id = `cs_test_${++n}`
     const amount = Object.values(p.line_items ?? {}).reduce((t, li) => t + Number(li.price_data?.unit_amount ?? 0) * Number(li.quantity ?? 1), 0)
     const s = { id, object: 'checkout.session', url: `http://localhost:${PORT}/pay/${id}`, amount_total: amount, currency: Object.values(p.line_items ?? {})[0]?.price_data?.currency ?? 'nzd',
-      metadata: p.metadata ?? {}, customer_email: p.customer_email ?? null, success_url: p.success_url, cancel_url: p.cancel_url, payment_status: 'unpaid', status: 'open', line_items: p.line_items, payment_intent: null }
+      metadata: p.metadata ?? {}, customer_email: p.customer_email ?? null, expires_at: p.expires_at ? Number(p.expires_at) : null, success_url: p.success_url, cancel_url: p.cancel_url, payment_status: 'unpaid', status: 'open', line_items: p.line_items, payment_intent: null }
     sessions.set(id, s); res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(s))
   }
   const pay = url.pathname.match(/^\/pay\/(cs_test_\d+)$/)

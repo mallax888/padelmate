@@ -1172,7 +1172,7 @@ function BoardView({
   // gets its own colour so staff can spot an open-to-anyone slot at a
   // glance, distinct from an ordinary private booking.
   // A week of someone's weekly regular is marked on the Board.
-  const regularMark = (b: any) => (b.regular_id ? '🔁 ' : '')
+  const regularMark = (b: any) => (b.regular_id ? '↻ ' : '')
   const cellAppearance = (b: any): { background: string; color: string; label: string } => {
     if (b.status === 'blocked') {
       return { background: 'var(--brand-crimson-muted)', color: 'var(--brand-crimson)', label: 'Blocked' }

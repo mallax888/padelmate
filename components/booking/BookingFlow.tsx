@@ -1,6 +1,6 @@
 'use client'
 
-import { PinIcon } from '@/components/ui/Icons'
+import { PinIcon, RepeatIcon } from '@/components/ui/Icons'
 import { whyNot } from '@/lib/why'
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
@@ -1727,7 +1727,7 @@ export default function BookingFlow({
             <div className="rounded-2xl p-4" data-testid="regular-card" style={{ background: 'var(--bg-surface)', border: `1px solid ${regular ? 'var(--brand-primary)' : 'var(--border)'}`, boxShadow: 'var(--shadow-float)' }}>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>🔁 Make it a regular</div>
+                  <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}><span className="inline-flex items-center gap-1.5"><RepeatIcon size={14} />Make it a regular</span></div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--text-subtle)' }}>Same time every {weekdayPlural(date).slice(0, -1)}</div>
                 </div>
                 <button role="switch" aria-checked={regular} aria-label="Make it a regular" onClick={() => setRegular(r => !r)}

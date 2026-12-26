@@ -130,7 +130,8 @@ export async function applyCancellationRefund(
   admin: SupabaseClient<Database>,
   booking: CancellableBooking,
   // rain: an outdoor game cancelled because rain is likely, at a club that refunds those in full (lib/rain-server.ts).
-  options: { byStaff?: boolean; rain?: boolean } = {},
+  // unpaid: the release job letting go of a court the booker never paid for (the wording says so).
+  options: { byStaff?: boolean; rain?: boolean; unpaid?: boolean } = {},
 ): Promise<CancellationResult> {
   const isPaid = !!booking.stripe_payment_id || booking.payment_method === 'credits' || booking.payment_method === 'gift'
   // Measured against the court's own clock. Reading the booking's wall time
@@ -281,7 +282,7 @@ export async function applyCancellationRefund(
 
 // The other players on a cancelled game hear about it (bell + phone alert), not just the game's chat: who cancelled,
 // and either "nothing to pay" or "your share is being refunded". Best effort; it never stops a cancellation.
-async function tellSharePlayers(admin: SupabaseClient<Database>, booking: CancellableBooking, told: { id: string; refunded: number }[], options: { byStaff?: boolean; rain?: boolean }) {
+async function tellSharePlayers(admin: SupabaseClient<Database>, booking: CancellableBooking, told: { id: string; refunded: number }[], options: { byStaff?: boolean; rain?: boolean; unpaid?: boolean }) {
   const people = told.filter(t => t.id && t.id !== booking.user_id)
   if (!people.length) return
   const db = admin as any
@@ -292,7 +293,8 @@ async function tellSharePlayers(admin: SupabaseClient<Database>, booking: Cancel
   const who = ((booker?.nickname ?? booker?.full_name ?? '') as string).trim().split(' ')[0]
   const when = `${formatDate(booking.date)} at ${fmtClock(booking.start_time)}`
   const what = `the game on ${when}${court?.name ? ` (${court.name})` : ''}`
-  const how = options.rain ? `Rain was likely, so ${what} was cancelled.`
+  const how = options.unpaid ? `${who || 'The booker'} didn\u2019t finish paying for ${what}, so the court was released.`
+    : options.rain ? `Rain was likely, so ${what} was cancelled.`
     : options.byStaff ? `${what.charAt(0).toUpperCase() + what.slice(1)} was cancelled.`
     : `${who || 'The booker'} cancelled ${what}.`
   const currency = currencyForVenueSlug(court?.venue_slug ?? null)
@@ -300,6 +302,6 @@ async function tellSharePlayers(admin: SupabaseClient<Database>, booking: Cancel
     const tail = p.refunded > 0 ? ` Your ${formatPrice(p.refunded, currency)} share is being refunded to your card.` : ' There\u2019s nothing to pay.'
     const message = how + tail
     try { await db.from('notifications').insert({ user_id: p.id, type: withLink('booking_cancelled', '/mybookings'), message: message.slice(0, 500) }) } catch { /* best effort */ }
-    try { await sendPushToUser(db, p.id, { title: 'Game cancelled', body: message.slice(0, 140), url: '/mybookings' }) } catch { /* best effort */ }
+    try { await sendPushToUser(db, p.id, { title: options.unpaid ? 'Court released' : 'Game cancelled', body: message.slice(0, 140), url: '/mybookings' }) } catch { /* best effort */ }
   }
 }

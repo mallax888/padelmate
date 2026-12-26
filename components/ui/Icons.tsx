@@ -26,6 +26,10 @@ export const RacketIcon = ({ size = 16, className }: P) => (
     </g>
   </svg>
 )
+// Repeats every week (a weekly regular).
+export const RepeatIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M17 2l3 3-3 3" /><path d="M4 11V9a4 4 0 0 1 4-4h12" /><path d="M7 22l-3-3 3-3" /><path d="M20 13v2a4 4 0 0 1-4 4H4" /></svg>
+)
 export const BallIcon = ({ size = 16, className }: P) => (
   <svg {...base(size)} className={className}><circle cx="12" cy="12" r="8.5" /><path d="M5 7.5c3 2 3 7 0 9M19 7.5c-3 2-3 7 0 9" /></svg>
 )

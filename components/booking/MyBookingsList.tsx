@@ -8,7 +8,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import HireCard, { PickupLine } from '@/components/hire/HireCard'
-import { PinIcon, RacketIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import { PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
 import { gearLine, type HireView } from '@/lib/hire-rules'
 import { cn, formatDate } from '@/lib/utils'
 import { weekGroup } from '@/lib/home-rules'
@@ -1139,7 +1139,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <CourtTile name={b.courts?.name ?? ''} size={66} />
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>
-                {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? ' · 🔁 Regular' : ''}
+                {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? <> · <span className="inline-flex items-center gap-1 align-middle"><RepeatIcon size={12} />Regular</span></> : ''}
               </div>
               <div className="font-black leading-none whitespace-nowrap mt-1" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
               <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)}{b.courts?.type ? <> · <span className="whitespace-nowrap">{b.courts.type}</span></> : ''}</div>
@@ -1277,7 +1277,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{longDate(b.date)}</div>
             <div className="text-[15px]" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 500 }}>
               {b.courts?.name} — {b.courts?.type}
-              {b.regular_id && <span className="ml-2 align-middle text-[10px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>🔁 Regular</span>}
+              {b.regular_id && <span className="ml-2 align-middle text-[10px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}><span className="inline-flex items-center gap-1"><RepeatIcon size={11} />Regular</span></span>}
             </div>
             {venue && (
               <div className={muted ? 'text-xs font-semibold mt-0.5 flex items-center gap-1.5' : 'text-xs font-bold mt-0.5 flex items-center gap-1.5'} style={{ color: muted ? 'var(--text-muted)' : 'var(--brand-primary-text)' }}>

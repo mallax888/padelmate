@@ -11,6 +11,7 @@ import { sendPushToUser } from '@/lib/push'
 import { noteOwners } from '@/lib/owner-notes-server'
 import { postUpdate } from '@/lib/chat-server'
 import { createCheckout, paymentTarget } from '@/lib/club-payments'
+import { refundIntent } from '@/lib/cancellation'
 import { isDeleted } from '@/lib/deleted'
 import { covers } from '@/lib/team'
 import { isManagerRole } from '@/lib/view-mode'
@@ -115,7 +116,19 @@ export async function enterLeague(admin: any, viewerId: string, leagueId: string
 // The entry fee was paid (Stripe webhook). Only the first delivery flips it, so a retry tells nobody twice.
 export async function markEntryPaid(admin: any, teamId: string, paymentId: string | null): Promise<void> {
   const { data: t } = await admin.from('league_teams').update({ status: 'paid', stripe_payment_id: paymentId }).eq('id', teamId).eq('status', 'unpaid').select('player1, player2, league_id').maybeSingle()
-  if (!t) return
+  if (!t) {
+    // Nothing flipped. A retry of an entry already paid with this payment is fine; but a pair that withdrew (or a league
+    // that was called off) while the payment page was still open must not keep the money.
+    const { data: row } = await admin.from('league_teams').select('status, stripe_payment_id, player1, league_id, leagues(name, status)').eq('id', teamId).maybeSingle()
+    const gone = row && paymentId && row.stripe_payment_id !== paymentId && (row.status === 'withdrawn' || row.leagues?.status === 'cancelled')
+    if (gone) {
+      const back = await refundIntent(paymentId!, `league-${teamId}`)
+      await tell(admin, [row.player1], 'league_withdrawn', 'Entry refunded', back
+        ? `Your pair had already left ${row.leagues?.name ?? 'the league'} when the payment went through, so it's being refunded to your card.`
+        : `Your pair had already left ${row.leagues?.name ?? 'the league'} when the payment went through. We're refunding it and will be in touch.`, `/leagues/${row.league_id}`)
+    }
+    return
+  }
   const { data: lg } = await admin.from('leagues').select('name, venue_slug').eq('id', t.league_id).maybeSingle()
   const ps = await profilesOf(admin, [t.player1, t.player2])
   await tell(admin, [t.player2], 'league_entered', `You're in ${lg?.name ?? 'the league'}`, `${first(ps.get(t.player1))} entered you both in ${lg?.name ?? 'a league'}. The entry is paid.`, `/leagues/${t.league_id}`)

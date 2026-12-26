@@ -7,6 +7,10 @@ import { columnMissing, releaseOverdueRegularWeeks, sendRegularReminders } from 
 import { processShareDeadlines } from '@/lib/shares'
 import { sendDueGiftCards } from '@/lib/gift-cards-server'
 import { getAppUrl } from '@/lib/env'
+import { withLink } from '@/lib/notify-links'
+import { sendPushToUser } from '@/lib/push'
+import { formatDate } from '@/lib/utils'
+import { fmtClock } from '@/lib/clock'
 
 const HOLD_MINUTES = 20
 
@@ -107,7 +111,7 @@ export async function GET(request: Request) {
   let sharesRefunded = 0
   for (const booking of staleBookings) {
     try {
-      const result = await applyCancellationRefund(supabase, booking, { byStaff: true })
+      const result = await applyCancellationRefund(supabase, booking, { byStaff: true, unpaid: true })
       sharesRefunded += result.splitsRefunded
       if (result.refundFailed) {
         reportMoneyIssue('Refund failed while releasing an abandoned booking', { bookingId: booking.id })
@@ -127,6 +131,21 @@ export async function GET(request: Request) {
   if (matchError) {
     console.error('Failed to cancel open_matches for released bookings:', matchError)
   }
+
+  // Tell each booker: their game showed as booked, so without this they'd only find out at the club.
+  try {
+    const courtIds = Array.from(new Set(staleBookings.map(b => b.court_id)))
+    const { data: courtRows } = await supabase.from('courts').select('id, name').in('id', courtIds)
+    const courtName = new Map(((courtRows ?? []) as any[]).map(c => [c.id, c.name as string]))
+    const released = new Set((cancelled ?? []).map(b => b.id))
+    const notes = staleBookings.filter(b => released.has(b.id) && b.user_id).map(b => ({
+      user_id: b.user_id as string,
+      type: withLink('booking_released', '/book'),
+      message: `Your booking for ${courtName.get(b.court_id) ?? 'the court'} on ${formatDate(b.date)} at ${fmtClock(b.start_time)} wasn\u2019t paid for within ${HOLD_MINUTES} minutes, so the court was released and you haven\u2019t been charged. Book again if you still want it.`,
+    }))
+    if (notes.length) await supabase.from('notifications').insert(notes)
+    for (const n of notes) await sendPushToUser(supabase as any, n.user_id, { title: 'Court released', body: n.message.slice(0, 140), url: '/book' }).catch(() => {})
+  } catch (err) { console.error('Could not tell bookers about released courts', err) }
 
   // The released courts are free again: tell anyone waiting for those times.
   await notifyWaitlistForBookings(supabase, (cancelled ?? []).map(b => b.id))
