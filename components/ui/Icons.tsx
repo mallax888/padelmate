@@ -35,8 +35,9 @@ export const BallIcon = ({ size = 16, className }: P) => (
 )
 
 // Status as a coloured dot and plain words (Home's Coming up, My bookings): orange to pay, green paid, lime weekly.
-export type DotKind = 'owe' | 'paid' | 'reg'
-export const DOT_COLOUR: Record<DotKind, string> = { owe: '#F28C38', paid: '#22b06c', reg: '#c4e62a' }
+export type DotKind = 'owe' | 'paid' | 'reg' | 'none'
+// none: grey, for a week skipped or still to come.
+export const DOT_COLOUR: Record<DotKind, string> = { owe: '#F28C38', paid: '#22b06c', reg: '#c4e62a', none: '#8a94a6' }
 export function StatusDot({ kind, text, testId, extra }: { kind: DotKind; text: string; testId?: string; extra?: Record<string, string> }) {
   return (
     <span data-testid={testId} data-chip={kind} {...extra} className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>

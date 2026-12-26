@@ -457,11 +457,11 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
     setPaying(b.id); await startCheckout(b); setPaying(null)
   }
   // Each week's colour on the bar and its word in the list: green paid (or played), amber the next to pay, grey later.
-  const look = (w: WeekRow): { bar: string; text: string; pill: { bg: string; c: string; border: string } } => {
-    if (w.kind === 'paid' || (w.kind === 'past' && w.bookingId)) return { bar: 'var(--brand-green)', text: w.kind === 'past' ? 'Played' : 'Paid', pill: { bg: 'var(--brand-green-muted)', c: 'var(--brand-green)', border: 'rgba(34,176,108,.45)' } }
-    if (w.kind === 'due' && w === nextDue) return { bar: 'var(--amber-fill)', text: 'Due', pill: { bg: 'var(--due-chip-bg)', c: 'var(--due-chip-fg)', border: 'var(--due-chip-edge)' } }
-    if (w.kind === 'due') return { bar: 'var(--bg-raised)', text: 'Later', pill: { bg: 'var(--bg-raised)', c: 'var(--text-muted)', border: 'var(--border)' } }
-    return { bar: 'var(--bg-raised)', text: w.kind === 'taken' ? 'Taken' : w.kind === 'past' ? 'Missed' : 'Skipped', pill: { bg: 'transparent', c: 'var(--text-subtle)', border: 'var(--border)' } }
+  const look = (w: WeekRow): { bar: string; text: string; dot: DotKind; pill: { bg: string; c: string; border: string } } => {
+    if (w.kind === 'paid' || (w.kind === 'past' && w.bookingId)) return { bar: 'var(--brand-green)', text: w.kind === 'past' ? 'Played' : 'Paid', dot: 'paid', pill: { bg: 'var(--brand-green-muted)', c: 'var(--brand-green)', border: 'rgba(34,176,108,.45)' } }
+    if (w.kind === 'due' && w === nextDue) return { bar: 'var(--amber-fill)', text: 'Due', dot: 'owe', pill: { bg: 'var(--due-chip-bg)', c: 'var(--due-chip-fg)', border: 'var(--due-chip-edge)' } }
+    if (w.kind === 'due') return { bar: 'var(--bg-raised)', text: 'Later', dot: 'none', pill: { bg: 'var(--bg-raised)', c: 'var(--text-muted)', border: 'var(--border)' } }
+    return { bar: 'var(--bg-raised)', text: w.kind === 'taken' ? 'Taken' : w.kind === 'past' ? 'Missed' : 'Skipped', dot: 'none', pill: { bg: 'transparent', c: 'var(--text-subtle)', border: 'var(--border)' } }
   }
   const subOf = (w: WeekRow) => w.kind === 'paid' ? 'Paid' : w.kind === 'due' ? (w.payBy ? `Pay by ${fmtPayBy(w.payBy, tz)}` : 'Not paid yet') : w.kind === 'past' ? (w.bookingId ? 'Played' : 'Not played') : w.kind === 'taken' ? 'Already booked when you set it up' : 'Skipped'
   const chip: { t: string; k: DotKind } | null = nextDue ? { t: nextDue.payBy ? `Due ${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(nextDue.payBy))}` : 'To pay', k: 'owe' }
@@ -514,7 +514,8 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
                   <span className="block text-[14px] font-bold" style={{ color: 'var(--text-primary)' }}>{fmtShort(w.date)}</span>
                   <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{subOf(w)}</span>
                 </span>
-                {<span className="text-[11px] font-bold rounded-full px-2.5 py-0.5 whitespace-nowrap" style={{ background: l.pill.bg, color: l.pill.c, border: `1px solid ${l.pill.border}` }}>{l.text}</span>}
+                {/* Under the card's own dot: the same column, clear of the open/close arrow. */}
+                <span className="shrink-0 mr-[38px] sm:mr-[42px]" style={{ width: STATUS_COL }}><StatusDot kind={l.dot} text={l.text} testId="week-status" /></span>
               </div>
             )
           })}
@@ -1148,9 +1149,9 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <div className="basis-full sm:basis-auto shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-x-2.5 gap-y-1 sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0" style={{ borderColor: 'rgba(255,255,255,.18)' }}>
               <div className="price-figure leading-none" style={{ fontSize: 28 }} data-testid="booking-price">{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
               {b.stripe_payment_id || b.payment_method === 'gift'
-                ? <span className="text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(52,211,153,.22)', color: '#a7f3d0' }}>Paid ✓</span>
+                ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="paid" text="Paid" testId="ticket-status" /></span>
                 : !past && b.status === 'confirmed' && b.pay_by
-                  ? <span className="text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(245,158,11,.25)', color: '#fde68a' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</span>
+                  ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="owe" text={`Pay by ${fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}`} testId="ticket-status" /></span>
                   : <span className="text-[11px] font-bold" style={{ color: '#cfe0ff' }}>{payment.label}</span>}
               {b.stripe_payment_id && <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold underline" style={{ color: '#cfe0ff' }}>Receipt ↗</a>}
               {yourShare !== null && <div className="basis-full sm:basis-auto text-[11px] font-bold" style={{ color: '#cfe0ff' }} data-testid="booking-your-share">Your share of the {formatPrice(b.price_nzd, bookingCurrency)} court</div>}
