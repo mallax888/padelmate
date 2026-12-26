@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { PencilIcon } from '@/components/ui/Icons'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -50,7 +51,7 @@ export default function NicknameEditor({
           color: 'var(--text-muted)',
         }}
       >
-        {currentNickname ? '✏️ Edit nickname' : '+ Set a nickname'}
+        {currentNickname ? <span className="inline-flex items-center gap-1.5"><PencilIcon size={13} />Edit nickname</span> : '+ Set a nickname'}
       </button>
     )
   }

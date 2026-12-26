@@ -51,6 +51,11 @@ http.createServer(async (req, res) => {
     }
     // Account changed by the server (Delete my account closes the login), like Supabase's admin updateUserById.
     const upd = /^\/auth\/v1\/admin\/users\/([0-9a-f-]{36})$/.exec(url.pathname)
+    // Looking a user up by id, like Supabase's admin getUserById.
+    if (upd && req.method === 'GET') {
+      const email = q(`select email from auth.users where id = '${upd[1]}'`)
+      return email ? send(200, session({ id: upd[1], email }).user) : send(404, { code: 'user_not_found', msg: 'User not found' })
+    }
     if (upd && req.method === 'PUT') {
       const esc = v => String(v ?? '').replace(/'/g, "''")
       const sets = []

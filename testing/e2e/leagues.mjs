@@ -129,6 +129,14 @@ ok('Leaving before the start', (await api(ap, `/api/leagues/${tight}`, { action:
 const paid = (await api(op, '/api/leagues', { venueSlug: CLUB, name: 'Test Paid', night: dow(3), startTime: '18:00', endTime: '21:00', startsOn: day(1), divisionSize: 6, entry: 120, courtIds: courts.slice(0, 2) })).d.id
 const pe = await api(ap, `/api/leagues/${paid}`, { action: 'enter', partnerId: PEOPLE.ben.id })
 ok('A paid league opens payment (or, if it cannot, leaves no half entry)', (pe.status === 200 && !!pe.d.url && sql(`select status from league_teams where league_id = '${paid}'`) === 'unpaid') || (pe.status === 500 && sql(`select count(*) from league_teams where league_id = '${paid}'`) === '0'), JSON.stringify(pe))
+// The pair leaves while the payment page is still open, then pays: the entry fee goes straight back.
+if (pe.status === 200 && pe.d.url) {
+  const before = (await (await fetch('http://localhost:12111/test/refunds')).json()).length
+  ok('Leaving before paying', (await api(ap, `/api/leagues/${paid}`, { action: 'withdraw' })).status === 200)
+  await ap.goto(pe.d.url); await ap.getByTestId('pay').click(); await ap.waitForTimeout(2500)
+  const after = (await (await fetch('http://localhost:12111/test/refunds')).json()).length
+  ok('Paying the old page after leaving is refunded, and the pair stays out', after === before + 1 && sql(`select status from league_teams where league_id = '${paid}'`) === 'withdrawn', `refunds ${before} → ${after}`)
+}
 await visit(ap, '/leagues')
 ok('The list shows sign-ups open and finished leagues', await ap.locator('[data-testid=league-row]').count() >= 3)
 

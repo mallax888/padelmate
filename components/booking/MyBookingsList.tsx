@@ -4,10 +4,12 @@ import { whyNot } from '@/lib/why'
 import { useOrigin } from '@/lib/use-origin'
 import { ask } from '@/components/ui/AskHost'
 import { clockAt, fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
-import { moneyVars } from '@/components/ui/MoneyBubble'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
+import HireCard, { PickupLine } from '@/components/hire/HireCard'
+import { PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import { gearLine, type HireView } from '@/lib/hire-rules'
 import { cn, formatDate } from '@/lib/utils'
 import { weekGroup } from '@/lib/home-rules'
 import { hoursUntilBooking, venueInstant, timezoneForVenueSlug } from '@/lib/timezone'
@@ -35,7 +37,7 @@ import PushRemindersPrompt from '@/components/ui/PushRemindersPrompt'
 import BookedCelebration from '@/components/booking/BookedCelebration'
 import InviteShare from '@/components/invites/InviteShare'
 import { CourtTile } from '@/components/booking/BookingTicket'
-import PayButton, { DUE_CHIP } from '@/components/ui/PayButton'
+import PayButton from '@/components/ui/PayButton'
 import PastHistory from '@/components/booking/PastHistory'
 import { buildPastHistory, type PastOwn, type PastShare } from '@/lib/past-history'
 import { useBackCloses } from '@/lib/use-back-closes'
@@ -206,6 +208,9 @@ const MiniCourt = ({ name, muted }: { name: string | null | undefined; muted?: b
     </div>
   )
 }
+
+// Price and status sit in one fixed-width column on every closed row, so the status dots line up down the page.
+const STATUS_COL = 72
 
 const longDate = (dateStr: string) => { const p = dateParts(dateStr); return `${p.weekday} ${p.day} ${p.month}` }
 
@@ -459,23 +464,23 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
     return { bar: 'var(--bg-raised)', text: w.kind === 'taken' ? 'Taken' : w.kind === 'past' ? 'Missed' : 'Skipped', pill: { bg: 'transparent', c: 'var(--text-subtle)', border: 'var(--border)' } }
   }
   const subOf = (w: WeekRow) => w.kind === 'paid' ? 'Paid' : w.kind === 'due' ? (w.payBy ? `Pay by ${fmtPayBy(w.payBy, tz)}` : 'Not paid yet') : w.kind === 'past' ? (w.bookingId ? 'Played' : 'Not played') : w.kind === 'taken' ? 'Already booked when you set it up' : 'Skipped'
-  const chip = nextDue ? { t: nextDue.payBy ? `Due ${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(nextDue.payBy))}` : 'To pay', s: DUE_CHIP }
-    : coming.some(w => w.kind === 'paid') ? { t: 'All paid', s: moneyVars('gain') } : null
+  const chip: { t: string; k: DotKind } | null = nextDue ? { t: nextDue.payBy ? `Due ${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(nextDue.payBy))}` : 'To pay', k: 'owe' }
+    : coming.some(w => w.kind === 'paid') ? { t: 'All paid', k: 'paid' } : null
 
   return (
     <div className="rounded-[20px] p-4" data-testid="regular-series" style={{ background: 'var(--bg-surface)', border: `1px solid ${open ? 'rgba(127,176,255,.4)' : 'var(--border)'}`, boxShadow: 'var(--shadow-float)' }}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="w-full flex items-center gap-3 text-left" data-testid="regular-toggle">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="w-full flex items-center gap-2 sm:gap-3 text-left" data-testid="regular-toggle">
         <MiniCourt name={anyBooking?.courts?.name} />
         <span className="min-w-0 flex-1">
           <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>Every {weekdayPlural(r.start_date).slice(0, -1)}</span>
           <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(startLabel)}</span>
           <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{[club.split(' ').slice(-1)[0], durationLabel(r.duration_minutes)].join(' · ')}</span>
         </span>
-        <span className="shrink-0 flex flex-col items-end gap-1.5">
+        <span className="shrink-0 flex flex-col items-start gap-1.5" style={{ width: STATUS_COL }}>
           {weekPrice > 0 && <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(weekPrice, currency)}</span>}
-          {chip && <span data-testid="regular-chip" className={`text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap${chip.t === 'All paid' ? ' money-bubble' : ''}`} style={chip.s}>{chip.t}</span>}
+          {chip && <StatusDot kind={chip.k} text={chip.t} testId="regular-chip" />}
         </span>
-        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : undefined }}><path d="M6 9l6 6 6-6"/></svg>
         </span>
       </button>
@@ -622,7 +627,10 @@ function MyBookingsListInner({
   prepayOn = false,
   plan = null,
   openGone = null,
+  hire = {},
 }: {
+  /** Racket and ball hire per game (078): what can be added, and what you've got. */
+  hire?: Record<string, HireView>
   /** The game a link pointed at, if it has since been cancelled (?open=<id>). */
   openGone?: { date: string; time: string; court: string; status: string } | null
   bookings: BookingWithCourt[]
@@ -658,6 +666,9 @@ function MyBookingsListInner({
   // moment a reminder is obviously worth having, so the permission ask leans
   // on it rather than waiting to be found in the navbar.
   const justPaid = searchParams?.get('payment') === 'success' || searchParams?.get('split') === 'paid'
+  const hirePaid = searchParams?.get('hire') === 'paid'
+  useEffect(() => { if (hirePaid) toast.success('Gear paid for. It will be waiting at the desk.', { id: 'hire-paid' }) }, [hirePaid])
+  const [hireSkipped, setHireSkipped] = useState(false)
   // A link to one game (an email's Pay button, a notification): ?open=<booking id> lands on that game, its share lit
   // and the booking opened; ?open=owed lands on the first share still to pay.
   const openParam = searchParams?.get('open') ?? null
@@ -887,6 +898,9 @@ function MyBookingsListInner({
               lengthLabel: durationLabel(paidBooking.duration_minutes), venueName: VENUES.find(v => v.slug === venueSlug)?.name ?? '', you: profile?.full_name ?? 'You', price: formatPrice(share, currency) }} />
         )
       })()}
+      {celebrate && paidBooking && hire[paidBooking.id]?.offer && !hireSkipped && (
+        <div className="mb-5 max-w-[560px] mx-auto"><HireCard bookingId={paidBooking.id} offer={hire[paidBooking.id].offer!} highlight onSkip={() => setHireSkipped(true)} /></div>
+      )}
 
       {/* A quiet line for the two things worth knowing up top: credit to spend, and a paid plan. */}
       {((profile?.credits ?? 0) > 0 || (mem.name && !/casual/i.test(String(mem.name)))) && (
@@ -954,9 +968,9 @@ function MyBookingsListInner({
               const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(homeSlug) }).format(now)
               const items = [
                 ...upcoming.map((b, i) => ({ key: b.id, date: b.date, time: b.start_time, node: (
-                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} isNext={i === 0} startOpen={openParam === b.id} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} stripeDashboardBase={stripeDashboardBase} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
+                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} hire={hire[b.id]} isNext={i === 0} startOpen={openParam === b.id} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} stripeDashboardBase={stripeDashboardBase} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
                 ) })),
-                ...upcomingJoined.map(j => ({ key: j.id, date: j.bookings!.date, time: j.bookings!.start_time, node: <div key={j.id} id={`booking-${j.booking_id}`} className="scroll-mt-24"><JoinedGameRow game={j} currentUserId={currentUserId} /></div> })),
+                ...upcomingJoined.map(j => ({ key: j.id, date: j.bookings!.date, time: j.bookings!.start_time, node: <div key={j.id} id={`booking-${j.booking_id}`} className="scroll-mt-24"><JoinedGameRow game={j} currentUserId={currentUserId} hire={hire[(j as any).booking_id]} startOpen={openParam === (j as any).booking_id} /></div> })),
               ].sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))
               return (['This week', 'Next week', 'Later'] as const).map(g => {
                 const rows = items.filter(it => weekGroup(it.date, today) === g)
@@ -993,7 +1007,7 @@ function MyBookingsListInner({
   )
 }
 
-function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, splits = [], bookingWindowDays = 14, stripeDashboardBase, venueSettings = {}, sharesOn = false }: { sharesOn?: boolean; startOpen?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; stripeDashboardBase: string; venueSettings?: VenueSettingsMap }) {
+function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, splits = [], bookingWindowDays = 14, stripeDashboardBase, venueSettings = {}, sharesOn = false, hire }: { hire?: HireView; sharesOn?: boolean; startOpen?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; stripeDashboardBase: string; venueSettings?: VenueSettingsMap }) {
   const router = useRouter()
   // The court's clock, matching the server -- otherwise the Reschedule
   // button offers itself on bookings the API will refuse, or hides on ones
@@ -1020,6 +1034,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   useBackCloses(expanded, () => setExpanded(false))
   // A link to this booking (?open=<id>) opens it once the page is up (after the Back helper's own first run).
   useEffect(() => { if (startOpen) setExpanded(true) }, [startOpen])
+  const [addingGear, setAddingGear] = useState(false)
   const muted = !isNext && !past
   const [paying, setPaying] = useState(false)
   const payNow = async () => { setPaying(true); try { await startCheckout(b) } finally { setPaying(false) } }
@@ -1055,19 +1070,16 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
     const namedCourt = !(bareCourt.length > 0 && bareCourt.length <= 3)
     // One chip says the thing worth knowing: friends still owe you, a week is waiting to be paid, it repeats, or it is paid.
     const chip = unpaidCount > 0 ? { text: `${unpaidCount} to pay`, kind: 'owe' }
-      : needsPay ? { text: splits.length > 0 ? 'Pay your share' : fmtDueShort(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
-      : b.regular_id ? { text: 'Every week', kind: 'reg' }
+      : needsPay ? { text: splits.length > 0 ? 'Pay share' : fmtDueShort(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
+      : b.regular_id ? { text: 'Weekly', kind: 'reg' }
       : b.stripe_payment_id || b.payment_method === 'gift' ? { text: 'Paid', kind: 'paid' } : null
-    const chipStyle = chip?.kind === 'owe' ? DUE_CHIP
-      : chip?.kind === 'reg' ? { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }
-      : moneyVars('gain')
     // Today's game is lit white (the same today as the Board), and says so.
     const isToday = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug((b.courts as any)?.venue_slug) }).format(new Date()) === b.date
     return (
       <button
         onClick={() => setExpanded(true)}
         data-testid="booking-row" data-today={isToday ? 'true' : undefined}
-        className="w-full flex items-center gap-3 rounded-[20px] p-4 text-left transition-colors"
+        className="w-full flex items-center gap-2 sm:gap-3 rounded-[20px] p-3 sm:p-4 text-left transition-colors"
         style={isToday ? { background: 'var(--today-grad)', border: '1px solid var(--today-edge)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
         <MiniCourt name={b.courts?.name} />
         <span className="min-w-0 flex-1">
@@ -1079,11 +1091,11 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             {[String(b.courts?.type ?? '').startsWith('Lesson with') ? b.courts?.type : null, namedCourt ? b.courts?.name : null, venue ? venue.name.split(' ').slice(-1)[0] : null, durationLabel(b.duration_minutes)].filter(Boolean).join(' · ')}{splits.length > 0 ? ' · split' : ''}
           </span>
         </span>
-        <span className="shrink-0 flex flex-col items-end gap-1.5">
+        <span className="shrink-0 flex flex-col items-start gap-1.5" style={{ width: STATUS_COL }} data-testid="booking-status-col">
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)}</span>
-          <span className="flex items-center gap-1">{chatOpenFor(b, past) && <ChatUnread bookingId={b.id} />}{chip && <span data-testid="booking-chip" data-chip={chip.kind} className={`text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap${chip.kind === 'paid' ? ' money-bubble' : ''}`} style={chipStyle}>{chip.text}</span>}</span>
+          <span className="flex items-center gap-1">{chip && <StatusDot kind={chip.kind as DotKind} text={chip.text} testId="booking-chip" />}{chatOpenFor(b, past) && <ChatUnread bookingId={b.id} />}</span>
         </span>
-        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
         </span>
       </button>
@@ -1127,11 +1139,11 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <CourtTile name={b.courts?.name ?? ''} size={66} />
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>
-                {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? ' · 🔁 Regular' : ''}
+                {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? <> · <span className="inline-flex items-center gap-1 align-middle"><RepeatIcon size={12} />Regular</span></> : ''}
               </div>
               <div className="font-black leading-none whitespace-nowrap mt-1" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
               <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)}{b.courts?.type ? <> · <span className="whitespace-nowrap">{b.courts.type}</span></> : ''}</div>
-              {venue && <div className="text-[13px] font-bold mt-0.5 truncate" style={{ color: '#ffffff' }} data-testid="booking-where">📍 {venue.name}</div>}
+              {venue && <div className="text-[13px] font-bold mt-0.5 truncate" style={{ color: '#ffffff' }} data-testid="booking-where"><span className="inline-flex items-center gap-1.5 max-w-full"><PinIcon size={13} /><span className="truncate">{venue.name}</span></span></div>}
             </div>
             <div className="basis-full sm:basis-auto shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-x-2.5 gap-y-1 sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0" style={{ borderColor: 'rgba(255,255,255,.18)' }}>
               <div className="price-figure leading-none" style={{ fontSize: 28 }} data-testid="booking-price">{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
@@ -1145,6 +1157,13 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             </div>
           </div>
 
+          {!past && hire && hire.got.rackets + hire.got.balls > 0 && <div className="col-span-2"><PickupLine gear={gearLine(hire.got)} /></div>}
+          {!past && hire?.offer && (addingGear
+            ? <div className="col-span-2"><HireCard bookingId={b.id} offer={hire.offer} title={hire.got.rackets + hire.got.balls > 0 ? 'Add more gear' : 'Need gear for this game?'} onSkip={() => setAddingGear(false)} /></div>
+            : <button type="button" onClick={() => setAddingGear(true)} className="col-span-2 w-full min-h-[44px] rounded-xl text-[13px] font-extrabold inline-flex items-center justify-center gap-2" data-testid="booking-add-gear"
+                style={{ background: 'transparent', border: '1.5px dashed var(--border-strong, var(--border))', color: 'var(--text-primary)' }}>
+                <RacketIcon size={16} />{hire.got.rackets + hire.got.balls > 0 ? 'Add more gear' : 'Hire a racket or balls'}
+              </button>)}
           {chatOpenFor(b, past) && <div className="col-span-2"><ChatButton bookingId={b.id} full quiet minHeight={44} testId="booking-chat" /></div>}
           {/* The four things you can do, in one row (two by two on a phone). */}
           {venue && (
@@ -1258,7 +1277,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{longDate(b.date)}</div>
             <div className="text-[15px]" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 500 }}>
               {b.courts?.name} — {b.courts?.type}
-              {b.regular_id && <span className="ml-2 align-middle text-[10px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>🔁 Regular</span>}
+              {b.regular_id && <span className="ml-2 align-middle text-[10px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}><span className="inline-flex items-center gap-1"><RepeatIcon size={11} />Regular</span></span>}
             </div>
             {venue && (
               <div className={muted ? 'text-xs font-semibold mt-0.5 flex items-center gap-1.5' : 'text-xs font-bold mt-0.5 flex items-center gap-1.5'} style={{ color: muted ? 'var(--text-muted)' : 'var(--brand-primary-text)' }}>
@@ -1398,67 +1417,80 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
 }
 
 
-function JoinedGameRow({ game: j, currentUserId }: { game: JoinedGame; currentUserId?: string }) {
+function JoinedGameRow({ game: j, currentUserId, hire, startOpen = false }: { game: JoinedGame; currentUserId?: string; hire?: HireView; startOpen?: boolean }) {
+  const [addingGear, setAddingGear] = useState(false)
+  const [open, setOpen] = useState(false)
+  useEffect(() => { if (startOpen) setOpen(true) }, [startOpen])
   const b = j.bookings
   if (!b) return null
   const venue = VENUES.find(v => v.slug === b.courts?.venue_slug)
   const organizerName = j.profiles?.nickname ?? j.profiles?.full_name ?? 'Someone'
+  const organizerFirst = String(organizerName).split(' ')[0]
   const coPlayers = (b.booking_splits ?? []).filter(s => s.user_id && s.user_id !== currentUserId)
+  const bookingId = (j as any).booking_id as string | undefined
+  const currency = currencyForRegion(venue?.region)
+  const gear = hire && hire.got.rackets + hire.got.balls > 0 ? gearLine(hire.got) : null
 
+  // Closed: the same row as your own games, with a green Paid dot.
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} data-testid="joined-row" className="w-full flex items-center gap-2 sm:gap-3 rounded-[20px] p-3 sm:p-4 text-left transition-colors"
+        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+        <MiniCourt name={b.courts?.name} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{longDate(b.date)}</span>
+          <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(b.start_time)}</span>
+          <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{[venue ? venue.name.split(' ').slice(-1)[0] : null, durationLabel(b.duration_minutes), `${organizerFirst}'s game`].filter(Boolean).join(' · ')}</span>
+        </span>
+        <span className="shrink-0 flex flex-col items-start gap-1.5" style={{ width: STATUS_COL }}>
+          <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(j.amount_nzd, currency)}</span>
+          <span className="flex items-center gap-1"><StatusDot kind="paid" text="Paid" testId="joined-chip" />{bookingId && <ChatUnread bookingId={bookingId} />}</span>
+        </span>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </span>
+      </button>
+    )
+  }
+
+  // Open: the blue ticket, then big even buttons.
   return (
-    <div className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-      <div className="flex flex-col sm:flex-row sm:items-start gap-2.5">
-        <div className="flex items-start gap-3 min-w-0 sm:flex-1">
-          <MiniCourt name={b.courts?.name} />
-          <div className="min-w-0">
-            <div className="text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{longDate(b.date)}</div>
-            <div className="text-[15px] flex items-center gap-2 flex-wrap" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 500 }}>
-              <span>{b.courts?.name} — {b.courts?.type}</span>
-              {/* Marks this row out now that joined games share a list with
-                  your own bookings. */}
-              <span className="text-[9px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full shrink-0"
-                style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', border: '1px solid var(--brand-primary)' }}>
-                Joined
-              </span>
-            </div>
-            <div className="text-xs font-bold mt-0.5" style={{ color: 'var(--brand-accent)' }}>
-              Joining {organizerName}'s game
-            </div>
-            {venue && (
-              <div className="text-xs font-bold mt-0.5 flex items-center gap-1.5" style={{ color: 'var(--brand-primary-text)' }}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                {venue.name}
-              </div>
-            )}
-            <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              {fmtClockRange(b.start_time, b.end_time)} · {durationLabel(b.duration_minutes)}
-            </div>
+    <div className="rounded-[20px] p-3 sm:p-4" data-testid="joined-open" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+      <div className="flex justify-end mb-2.5">
+        <button onClick={() => setOpen(false)} data-testid="joined-close" className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-extrabold"
+          style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6"/></svg>
+          Close
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="col-span-2 rounded-[18px] p-4" data-testid="joined-ticket" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }}>
+          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>{longDate(b.date)} · {organizerFirst}&apos;s game</div>
+          <div className="font-black leading-none whitespace-nowrap mt-1" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
+          <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {b.courts?.name}{b.courts?.type ? <> · <span className="whitespace-nowrap">{b.courts.type}</span></> : null}</div>
+          {venue && <div className="text-[13px] font-bold mt-0.5 inline-flex items-center gap-1.5 max-w-full" style={{ color: '#ffffff' }}><PinIcon size={13} /><span className="truncate">{venue.name}</span></div>}
+          <div className="flex items-center justify-between gap-2 mt-3 pt-2.5" style={{ borderTop: '1px solid rgba(255,255,255,.18)' }}>
+            <span className="text-[12px] font-bold" style={{ color: '#cfe0ff' }}>Your share · paid ✓</span>
+            <span className="price-figure leading-none" style={{ fontSize: 24 }}>{formatPrice(j.amount_nzd, currency)}</span>
           </div>
         </div>
-        <div className="sm:ml-auto text-right shrink-0 flex flex-col items-end gap-1.5">
-          <div className="text-lg leading-none price-figure" style={{ color: 'var(--text-primary)'}}>{formatPrice(j.amount_nzd, currencyForRegion(venue?.region))}</div>
-          <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--brand-primary-text)' }}>Paid ✓</div>
-          {venue && (
-            <div className="flex flex-wrap gap-1.5 mt-0.5 justify-end">
-              {(j as any).booking_id && <ChatButton bookingId={(j as any).booking_id} />}
-              <DirectionsButton address={venue.address} />
-              <AddToCalendarButton
-                booking={{ id: j.id, date: b.date, start_time: b.start_time, end_time: b.end_time }}
-                courtLabel={`${b.courts?.name} — ${b.courts?.type}`}
-                venueAddress={venue.address}
-              />
-            </div>
-          )}
-        </div>
+        {gear && <div className="col-span-2"><PickupLine gear={gear} /></div>}
+        {bookingId && <div className="col-span-2"><ChatButton bookingId={bookingId} full quiet minHeight={44} testId="joined-chat" /></div>}
+        {venue && <DirectionsButton address={venue.address} full />}
+        {venue && <AddToCalendarButton booking={{ id: j.id, date: b.date, start_time: b.start_time, end_time: b.end_time }} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} full />}
+        {hire?.offer && bookingId && (addingGear
+          ? <div className="col-span-2"><HireCard bookingId={bookingId} offer={hire.offer} title={gear ? 'Add more gear' : 'Need gear for this game?'} onSkip={() => setAddingGear(false)} /></div>
+          : <button type="button" onClick={() => setAddingGear(true)} className="col-span-2 w-full min-h-[44px] rounded-xl text-[13px] font-extrabold inline-flex items-center justify-center gap-2" data-testid="joined-add-gear"
+              style={{ background: 'transparent', border: '1.5px dashed var(--border-strong, var(--border))', color: 'var(--text-primary)' }}><RacketIcon size={16} />{gear ? 'Add more gear' : 'Hire a racket or balls'}</button>)}
+        {coPlayers.length > 0 && (
+          <div className="col-span-2 flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-xs font-medium" style={{ color: 'var(--text-subtle)' }}>With</span>
+            {coPlayers.map(cp => (
+              <PlayerChip key={cp.user_id} name={cp.profiles?.nickname ?? cp.profiles?.full_name ?? 'Player'} paid={cp.status === 'paid'} />
+            ))}
+          </div>
+        )}
       </div>
-      {coPlayers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 pt-2.5 mt-2.5" style={{ borderTop: '1px solid var(--border)' }}>
-          <span className="text-xs font-medium" style={{ color: 'var(--text-subtle)' }}>With</span>
-          {coPlayers.map(cp => (
-            <PlayerChip key={cp.user_id} name={cp.profiles?.nickname ?? cp.profiles?.full_name ?? 'Player'} paid={cp.status === 'paid'} />
-          ))}
-        </div>
-      )}
     </div>
   )
 }

@@ -22,6 +22,7 @@ import { decodeParts, weeksPhrase } from '@/lib/regular-pay'
 import { giftDue, markGiftPaid, sendGiftCard, settleGift } from '@/lib/gift-cards-server'
 import { syncClubs } from '@/lib/clubs-sync'
 import { settleGame } from '@/lib/find-game-server'
+import { markHirePaid } from '@/lib/hire-server'
 
 export async function POST(request: Request) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
@@ -201,6 +202,27 @@ export async function POST(request: Request) {
           contactName: payerName,
           idempotencyKey: session.id,
         })
+      } else if (session.payment_intent) {
+        // Nothing flipped. A retry of a share already paid with this payment is fine; but a
+        // Stripe page opened before the game was cancelled can still be paid for up to a day,
+        // and that money has to go straight back.
+        const { data: row } = await supabase
+          .from('booking_splits')
+          .select('status, stripe_payment_id, user_id, booking_id, bookings(status)')
+          .eq('id', splitId)
+          .maybeSingle()
+        const gone = row && row.stripe_payment_id !== session.payment_intent
+          && (row.status === 'cancelled' || (row as any).bookings?.status === 'cancelled')
+        if (gone) {
+          const back = await refundIntent(String(session.payment_intent), String(row.booking_id))
+          await supabase.from('notifications').insert({
+            user_id: row.user_id,
+            type: 'booking_cancelled:/mybookings',
+            message: back
+              ? 'That game was cancelled before your payment went through, so your ' + formatPrice(amountPaid, paidCurrency) + ' is being refunded to your card.'
+              : 'That game was cancelled before your payment went through. We\'re refunding your ' + formatPrice(amountPaid, paidCurrency) + ' and will be in touch.',
+          })
+        }
       }
     } else if (type === 'cover_shares' && bookingId && userId) {
       // The booker paying for shares their friends didn't (see lib/shares.ts).
@@ -234,6 +256,9 @@ export async function POST(request: Request) {
     } else if (type === 'league_entry' && session.metadata.leagueTeamId) {
       // A league entry fee: the pair is in. Only the first delivery finds it unpaid.
       await markEntryPaid(supabase, session.metadata.leagueTeamId, session.payment_intent ?? null)
+    } else if (type === 'hire' && session.metadata.hireId) {
+      // Racket and ball hire: ready at the desk (or straight back, if the game was cancelled while they paid).
+      await markHirePaid(supabase, session.metadata.hireId, session.payment_intent ?? null)
     } else if (type === 'tournament_entry' && session.metadata.entryId) {
       // A tournament entry fee: the player is in (or refunded, if the spot went while they paid). First delivery only.
       await markTournamentEntryPaid(supabase, session.metadata.entryId, session.payment_intent ?? null)

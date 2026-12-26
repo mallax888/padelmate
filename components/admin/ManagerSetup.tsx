@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import ClubPicker from '@/components/ui/ClubPicker'
 import CoachesSettings from '@/components/admin/CoachesSettings'
+import HireSettingsPanel from '@/components/hire/HireSettingsPanel'
+import type { HireSettings } from '@/lib/hire-rules'
 import type { Coach } from '@/lib/lessons'
 import type { CurrencyCode } from '@/lib/currency'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, fromMinutes, toMinutes, type DayKey, type WeekHours } from '@/lib/venue-hours'
@@ -48,9 +50,9 @@ function Switch({ on, onClick, label: aria }: { on: boolean; onClick: () => void
   )
 }
 
-export default function ManagerSetup({ clubs, venue, hours, courts, coaches, currency }: {
+export default function ManagerSetup({ clubs, venue, hours, courts, coaches, currency, hire = null }: {
   clubs: { slug: string; name: string }[]; venue: { slug: string; name: string }; hours: WeekHours | null
-  courts: CourtRow[]; coaches: Coach[] | null; currency: CurrencyCode
+  courts: CourtRow[]; coaches: Coach[] | null; currency: CurrencyCode; hire?: HireSettings | null
 }) {
   const router = useRouter()
   const [week, setWeek] = useState<WeekHours>(hours ?? defaultWeek())
@@ -165,6 +167,12 @@ export default function ManagerSetup({ clubs, venue, hours, courts, coaches, cur
         </section>
 
         {coaches && <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} />}
+        {hire && (
+          <section className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+            <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Racket &amp; ball hire</span>
+            <div className="mt-2"><HireSettingsPanel venueSlug={venue.slug} settings={hire} currency={currency} /></div>
+          </section>
+        )}
       </div>
     </div>
   )

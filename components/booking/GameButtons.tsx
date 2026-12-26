@@ -14,7 +14,8 @@ const look = (onTicket: boolean, full: boolean, minHeight: number) => ({
     ? { minHeight, background: 'transparent', color: '#ffffff', border: '1.5px solid rgba(255,255,255,.38)' }
     : { minHeight, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border-strong, var(--border))' },
 })
-const iconColour = (onTicket: boolean, kind: 'dir' | 'cal') => (onTicket ? TICKET_ICON[kind] : `var(--act-${kind}-icon)`)
+// One look for every game icon (Chat, Directions, Calendar, Edit, Hire): the same colour as the button's words.
+const iconColour = (onTicket: boolean, kind: 'dir' | 'cal') => (onTicket ? TICKET_ICON[kind] : 'currentColor')
 const ico = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
 const Compass = ({ c }: { c: string }) => <svg {...ico} stroke={c}><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>
 const CalIcon = ({ c }: { c: string }) => <svg {...ico} stroke={c}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>

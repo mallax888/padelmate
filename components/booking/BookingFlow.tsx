@@ -1,5 +1,6 @@
 'use client'
 
+import { PinIcon, RepeatIcon } from '@/components/ui/Icons'
 import { whyNot } from '@/lib/why'
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
@@ -1290,7 +1291,7 @@ export default function BookingFlow({
         <div className="mt-4" data-testid="near-me-card">
           <button type="button" data-testid="near-me-button" onClick={() => setNearOpen(true)} className="w-full flex items-center gap-2.5 rounded-2xl px-4 py-3.5 text-left"
             style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>
-            <span aria-hidden>📍</span><span className="text-[15px] font-extrabold">Find a club near me</span>
+            <PinIcon size={16} /><span className="text-[15px] font-extrabold">Find a club near me</span>
             <span className="ml-auto text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>within 25 km</span>
           </button>
         </div>
@@ -1309,7 +1310,7 @@ export default function BookingFlow({
             <button type="button" onClick={() => setNearOpen(true)} data-testid="travelling-card"
               className="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 mb-4 text-left text-[13px]"
               style={{ background: 'transparent', border: '1px dashed var(--border)', color: 'var(--text-muted)' }}>
-              <span aria-hidden>📍</span><span className="min-w-0 flex-1"><b style={{ color: 'var(--text-primary)' }}>Travelling?</b> Book at a club near you</span>
+              <PinIcon size={16} /><span className="min-w-0 flex-1"><b style={{ color: 'var(--text-primary)' }}>Travelling?</b> Book at a club near you</span>
               <span className="font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>›</span>
             </button>
           )}
@@ -1726,7 +1727,7 @@ export default function BookingFlow({
             <div className="rounded-2xl p-4" data-testid="regular-card" style={{ background: 'var(--bg-surface)', border: `1px solid ${regular ? 'var(--brand-primary)' : 'var(--border)'}`, boxShadow: 'var(--shadow-float)' }}>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>🔁 Make it a regular</div>
+                  <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}><span className="inline-flex items-center gap-1.5"><RepeatIcon size={14} />Make it a regular</span></div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--text-subtle)' }}>Same time every {weekdayPlural(date).slice(0, -1)}</div>
                 </div>
                 <button role="switch" aria-checked={regular} aria-label="Make it a regular" onClick={() => setRegular(r => !r)}

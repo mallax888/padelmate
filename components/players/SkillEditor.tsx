@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { PencilIcon } from '@/components/ui/Icons'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -61,7 +62,7 @@ export default function SkillEditor({
           color: 'var(--text-muted)',
         }}
       >
-        ✏️ Edit skill level
+        <span className="inline-flex items-center gap-1.5"><PencilIcon size={13} />Edit skill level</span>
       </button>
     )
   }

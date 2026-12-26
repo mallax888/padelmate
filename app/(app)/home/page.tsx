@@ -14,6 +14,7 @@ import { timezoneForVenueSlug } from '@/lib/timezone'
 import { rankForYou, type GameLite } from '@/lib/matchmaking'
 import { comingUp, distinctPeople, monthSummary, nextGame, savedLast30, shareSummary, usualOf, type HomeBooking } from '@/lib/home-rules'
 import HomeView from '@/components/home/HomeView'
+import { loadNoGameHome } from '@/lib/new-player-home-server'
 import { giftClubsOff } from '@/lib/gift-cards-server'
 import { syncClubs } from '@/lib/clubs-sync'
 import { getVenue } from '@/lib/venues'
@@ -89,7 +90,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
     .select('*, courts(name, type), open_match_players(id, player_id, status, profiles!player_id(id, skill_rating))')
     .eq('visibility', 'public').in('status', ['open', 'full']).gte('date', cutoff)
     .order('date', { ascending: true }).order('start_time', { ascending: true })
-  const games = rankForYou(((matchRows ?? []) as any[]).map(m => {
+  const openGames = ((matchRows ?? []) as any[]).map(m => {
     const players = (m.open_match_players ?? []) as any[]
     const accepted = players.filter(p => p.status === 'accepted')
     return {
@@ -98,7 +99,10 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
       ratings: accepted.map(p => Number(p.profiles?.skill_rating)).filter(r => Number.isFinite(r)),
       mine: m.organizer_id === userId || players.some(p => p.player_id === userId),
     } as GameLite & { spotsTotal: number; filled: number; court: string | null }
-  }), viewerRating, homeSlug, 3)
+  })
+  const games = rankForYou(openGames, viewerRating, homeSlug, 3)
+  // No game booked: the club, games and tournaments to start from (lib/new-player-home.ts).
+  const noGame = next ? null : await loadNoGameHome(supabase, { userId, homeSlug, rating: viewerRating, nowMs, openGames, hasBookings: allBookings.length > 0 }).catch(() => null)
 
   // A deal open right now: at the home club if there is one, else the newest.
   const offers = await loadOpenOffers(supabase as any, nowMs)
@@ -124,5 +128,5 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   // "Who won?": a game that needs a result, and any result another player sent this player to confirm.
   const resultsAdmin = createAdminClient() as any
   const [whoWon, toConfirm] = await Promise.all([gameToRecord(resultsAdmin, userId, nowMs).catch(() => null), claimToConfirm(resultsAdmin, userId).catch(() => null)])
-  return <HomeView rainKept={rainKept} whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  return <HomeView noGame={noGame} rainKept={rainKept} whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }

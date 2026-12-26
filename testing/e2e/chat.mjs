@@ -202,8 +202,13 @@ ok('A made-up game is not found', (await api(ap, '/api/chat/00000000-0000-0000-0
 
 // Buttons into the chat.
 await visit(bp, '/mybookings')
+// A joined game is a closed row (like your own games): the new-messages count shows on it; tap it open for Chat.
+const joinedRow = bp.locator(`#booking-${soon} [data-testid=joined-row]`)
+await joinedRow.locator('[data-testid=booking-chat-unread]').waitFor({ timeout: 8000 }).catch(() => {})
+const rowCount = await joinedRow.locator('[data-testid=booking-chat-unread]').innerText().catch(() => '')
+await joinedRow.click().catch(() => {})
 await bp.locator(`a[href="/chat/${soon}"]`).first().waitFor({ timeout: 8000 }).catch(() => {})
-ok("My bookings: Chat on a game Ben joined, with his new-messages count", await bp.locator(`a[href="/chat/${soon}"]`).count() >= 1 && /1/.test(await bp.locator(`a[href="/chat/${soon}"] [data-testid=chat-unread]`).first().innerText().catch(() => '')))
+ok("My bookings: Chat on a game Ben joined, with his new-messages count", /1/.test(rowCount) && await bp.locator(`a[href="/chat/${soon}"]`).count() >= 1 && /1/.test(await bp.locator(`a[href="/chat/${soon}"] [data-testid=chat-unread]`).first().innerText().catch(() => '')), `row "${rowCount}"`)
 await visit(ap, '/mybookings')
 for (let i = 0; i < 10 && !(await ap.locator(`a[href="/chat/${soon}"]`).count()); i++) {
   const rows = ap.locator('[data-testid=booking-row]')

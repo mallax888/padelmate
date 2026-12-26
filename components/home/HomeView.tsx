@@ -1,4 +1,5 @@
 import PageHello from '@/components/ui/PageHello'
+import { PinIcon } from '@/components/ui/Icons'
 import BringFriendCard from '@/components/home/BringFriendCard'
 import { ConfirmResult, WhoWonCard } from '@/components/home/WhoWon'
 import type { ClaimToConfirm, GameToRecord } from '@/lib/results-server'
@@ -6,6 +7,8 @@ import ClubPicker from '@/components/ui/ClubPicker'
 import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
 import ChatButton from '@/components/chat/ChatButton'
 import FitRow from '@/components/ui/FitRow'
+import NoGameHome from '@/components/home/NoGameHome'
+import type { NoGameHome as NoGameFacts } from '@/lib/new-player-home-server'
 import Link from 'next/link'
 import { InviteMateButton, type InviteInfo } from '@/components/home/InviteMate'
 import { christmasFor } from '@/lib/gift-cards'
@@ -59,8 +62,9 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null, rainKept = false }: {
+export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null, rainKept = false }: {
   rainKept?: boolean // the booker chose to keep the next game after a rain alert
+  noGame?: NoGameFacts | null // no game booked: club, games and tournaments to start from
   giftName?: string | null // the club the Christmas card is for (the club whose games are showing)
   bringFriend?: { userId: string; slug: string; club: string; credit: string } | null // the home club runs Bring a friend (Ideas)
   whoWon?: GameToRecord | null // a game an hour or more ago with no result yet ("Who won?")
@@ -108,13 +112,14 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
 
   return (
     <div className="w-full flex flex-col gap-4" data-testid="home">
-      <PageHello greeting={greetingFor(hour)} name={name} date={today} role={roleTag} right={
+      <PageHello greeting={greetingFor(hour)} name={name} date={today} role={roleTag} right={next && (
         <span className="hidden md:inline-flex">
-          {/* One button: the player's usual slot if they have one, otherwise Book a court. */}
+          {/* One button: the player's usual slot if they have one, otherwise Book a court. (With no game booked, the club card
+              below has the button, so this one isn't shown twice.) */}
           <Link href={usual && usualDate ? usualLink(usual, usualDate) : '/book'} data-testid="book-court" className="rounded-full px-5 text-[14px] font-black uppercase inline-flex items-center" style={{ minHeight: 44, letterSpacing: '0.04em', background: BALL, color: INK }}>
             {usual && usualDate ? `Book your usual · ${usual.weekdayName.slice(0, 3)} ${fmtClock(usual.startTime)} →` : 'Book a court →'}
           </Link>
-        </span>} />
+        </span>)} />
       {toConfirm && <ConfirmResult claim={toConfirm} />}
       {whoWon && <WhoWonCard key={whoWon.bookingId} game={whoWon} />}
       {clubChoices && clubChoices.length > 1 && (
@@ -143,7 +148,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
                     <div className="text-[11px] font-extrabold uppercase whitespace-nowrap truncate" style={{ letterSpacing: '0.12em', color: SOFT }}>Next game · {dateParts(next.date).short}</div>
                     <h2 className="font-black leading-none" style={{ fontSize: 38, letterSpacing: '-0.03em', color: '#ffffff' }}>{fmtClock(next.start_time)}</h2>
                     <div className="text-[14px] font-bold mt-1.5" style={{ color: SOFT }}>until {fmtUntil(next.start_time, next.end_time ?? next.start_time)}{next.duration_minutes ? ` · ${next.duration_minutes} min` : ''}</div>
-                    {nextVenue && <div className="text-[13.5px] font-extrabold mt-1.5 truncate" style={{ color: '#ffffff' }} data-testid="next-game-club">📍 {nextVenue.name}</div>}
+                    {nextVenue && <div className="text-[13.5px] font-extrabold mt-1.5 truncate" style={{ color: '#ffffff' }} data-testid="next-game-club"><span className="inline-flex items-center gap-1.5 max-w-full"><PinIcon size={13} /><span className="truncate">{nextVenue.name}</span></span></div>}
                   </div>
                 </div>
                 <div className="relative" style={{ height: 0 }} aria-hidden>
@@ -224,24 +229,7 @@ export default function HomeView({ name, fullName, homeSlug, tz, nowMs, next, sh
           {next.courts?.venue_slug && <div className="hidden md:block"><GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} /></div>}
         </>
       ) : (
-        <>
-          <section className="rounded-[22px] p-5 sm:p-6" data-testid="no-game" style={card}>
-            <h2 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>No game booked yet</h2>
-            <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>Pick a club, a day and a time, and your next game shows up here.</p>
-          </section>
-          {usual && usualDate ? (
-            <Link href={usualLink(usual, usualDate)} data-testid="usual-card" className="md:hidden rounded-[20px] p-4 flex flex-col justify-between gap-2 min-h-[104px]" style={{ background: BALL, color: INK }}>
-              <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', opacity: 0.8 }}>Book your usual</span>
-              <span className="text-[19px] font-black leading-tight">{usual.weekdayName.slice(0, 3)} {fmtClock(usual.startTime)} · {usual.courtName} →</span>
-              <span className="text-[12px] font-bold">{formatPrice(usual.price, usualCur)} · tap to rebook</span>
-            </Link>
-          ) : (
-            <Link href="/book" data-testid="book-court" className="md:hidden rounded-[20px] p-4 flex items-center justify-between gap-3 min-h-[72px]" style={{ background: BALL, color: INK }}>
-              <span className="text-[18px] font-black leading-tight">Book a court</span>
-              <span className="text-lg font-extrabold leading-none" aria-hidden>→</span>
-            </Link>
-          )}
-        </>
+        <NoGameHome facts={noGame} usual={usual && usualDate ? { href: usualLink(usual, usualDate), text: `Book your usual · ${usual.weekdayName.slice(0, 3)} ${fmtClock(usual.startTime)}` } : null} />
       )}
 
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-stretch">

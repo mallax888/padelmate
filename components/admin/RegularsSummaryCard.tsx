@@ -1,5 +1,6 @@
 'use client'
 
+import { RepeatIcon } from '@/components/ui/Icons'
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
 import { summariseRegulars, type SummaryBooking } from '@/lib/regulars-rules'
@@ -20,7 +21,7 @@ export default function RegularsSummaryCard({ venueSlug, bookings, courtCount }:
   if (s.regulars === 0) return null
   return (
     <div className="rounded-2xl p-5" style={card} data-testid="regulars-summary">
-      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>🔁 Regulars</div>
+      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}><span className="inline-flex items-center gap-1.5"><RepeatIcon size={12} />Regulars</span></div>
       <div className="flex items-baseline gap-2 mt-2">
         <span className="text-3xl font-bold" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', color: 'var(--text-primary)' }}>{s.regulars}</span>
         <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{s.regulars === 1 ? 'weekly regular holds' : 'weekly regulars hold'} {s.hoursPerWeek} {s.hoursPerWeek === 1 ? 'hour' : 'hours'} a week</span>

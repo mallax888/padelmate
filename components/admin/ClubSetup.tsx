@@ -13,6 +13,8 @@ import type { LinkSummary } from '@/lib/club-link'
 import ClubPayouts from '@/components/admin/ClubPayouts'
 import BriefingSettings from '@/components/admin/BriefingSettings'
 import CoachesSettings from '@/components/admin/CoachesSettings'
+import HireSettingsPanel from '@/components/hire/HireSettingsPanel'
+import { settingsSummary, type HireSettings } from '@/lib/hire-rules'
 import type { Coach } from '@/lib/lessons'
 import CancellationSettings from '@/components/admin/CancellationSettings'
 import RunningCostsSettings from '@/components/admin/RunningCostsSettings'
@@ -72,7 +74,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, rainRefund = null, runningCosts = null, briefing = null, giftCards = null, coaches = null, payouts = null, listing = null }: {
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, rainRefund = null, runningCosts = null, briefing = null, giftCards = null, coaches = null, hire = null, payouts = null, listing = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -93,6 +95,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   giftCards?: boolean | null
   // This club's coaches (Lessons). Null before database change 055 (the card is hidden).
   coaches?: Coach[] | null
+  // Racket and ball hire. Null before database change 078 (the tile is hidden).
+  hire?: HireSettings | null
   // This club's cancellation rule. Null when the 037 database change hasn't been run.
   cancellation?: CancellationRule | null
   // Rain cancellations refunded in full? Null before the 073 database change.
@@ -357,6 +361,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
       { key: 'hours', label: 'Opening hours', ...hoursTile, action: 'Change' },
       { key: 'courts', label: 'Courts & prices', value: plural(courts.length, 'court', 'courts'), sub: courtsText.replace(/^\d+ courts? · /, '') || 'Add your courts', action: 'Change' },
       ...(coaches ? [{ key: 'coaches', label: 'Coaches', value: coaches.length === 0 ? 'None yet' : plural(coaches.length, 'coach', 'coaches'), sub: coaches.length === 0 ? 'Players book lessons with them' : coaches.slice(0, 3).map(c => c.name).join(' · '), action: coaches.length === 0 ? 'Add a coach' : 'Change', flag: coaches.length === 0 ? { text: 'Add', tone: 'add' as const } : null }] : []),
+      ...(hire ? [{ key: 'hire', label: 'Racket & ball hire', ...settingsSummary(hire, n => formatPrice(n, currency)), action: 'Change' }] : []),
     ] },
     { title: 'Booking rules', tiles: [
       ...(cancellation ? [{ key: 'cancellation', label: 'Cancellations', value: `${cancellation.freeHours} hours`, sub: cancellation.after === 'half' ? 'Then half back as credit' : 'Then no refund', action: 'Change' }] : []),
@@ -378,6 +383,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     hours: { title: 'Opening hours', body: <><p className="text-xs" style={{ color: 'var(--text-muted)' }}>The hours players can book. Times outside them aren&apos;t offered.</p>{hoursBody}</> },
     courts: { title: 'Courts & prices', body: courtsBody },
     ...(coaches ? { coaches: { title: 'Coaches', body: <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} /> } } : {}),
+    ...(hire ? { hire: { title: 'Racket & ball hire', body: <HireSettingsPanel venueSlug={venue.slug} settings={hire} currency={currency} /> } } : {}),
     cancellation: { title: 'Cancellations', body: <CancellationSettings venueSlug={venue.slug} rule={cancellation} rainRefund={rainRefund} /> },
     ...(regularsCard ? { regulars: { title: 'Weekly regulars', body: regularsCard } } : {}),
     ...(giftCard ? { gifts: { title: 'Gift cards', body: giftCard } } : {}),

@@ -49,9 +49,9 @@
   --amber-fill:         #F28C38; /* bars, dots and the solid "Due" pill: one orange, the same in light and dark */
   --amber-edge:         rgba(234,88,12,0.45);
   /* Opened booking: Chat and Cover the rest are blue outlines; Pay is the one solid blue. */
-  --chat-quiet-fg:      var(--brand-primary);
+  --chat-quiet-fg:      var(--text-primary);
   --chat-quiet-bg:      transparent;
-  --chat-quiet-edge:    var(--brand-primary);
+  --chat-quiet-edge:    var(--border-strong, var(--border)); /* the same plain outline as Directions and Calendar */
   --cover-bg:           transparent;
   --cover-fg:           var(--brand-primary);
   --cover-edge:         var(--brand-primary);
@@ -121,9 +121,9 @@
   --amber-fill:         #F28C38;
   --amber-edge:         rgba(245,158,11,0.45);
   /* Opened booking, dark mode: the same blue outlines, in a lighter blue that reads on dark. */
-  --chat-quiet-fg:      var(--brand-primary);
+  --chat-quiet-fg:      var(--text-primary);
   --chat-quiet-bg:      transparent;
-  --chat-quiet-edge:    var(--brand-primary); /* outline and writing: the exact Pay blue */
+  --chat-quiet-edge:    var(--border-strong, var(--border)); /* the same plain outline as Directions and Calendar */
   --cover-bg:           transparent;
   --cover-fg:           var(--brand-primary);
   --cover-edge:         var(--brand-primary);

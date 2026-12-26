@@ -1,5 +1,6 @@
 'use client'
 
+import { PinIcon } from '@/components/ui/Icons'
 import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import type { Venue } from '@/lib/venues'
@@ -71,7 +72,7 @@ export default function NearMe({ venues, courtCounts, settings, offers, homeSlug
             </>
           ) : (
             <>
-              <div className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>📍 Use your location?</div>
+              <div className="text-base font-bold" style={{ color: 'var(--text-primary)' }}><span className="inline-flex items-center gap-1.5"><PinIcon size={15} />Use your location?</span></div>
               <p className="text-sm mt-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                 We&apos;ll use it once, on your phone, to put the closest clubs first. <b style={{ color: 'var(--text-primary)' }}>We don&apos;t save it or share it.</b>
               </p>
@@ -110,7 +111,7 @@ export default function NearMe({ venues, courtCounts, settings, offers, homeSlug
               {r.km !== null && r.precise ? (
                 <><b className="block text-[17px]" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', color: 'var(--text-primary)' }}>{formatKm(r.km)}</b><span className="text-[10.5px]" style={{ color: 'var(--text-subtle)' }}>km</span></>
               ) : (
-                <><b className="block text-[15px]">📍</b><span className="text-[10px] leading-tight block px-0.5" style={{ color: 'var(--text-subtle)' }}>In {r.v.region}</span></>
+                <><b className="flex justify-center"><PinIcon size={15} /></b><span className="text-[10px] leading-tight block px-0.5" style={{ color: 'var(--text-subtle)' }}>In {r.v.region}</span></>
               )}
             </span>
             <span className="min-w-0">
