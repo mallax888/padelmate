@@ -93,7 +93,7 @@ const cara = book('cara', 4, 6, '06:00', '07:30')
 sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${cara}', '${PEOPLE.cara.id}', '${PEOPLE.ben.id}', 30, 'paid')`)
 const sb = await open(browser, 'ben', { ...devices['iPhone SE'] })
 await sb.page.goto('http://localhost:3000/mybookings'); await sb.page.waitForTimeout(1500)
-ok('A joined game is a closed row with a green Paid dot', await sb.page.locator('[data-testid=joined-row] [data-testid=joined-chip][data-chip=paid]').count() === 1)
+ok('A joined game is a closed row with a green Paid dot', await sb.page.locator(`#booking-${cara} [data-testid=joined-row] [data-testid=joined-chip][data-chip=paid]`).count() === 1)
 const xs = await sb.page.evaluate(() => [...document.querySelectorAll('[data-testid=booking-chip] [data-dot], [data-testid=joined-chip] [data-dot], [data-testid=regular-chip] [data-dot]')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().left)))
 ok('The status dots line up', xs.length >= 2 && new Set(xs).size === 1, JSON.stringify(xs))
 const clash = await sb.page.evaluate(() => [...document.querySelectorAll('[data-testid=booking-row], [data-testid=joined-row]')].filter(r => r.offsetParent).map(r => {
@@ -105,7 +105,7 @@ const clash = await sb.page.evaluate(() => [...document.querySelectorAll('[data-
 ok('On an iPhone SE the time never runs into the price and dot, and the date stays on one line', clash.length >= 2 && clash.every(c => !c.overlap && c.dateLines < 20), JSON.stringify(clash))
 const wide = await sb.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
 ok('No sideways scrolling on an iPhone SE', !wide)
-await sb.page.click('[data-testid=joined-row]'); await sb.page.waitForTimeout(500)
+await sb.page.click(`#booking-${cara} [data-testid=joined-row]`); await sb.page.waitForTimeout(500)
 ok('Tapped open: the blue ticket, chat, directions, calendar and hire', await sb.page.locator('[data-testid=joined-ticket]').isVisible() && await sb.page.locator('[data-testid=joined-chat]').isVisible() && await sb.page.locator('[data-testid=joined-add-gear]').isVisible())
 // Icons follow the words' colour on every game button.
 const icons = await sb.page.evaluate(() => [...document.querySelectorAll('[data-testid=joined-open] a svg, [data-testid=joined-open] button svg')].map(s => { const st = s.getAttribute('stroke'); const btn = s.closest('a,button'); return { st: st === 'currentColor' ? getComputedStyle(btn).color : st, word: getComputedStyle(btn).color } }))
