@@ -210,7 +210,7 @@ const MiniCourt = ({ name, muted }: { name: string | null | undefined; muted?: b
 }
 
 // Price and status sit in one fixed-width column on every closed row, so the status dots line up down the page.
-const STATUS_COL = 92
+const STATUS_COL = 72
 
 const longDate = (dateStr: string) => { const p = dateParts(dateStr); return `${p.weekday} ${p.day} ${p.month}` }
 
@@ -469,7 +469,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
 
   return (
     <div className="rounded-[20px] p-4" data-testid="regular-series" style={{ background: 'var(--bg-surface)', border: `1px solid ${open ? 'rgba(127,176,255,.4)' : 'var(--border)'}`, boxShadow: 'var(--shadow-float)' }}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="w-full flex items-center gap-3 text-left" data-testid="regular-toggle">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="w-full flex items-center gap-2 sm:gap-3 text-left" data-testid="regular-toggle">
         <MiniCourt name={anyBooking?.courts?.name} />
         <span className="min-w-0 flex-1">
           <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>Every {weekdayPlural(r.start_date).slice(0, -1)}</span>
@@ -480,7 +480,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
           {weekPrice > 0 && <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(weekPrice, currency)}</span>}
           {chip && <StatusDot kind={chip.k} text={chip.t} testId="regular-chip" />}
         </span>
-        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : undefined }}><path d="M6 9l6 6 6-6"/></svg>
         </span>
       </button>
@@ -1079,7 +1079,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
       <button
         onClick={() => setExpanded(true)}
         data-testid="booking-row" data-today={isToday ? 'true' : undefined}
-        className="w-full flex items-center gap-3 rounded-[20px] p-4 text-left transition-colors"
+        className="w-full flex items-center gap-2 sm:gap-3 rounded-[20px] p-3 sm:p-4 text-left transition-colors"
         style={isToday ? { background: 'var(--today-grad)', border: '1px solid var(--today-edge)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
         <MiniCourt name={b.courts?.name} />
         <span className="min-w-0 flex-1">
@@ -1095,7 +1095,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)}</span>
           <span className="flex items-center gap-1">{chip && <StatusDot kind={chip.kind as DotKind} text={chip.text} testId="booking-chip" />}{chatOpenFor(b, past) && <ChatUnread bookingId={b.id} />}</span>
         </span>
-        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
         </span>
       </button>
@@ -1434,7 +1434,7 @@ function JoinedGameRow({ game: j, currentUserId, hire, startOpen = false }: { ga
   // Closed: the same row as your own games, with a green Paid dot.
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} data-testid="joined-row" className="w-full flex items-center gap-3 rounded-[20px] p-4 text-left transition-colors"
+      <button type="button" onClick={() => setOpen(true)} data-testid="joined-row" className="w-full flex items-center gap-2 sm:gap-3 rounded-[20px] p-3 sm:p-4 text-left transition-colors"
         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
         <MiniCourt name={b.courts?.name} />
         <span className="min-w-0 flex-1">
@@ -1446,7 +1446,7 @@ function JoinedGameRow({ game: j, currentUserId, hire, startOpen = false }: { ga
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(j.amount_nzd, currency)}</span>
           <span className="flex items-center gap-1"><StatusDot kind="paid" text="Paid" testId="joined-chip" />{bookingId && <ChatUnread bookingId={bookingId} />}</span>
         </span>
-        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
         </span>
       </button>

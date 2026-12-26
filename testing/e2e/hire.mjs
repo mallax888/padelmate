@@ -96,6 +96,13 @@ await sb.page.goto('http://localhost:3000/mybookings'); await sb.page.waitForTim
 ok('A joined game is a closed row with a green Paid dot', await sb.page.locator('[data-testid=joined-row] [data-testid=joined-chip][data-chip=paid]').count() === 1)
 const xs = await sb.page.evaluate(() => [...document.querySelectorAll('[data-testid=booking-chip] [data-dot], [data-testid=joined-chip] [data-dot], [data-testid=regular-chip] [data-dot]')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().left)))
 ok('The status dots line up', xs.length >= 2 && new Set(xs).size === 1, JSON.stringify(xs))
+const clash = await sb.page.evaluate(() => [...document.querySelectorAll('[data-testid=booking-row], [data-testid=joined-row]')].filter(r => r.offsetParent).map(r => {
+  const time = r.querySelector('span.text-\\[19px\\]'), date = r.querySelector('span.text-\\[10\\.5px\\]'), col = r.querySelector('[data-testid=booking-chip], [data-testid=joined-chip]')?.parentElement?.parentElement
+  if (!time || !col) return null
+  const t = time.getBoundingClientRect(), c = col.getBoundingClientRect()
+  return { overlap: t.right > c.left + 1, dateLines: date ? Math.round(date.getBoundingClientRect().height) : 0 }
+}).filter(Boolean))
+ok('On an iPhone SE the time never runs into the price and dot, and the date stays on one line', clash.length >= 2 && clash.every(c => !c.overlap && c.dateLines < 20), JSON.stringify(clash))
 const wide = await sb.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
 ok('No sideways scrolling on an iPhone SE', !wide)
 await sb.page.click('[data-testid=joined-row]'); await sb.page.waitForTimeout(500)

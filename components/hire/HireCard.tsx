@@ -51,9 +51,9 @@ export default function HireCard({ bookingId, offer, onSkip, title = 'Need gear 
         {canRackets && (
           <div className={row}>
             <span className="shrink-0 grid place-items-center rounded-[11px]" style={{ width: 38, height: 38, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}><RacketIcon size={19} /></span>
-            <span className="min-w-0">
-              <span className="block text-[14px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Racket</span>
-              <span className="block text-[12px]" style={{ color: 'var(--text-muted)' }}>{formatPrice(offer.racketPrice!, currency)} each · {offer.racketsLeft} left</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>Racket</span>
+              <span className="block text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{formatPrice(offer.racketPrice!, currency)} · {offer.racketsLeft} left</span>
             </span>
             <Stepper label="racket" value={rackets} max={Math.min(MAX_RACKETS, offer.racketsLeft)} onChange={setRackets} testId="hire-rackets" />
           </div>
@@ -61,9 +61,9 @@ export default function HireCard({ bookingId, offer, onSkip, title = 'Need gear 
         {offer.ballsPrice != null && (
           <div className={row} style={canRackets ? { borderTop: '1px solid var(--border)' } : undefined}>
             <span className="shrink-0 grid place-items-center rounded-[11px]" style={{ width: 38, height: 38, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}><BallIcon size={19} /></span>
-            <span className="min-w-0">
-              <span className="block text-[14px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Tube of balls</span>
-              <span className="block text-[12px]" style={{ color: 'var(--text-muted)' }}>{formatPrice(offer.ballsPrice, currency)} · 3 balls, yours to keep</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>Balls</span>
+              <span className="block text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{formatPrice(offer.ballsPrice, currency)} · tube of 3</span>
             </span>
             <Stepper label="tube of balls" value={balls} max={MAX_BALLS} onChange={setBalls} testId="hire-balls" />
           </div>

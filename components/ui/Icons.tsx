@@ -35,7 +35,7 @@ export type DotKind = 'owe' | 'paid' | 'reg'
 export const DOT_COLOUR: Record<DotKind, string> = { owe: '#F28C38', paid: '#22b06c', reg: '#c4e62a' }
 export function StatusDot({ kind, text, testId, extra }: { kind: DotKind; text: string; testId?: string; extra?: Record<string, string> }) {
   return (
-    <span data-testid={testId} data-chip={kind} {...extra} className="inline-flex items-center gap-1.5 text-[12px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
+    <span data-testid={testId} data-chip={kind} {...extra} className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
       <span aria-hidden data-dot className="rounded-full shrink-0" style={{ width: 8, height: 8, background: DOT_COLOUR[kind] }} />{text}
     </span>
   )
