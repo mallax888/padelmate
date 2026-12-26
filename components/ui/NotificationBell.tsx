@@ -1,4 +1,5 @@
 'use client'
+import { baseType, destinationFor } from '@/lib/notify-links'
 
 import { useState, useEffect, useLayoutEffect, useRef, useId, useCallback } from 'react'
 import { createPortal } from 'react-dom'
@@ -158,34 +159,15 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     return 'just now'
   }
 
-  // Where a notification takes you: a free court opens the booking flow, a regular
-  // needing payment (or released) opens My bookings, everything else the game finder.
-  const destinationFor = (type: string) =>
-    type.startsWith('chat:') ? `/chat/${type.slice(5)}`
-    : type.startsWith('game:') ? `/find-a-game/match/${type.slice(5)}`
-    : type === 'chat_report' ? '/admin/today'
-    : type.startsWith('league_') ? '/leagues'
-    : type === 'club_open' ? '/book'
-    : type === 'waitlist_open' ? '/book?wl=1'
-    : type === 'court_offer' ? '/book?offer=1'
-    : type === 'last_minute' ? '/book'
-    : type === 'result_confirm' || type === 'result_rejected' ? '/home'
-    : type === 'result_confirmed' ? '/record-match'
-    : type === 'weekly_offer' ? '/book'
-    : type === 'idea_suggestion' ? '/admin/suggestions'
-    : type === 'referral_credit' ? '/gift'
-    : type === 'club_announcement' ? '/home'
-    : type === 'monthly_report' ? '/admin/report'
-    : type === 'briefing' ? '/admin/today'
-    : type === 'regular_created' || type === 'regular_payment' || type === 'booking_released' || type === 'share_cover_due' || type === 'share_covered' ? '/mybookings'
-    : '/find-a-game'
+  // Where a notification takes you (lib/notify-links.ts): the exact game or page it's about.
 
   // What kind of thing it is: the tile's colour and mark, and which filter it falls under.
-  const kindOf = (type: string): { tone: 'paid' | 'todo' | 'game' | 'news'; mark: string; group: 'money' | 'games' | 'other' } => {
+  const kindOf = (full: string): { tone: 'paid' | 'todo' | 'game' | 'news'; mark: string; group: 'money' | 'games' | 'other' } => {
+    const type = baseType(full)
     if (type === 'share_covered' || type === 'split_paid' || type === 'invite_joined' || type === 'join_accepted') return { tone: 'paid', mark: type === 'join_accepted' ? '✓' : '$', group: type === 'join_accepted' ? 'games' : 'money' }
     if (/split|share_cover_due|regular_payment|booking_released/.test(type)) return { tone: 'todo', mark: '!', group: 'money' }
-    if (type.startsWith('chat:')) return { tone: 'game', mark: '💬', group: 'games' }
-    if (type.startsWith('game:')) return { tone: 'game', mark: '★', group: 'games' }
+    if (type === 'chat') return { tone: 'game', mark: '💬', group: 'games' }
+    if (type === 'game') return { tone: 'game', mark: '★', group: 'games' }
     if (type === 'chat_report') return { tone: 'todo', mark: '!', group: 'other' }
     if (type === 'join_request') return { tone: 'todo', mark: '?', group: 'games' }
     if (type === 'club_open') return { tone: 'paid', mark: '★', group: 'games' }

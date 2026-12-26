@@ -16,7 +16,7 @@ function isConfigured(): boolean {
     return false
   }
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT || 'mailto:admin@padelmate.example',
+    process.env.VAPID_SUBJECT || 'mailto:support@padeltech.co.nz',
     publicKey,
     privateKey
   )

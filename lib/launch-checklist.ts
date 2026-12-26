@@ -47,7 +47,7 @@ export function buildChecklist(env: Env, facts: Facts, ticks: Record<string, Tic
       a('site', 'Site address in emails and texts', site && !/vercel\.app/.test(site) ? 'on' : 'warn', site && !/vercel\.app/.test(site) ? site : 'Still the vercel.app address: change NEXT_PUBLIC_APP_URL.'),
       a('emails', 'Emails send', onOff(!!env.RESEND_API_KEY), env.RESEND_API_KEY ? 'Booking and reminder emails go out.' : 'Add the Resend key in Vercel.'),
       a('email-from', 'Emails come from @padeltech.co.nz', /@padeltech\.co\.nz>?\s*$/i.test(from) ? 'on' : 'warn', /@padeltech\.co\.nz>?\s*$/i.test(from) ? from : 'Add the domain in Resend, then set RESEND_FROM.'),
-      m('support', 'Support inbox', 'An address players and clubs can write to, e.g. hello@padeltech.co.nz.'),
+      m('support', 'Support inbox working', 'support@padeltech.co.nz is on the Contact page: set up the mailbox and check mail arrives (store reviewers may write to it).'),
     ] },
     { title: 'Site', items: [
       a('jobs', 'Scheduled jobs', onOff(!!env.CRON_SECRET), env.CRON_SECRET ? 'Reminders and clean-ups run.' : 'Add CRON_SECRET.'),

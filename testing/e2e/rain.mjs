@@ -32,7 +32,7 @@ const rule = sql(`select coalesce(free_hours::text, '') || ':' || rain_refund fr
 const TEST = `(select id from bookings where notes = '${NOTE}')`
 const clean = () => {
   sql(`delete from game_chat_messages where booking_id in ${TEST}; delete from booking_splits where booking_id in ${TEST}; delete from bookings where notes = '${NOTE}';
-    delete from notifications where type in ('rain_alert', 'booking_moved_indoors')`)
+    delete from notifications where split_part(type, ':', 1) in ('rain_alert', 'booking_moved_indoors')`)
   for (const w of was) { const [id, ind] = w.split(':'); sql(`update courts set is_indoor = ${ind === 't' || ind === 'true'} where id = '${id}'`) }
   if (!rule) sql(`delete from cancellation_rules where venue_slug = '${CLUB}'`)
   else { const [fh, rr] = rule.split(':'); sql(`update cancellation_rules set free_hours = ${fh || 24}, rain_refund = ${rr === 't' || rr === 'true'} where venue_slug = '${CLUB}'`) }
@@ -47,7 +47,7 @@ const id = sql(`set session_replication_role = replica; insert into bookings (us
   values ('${PEOPLE[who].id}', '${outC}', '${slot.date}', '${start}', '${end}', 90, 'confirmed', 80, 'card', '${NOTE}') returning id`).split('\n').find(l => /^[0-9a-f-]{36}$/.test(l))
 sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${id}', '${PEOPLE[who].id}', '${PEOPLE[guest].id}', 20, 'pending')`)
 const cron = () => fetch(`${BASE}/api/cron/booking-reminders`, { headers: { authorization: 'Bearer cron_test_padelmate' } }).then(r => r.json())
-const alerts = () => Number(sql(`select count(*) from notifications where type = 'rain_alert' and user_id in ('${PEOPLE[who].id}', '${PEOPLE[guest].id}')`))
+const alerts = () => Number(sql(`select count(*) from notifications where split_part(type, ':', 1) = 'rain_alert' and user_id in ('${PEOPLE[who].id}', '${PEOPLE[guest].id}')`))
 
 // 1. The job
 let j = await cron()
@@ -85,7 +85,7 @@ ok('…fits a small phone', fits)
 await p.locator('[data-testid=rain-indoor] button').click()
 await p.locator('[data-testid=rain-done]').waitFor({ timeout: 10000 }).catch(() => {})
 ok('Move indoors: done, on the indoor court', (await p.locator('[data-testid=rain-done]').getAttribute('data-state').catch(() => '')) === 'indoor' && sql(`select c.is_indoor from bookings b join courts c on c.id = b.court_id where b.id = '${id}'`) === 't')
-ok('…the other player is told', sql(`select count(*) from notifications where type = 'booking_moved_indoors' and user_id = '${PEOPLE[guest].id}'`) !== '0')
+ok('…the other player is told', sql(`select count(*) from notifications where split_part(type, ':', 1) = 'booking_moved_indoors' and user_id = '${PEOPLE[guest].id}'`) !== '0')
 ok('…and the chat says so', /Moved indoors/.test(sql(`select body from game_chat_messages where booking_id = '${id}' and kind = 'update' order by created_at desc limit 1`)))
 
 // 4. Guests see what's happening but can't change it

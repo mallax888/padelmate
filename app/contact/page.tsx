@@ -21,7 +21,7 @@ export default function ContactPage() {
       </UL>
 
       <H2>Privacy requests</H2>
-      <P>To ask for a copy of your information, correct it, or close your account, contact us and mark your message &quot;Privacy&quot;.</P>
+      <P>To ask for a copy of your information or to correct it, contact us and mark your message &quot;Privacy&quot;. You can delete your account yourself at any time, from your profile or on the <a href="/delete-account" style={{ color: 'var(--brand-primary-text)' }}>Delete account</a> page.</P>
 
       <H2>If you&apos;re not happy</H2>
       <P>Tell us what went wrong and what you&apos;d like us to do. We&apos;ll reply promptly and try to put it right. If we can&apos;t sort it out, you can take it to the Disputes Tribunal, or for privacy matters, the Office of the Privacy Commissioner (privacy.org.nz).</P>

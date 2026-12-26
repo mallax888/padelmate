@@ -1,3 +1,4 @@
+import { withLink } from '@/lib/notify-links'
 import { fmtClock } from '@/lib/clock'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -236,7 +237,7 @@ async function nudge(
   const date = formatDate(booking.date)
   const time = fmtClock(booking.start_time)
   const isLastCall = stage === FINAL_STAGE
-  const url = '/mybookings'
+  const url = `/mybookings?open=${booking.id}`
 
   const title = isLastCall ? `${amount} still to pay` : `${organizer} booked you in`
   const body = isLastCall
@@ -247,7 +248,7 @@ async function nudge(
 
   const { error: notifyError } = await admin.from('notifications').insert({
     user_id: split.user_id,
-    type: 'split_reminder',
+    type: withLink('split_reminder', url),
     message: `${amount} still to pay for ${court} on ${date}`,
   })
   if (notifyError) {

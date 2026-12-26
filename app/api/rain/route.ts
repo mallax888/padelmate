@@ -1,3 +1,4 @@
+import { withLink } from '@/lib/notify-links'
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     if (!moved?.length) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     await setChoice(admin, booking.id, 'indoor', wet.pct)
     const people = (await gamePeople(admin, booking)).filter(id => id !== session.user.id)
-    if (people.length) await admin.from('notifications').insert(people.map(user_id => ({ user_id, type: 'booking_moved_indoors', message: `Rain was likely, so your padel game moved indoors to ${court.name} (same time).` })))
+    if (people.length) await admin.from('notifications').insert(people.map(user_id => ({ user_id, type: withLink('booking_moved_indoors', `/mybookings?open=${booking.id}`), message: `Rain was likely, so your padel game moved indoors to ${court.name} (same time).` })))
     await postUpdate(admin, booking.id, `🏠 Moved indoors to ${court.name} because of rain. Same time, same price.`)
     return NextResponse.json({ ok: true, court: court.name })
   }

@@ -92,6 +92,7 @@ interface SplitRequest {
 interface JoinedGame {
   id: string
   amount_nzd: number
+  booking_id?: string
   bookings: {
     date: string
     start_time: string
@@ -620,7 +621,10 @@ function MyBookingsListInner({
   sharesOn = false,
   prepayOn = false,
   plan = null,
+  openGone = null,
 }: {
+  /** The game a link pointed at, if it has since been cancelled (?open=<id>). */
+  openGone?: { date: string; time: string; court: string; status: string } | null
   bookings: BookingWithCourt[]
   profile: Profile
   splitRequests?: SplitRequest[]
@@ -654,6 +658,22 @@ function MyBookingsListInner({
   // moment a reminder is obviously worth having, so the permission ask leans
   // on it rather than waiting to be found in the navbar.
   const justPaid = searchParams?.get('payment') === 'success' || searchParams?.get('split') === 'paid'
+  // A link to one game (an email's Pay button, a notification): ?open=<booking id> lands on that game, its share lit
+  // and the booking opened; ?open=owed lands on the first share still to pay.
+  const openParam = searchParams?.get('open') ?? null
+  useEffect(() => {
+    if (!openParam) return
+    const t = setTimeout(() => {
+      const el = openParam === 'owed'
+        ? document.querySelector('[data-share-row]')
+        : document.getElementById(`share-${openParam}`) ?? document.getElementById(`booking-${openParam}`)
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      else if (openGone) { /* the card at the top says it */ }
+      else if (openParam === 'owed') toast.success('Nothing to pay right now. You\u2019re all square.')
+      else toast('That game isn\u2019t in your upcoming bookings any more.')
+    }, 250)
+    return () => clearTimeout(t)
+  }, [openParam, openGone])
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [payingSplit, setPayingSplit] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
@@ -784,11 +804,18 @@ function MyBookingsListInner({
 
   return (
     <div>
+      {openGone && (
+        <div className="rounded-2xl p-4 mb-6" data-testid="open-gone" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+          <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>This game was cancelled</div>
+          <div className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{openGone.court} · {formatDate(openGone.date)} · {fmtClock(openGone.time)}. There&apos;s nothing to pay. If you&apos;d already paid a share, it has gone back to your card.</div>
+        </div>
+      )}
       {splitRequests.length > 0 && (
         <div className="rounded-2xl p-4 mb-6" style={{ background: 'var(--brand-crimson-muted)', border: '1px solid var(--brand-crimson)' }}>
           <div className="text-sm font-extrabold mb-3 uppercase tracking-wide" style={{ color: 'var(--brand-crimson)' }}>Outstanding split requests</div>
           <div className="space-y-4">
-            {splitRequests.map(s => {
+            {splitRequests.map((s, si) => {
+              const lit = openParam === s.booking_id || (openParam === 'owed' && si === 0)
               const who = s.profiles?.nickname ?? s.profiles?.full_name ?? 'Someone'
               const court = s.bookings?.courts?.name ?? 'a court'
               const date = s.bookings?.date ? formatDate(s.bookings.date) : ''
@@ -801,7 +828,8 @@ function MyBookingsListInner({
                 VENUES.find(v => v.slug === s.bookings?.courts?.venue_slug)?.region,
               )
               return (
-                <div key={s.id} className="flex flex-col gap-3">
+                <div key={s.id} id={`share-${s.booking_id}`} data-share-row data-lit={lit ? 'yes' : undefined} className="flex flex-col gap-3 scroll-mt-24 rounded-xl"
+                  style={lit ? { boxShadow: '0 0 0 3px var(--lime), 0 0 0 9px rgba(212,245,60,.18)', padding: 10, margin: -10 } : undefined}>
                   <div>
                     <div className="text-sm font-medium" style={{ color: 'var(--brand-crimson)' }}>You owe {who} {formatPrice(s.amount_nzd, splitCurrency)}</div>
                     <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{court} · {date} · {time}</div>
@@ -926,9 +954,9 @@ function MyBookingsListInner({
               const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(homeSlug) }).format(now)
               const items = [
                 ...upcoming.map((b, i) => ({ key: b.id, date: b.date, time: b.start_time, node: (
-                  <BookingRow key={b.id} booking={b} isNext={i === 0} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} stripeDashboardBase={stripeDashboardBase} venueSettings={venueSettings} sharesOn={sharesOn} />
+                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} isNext={i === 0} startOpen={openParam === b.id} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} stripeDashboardBase={stripeDashboardBase} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
                 ) })),
-                ...upcomingJoined.map(j => ({ key: j.id, date: j.bookings!.date, time: j.bookings!.start_time, node: <JoinedGameRow key={j.id} game={j} currentUserId={currentUserId} /> })),
+                ...upcomingJoined.map(j => ({ key: j.id, date: j.bookings!.date, time: j.bookings!.start_time, node: <div key={j.id} id={`booking-${j.booking_id}`} className="scroll-mt-24"><JoinedGameRow game={j} currentUserId={currentUserId} /></div> })),
               ].sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))
               return (['This week', 'Next week', 'Later'] as const).map(g => {
                 const rows = items.filter(it => weekGroup(it.date, today) === g)
@@ -965,7 +993,7 @@ function MyBookingsListInner({
   )
 }
 
-function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, splits = [], bookingWindowDays = 14, stripeDashboardBase, venueSettings = {}, sharesOn = false }: { sharesOn?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; stripeDashboardBase: string; venueSettings?: VenueSettingsMap }) {
+function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, splits = [], bookingWindowDays = 14, stripeDashboardBase, venueSettings = {}, sharesOn = false }: { sharesOn?: boolean; startOpen?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; stripeDashboardBase: string; venueSettings?: VenueSettingsMap }) {
   const router = useRouter()
   // The court's clock, matching the server -- otherwise the Reschedule
   // button offers itself on bookings the API will refuse, or hides on ones
@@ -990,6 +1018,8 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   const [expanded, setExpanded] = useState(false)
   // The phone's Back closes an opened booking first (it doesn't leave My bookings).
   useBackCloses(expanded, () => setExpanded(false))
+  // A link to this booking (?open=<id>) opens it once the page is up (after the Back helper's own first run).
+  useEffect(() => { if (startOpen) setExpanded(true) }, [startOpen])
   const muted = !isNext && !past
   const [paying, setPaying] = useState(false)
   const payNow = async () => { setPaying(true); try { await startCheckout(b) } finally { setPaying(false) } }

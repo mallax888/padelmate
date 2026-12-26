@@ -16,7 +16,7 @@ export default function TermsPage() {
       <UL>
         <li>You must be 16 or over to create an account. If you are younger, a parent or guardian needs to make bookings for you.</li>
         <li>Give us accurate details and keep your sign-in secure. You are responsible for what happens under your account.</li>
-        <li>You can ask us to close your account at any time (see the Privacy page).</li>
+        <li>You can delete your account yourself at any time, from your profile in the app or on our <Link href="/delete-account" style={{ color: 'var(--brand-primary-text)' }}>Delete account</Link> page (see the Privacy page for what we keep and why).</li>
       </UL>
 
       <H2>3. Bookings and prices</H2>

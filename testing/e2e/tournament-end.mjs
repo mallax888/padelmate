@@ -4,7 +4,7 @@ import { chromium, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
 const NAME = 'End Test Mexicano'
-const clean = () => sql(`delete from notifications where type = 'tournament_ended'; delete from tournaments where name like '${NAME}%'`)
+const clean = () => sql(`delete from notifications where split_part(type, ':', 1) = 'tournament_ended'; delete from tournaments where name like '${NAME}%'`)
 clean()
 const day = n => sql(`select to_char((now() at time zone 'Pacific/Auckland')::date + ${n}, 'YYYY-MM-DD')`)
 const post = (page, url, body) => page.evaluate(async ([u, b]) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return { s: r.status, j: await r.json().catch(() => ({})) } }, [url, body])
@@ -42,7 +42,7 @@ await op.click('[data-testid=end-tournament]'); await op.click('[data-testid=she
 ok('Ended: saved, unplayed matches dropped, no results', sql(`select status || ',' || (settings->'ended'->>'scored') || ',' || (select count(*) from tournament_matches where tournament_id = '${t1.id}') from tournaments where id = '${t1.id}'`) === 'completed,0,0')
 await op.waitForSelector('[data-testid=no-results]')
 ok('Screen: Ended, Ended with no results, Run it again, no champion or leaderboard button', await op.locator('[data-testid=live-links]').count() === 0 && (await op.innerText('[data-testid=status]')).trim() === 'Ended' && /Ended with no results/.test(await op.innerText('[data-testid=progress]')) && await op.isVisible('[data-testid=run-again]') && await op.locator('[data-testid=champion]').count() === 0)
-ok('Players were told', Number(sql(`select count(*) from notifications where type = 'tournament_ended' and user_id = '${PEOPLE.alice.id}'`)) === 1)
+ok('Players were told', Number(sql(`select count(*) from notifications where split_part(type, ':', 1) = 'tournament_ended' and user_id = '${PEOPLE.alice.id}'`)) === 1)
 ok('Ending twice is refused', (await post(op, '/api/tournaments/end', { tournamentId: t1.id })).s === 409)
 await visit(op, `/t/${t1.id}`)
 ok('Shared page: ended with no results (not "check back soon")', /Ended with no results/.test(await op.innerText('[data-testid=shared-empty]')))

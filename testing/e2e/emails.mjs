@@ -16,7 +16,7 @@ const clean = () => {
   sql(`delete from bookings where notes = 'emails-test'`)
   sql(`delete from team_invites where email like '%@emails.test'`)
   sql(`delete from club_fee_changes where venue_slug = '${V}'`)
-  sql(`delete from notifications where type in ('fee_change', 'split_reminder') and user_id in ('${PEOPLE.ben.id}', '${PEOPLE.cara.id}')`)
+  sql(`delete from notifications where split_part(type, ':', 1) in ('fee_change', 'split_reminder') and user_id in ('${PEOPLE.ben.id}', '${PEOPLE.cara.id}')`)
 }
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(SHOTS, { recursive: true }); clean()
 const hadAccount = sql(`select fee_percent || '|' || fee_fixed from club_stripe_accounts where venue_slug = '${V}'`)

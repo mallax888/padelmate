@@ -621,4 +621,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 :where([aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
 
 /* FitRow: a crowded row of buttons shows icons only (components/ui/FitRow.tsx). */
-.fit-row[data-tight] .fit-word { display: none; }
+.fit-row:not(.fit-wrap)[data-tight] .fit-word { display: none; }
+.fit-row.fit-wrap[data-tight] { flex-wrap: wrap; row-gap: 12px; }
+.fit-row.fit-wrap[data-tight] > .fit-push { flex-basis: 100%; height: 0; }

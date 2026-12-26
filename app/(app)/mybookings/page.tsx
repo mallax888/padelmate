@@ -15,7 +15,7 @@ import { loadPlanRows } from '@/lib/club-plans'
 import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'My bookings' }
-export default async function MyBookingsPage() {
+export default async function MyBookingsPage({ searchParams }: { searchParams?: { open?: string } }) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/mybookings')
@@ -89,6 +89,18 @@ export default async function MyBookingsPage() {
     const exempt = new Set(((flags ?? []) as any[]).filter(f => f.share_deadline_exempt).map(f => f.id))
     splitReqs = splitReqs.map((s: any) => (exempt.has(s.booking_id) && s.bookings ? { ...s, bookings: { ...s.bookings, share_deadline_exempt: true } } : s))
   }
+  // A link to a game that's no longer on (?open=<booking id>, e.g. an old "Pay your share" email for a game that was
+  // since cancelled): say so plainly instead of dropping them at the top of the page. Only for someone who was in it.
+  let openGone: { date: string; time: string; court: string; status: string } | null = null
+  const openId = searchParams?.open ?? ''
+  if (/^[0-9a-f-]{36}$/.test(openId)) {
+    const admin = createAdminClient() as any
+    const { data: g } = await admin.from('bookings').select('id, user_id, status, date, start_time, courts(name)').eq('id', openId).maybeSingle()
+    if (g && g.status === 'cancelled') {
+      const mine = g.user_id === session!.user.id || !!(await admin.from('booking_splits').select('id').eq('booking_id', g.id).eq('user_id', session!.user.id).limit(1)).data?.length
+      if (mine) openGone = { date: g.date, time: String(g.start_time).slice(0, 5), court: g.courts?.name ?? 'Court', status: g.status }
+    }
+  }
   const nowMs = Date.now()
   const waits = ((waitRes.error ? [] : waitRes.data ?? []) as any[])
     .filter(w => venueInstant(w.date, String(w.start_time).slice(0, 5) + ':00', timezoneForVenueSlug(w.venue_slug)).getTime() > nowMs)
@@ -106,7 +118,7 @@ export default async function MyBookingsPage() {
         </div>
         <Link href="/book" data-testid="new-booking" aria-label="New booking" className="shrink-0 rounded-full px-4 text-[13px] font-extrabold inline-flex items-center" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>+ New</Link>
       </div>
-      <MyBookingsList bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
+      <MyBookingsList openGone={openGone} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
     </div>
   )
 }

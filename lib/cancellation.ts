@@ -8,6 +8,11 @@ import { REFUND_APPLICATION_FEE } from '@/lib/connect-rules'
 import { isFree } from '@/lib/cancellation-rules'
 import { loadRule } from '@/lib/cancellation-server'
 import { returnGift } from '@/lib/gift-cards-server'
+import { withLink } from '@/lib/notify-links'
+import { sendPushToUser } from '@/lib/push'
+import { formatDate } from '@/lib/utils'
+import { fmtClock } from '@/lib/clock'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 
 export type CancellableBooking = {
   id: string
@@ -148,6 +153,8 @@ export async function applyCancellationRefund(
   let refundFailed = false
   let splitsRefunded = 0
   let splitsWithdrawn = 0
+  // Everyone with a share, to be told the game is off (and whether money is coming back).
+  const told: { id: string; refunded: number }[] = []
   // What the booker got back, kept on the booking so My bookings can say "Refunded $X" afterwards.
   let refund: { cents: number; kind: 'card' | 'credit' | 'session' | 'gift' } | null = null
 
@@ -156,7 +163,7 @@ export async function applyCancellationRefund(
   // when the booker's side succeeds.
   const { data: paidSplits } = await admin
     .from('booking_splits')
-    .select('id, stripe_payment_id, amount_nzd')
+    .select('id, user_id, stripe_payment_id, amount_nzd')
     .eq('booking_id', booking.id)
     .eq('status', 'paid')
 
@@ -172,7 +179,7 @@ export async function applyCancellationRefund(
         .eq('status', 'paid')
         .select('id')
         .maybeSingle()
-      if (marked) splitsRefunded++
+      if (marked) { splitsRefunded++; if (split.user_id) told.push({ id: split.user_id, refunded: Number(split.amount_nzd) || 0 }) }
     } else {
       refundFailed = true
     }
@@ -186,8 +193,9 @@ export async function applyCancellationRefund(
     .update({ status: 'cancelled' })
     .eq('booking_id', booking.id)
     .eq('status', 'pending')
-    .select('id')
+    .select('id, user_id')
   splitsWithdrawn = withdrawn?.length ?? 0
+  for (const w of (withdrawn ?? []) as any[]) if (w.user_id) told.push({ id: w.user_id, refunded: 0 })
   // Free seats (given away on a court the booker paid for) go with the booking. They carried no money, so they never
   // count towards anyone's share below.
   await (admin as any).from('booking_splits').update({ status: 'cancelled' }).eq('booking_id', booking.id).eq('status', 'paid').eq('amount_nzd', 0).is('stripe_payment_id', null)
@@ -264,5 +272,31 @@ export async function applyCancellationRefund(
     try { await (admin as any).from('bookings').update({ refund_cents: refund.cents, refund_kind: refund.kind }).eq('id', booking.id) } catch {}
   }
 
+  await tellSharePlayers(admin, booking, told, options).catch(() => {})
   return { isPaid, hoursUntil, creditAmount, creditsRefunded, refundFailed, splitsRefunded, splitsWithdrawn, giftBackCents }
+}
+
+// The other players on a cancelled game hear about it (bell + phone alert), not just the game's chat: who cancelled,
+// and either "nothing to pay" or "your share is being refunded". Best effort; it never stops a cancellation.
+async function tellSharePlayers(admin: SupabaseClient<Database>, booking: CancellableBooking, told: { id: string; refunded: number }[], options: { byStaff?: boolean; rain?: boolean }) {
+  const people = told.filter(t => t.id && t.id !== booking.user_id)
+  if (!people.length) return
+  const db = admin as any
+  const [{ data: court }, { data: booker }] = await Promise.all([
+    db.from('courts').select('name, venue_slug').eq('id', booking.court_id).maybeSingle(),
+    booking.user_id ? db.from('profiles').select('nickname, full_name').eq('id', booking.user_id).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  const who = ((booker?.nickname ?? booker?.full_name ?? '') as string).trim().split(' ')[0]
+  const when = `${formatDate(booking.date)} at ${fmtClock(booking.start_time)}`
+  const what = `the game on ${when}${court?.name ? ` (${court.name})` : ''}`
+  const how = options.rain ? `Rain was likely, so ${what} was cancelled.`
+    : options.byStaff ? `${what.charAt(0).toUpperCase() + what.slice(1)} was cancelled.`
+    : `${who || 'The booker'} cancelled ${what}.`
+  const currency = currencyForVenueSlug(court?.venue_slug ?? null)
+  for (const p of people) {
+    const tail = p.refunded > 0 ? ` Your ${formatPrice(p.refunded, currency)} share is being refunded to your card.` : ' There\u2019s nothing to pay.'
+    const message = how + tail
+    try { await db.from('notifications').insert({ user_id: p.id, type: withLink('booking_cancelled', '/mybookings'), message: message.slice(0, 500) }) } catch { /* best effort */ }
+    try { await sendPushToUser(db, p.id, { title: 'Game cancelled', body: message.slice(0, 140), url: '/mybookings' }) } catch { /* best effort */ }
+  }
 }
