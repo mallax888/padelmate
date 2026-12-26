@@ -12,7 +12,7 @@ const page = s => `<!doctype html><meta name=viewport content="width=device-widt
 <p style="background:#f59e0b;display:inline-block;padding:4px 8px;border-radius:6px;font-weight:700">TEST PAYMENT — NOT REAL STRIPE</p>
 <h1 style="font-size:20px">${s.line_items?.['0']?.price_data?.product_data?.name ?? 'Payment'}</h1>
 <p data-testid="amount" style="font-size:28px;font-weight:800">${(s.amount_total / 100).toFixed(2)} ${String(s.currency).toUpperCase()}</p>
-<form method=post><label>Card number <input name=card data-testid="card" value="4242 4242 4242 4242" style="width:100%;font-size:18px;padding:8px"></label>
+${s.customer_email ? `<p data-testid="payer-email">${s.customer_email}</p>` : ''}<form method=post><label>Card number <input name=card data-testid="card" value="4242 4242 4242 4242" style="width:100%;font-size:18px;padding:8px"></label>
 <button data-testid="pay" style="margin-top:16px;width:100%;padding:12px;font-size:18px">Pay</button></form>${s.declined ? '<p data-testid="declined" style="color:#c00">Your card was declined.</p>' : ''}</body>`
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), body = await read(req)
@@ -20,7 +20,7 @@ http.createServer(async (req, res) => {
     const p = parse(body), id = `cs_test_${++n}`
     const amount = Object.values(p.line_items ?? {}).reduce((t, li) => t + Number(li.price_data?.unit_amount ?? 0) * Number(li.quantity ?? 1), 0)
     const s = { id, object: 'checkout.session', url: `http://localhost:${PORT}/pay/${id}`, amount_total: amount, currency: Object.values(p.line_items ?? {})[0]?.price_data?.currency ?? 'nzd',
-      metadata: p.metadata ?? {}, success_url: p.success_url, cancel_url: p.cancel_url, payment_status: 'unpaid', status: 'open', line_items: p.line_items, payment_intent: null }
+      metadata: p.metadata ?? {}, customer_email: p.customer_email ?? null, success_url: p.success_url, cancel_url: p.cancel_url, payment_status: 'unpaid', status: 'open', line_items: p.line_items, payment_intent: null }
     sessions.set(id, s); res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(s))
   }
   const pay = url.pathname.match(/^\/pay\/(cs_test_\d+)$/)

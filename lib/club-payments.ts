@@ -35,8 +35,24 @@ export async function paymentTarget(admin: any, venueSlug: string | null | undef
   return { account: row.stripe_account_id, venueSlug: row.venue_slug, feeCents: applicationFeeCents(amountCents, feeOf(row)) }
 }
 
+// The payer's email, so Stripe's page shows it filled in instead of asking for it (receipts go there).
+async function payerEmail(params: Stripe.Checkout.SessionCreateParams): Promise<string | undefined> {
+  if (params.customer_email || params.customer) return undefined
+  const userId = params.metadata?.userId
+  if (!userId) return undefined
+  try {
+    const { data } = await (createAdminClient() as any).auth.admin.getUserById(String(userId))
+    const email = data?.user?.email
+    return typeof email === 'string' && email.includes('@') ? email : undefined
+  } catch {
+    return undefined
+  }
+}
+
 // One place every Checkout Session is opened, so no route can forget the club's account.
 export async function createCheckout(params: Stripe.Checkout.SessionCreateParams, target: PaymentTarget | null) {
+  const email = await payerEmail(params)
+  if (email) params = { ...params, customer_email: email }
   if (!target) return stripe.checkout.sessions.create(params)
   return stripe.checkout.sessions.create(
     {

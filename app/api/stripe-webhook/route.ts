@@ -201,6 +201,27 @@ export async function POST(request: Request) {
           contactName: payerName,
           idempotencyKey: session.id,
         })
+      } else if (session.payment_intent) {
+        // Nothing flipped. A retry of a share already paid with this payment is fine; but a
+        // Stripe page opened before the game was cancelled can still be paid for up to a day,
+        // and that money has to go straight back.
+        const { data: row } = await supabase
+          .from('booking_splits')
+          .select('status, stripe_payment_id, user_id, booking_id, bookings(status)')
+          .eq('id', splitId)
+          .maybeSingle()
+        const gone = row && row.stripe_payment_id !== session.payment_intent
+          && (row.status === 'cancelled' || (row as any).bookings?.status === 'cancelled')
+        if (gone) {
+          const back = await refundIntent(String(session.payment_intent), String(row.booking_id))
+          await supabase.from('notifications').insert({
+            user_id: row.user_id,
+            type: 'booking_cancelled:/mybookings',
+            message: back
+              ? 'That game was cancelled before your payment went through, so your ' + formatPrice(amountPaid, paidCurrency) + ' is being refunded to your card.'
+              : 'That game was cancelled before your payment went through. We\'re refunding your ' + formatPrice(amountPaid, paidCurrency) + ' and will be in touch.',
+          })
+        }
       }
     } else if (type === 'cover_shares' && bookingId && userId) {
       // The booker paying for shares their friends didn't (see lib/shares.ts).
