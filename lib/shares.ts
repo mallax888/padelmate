@@ -1,3 +1,4 @@
+import { withLink } from '@/lib/notify-links'
 // Server side of the unpaid-share deadline (see supabase/migrations/028_share_deadline.sql
 // and lib/share-rules.ts): after the deadline the booker is asked to cover what is
 // still unpaid, and if they don't in time the court is released and everyone who
@@ -107,8 +108,8 @@ export async function processShareDeadlines(admin: Admin, nowMs: number = Date.n
       const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
       const owed = shares.reduce((sum, s) => sum + (Number(s.amount_nzd) || 0), 0)
       const message = `${list} ${names.length === 1 ? "hasn't" : "haven't"} paid their share (${formatPrice(owed, currencyForVenueSlug(slug))}). Cover it by ${fmtWhen(coverBy, tz)} or the ${formatDate(booking.date)}, ${fmtClock(booking.start_time)} court is released and everyone is refunded. Tap to cover it.`
-      await db.from('notifications').insert({ user_id: booking.user_id, type: 'share_cover_due', message })
-      try { await sendPushToUser(admin as any, booking.user_id, { title: 'Cover the unpaid share?', body: message, url: '/mybookings' }) } catch { /* best effort */ }
+      await db.from('notifications').insert({ user_id: booking.user_id, type: withLink('share_cover_due', `/mybookings?open=${booking.id}`), message })
+      try { await sendPushToUser(admin as any, booking.user_id, { title: 'Cover the unpaid share?', body: message, url: `/mybookings?open=${booking.id}` }) } catch { /* best effort */ }
       out.asked++
     } catch (err) {
       console.error('Share deadline step failed for booking', booking?.id, err)

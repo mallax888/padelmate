@@ -1,3 +1,4 @@
+import { withLink } from '@/lib/notify-links'
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -108,7 +109,7 @@ export async function POST(request: Request) {
     const court = booking.courts as any
     const message = `Your padel booking (${court?.name ?? 'court'}) moved to ${newDate} at ${newStartTime}`
     await admin.from('notifications').insert(
-      notifiable.map(s => ({ user_id: s.user_id, type: 'booking_rescheduled', message }))
+      notifiable.map(s => ({ user_id: s.user_id, type: withLink('booking_rescheduled', `/mybookings?open=${booking.id}`), message }))
     )
   }
 

@@ -1,3 +1,4 @@
+import { withLink } from '@/lib/notify-links'
 // Server-only: tournament sign-ups. Players join and pay (Stripe, to the club, like a court booking), wait on a list
 // when it's full, leave (refunded in full before the club's cut-off), and the organiser removes, messages or cancels.
 // Quietly "not switched on" until the 075 database change has been run.
@@ -20,7 +21,7 @@ const first = (p: any) => ((p?.nickname ?? p?.full_name ?? '') as string).trim()
 
 async function tell(admin: any, ids: string[], type: string, title: string, message: string, url: string) {
   for (const id of Array.from(new Set(ids.filter(Boolean)))) {
-    try { await admin.from('notifications').insert({ user_id: id, type, message: message.slice(0, 500) }) } catch { /* best effort */ }
+    try { await admin.from('notifications').insert({ user_id: id, type: url.startsWith('/') ? withLink(type, url) : type, message: message.slice(0, 500) }) } catch { /* best effort */ }
     await sendPushToUser(admin, id, { title, body: message.slice(0, 140), url }).catch(() => null)
   }
 }

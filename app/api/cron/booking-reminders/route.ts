@@ -44,7 +44,7 @@ async function emailReminder(admin: any, b: any, appUrl: string): Promise<void> 
           people: [me, ...others],
           ...(splits && splits.length ? { rowLabel: unpaid ? 'Still to pay' : "Everyone's paid", rowValue: unpaid ? `${unpaid} ${unpaid === 1 ? 'player' : 'players'}` : `${splits.length + 1} of ${splits.length + 1} ✓`, rowAccent: !unpaid } : {}),
         },
-        ctaText: 'See your booking', ctaUrl: `${appUrl}/mybookings`,
+        ctaText: 'See your booking', ctaUrl: `${appUrl}/mybookings?open=${b.id}`,
         ...(venue ? { secondText: 'Get directions', secondUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.name}, ${venue.address}`)}` } : {}),
         footer: '',
       }),
@@ -116,7 +116,7 @@ export async function GET(request: Request) {
     await sendPushToUser(admin, b.user_id!, {
       title: 'Court time in 2 hours',
       body: `${court?.name ?? 'Your court'}${court?.type ? ' — ' + court.type : ''} at ${fmtClock(b.start_time)}`,
-      url: '/mybookings',
+      url: `/mybookings?open=${b.id}`,
     })
     await emailReminder(admin, b, getAppUrl(request))
     await admin.from('bookings').update({ reminder_sent_at: new Date().toISOString() }).eq('id', b.id)

@@ -1,3 +1,4 @@
+import { withLink } from '@/lib/notify-links'
 // Server-only: rain alerts for outdoor games. The 15-minute job sends them; the rain options page and /api/rain act
 // on them. Everything here is quietly a no-op until the 073 database change has been run.
 import { getVenue } from '@/lib/venues'
@@ -120,7 +121,7 @@ export async function rainJobs(admin: any): Promise<number | null> {
     }
     const people = await gamePeople(admin, b)
     for (const id of people) await sendPushToUser(admin, id, { title, body, url: `/rain/${b.id}` }).catch(() => {})
-    if (people.length) await admin.from('notifications').insert(people.map(user_id => ({ user_id, type: 'rain_alert', message: `${title.replace(' 🌧️', '')}: ${body}` })))
+    if (people.length) await admin.from('notifications').insert(people.map(user_id => ({ user_id, type: withLink('rain_alert', `/rain/${b.id}`), message: `${title.replace(' 🌧️', '')}: ${body}` })))
     if (due === 'first') await postUpdate(admin, b.id, `🌧️ Rain is likely at ${when} (${r.pct}%). ${await bookerName(admin, b.user_id)} can move the game indoors, pick a drier time or cancel.`)
     count++
   }
