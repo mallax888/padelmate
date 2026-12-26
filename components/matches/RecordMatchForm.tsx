@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { TrophyIcon } from '@/components/ui/Icons'
 import { useState, useEffect, useId } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -366,7 +367,7 @@ export default function RecordMatchForm({
             {matchWinner && (
               <div className="text-center text-sm font-semibold py-3 rounded-xl" data-testid="result"
                 style={{ background: matchWinner === 1 ? 'var(--brand-primary-muted)' : 'var(--team2-muted)', color: matchWinner === 1 ? 'var(--brand-primary-text)' : 'var(--team2)', border: `1px solid ${matchWinner === 1 ? 'var(--brand-primary)' : 'var(--team2)'}` }}>
-                🏆 {winnerName} win {scoreText}
+                <span className="inline-flex items-center gap-1.5"><TrophyIcon size={14} />{winnerName} win {scoreText}</span>
               </div>
             )}
             <div className="rounded-xl p-3 text-xs font-semibold" data-testid="points" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>

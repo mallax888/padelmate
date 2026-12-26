@@ -1,4 +1,4 @@
-import { fmtClockRange } from '@/lib/clock'
+import { fmtClock, fmtClockRange } from '@/lib/clock'
 import { randomBytes } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
@@ -130,6 +130,8 @@ export type InvitePreview = {
   region: string
   dateLabel: string
   timeLabel: string
+  // Just the start, e.g. "5:00 pm".
+  startLabel: string
   share: number
   currency: CurrencyCode
   seatCount: number
@@ -148,6 +150,7 @@ export function invitePreview(r: InviteRecord): InvitePreview {
     region: venue?.region ?? '',
     dateLabel: formatDate(r.booking.date),
     timeLabel: fmtClockRange(r.booking.start_time, r.booking.end_time),
+    startLabel: fmtClock(r.booking.start_time),
     share: inviteShare(r),
     currency: currencyForRegion(venue?.region),
     seatCount: r.seatCount,
@@ -210,6 +213,12 @@ export async function claimInvite(
   }
   if (state === 'expired') return { ok: false, status: 410, error: 'This game has already started.' }
   if (record.booking.user_id === userId) return { ok: false, status: 400, error: 'This is your own booking.' }
+  // First come, first serve (database change 079): a spot with a share on it is taken by paying, not by tapping
+  // Join, so nobody can hold a spot without paying. Free seats (the court is paid for) are still simply taken.
+  if (!record.free) {
+    const { error: noHold } = await (admin.from('booking_splits') as any).select('held_by').limit(1)
+    if (!noHold) return { ok: false, status: 402, error: 'Pay to take this spot: first come, first serve.' }
+  }
 
   // Already holding another seat on this booking: a second one would count them
   // twice in the share and charge them for a place they can't use.

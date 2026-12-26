@@ -1,5 +1,5 @@
 import PageHello from '@/components/ui/PageHello'
-import { PinIcon } from '@/components/ui/Icons'
+import { PinIcon, StatusDot } from '@/components/ui/Icons'
 import BringFriendCard from '@/components/home/BringFriendCard'
 import { ConfirmResult, WhoWonCard } from '@/components/home/WhoWon'
 import type { ClaimToConfirm, GameToRecord } from '@/lib/results-server'
@@ -20,7 +20,6 @@ import { Avatars, CourtTile } from '@/components/booking/BookingTicket'
 import GameCountdown from '@/components/home/GameCountdown'
 import NextGameCourt from '@/components/home/NextGameCourt'
 import GameWeather from '@/components/weather/GameWeather'
-import { DUE_CHIP } from '@/components/ui/PayButton'
 
 // Coming up reminders (option 3): a small coloured dot before the words. Orange = money to pay, lime = weekly game.
 const TAG = 'inline-flex items-center gap-1.5 text-[12.5px] font-extrabold whitespace-nowrap'
@@ -175,8 +174,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
               {chips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 px-1.5 pt-2" data-testid="share-chips">
                   {chips.map(c => (
-                    <span key={c.text} className="text-[11px] font-extrabold rounded-full px-2.5 py-1"
-                      style={c.paid ? { background: 'var(--brand-green-muted)', color: 'var(--brand-green)', border: '1px solid rgba(34,176,108,.45)' } : DUE_CHIP}>{c.text}</span>
+                    <span key={c.text} className="rounded-full px-2.5 py-1" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}><StatusDot kind={c.paid ? 'paid' : 'owe'} text={c.text} /></span>
                   ))}
                 </div>
               )}

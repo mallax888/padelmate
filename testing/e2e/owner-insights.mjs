@@ -7,18 +7,18 @@ const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgr
 const CLUB = 'auckland-takapuna'
 const clean = () => sql(`delete from price_tests where venue_slug = '${CLUB}'; delete from suggestion_snoozes where venue_slug = '${CLUB}'; delete from monthly_report_log where venue_slug = '${CLUB}'; delete from bookings where notes in ('insights-seed', 'insights-price'); delete from notifications where type = 'monthly_report'`)
 clean()
-// Eight weeks: Saturday mornings full on every court, weekday early mornings and evenings busy on all but the last court,
+// Eight weeks up to today (the club's date, so a Saturday run counts today's morning too): Saturday mornings full on every court, weekday early mornings and evenings busy on all but the last court,
 // weekday middays empty.
 const users = `(array['${PEOPLE.alice.id}','${PEOPLE.ben.id}','${PEOPLE.cara.id}']::uuid[])`
 const last = sql(`select id from courts where venue_slug = '${CLUB}' and is_active order by name desc limit 1`)
 sql(`set session_replication_role = replica;
 insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
 select ${users}[1 + (h % 3)], c.id, d::date, make_time(h, 0, 0), make_time(h + 1, 0, 0), 60, 'confirmed', 80, 'card', 'insights-seed'
-from generate_series(current_date - 56, current_date - 1, interval '1 day') d, courts c, generate_series(8, 11) h
+from generate_series((now() at time zone 'Pacific/Auckland')::date - 56, (now() at time zone 'Pacific/Auckland')::date, interval '1 day') d, courts c, generate_series(8, 11) h
 where c.venue_slug = '${CLUB}' and c.is_active and extract(dow from d) = 6 on conflict do nothing;
 insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
 select ${users}[1 + (h % 3)], c.id, d::date, make_time(h, 0, 0), make_time(h + 1, 0, 0), 60, 'confirmed', 70, 'card', 'insights-seed'
-from generate_series(current_date - 56, current_date - 1, interval '1 day') d, courts c, unnest(array[7, 8, 17, 18, 19, 20]) h
+from generate_series((now() at time zone 'Pacific/Auckland')::date - 56, (now() at time zone 'Pacific/Auckland')::date, interval '1 day') d, courts c, unnest(array[7, 8, 17, 18, 19, 20]) h
 where c.venue_slug = '${CLUB}' and c.is_active and c.id <> '${last}' and extract(dow from d) between 1 and 5 on conflict do nothing;`)
 
 const b = await chromium.launch()

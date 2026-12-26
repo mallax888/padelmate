@@ -1,6 +1,6 @@
 'use client'
 
-import { PinIcon, RepeatIcon } from '@/components/ui/Icons'
+import { BallIcon, PinIcon, RepeatIcon } from '@/components/ui/Icons'
 import { whyNot } from '@/lib/why'
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
@@ -242,6 +242,8 @@ export default function BookingFlow({
   // of the court with a link on it (see /api/invites/create); the friend takes
   // it by opening the link and signing up.
   const [inviteSeats, setInviteSeats] = useState(0)
+  // First come, first serve: the open spots go to whoever pays first (one shared link, no named friends).
+  const [firstCome, setFirstCome] = useState(false)
   // Whether the database has what invite links need. The control only appears
   // once this is known to be true -- offering it and failing after the court is
   // held would be worse than not offering it.
@@ -710,14 +712,15 @@ export default function BookingFlow({
   const withText = joinNames([...splitNames, ...(inviteSeats > 0 ? [`${inviteSeats} invite link${inviteSeats === 1 ? '' : 's'}`] : [])])
 
   useEffect(() => {
-    if (!splitEnabled || invitesAvailable) return
+    // Asked straight away (not only once splitting is switched on): it decides whether "First come, first serve" shows.
+    if (invitesAvailable) return
     let cancelled = false
     fetch('/api/invites/available')
       .then(r => r.json())
       .then(body => { if (!cancelled && body?.available) setInvitesAvailable(true) })
       .catch(() => { /* stays hidden: the safe way for this to fail */ })
     return () => { cancelled = true }
-  }, [splitEnabled, invitesAvailable])
+  }, [invitesAvailable])
 
   // A club with one court never shows the court step, so going back steps over it.
   const stepBefore = (st: Step): Step => {
@@ -1603,16 +1606,52 @@ export default function BookingFlow({
 
 
           <div className="rounded-2xl p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Split the cost?</div>
-                <div className="text-xs mt-0.5" style={{ color: 'var(--text-subtle)' }}>Invite players to share the court fee</div>
-              </div>
-              <button onClick={() => setSplitEnabled(!splitEnabled)} style={{ width: 44, height: 24, borderRadius: 12, flexShrink: 0, background: splitEnabled ? 'var(--brand-primary)' : 'var(--bg-raised)', border: '1px solid var(--border)', position: 'relative', transition: 'background 0.15s' }}>
-                <div style={{ position: 'absolute', top: 2, left: splitEnabled ? 22 : 2, width: 18, height: 18, borderRadius: '50%', background: splitEnabled ? 'var(--brand-primary-on)' : 'var(--text-subtle)', transition: 'left 0.15s' }} />
-              </button>
+            {/* Who's playing: just you, friends you pick (each pays their share), or first come, first serve (one link
+                for your group; the first to pay take the spots). */}
+            <div className="text-sm font-extrabold mb-2" style={{ color: 'var(--text-primary)' }}>Who&apos;s playing?</div>
+            <div className="flex flex-col gap-2" role="radiogroup" aria-label="Who's playing?">
+              {([
+                { key: 'me', title: 'Just me / I\u2019ll pay it all', sub: 'You pay the whole court' },
+                { key: 'friends', title: 'Split with friends I pick', sub: 'Choose who\u2019s in, each pays their share' },
+                ...(invitesAvailable ? [{ key: 'fcfs', title: 'First come, first serve', sub: `Share one link with your group. The first ${inviteSeats || 3} to pay get the spots.` }] : []),
+              ] as const).map(o => {
+                const on = (o.key === 'me' && !splitEnabled) || (o.key === 'friends' && splitEnabled && !firstCome) || (o.key === 'fcfs' && splitEnabled && firstCome)
+                return (
+                  <button key={o.key} type="button" role="radio" aria-checked={on} data-testid={`who-${o.key}`}
+                    onClick={() => {
+                      if (o.key === 'me') { setSplitEnabled(false); setFirstCome(false); setInviteSeats(0); setSplitPlayers([]) }
+                      else if (o.key === 'friends') { setSplitEnabled(true); if (firstCome) setInviteSeats(0); setFirstCome(false) }
+                      else { setSplitEnabled(true); setFirstCome(true); setSplitPlayers([]); setInviteSeats(n => (n > 0 ? n : 3)) }
+                    }}
+                    className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left"
+                    style={{ background: on ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', border: `1.5px solid ${on ? 'var(--brand-primary)' : 'var(--border)'}` }}>
+                    {o.key === 'fcfs' && <span className="shrink-0" style={{ color: 'var(--text-primary)' }}><BallIcon size={18} /></span>}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{o.title}</span>
+                      <span className="block text-[11.5px] mt-0.5" style={{ color: 'var(--text-subtle)' }}>{o.sub}</span>
+                    </span>
+                    <span aria-hidden className="shrink-0 rounded-full" style={{ width: 18, height: 18, border: '2px solid var(--brand-primary)', background: on ? 'radial-gradient(var(--brand-primary) 45%, transparent 50%)' : 'transparent' }} />
+                  </button>
+                )
+              })}
             </div>
-            {splitEnabled && (
+            {splitEnabled && firstCome && (
+              <div className="mt-3 rounded-xl px-3 py-3" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} data-testid="fcfs-box">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Spots to fill</span>
+                  <span className="flex items-center gap-2">
+                    <button type="button" aria-label="One spot fewer" disabled={inviteSeats <= 1} onClick={() => setInviteSeats(n => Math.max(1, n - 1))} className="rounded-full disabled:opacity-40" style={{ width: 32, height: 32, border: '1px solid var(--border)', color: 'var(--text-primary)', fontWeight: 900 }}>–</button>
+                    <span className="text-base font-black w-4 text-center" style={{ color: 'var(--text-primary)' }} data-testid="fcfs-spots">{inviteSeats}</span>
+                    <button type="button" aria-label="One spot more" disabled={inviteSeats >= 3} onClick={() => setInviteSeats(n => Math.min(3, n + 1))} className="rounded-full disabled:opacity-40" style={{ width: 32, height: 32, background: 'var(--brand-primary)', color: '#ffffff', fontWeight: 900 }}>+</button>
+                  </span>
+                </div>
+                <div className="text-[12px] mt-2" style={{ color: 'var(--text-muted)' }}>
+                  You pay {formatPrice(bookerShareCents(courtPrice, inviteSeats + 1) / 100, currency)} now. Everyone else pays {formatPrice(friendShareCents(courtPrice, inviteSeats + 1) / 100, currency)} to take a spot. You&apos;ll get the link to share once you&apos;ve paid.
+                </div>
+                <div className="text-[11.5px] mt-1.5" style={{ color: 'var(--text-subtle)' }}>If spots are still empty near the game, we&apos;ll ask you to cover them or the court is released.</div>
+              </div>
+            )}
+            {splitEnabled && !firstCome && (
               <div className="mt-3 space-y-2">
                 {invitesAvailable && (
                   <div className="rounded-xl px-3 py-2.5" style={{ background: 'var(--bg-raised)', border: '1px dashed var(--border)' }}>

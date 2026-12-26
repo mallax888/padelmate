@@ -1,4 +1,5 @@
 'use client'
+import { TrophyIcon } from '@/components/ui/Icons'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useAnnouncer, useLive, canSpeak, type ReadOuts } from '@/components/live/live-client'
@@ -102,7 +103,7 @@ export default function LiveBoard({ tournamentId, tv = false }: { tournamentId: 
         <div className="flex flex-col gap-3">
           {state.courts.map(c => <CourtCard key={c.matchId} c={c} tv />)}
           {state.sitting.length > 0 && <div className="rounded-2xl px-4 py-3 font-bold text-[17px]" style={{ background: 'var(--lime)', color: '#0b1220' }}>Sitting out: {state.sitting.join(', ')}</div>}
-          {state.status === 'completed' && state.rows[0] && <div className="rounded-2xl px-4 py-4 text-[24px] font-black text-center" style={{ background: 'var(--lime)', color: '#0b1220' }} data-testid="live-winner">🏆 {state.rows[0].name} wins!</div>}
+          {state.status === 'completed' && state.rows[0] && <div className="rounded-2xl px-4 py-4 text-[24px] font-black text-center" style={{ background: 'var(--lime)', color: '#0b1220' }} data-testid="live-winner"><span className="inline-flex items-center gap-2"><TrophyIcon size={24} />{state.rows[0].name} wins!</span></div>}
 
         </div>
       </div>

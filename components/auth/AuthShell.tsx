@@ -2,6 +2,7 @@
 // The frame every sign-in screen sits in (log in, sign up, forgot password, new password).
 // On a phone: one column, the PadelTech mark and a heading, then the form. On a computer: a split screen, the club
 // (or PadelTech) in blue on the left with three reasons to play, the form on the right.
+import { CalendarIcon, SplitIcon, TrophyIcon } from '@/components/ui/Icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import BrandMark from '@/components/ui/BrandMark'
@@ -22,10 +23,10 @@ export function useArrivingClub(): string | null {
   return name
 }
 
-const REASONS: [string, string][] = [
-  ['📅', 'Book any free court, any day this week'],
-  ['💸', 'Split the bill, each friend pays their share'],
-  ['🏆', 'Track every match and climb the ladder'],
+const REASONS: [ReactNode, string][] = [
+  [<CalendarIcon key="c" size={18} />, 'Book any free court, any day this week'],
+  [<SplitIcon key="s" size={18} />, 'Split the bill, each friend pays their share'],
+  [<TrophyIcon key="t" size={18} />, 'Track every match and climb the ladder'],
 ]
 
 export default function AuthShell({ title, subtitle, centered = false, back, club, children, footer, heading }: {

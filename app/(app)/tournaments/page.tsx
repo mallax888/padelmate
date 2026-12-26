@@ -1,3 +1,4 @@
+import { TrophyIcon } from '@/components/ui/Icons'
 import { endedLine, endedOf, needsResults } from '@/lib/tournament-end'
 import { venueClock } from '@/lib/today'
 import Link from 'next/link'
@@ -36,7 +37,7 @@ export default async function TournamentsPage() {
     if (needsResults(t, venueClock(t.venue_slug, Date.now()).date)) return { background: 'rgba(251,191,36,.18)', color: 'var(--busy-amber)', label: 'Needs results' }
     if (status === 'completed' && endedOf(t)) return { background: 'var(--bg-raised)', color: 'var(--text-muted)', label: endedOf(t)!.scored === 0 ? 'Ended' : 'Ended early' }
     if (status === 'in_progress') return { background: 'var(--brand-green-muted)', color: 'var(--go-text)', label: 'Live' }
-    if (status === 'completed') return { background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)', label: '🏆 Finished' }
+    if (status === 'completed') return { background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)', label: 'Finished' }
     if (status === 'cancelled') return { background: 'var(--bg-raised)', color: 'var(--text-muted)', label: 'Cancelled' }
     return { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', label: 'Coming up' }
   }
@@ -134,7 +135,7 @@ export default async function TournamentsPage() {
                     <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="signup-card" className="block rounded-[20px] p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
                       <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>{formatDate(t.date)}{t.start_time ? ` · ${fmtClock(t.start_time)}` : ''}</div>
                       <div className="text-[18px] font-black mt-0.5" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
-                      <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{formatName(t.format)} · {venue?.name ?? t.venue_slug}{t.prizes ? ` · 🏆 ${t.prizes}` : ''}</div>
+                      <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{formatName(t.format)} · {venue?.name ?? t.venue_slug}{t.prizes ? ` · Prizes: ${t.prizes}` : ''}</div>
                       {max != null && (
                         <>
                           <div className="h-2 rounded-full overflow-hidden mt-3" style={{ background: 'var(--bg-raised)' }}><div className="h-full" style={{ width: `${pct}%`, background: full ? 'var(--amber-fill)' : 'var(--lime)' }} /></div>
@@ -200,7 +201,7 @@ export default async function TournamentsPage() {
                         <div className="min-w-0 flex-1">
                           <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
                           <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{formatDate(t.date)} · {formatName(t.format)}{cancelled ? ' · Cancelled' : endedOf(t) ? ` · ${endedOf(t)!.scored === 0 ? 'Ended with no results' : endedLine(endedOf(t)!)}` : ''}</div>
-                          {top && <div className="text-[12.5px] font-extrabold truncate" style={{ color: 'var(--busy-amber)' }} data-testid="tournament-winner">🏆 {top.name} won with {top.points}</div>}
+                          {top && <div className="text-[12.5px] font-extrabold truncate" style={{ color: 'var(--busy-amber)' }} data-testid="tournament-winner"><span className="inline-flex items-center gap-1.5"><TrophyIcon size={13} />{top.name} won with {top.points}</span></div>}
                         </div>
                         <span className="hidden sm:inline-flex rounded-full px-3 py-1.5 text-[12.5px] font-extrabold shrink-0" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{cancelled ? 'Details ›' : 'See results ›'}</span>
                         <span aria-hidden className="sm:hidden" style={{ color: 'var(--text-subtle)' }}>›</span>

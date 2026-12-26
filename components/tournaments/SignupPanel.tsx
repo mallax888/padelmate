@@ -219,7 +219,7 @@ export default function SignupPanel({ t, view, me, initial }: { t: T; view: Sign
       </div>
       <div className="px-4 py-1" style={card}>
         <Row k="Entry" v={view.price ? `${view.price} each` : 'Free'} testId="signup-entry" />
-        {s.prizes && <Row k="Prizes" v={`🏆 ${s.prizes}`} />}
+        {s.prizes && <Row k="Prizes" v={s.prizes} />}
         <Row k="Cancel" v={view.refundText} />
       </div>
       {view.state !== 'open'

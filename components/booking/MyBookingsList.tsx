@@ -8,7 +8,8 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import HireCard, { PickupLine } from '@/components/hire/HireCard'
-import { PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import { BallIcon, PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import { spotsLeftLine } from '@/lib/first-come'
 import { gearLine, type HireView } from '@/lib/hire-rules'
 import { cn, formatDate } from '@/lib/utils'
 import { weekGroup } from '@/lib/home-rules'
@@ -31,7 +32,7 @@ import ChatButton, { ChatUnread } from '@/components/chat/ChatButton'
 const chatOpenFor = (b: { status: string; date: string }, past?: boolean) => b.status !== 'cancelled' && b.status !== 'blocked' && (!past || Date.now() - Date.parse(b.date + 'T00:00:00Z') < 8 * 864e5)
 import dynamic from 'next/dynamic'
 import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
-import { shareSchedule, shareStage, coverCents, bookerShareCents } from '@/lib/share-rules'
+import { shareSchedule, shareStage, coverCents, bookerShareCents, friendShareCents } from '@/lib/share-rules'
 import { canSkipWeek, weekRows, upcomingWeeks, bookedWeekCount, weekdayPlural, seriesDates, type WeekRow } from '@/lib/regulars-rules'
 import PushRemindersPrompt from '@/components/ui/PushRemindersPrompt'
 import BookedCelebration from '@/components/booking/BookedCelebration'
@@ -457,11 +458,11 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
     setPaying(b.id); await startCheckout(b); setPaying(null)
   }
   // Each week's colour on the bar and its word in the list: green paid (or played), amber the next to pay, grey later.
-  const look = (w: WeekRow): { bar: string; text: string; pill: { bg: string; c: string; border: string } } => {
-    if (w.kind === 'paid' || (w.kind === 'past' && w.bookingId)) return { bar: 'var(--brand-green)', text: w.kind === 'past' ? 'Played' : 'Paid', pill: { bg: 'var(--brand-green-muted)', c: 'var(--brand-green)', border: 'rgba(34,176,108,.45)' } }
-    if (w.kind === 'due' && w === nextDue) return { bar: 'var(--amber-fill)', text: 'Due', pill: { bg: 'var(--due-chip-bg)', c: 'var(--due-chip-fg)', border: 'var(--due-chip-edge)' } }
-    if (w.kind === 'due') return { bar: 'var(--bg-raised)', text: 'Later', pill: { bg: 'var(--bg-raised)', c: 'var(--text-muted)', border: 'var(--border)' } }
-    return { bar: 'var(--bg-raised)', text: w.kind === 'taken' ? 'Taken' : w.kind === 'past' ? 'Missed' : 'Skipped', pill: { bg: 'transparent', c: 'var(--text-subtle)', border: 'var(--border)' } }
+  const look = (w: WeekRow): { bar: string; text: string; dot: DotKind; pill: { bg: string; c: string; border: string } } => {
+    if (w.kind === 'paid' || (w.kind === 'past' && w.bookingId)) return { bar: 'var(--brand-green)', text: w.kind === 'past' ? 'Played' : 'Paid', dot: 'paid', pill: { bg: 'var(--brand-green-muted)', c: 'var(--brand-green)', border: 'rgba(34,176,108,.45)' } }
+    if (w.kind === 'due' && w === nextDue) return { bar: 'var(--amber-fill)', text: 'Due', dot: 'owe', pill: { bg: 'var(--due-chip-bg)', c: 'var(--due-chip-fg)', border: 'var(--due-chip-edge)' } }
+    if (w.kind === 'due') return { bar: 'var(--bg-raised)', text: 'Later', dot: 'none', pill: { bg: 'var(--bg-raised)', c: 'var(--text-muted)', border: 'var(--border)' } }
+    return { bar: 'var(--bg-raised)', text: w.kind === 'taken' ? 'Taken' : w.kind === 'past' ? 'Missed' : 'Skipped', dot: 'none', pill: { bg: 'transparent', c: 'var(--text-subtle)', border: 'var(--border)' } }
   }
   const subOf = (w: WeekRow) => w.kind === 'paid' ? 'Paid' : w.kind === 'due' ? (w.payBy ? `Pay by ${fmtPayBy(w.payBy, tz)}` : 'Not paid yet') : w.kind === 'past' ? (w.bookingId ? 'Played' : 'Not played') : w.kind === 'taken' ? 'Already booked when you set it up' : 'Skipped'
   const chip: { t: string; k: DotKind } | null = nextDue ? { t: nextDue.payBy ? `Due ${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(nextDue.payBy))}` : 'To pay', k: 'owe' }
@@ -514,7 +515,8 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
                   <span className="block text-[14px] font-bold" style={{ color: 'var(--text-primary)' }}>{fmtShort(w.date)}</span>
                   <span className="block text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{subOf(w)}</span>
                 </span>
-                {<span className="text-[11px] font-bold rounded-full px-2.5 py-0.5 whitespace-nowrap" style={{ background: l.pill.bg, color: l.pill.c, border: `1px solid ${l.pill.border}` }}>{l.text}</span>}
+                {/* Under the card's own dot: the same column, clear of the open/close arrow. */}
+                <span className="shrink-0 mr-[38px] sm:mr-[42px]" style={{ width: STATUS_COL }}><StatusDot kind={l.dot} text={l.text} testId="week-status" /></span>
               </div>
             )
           })}
@@ -667,6 +669,8 @@ function MyBookingsListInner({
   // on it rather than waiting to be found in the navbar.
   const justPaid = searchParams?.get('payment') === 'success' || searchParams?.get('split') === 'paid'
   const hirePaid = searchParams?.get('hire') === 'paid'
+  const joinedPaid = searchParams?.get('joined') === '1'
+  useEffect(() => { if (joinedPaid) toast.success("You're in! Your spot is paid for.", { id: 'fc-joined', duration: 5000 }) }, [joinedPaid])
   useEffect(() => { if (hirePaid) toast.success('Gear paid for. It will be waiting at the desk.', { id: 'hire-paid' }) }, [hirePaid])
   const [hireSkipped, setHireSkipped] = useState(false)
   // A link to one game (an email's Pay button, a notification): ?open=<booking id> lands on that game, its share lit
@@ -889,7 +893,7 @@ function MyBookingsListInner({
                 ...(owes ? [`💳 Your share: *${formatPrice(share, currency)}*`] : []),
               ]
               const link = open.length
-                ? `${open.length > 1 ? `🙋 ${open.length} spots left, grab one here` : '🙋 One spot left, grab it here'} 👇\n${origin}/join/${open[0].invite_token}`
+                ? `🏃 *${open.length === 1 ? '1 spot' : `${open.length} spots`}, first come, first serve.* Pay and you're in 👇\n${origin}/join/${open[0].invite_token}`
                 : `${owes ? 'Pay and chat here' : 'Game details and chat'} 👇\n${origin}/g/${paidBooking.id}`
               return `${lines.join('\n')}\n\n${link}`
             }}
@@ -1148,9 +1152,9 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <div className="basis-full sm:basis-auto shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-x-2.5 gap-y-1 sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0" style={{ borderColor: 'rgba(255,255,255,.18)' }}>
               <div className="price-figure leading-none" style={{ fontSize: 28 }} data-testid="booking-price">{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
               {b.stripe_payment_id || b.payment_method === 'gift'
-                ? <span className="text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(52,211,153,.22)', color: '#a7f3d0' }}>Paid ✓</span>
+                ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="paid" text="Paid" testId="ticket-status" /></span>
                 : !past && b.status === 'confirmed' && b.pay_by
-                  ? <span className="text-[11px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(245,158,11,.25)', color: '#fde68a' }}>Pay by {fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}</span>
+                  ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="owe" text={`Pay by ${fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}`} testId="ticket-status" /></span>
                   : <span className="text-[11px] font-bold" style={{ color: '#cfe0ff' }}>{payment.label}</span>}
               {b.stripe_payment_id && <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold underline" style={{ color: '#cfe0ff' }}>Receipt ↗</a>}
               {yourShare !== null && <div className="basis-full sm:basis-auto text-[11px] font-bold" style={{ color: '#cfe0ff' }} data-testid="booking-your-share">Your share of the {formatPrice(b.price_nzd, bookingCurrency)} court</div>}
@@ -1221,12 +1225,30 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             </div>
           )}
 
-          {openSeats.length > 0 && (
+          {/* First come, first serve: one link for the group, however many spots are open; the first to pay take them. */}
+          {openSeats.filter(x => !isFreeSeat(x)).length > 0 && (
+            <div className={`col-span-2 ${tile}`} style={tileStyle} data-testid="fcfs-tile">
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-extrabold uppercase inline-flex items-center gap-1.5" style={label}><BallIcon size={13} />First come, first serve</div>
+                <StatusDot kind="owe" text={spotsLeftLine(openSeats.filter(x => !isFreeSeat(x)).length)} testId="fcfs-left" />
+              </div>
+              <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Share the link with your group. The first to pay get the spots, and you&apos;ll get a buzz as each one does.</div>
+              <InviteShare
+                token={openSeats.find(x => !isFreeSeat(x))!.invite_token as string}
+                court={b.courts?.name ?? 'the court'}
+                venueName={venue?.name ?? 'the club'}
+                when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`}
+                amount={formatPrice(friendShareCents(b.price_nzd, shareCount) / 100, bookingCurrency)}
+                spotsLeft={openSeats.filter(x => !isFreeSeat(x)).length}
+              />
+            </div>
+          )}
+          {openSeats.filter(x => isFreeSeat(x)).length > 0 && (
             <div className={`col-span-2 ${tile}`} style={tileStyle}>
-              {openSeats.map((seat, i) => (
+              {openSeats.filter(x => isFreeSeat(x)).map((seat, i, free) => (
                 <div key={seat.id} className="flex flex-col gap-2">
                   <div className="font-extrabold uppercase" style={label}>
-                    {openSeats.length > 1 ? `Spot ${i + 1} is waiting for a friend` : 'A spot is waiting for a friend'}
+                    {free.length > 1 ? `Spot ${i + 1} is waiting for a friend` : 'A spot is waiting for a friend'}
                     <span className="normal-case font-medium" style={{ letterSpacing: 0 }}> · send them the link</span>
                   </div>
                   <InviteShare

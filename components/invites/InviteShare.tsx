@@ -19,7 +19,9 @@ const WHATSAPP_GREEN = '#25D366'
 // window.location.origin, which doesn't exist while the page renders on the
 // server. An href that differs between server and browser is a hydration
 // warning; a click handler is not.
-export default function InviteShare({ token, court, venueName, when, amount, free = false }: {
+export default function InviteShare({ token, court, venueName, when, amount, free = false, spotsLeft = 0 }: {
+  // First come, first serve: one link for the group, the first to pay take the spots.
+  spotsLeft?: number
   token: string
   court: string
   venueName: string
@@ -29,15 +31,16 @@ export default function InviteShare({ token, court, venueName, when, amount, fre
   free?: boolean
 }) {
   const link = () => `${window.location.origin}/join/${token}`
-  const message = () =>
-    `Hey! I've booked ${court} at ${venueName} on ${when} and saved you a spot. ${free || !amount ? "It's on me, nothing to pay." : `Your share is ${amount}.`}\n\nJoin here: ${link()}`
+  const message = () => spotsLeft > 0 && !free && amount
+    ? `🎾 Padel on ${when} at ${venueName} (${court}).\n🏃 ${spotsLeft === 1 ? '1 spot' : `${spotsLeft} spots`} left, first come, first serve: pay ${amount} and you're in 👇\n${link()}`
+    : `Hey! I've booked ${court} at ${venueName} on ${when} and saved you a spot. ${free || !amount ? "It's on me, nothing to pay." : `Your share is ${amount}.`}\n\nJoin here: ${link()}`
 
   const whatsapp = () => {
     window.open(`https://wa.me/?text=${encodeURIComponent(message())}`, '_blank', 'noopener,noreferrer')
   }
 
   const email = () => {
-    const subject = `Padel on ${when} — I've saved you a spot`
+    const subject = spotsLeft > 0 && !free ? `Padel on ${when}: first come, first serve` : `Padel on ${when} — I've saved you a spot`
     window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message())}`
   }
 
@@ -66,11 +69,11 @@ export default function InviteShare({ token, court, venueName, when, amount, fre
         WhatsApp
       </button>
       <button type="button" onClick={email} className={base} style={neutral}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--brand-blue)' }} aria-hidden><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
         Email
       </button>
       <button type="button" onClick={copy} className={base} style={neutral}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--busy-amber)' }} aria-hidden><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg>
         Copy link
       </button>
     </div>
