@@ -30,6 +30,13 @@ export const RacketIcon = ({ size = 16, className }: P) => (
 export const RepeatIcon = ({ size = 14, className }: P) => (
   <svg {...base(size)} className={className}><path d="M17 2l3 3-3 3" /><path d="M4 11V9a4 4 0 0 1 4-4h12" /><path d="M7 22l-3-3 3-3" /><path d="M20 13v2a4 4 0 0 1-4 4H4" /></svg>
 )
+export const TrophyIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M8 4h8v5a4 4 0 0 1-8 0V4z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
+)
+// Money split between people.
+export const SplitIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><circle cx="8" cy="9" r="4" /><circle cx="16" cy="15" r="4" /><path d="M8 7.5v3M16 13.5v3" /></svg>
+)
 export const BallIcon = ({ size = 16, className }: P) => (
   <svg {...base(size)} className={className}><circle cx="12" cy="12" r="8.5" /><path d="M5 7.5c3 2 3 7 0 9M19 7.5c-3 2-3 7 0 9" /></svg>
 )

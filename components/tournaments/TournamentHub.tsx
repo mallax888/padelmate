@@ -1,5 +1,6 @@
 'use client'
 
+import { TrophyIcon } from '@/components/ui/Icons'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -241,7 +242,7 @@ export default function TournamentHub({
       {ending && (
         <Sheet label="End tournament" title={`End ${t.name}?`} onClose={() => setEnding(null)} action={ending === 'busy' ? 'Ending…' : 'End it'} onAction={endNow} busy={ending === 'busy'} cancelText="Keep it going" testId="end-sheet">
           <ul className="mt-4 space-y-2.5 text-[14px]" style={{ color: 'var(--text-primary)' }}>
-            <li className="flex gap-2.5"><span aria-hidden>🏆</span><span>Final standings use the <b>matches already scored</b>.</span></li>
+            <li className="flex gap-2.5"><span aria-hidden className="pt-0.5"><TrophyIcon size={14} /></span><span>Final standings use the <b>matches already scored</b>.</span></li>
             {endWhat.unplayed > 0 && <li className="flex gap-2.5"><span aria-hidden>✂️</span><span>{endWhat.unplayed} unplayed {endWhat.unplayed === 1 ? 'match is' : 'matches are'} dropped.</span></li>}
             <li className="flex gap-2.5"><span aria-hidden>🔔</span><span>Players get the result, or a note that it ended.</span></li>
           </ul>
