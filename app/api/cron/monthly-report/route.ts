@@ -9,6 +9,7 @@ import { monthLabel } from '@/lib/insights'
 import { lastMonthFor, loadMonthlyReport, moneySign } from '@/lib/insights-server'
 import { briefingRecipients, sendBriefingEmail } from '@/lib/briefing-server'
 import { monthlyReportEmail, monthlyReportPush } from '@/lib/monthly-report-email'
+import { loadNumbers } from '@/lib/numbers-server'
 
 // The monthly owner report for every live club, on the 1st of the month from 8 am in the club's own time (or the
 // next two days if a run was missed). An hourly job calls this; each club gets each month's report once
@@ -51,12 +52,14 @@ export async function GET(request: Request) {
       const reportUrl = `${base}/admin/report?venue=${q}&month=${month}`, suggestionsUrl = `${base}/admin/suggestions?venue=${q}`
       const next = new Date(`${month}-01T00:00:00Z`); next.setUTCMonth(next.getUTCMonth() + 1)
       const push = monthlyReportPush(loaded.report, venueName, sign, reportUrl)
+      const numbers = await loadNumbers(admin, slug, 'last', nowMs).then(x => x.numbers).catch(() => null)
+      const numbersUrl = `${base}/admin/numbers?venue=${q}&p=last`
       for (const o of owners) {
         await sendPushToUser(admin, o.id, push)
         const { error } = await admin.from('notifications').insert({ user_id: o.id, type: 'monthly_report', message: `${push.title}. ${push.body}` })
         if (error) console.error('Could not write the monthly report to the bell for', o.id, error)
         if (o.email) {
-          const mail = monthlyReportEmail(loaded.report, loaded.ideas, { name: o.name, venueName, sign, reportUrl, suggestionsUrl, nextMonthLabel: monthLabel(next.toISOString().slice(0, 7)) })
+          const mail = monthlyReportEmail(loaded.report, loaded.ideas, { name: o.name, venueName, sign, reportUrl, suggestionsUrl, nextMonthLabel: monthLabel(next.toISOString().slice(0, 7)), numbers, numbersUrl })
           await sendBriefingEmail(o.email, mail.subject, mail.html)
         }
       }

@@ -163,6 +163,7 @@ const OWNER_TAB_ITEMS: ClubItem[] = [
   { href: '/admin/team',           label: 'Team',      tab: null },
 ]
 const OWNER_MORE_ITEMS: ClubItem[] = [
+  { href: '/admin/numbers',        label: 'Numbers',   tab: null },
   STARTER_ITEM,
   { href: '/admin?tab=xero',       label: 'Xero',      tab: 'xero' },
 ]
