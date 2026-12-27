@@ -184,9 +184,9 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
                 return (
                   <div key={g.from} className="flex gap-2.5" data-testid={`court-gap${sfx}`}>
                     {time}
-                    <div className="flex-1 min-w-0 rounded-[13px] px-3 py-2.5 flex items-center gap-2" style={{ background: 'var(--brand-yellow-muted)', border: '1.5px dashed var(--brand-yellow)' }}>
+                    <div className="flex-1 min-w-0 rounded-[13px] px-3 py-2.5 flex items-center gap-2" style={{ background: 'var(--bg-raised)' }}>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] font-black" style={{ color: 'var(--text-primary)' }}>{fmtClockRange(g.from, g.to)} · {g.hours}h open{showMoney && g.value > 0 ? ` · ${money(g.value, currency)}` : ''}</div>
+                        <div className="text-[13.5px] font-black" style={{ color: 'var(--text-primary)' }}><span aria-hidden className="inline-block rounded-full mr-1.5 align-middle" style={{ width: 8, height: 8, background: '#c4e62a' }} />{fmtClockRange(g.from, g.to)} · {g.hours}h open{showMoney && g.value > 0 ? ` · ${money(g.value, currency)}` : ''}</div>
                         <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{sub}</div>
                       </div>
                       {done ? <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{dot('#22b06c')}Sent</span>
