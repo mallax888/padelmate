@@ -94,7 +94,23 @@ try {
     await caraLine.locator('[data-testid=unpaid-remind]').click()
     await caraLine.locator('[data-testid=unpaid-reminded]').waitFor({ timeout: 8000 }).catch(() => {})
     ok('…and Remind sends a reminder from the list', await caraLine.locator('[data-testid=unpaid-reminded]').count() === 1)
+    // Grouped by game: the game card carries its pay-by time, the total sits at the top, and a toast says who was told.
+    const game = p.locator('[data-testid=unpaid-game]', { has: caraLine }).first()
+    const payBy = await game.locator('[data-testid=unpaid-payby]').innerText().catch(() => '')
+    ok('Each game shows when its shares must be paid by', /^(Pay by |Overdue|Pay before play)/.test(payBy.trim()), payBy)
+    ok('The pop-up shows the total owed at the top', /\$\d/.test(await p.locator('[data-testid=unpaid-total]').innerText().catch(() => '')))
+    const said = await p.locator('[role=status]').allInnerTexts().catch(() => [])
+    ok('Remind says who was told', said.some(t => /Cara has been reminded/.test(t)), said.join(' | '))
+    ok('Remind all is there for the rest', await p.locator('[data-testid=unpaid-remind-all]').count() === 1)
     await p.click('[data-testid=unpaid-close]')
+    // When the person tapping Remind made the booking, they don't get a copy of their own nudge.
+    const ownBk = sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, stripe_payment_id)
+      select '${PEOPLE.owner.id}', id, current_date + 6, '19:00', '20:00', 60, 'confirmed', 80, 'card', 'polish-owed', 'pi_polish_owed2' from courts where venue_slug = '${CLUB}' and name = 'Court 3' limit 1 returning id`).split('\n').find(l => /^[0-9a-f-]{36}$/.test(l.trim()))?.trim()
+    const ownSplit = sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${ownBk}', '${PEOPLE.owner.id}', '${PEOPLE.cara.id}', 40, 'pending') returning id`).split('\n').find(l => /^[0-9a-f-]{36}$/.test(l.trim()))?.trim()
+    const before = Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.owner.id}' and type like 'split_reminder%'`))
+    const r = await p.evaluate(async id => (await fetch('/api/admin/remind-shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })).json(), ownSplit)
+    const after = Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.owner.id}' and type like 'split_reminder%'`))
+    ok('Reminding a friend on your own booking reaches only the friend', r.told === 1 && after === before && !/copy/.test(r.summary ?? ''), JSON.stringify(r))
     // A manager who doesn't see money gets the same list, with no amounts and no Remind.
     const seesWas = sql(`select coalesce(sees_money::text, 'false') from profiles where id = '${PEOPLE.desk.id}'`)
     sql(`update profiles set sees_money = false where id = '${PEOPLE.desk.id}'`)

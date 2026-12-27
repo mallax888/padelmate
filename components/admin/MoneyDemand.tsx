@@ -16,7 +16,7 @@ import { timezoneForVenueSlug } from '@/lib/timezone'
 import { formatDate } from '@/lib/utils'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import {
-  computeEmptyCourtTime, splitOverdueShares, bestSlotsToFill,
+  computeEmptyCourtTime, splitOverdueShares, bestSlotsToFill, dueLabel,
   type BookingLite, type CourtLite, type UnpaidShareRow,
 } from '@/lib/money-demand'
 import { weekBounds, type WeekHours } from '@/lib/venue-hours'
@@ -89,17 +89,6 @@ export default function MoneyDemand({ venueSlug, courts, bookings, unpaidShares,
       )}
     </section>
   )
-}
-
-// "today 6 pm", "tomorrow 9 am", "Fri 6 pm": when a share falls due, at the club's own clock.
-function dueLabel(ms: number, venueSlug: string, now: number): string {
-  const tz = timezoneForVenueSlug(venueSlug)
-  const day = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(t))
-  const time = new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(ms)).replace(':00', '').replace(/\s/g, ' ').toLowerCase()
-  const d = day(ms)
-  if (d === day(now)) return `today ${time}`
-  if (d === day(now + 86400000)) return `tomorrow ${time}`
-  return `${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(ms))} ${time}`
 }
 
 function OverdueCard({ venueSlug, rows, now, currency }: { venueSlug: string; rows: UnpaidShareRow[]; now: number; currency: ReturnType<typeof currencyForVenueSlug> }) {
