@@ -25,6 +25,7 @@ import type { Plan } from '@/lib/plan-rules'
 import type { PlanStats } from '@/lib/club-plans'
 import ClubPicker from '@/components/ui/ClubPicker'
 import { SettingsDrawer, SettingsTiles, type TileGroup } from '@/components/admin/SettingsBoard'
+import ClubTvSettings from '@/components/admin/ClubTvSettings'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, describeWeek, fromMinutes, toMinutes, type DayKey, type WeekHours } from '@/lib/venue-hours'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
@@ -376,6 +377,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     { title: 'Getting players in', tiles: [
       ...(bookingLink ? [{ key: 'booking-link', label: 'Booking link & QR', value: bookingLink.summary ? `${bookingLink.summary.joined30} joined` : 'Share it', sub: bookingLink.summary ? 'Last 30 days' : 'Your club\'s own link', action: 'Share' }] : []),
       ...(briefing ? [{ key: 'briefing', label: 'Morning briefing', value: briefing.enabled ? fmtClock(`${String(briefing.hour).padStart(2, '0')}:00`) : 'Off', sub: briefing.enabled ? [briefing.push && 'By phone', briefing.email && 'email'].filter(Boolean).join(' and ').replace(/^email$/, 'By email') || 'Nowhere yet' : 'No morning summary', action: 'Change' }] : []),
+      { key: 'club-tv', label: 'Club TV', value: 'Set up once', sub: 'Shows tournaments by itself', action: 'Open' },
       { key: 'starter', label: 'Starter pack', value: 'Open it', sub: 'Poster, launch message, first week', action: 'Open', href: `/admin/starter?venue=${encodeURIComponent(venue.slug)}` },
     ] },
   ]
@@ -392,6 +394,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     'running-costs': { title: 'Running costs', body: <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} /> },
     ...(bookingLink ? { 'booking-link': { title: 'Booking link & QR', body: <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} /> } } : {}),
     briefing: { title: 'Morning briefing', body: <BriefingSettings venueSlug={venue.slug} settings={briefing} /> },
+    'club-tv': { title: 'Club TV', body: <ClubTvSettings venueSlug={venue.slug} /> },
   }
 
   return (
