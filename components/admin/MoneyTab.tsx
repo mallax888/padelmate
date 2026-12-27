@@ -204,6 +204,7 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
             <span className="text-[15px] font-extrabold" style={TEXT}>Go deeper</span>
             <div className="mt-2 flex flex-col">
               {([
+                ['Numbers for investors: how full, per court hour, players, budget', `/admin/numbers?${q()}`],
                 ['Who still owes, and remind them', `/admin?tab=analytics&${q()}#unpaid-shares`],
                 ['Busy and quiet hours', `/admin?tab=analytics&${q()}`],
                 ['What each court earns', `/admin?tab=courts&${q()}`],
