@@ -2,33 +2,39 @@
 import { logoImg } from '@/lib/email-template'
 import { esc } from '@/lib/escape'
 import type { MonthlyReport } from '@/lib/insights'
+import type { Numbers } from '@/lib/numbers'
 
-export function monthlyReportEmail(r: MonthlyReport, ideas: { title: string; sub: string }[], o: { name: string; venueName: string; sign: string; reportUrl: string; suggestionsUrl: string; nextMonthLabel: string }): { subject: string; html: string } {
-  const money = (n: number) => `${n < 0 ? '−' : ''}${o.sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  const change = r.diff === 0 ? `The same as ${r.prevLabel}` : `${r.diff > 0 ? '▲' : '▼'} ${money(Math.abs(r.diff))}${r.diffPct != null ? ` (${Math.abs(r.diffPct)}%)` : ''} on ${r.prevLabel}`
-  const subject = `${r.label} at ${o.venueName}: ${money(r.takings)}`
-  const tile = (label: string, big: string, small: string, colour: string) =>
-    `<td width="50%" style="background:#f1f4f8;border-radius:12px;padding:12px 14px;vertical-align:top"><div style="font-size:12px;color:#6a727c;font-weight:700">${esc(label)}</div><div style="font-size:24px;font-weight:800;color:${colour};margin-top:2px">${esc(big)}</div><div style="font-size:12px;color:#4a525c;margin-top:2px">${esc(small)}</div></td>`
-  const parts = ([['Fill-it offers', r.wonBack.offers], ['waitlist', r.wonBack.waitlist], ['shares chased', r.wonBack.chased]] as const).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${money(v)}`).join(' · ')
-  const courts = r.courts.map(c => `<tr><td style="padding:4px 0;font-size:13px;font-weight:700;width:90px">${esc(c.name)}</td><td style="padding:4px 8px"><div style="background:#e3e7ec;border-radius:6px;height:8px"><div style="background:#22b06c;border-radius:6px;height:8px;width:${Math.min(100, c.pct)}%"></div></div></td><td style="padding:4px 0;font-size:13px;font-weight:800;text-align:right;width:40px">${c.pct}%</td></tr>`).join('')
-  const ideaRows = ideas.map(x => `<tr><td style="border-top:1px solid #e3e7ec;padding:10px 0"><div style="font-size:14px;font-weight:700">${esc(x.title)}</div><div style="font-size:12px;color:#6a727c;margin-top:2px">${esc(x.sub)}</div></td></tr>`).join('')
-  const html = `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;background:#fff;color:#1b1f24;border-radius:14px;overflow:hidden;border:1px solid #e3e7ec">
-<div style="background:#262B31;color:#fff;padding:12px 22px;font-size:11px;letter-spacing:.14em;font-weight:800"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td>${logoImg('dark', 30)}</td><td style="padding-left:12px;color:#c9d0d8">${esc(r.label.toUpperCase())} REPORT</td></tr></table></div>
-<div style="background:#2457b5;color:#fff;padding:22px">
-<div style="font-size:14px;color:#dbe7ff">Hi ${esc(o.name)}, ${esc(o.venueName)} took</div>
-<div style="font-size:38px;font-weight:800;margin-top:2px">${esc(money(r.takings))}</div>
-<div style="font-size:14px;font-weight:700;color:${r.diff >= 0 ? '#9ff0c4' : '#ffc2c2'};margin-top:4px">${esc(change)}</div>
-</div>
-<div style="padding:22px">
-<table role="presentation" width="100%" cellspacing="8" style="margin:-8px -8px 8px"><tr>${tile('Won back by PadelTech', money(r.wonBack.total), parts || 'Offers, waitlist and reminders', '#178a52')}${tile('Still on the table', money(r.onTable.amount), `${r.onTable.emptyHours} empty court-hours in busy times`, '#b86e00')}</tr></table>
-${courts ? `<div style="font-size:11px;letter-spacing:.14em;font-weight:800;color:#2F70CC;margin:14px 0 6px">COURTS</div><table role="presentation" width="100%" cellspacing="0">${courts}</table>${r.courtNote ? `<p style="font-size:12px;color:#4a525c;margin:6px 0 0">${esc(r.courtNote)}</p>` : ''}` : ''}
-${r.heatNote ? `<div style="font-size:11px;letter-spacing:.14em;font-weight:800;color:#2F70CC;margin:16px 0 6px">WHEN PEOPLE PLAY</div><p style="font-size:13px;color:#1b1f24;margin:0">${esc(r.heatNote)}</p>` : ''}
-<div style="font-size:11px;letter-spacing:.14em;font-weight:800;color:#2F70CC;margin:16px 0 6px">PLAYERS</div>
-<p style="font-size:13px;margin:0"><b>${r.players.played}</b> played · <b>${r.players.fresh}</b> new · <b style="color:#b86e00">${r.players.drifting}</b> drifting away (no game in 30 days)</p>
-${ideaRows ? `<div style="font-size:11px;letter-spacing:.14em;font-weight:800;color:#2F70CC;margin:16px 0 4px">IDEAS FOR ${esc(o.nextMonthLabel.toUpperCase())}</div><table role="presentation" width="100%" cellspacing="0">${ideaRows}</table>` : ''}
-<div style="margin-top:18px"><a href="${esc(o.suggestionsUrl)}" style="display:block;text-align:center;background:#d4f53c;color:#11161b;font-weight:800;border-radius:12px;padding:12px;font-size:14px;text-decoration:none">See the suggestions →</a></div>
-<p style="margin:12px 0 0;font-size:12px;text-align:center"><a href="${esc(o.reportUrl)}" style="color:#2F70CC;font-weight:700;text-decoration:none">Open the full report</a></p>
-<p style="margin:14px 0 0;font-size:11.5px;color:#8a929c;text-align:center">Sent on the 1st of each month to the club's investors · PadelTech</p>
+// The monthly investor update (the 1st of each month): the same six numbers every month, the best and worst of the
+// month, and one thing to try. The numbers are the ones on Numbers (lib/numbers.ts), so the email and the page agree.
+export function monthlyReportEmail(r: MonthlyReport, ideas: { title: string; sub: string }[], o: { name: string; venueName: string; sign: string; reportUrl: string; suggestionsUrl: string; nextMonthLabel: string; numbers?: Numbers | null; numbersUrl?: string }): { subject: string; html: string } {
+  const n = o.numbers ?? null
+  const money = (v: number) => `${v < 0 ? '−' : ''}${o.sign}${Math.abs(v) >= 10000 ? `${(Math.abs(v) / 1000).toFixed(1)}k` : Math.abs(v).toLocaleString('en-NZ', { maximumFractionDigits: 0 })}`
+  const total = n ? n.revenue.total : r.takings
+  const subject = `${r.label} at ${o.venueName}: ${money(total)}`
+  const best = n ? n.series.slice(0, -1).every(s => s.actual < n.series[n.series.length - 1].actual) && n.series.slice(0, -1).some(s => s.actual > 0) : false
+  const headline = best ? `${o.venueName} had its best month yet` : `${o.venueName}: ${r.label} in numbers`
+  const intro = n
+    ? [`Revenue ${money(total)}${n.revenue.vsBudget != null ? `, ${Math.abs(n.revenue.vsBudget)}% ${n.revenue.vsBudget >= 0 ? 'over' : 'under'} budget` : ''}.`, n.occupancy.pct != null ? `Courts were ${n.occupancy.pct}% full${n.occupancy.peak != null ? `, and ${n.occupancy.peak}% at peak times` : ''}.` : ''].filter(Boolean).join(' ')
+    : `${o.venueName} took ${money(total)}.`
+  const up = (c: number | null, unit: string) => (c == null || c === 0 ? '&nbsp;' : `<span style="color:${c > 0 ? '#1a8f55' : '#b45309'}">${c > 0 ? '▲' : '▼'} ${esc(unit === '$' ? `${o.sign}${Math.abs(c).toFixed(2)}` : `${Math.abs(c)}${unit}`)}</span>`)
+  const tile = (label: string, big: string, small: string) =>
+    `<td width="33%" style="background:#f2f5fa;border-radius:12px;padding:12px 14px;vertical-align:top"><div style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#6b768a;text-transform:uppercase">${esc(label)}</div><div style="font-size:23px;font-weight:900;margin-top:4px;color:#0b1220">${esc(big)}</div><div style="font-size:12px;font-weight:800">${small}</div></td>`
+  const tiles = n ? `<table role="presentation" width="100%" cellspacing="8" style="margin:10px -8px 0"><tr>${tile('Revenue', money(total), up(n.revenue.change, '%'))}${tile('Courts full', n.occupancy.pct == null ? '–' : `${n.occupancy.pct}%`, up(n.occupancy.change, ' pts'))}${tile('Per court hour', n.perHour.value == null ? '–' : `${o.sign}${n.perHour.value.toFixed(2)}`, up(n.perHour.change, '$'))}</tr>`
+    + `<tr>${tile('Active players', String(n.players.active), up(n.players.change, '%'))}${tile('Come back', n.comeBack.pct == null ? '–' : `${n.comeBack.pct}%`, up(n.comeBack.change, ' pts'))}${tile('Profit', n.profit.value == null ? '–' : money(n.profit.value), n.profit.margin != null ? `<span style="color:${n.profit.margin >= 0 ? '#1a8f55' : '#b45309'}">${n.profit.margin}% margin</span>` : '&nbsp;')}</tr></table>` : ''
+  const lines = n ? `<div style="margin-top:14px;font-size:14px;line-height:1.6">
+<div><b style="color:#1a8f55">Best:</b> ${esc(n.highlight.best)}.</div>
+<div><b style="color:#c2410c">Worst:</b> ${esc(n.highlight.worst)}.</div>
+${ideas[0] ? `<div><b>Try next:</b> ${esc(ideas[0].title)}. <span style="color:#5b6576">${esc(ideas[0].sub)}</span></div>` : ''}</div>` : ''
+  const html = `<div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;color:#0b1220;border-radius:16px;overflow:hidden;border:1px solid #e3e7ec">
+<div style="background:#0b1220;padding:20px 26px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td>${logoImg('dark', 34)}</td><td style="text-align:right;color:#cfe0ff;font-size:13px">Monthly update<br><b style="color:#fff">${esc(r.label)}</b></td></tr></table></div>
+<div style="padding:24px 26px">
+<div style="font-size:14px;color:#5b6576">Hi ${esc(o.name)},</div>
+<div style="font-size:22px;font-weight:900;margin-top:6px">${esc(headline)}</div>
+<div style="color:#5b6576;font-size:14px;margin-top:6px">${esc(intro)}</div>
+${tiles}${lines}
+<div style="margin-top:20px"><a href="${esc(o.numbersUrl ?? o.reportUrl)}" style="display:inline-block;background:#2c5fc4;color:#fff;font-weight:800;border-radius:999px;padding:12px 22px;font-size:14px;text-decoration:none">See all the numbers</a></div>
+<p style="margin:14px 0 0;font-size:12.5px"><a href="${esc(o.reportUrl)}" style="color:#2F70CC;font-weight:700;text-decoration:none">Monthly report</a> &nbsp;·&nbsp; <a href="${esc(o.suggestionsUrl)}" style="color:#2F70CC;font-weight:700;text-decoration:none">Ideas for ${esc(o.nextMonthLabel)}</a></p>
+<p style="margin:16px 0 0;font-size:11.5px;color:#8a929c">Sent on the 1st of each month to the club's investors · PadelTech</p>
 </div></div>`
   return { subject, html }
 }
