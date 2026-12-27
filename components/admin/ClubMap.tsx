@@ -136,7 +136,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[22px] font-black leading-tight" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{c.name}</div>
-            <div className="text-[12.5px] mt-1 font-bold flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }} data-testid={`court-headline${sfx}`}>{dot(tone[st.state].text)}<span><span style={{ color: tone[st.state].text }}>{statusWord}</span> · {statusLine}</span></div>
+            <div className="text-[12.5px] mt-1 font-bold flex items-baseline gap-1.5" style={{ color: 'var(--text-muted)' }} data-testid={`court-headline${sfx}`}><span className="self-center">{dot(tone[st.state].text)}</span><span><span style={{ color: tone[st.state].text }}>{statusWord}</span> · {statusLine}</span></div>
           </div>
           <button type="button" onClick={() => setSel(null)} aria-label="Close" className="shrink-0 inline-flex items-center justify-center rounded-full text-[15px] font-bold" style={{ width: 34, height: 34, background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>✕</button>
         </div>
@@ -159,7 +159,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
             {items.length === 0 && <div className="py-3 text-[13px]" style={{ color: 'var(--text-muted)' }} data-testid={`court-empty${sfx}`}>{day.finished ? 'The court is closed for today.' : 'Nothing more today: no games and nothing left to sell.'}</div>}
             <div className="flex flex-col gap-2 mt-2" data-testid={`court-agenda${sfx}`}>
               {shown.map(it => {
-                const time = <div className="w-[46px] lg:w-[56px] shrink-0 text-[12.5px] lg:text-[14px] font-black pt-3" style={{ color: 'var(--text-primary)' }}>{fmtMinutes(it.at)}</div>
+                const time = <div className="w-[48px] lg:w-[62px] shrink-0 text-[12.5px] lg:text-[14px] font-black pt-3 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{fmtMinutes(it.at).replace(':00', '')}</div>
                 if (it.kind === 'game' || it.kind === 'block') {
                   const b = it.b!
                   const nowOn = b.start <= at && b.end > at

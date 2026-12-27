@@ -237,10 +237,12 @@ export function UnpaidRow({ currency, lines, title, text, bubble, canRemind }: {
                   <div className="flex items-center gap-2.5 px-3.5 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
                     <span aria-hidden className="inline-flex items-center justify-center rounded-[9px] shrink-0" style={{ width: 30, height: 30, background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}><CalendarIcon size={15} /></span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{f.courtName} · {formatDate(f.date)} · {fmtClock(String(f.startTime))}</div>
-                      {f.organiserName && <div className="text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>Booked by {f.organiserName}</div>}
+                      <div className="text-[14px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{f.courtName} · {formatDate(f.date)} · {fmtClock(String(f.startTime))}</div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                        <StatusDot kind={late ? 'late' : 'owe'} testId="unpaid-payby" text={late ? 'Overdue' : f.payBy ? `Pay by ${f.payBy}` : 'Pay before play'} />
+                        {f.organiserName && <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Booked by {f.organiserName}</span>}
+                      </div>
                     </div>
-                    <StatusDot kind={late ? 'late' : 'owe'} testId="unpaid-payby" text={late ? 'Overdue' : f.payBy ? `Pay by ${f.payBy}` : 'Pay before play'} />
                   </div>
                   {g.lines.map(l => (
                     <div key={l.id} className="flex items-center gap-2.5 px-3.5 py-2.5" style={{ borderTop: '1px solid var(--border)' }} data-testid="unpaid-line">

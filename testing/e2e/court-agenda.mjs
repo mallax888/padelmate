@@ -13,31 +13,31 @@ const b = await chromium.launch()
 try {
   const o = await open(b, 'owner', { viewport: { width: 1280, height: 900 } }); const p = o.page
   await visit(p, `/admin/today?venue=${CLUB}`)
-  await p.locator('[data-testid=court-tile]', { hasText: 'Court 1' }).first().click()
+  await p.locator('[data-testid=court-tile]', { has: p.locator('[aria-label="Court 1"]') }).first().click()
   const br = p.locator('[data-testid=court-briefing]')
   await br.waitFor({ timeout: 8000 }).catch(() => {})
   ok('Computer: tapping a court opens its briefing', await br.count() === 1)
-  ok('…with a ring for how full it is today', /\d+%/.test(await br.locator('[data-testid=court-pct]').innerText().catch(() => '')))
+  ok('…with a ring for how full it is today', /\d+%/.test(await br.locator('[data-testid=court-pct]').textContent().catch(() => '')))
   ok('…and its numbers (games today, left to sell)', /game/.test(await br.locator('[data-testid=court-games]').innerText().catch(() => '')) && (await br.locator('[data-testid=court-left]').count()) === 1)
   const kinds = await br.locator('[data-testid=court-item], [data-testid=court-gap]').evaluateAll(els => els.map(e => e.getAttribute('data-kind') ?? 'open'))
   const hasGame = await br.locator('[data-testid=court-item][data-kind=game]', { hasText: /Ben/ }).count()
   ok('…the rest of the day as a list: tonight’s game shows as a card', hasGame === 1, kinds.join(','))
   const late = Number(sql(`select extract(hour from (now() at time zone 'Pacific/Auckland'))`))
   if (late < 20) ok('…and open time shows as its own row', kinds.includes('open'), kinds.join(','))
-  ok('…Block the court and Day board are there', await br.locator('[data-testid=court-block]').count() === 1 && await br.locator('[data-testid=court-board]').count() === 1)
+  ok('…Block the court and Day board are there', await br.locator('[data-testid=court-block]:visible').count() === 1 && await br.locator('[data-testid=court-board]:visible').count() === 1)
   await o.ctx.close()
 
   const m = await open(b, 'owner', { viewport: { width: 375, height: 667 } }); const q = m.page
   await visit(q, `/admin/today?venue=${CLUB}`)
-  await q.locator('[data-testid=court-tile]', { hasText: 'Court 1' }).first().click()
+  await q.locator('[data-testid=court-tile]', { has: q.locator('[aria-label="Court 1"]') }).first().click()
   const sh = q.locator('[data-testid=court-briefing-m]')
   await sh.waitFor({ timeout: 8000 }).catch(() => {})
   ok('iPhone SE: the briefing opens as a sheet with the ring', await sh.isVisible().catch(() => false) && await sh.locator('[data-testid=court-pct-m]').isVisible().catch(() => false))
   const wide = await sh.evaluate(el => [...el.querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > window.innerWidth + 1).length)
   ok('…nothing runs off the side of the screen', wide === 0, String(wide))
-  ok('…with Block the court and Day board at the bottom', await sh.locator('[data-testid=court-block-m]').isVisible().catch(() => false) && await sh.locator('[data-testid=court-board-m]').isVisible().catch(() => false))
+  ok('…with Block the court and Day board at the bottom', await sh.locator('[data-testid=court-block-m]:visible').count() === 1 && await sh.locator('[data-testid=court-board-m]:visible').count() === 1)
   await m.ctx.close()
-} finally {
+} catch (e) { ok('Court briefing test ran without an error', false, String(e).slice(0, 300)) } finally {
   clean()
   await done(b)
 }
