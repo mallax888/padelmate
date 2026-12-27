@@ -75,6 +75,10 @@ export default async function PlatformPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
         <ClubsLive clubs={liveClubs} ready={!liveError} soonReady={!soonProbe.error} />
         <div className="flex flex-col gap-4">
+          <Link href="/platform/numbers" data-testid="numbers-link" className="rounded-[20px] p-4 flex items-center justify-between gap-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+            <span><span className="block text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>For investors</span><span className="block text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>PadelTech numbers</span></span>
+            <span className="text-[13px] font-extrabold" style={{ color: 'var(--lime-text)' }}>Open ›</span>
+          </Link>
           {launchOpen && <Link href="/platform/launch" data-testid="launch-link" className="rounded-[20px] p-4 flex items-center justify-between gap-3" style={{ background: 'linear-gradient(135deg,#1e3a8a,#2563eb)', color: '#fff', boxShadow: 'var(--shadow-float)' }}>
             <span><span className="block text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'rgba(255,255,255,.75)' }}>Launch</span><span className="block text-[15px] font-extrabold">Launch checklist</span></span>
             <span className="text-[13px] font-extrabold" style={{ color: 'var(--lime)' }}>Open ›</span>
