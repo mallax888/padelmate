@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import SamsungTip from '@/components/ui/SamsungTip'
-import { Inter, Manrope } from 'next/font/google'
+import { inter, manrope } from '@/app/fonts'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
 import AuthProvider from '@/components/ui/AuthProvider'
@@ -15,8 +15,6 @@ import { syncClubs } from '@/lib/clubs-sync'
 import NavDepth from '@/components/ui/NavDepth'
 
 // --font-body lets a style ask for Inter by name: the font loads under a made-up family name, so a plain 'Inter' falls back to Arial.
-const inter = Inter({ subsets: ['latin'], variable: '--font-body' })
-const manrope = Manrope({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display' })
 
 export const metadata: Metadata = {
   title: { default: 'PadelTech - BOOK. PLAY. CONNECT.', template: '%s | PadelTech' },

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Manrope } from 'next/font/google'
+import { manrope } from '@/app/fonts'
 import styles from './Landing.module.css'
 import { Logo } from '@/components/ui/BrandMark'
 import RoleDoors from './RoleDoors'
@@ -7,7 +7,6 @@ import ChatLink from './ChatLink'
 import Slogan from '@/components/ui/Slogan'
 import { BUSINESS, LEGAL_LINKS } from '@/lib/business'
 
-const manrope = Manrope({ subsets: ['latin'], weight: ['500', '700', '800'] })
 
 export default function Landing() {
   return (
