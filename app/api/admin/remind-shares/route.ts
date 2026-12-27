@@ -45,7 +45,8 @@ export async function POST(request: Request) {
   const messages: { to: string; title: string; body: string }[] = [
     { to: split.user_id, title: 'Your share is overdue', body: `Your share of ${amount} for ${court} on ${date} at ${time} is overdue. Please pay it today.` },
   ]
-  if (split.invited_by && split.invited_by !== split.user_id) {
+  // The booker gets a copy, unless they are the one tapping Remind (they already know).
+  if (split.invited_by && split.invited_by !== split.user_id && split.invited_by !== caller.id) {
     messages.push({ to: split.invited_by, title: 'A share on your booking is overdue', body: `${first(split.user_id)} hasn't paid ${amount} for ${court} on ${date} at ${time}. You can nudge them or cover it.` })
   }
   for (const m of messages) {
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
   // Say who was told, so a tap on Remind isn't a mystery (the booker gets a copy, and it may be the person tapping).
   const friend = first(split.user_id)
   const copy = split.invited_by && split.invited_by !== split.user_id
-    ? (split.invited_by === caller.id ? ' You got a copy, as you made the booking.' : ` ${first(split.invited_by)}, who booked, got a copy.`)
+    ? (split.invited_by === caller.id ? '' : ` ${first(split.invited_by)}, who booked, got a copy.`)
     : ''
   const summary = `${friend} has been reminded in the app${texted ? ' and by text' : ''}.${copy}`
   return NextResponse.json({ ok: true, told: messages.length, texted, summary })

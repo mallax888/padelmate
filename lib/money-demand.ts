@@ -78,6 +78,24 @@ export function summariseUnpaidShares(rows: UnpaidShareRow[], venueSlug: string,
 // for a deadline, so they simply pay before the game).
 export type OverdueSummary = { overdue: UnpaidShareLine[]; overdueTotal: number; notDueCount: number; notDueTotal: number; notDue: (UnpaidShareLine & { dueMs: number | null })[] }
 
+// When a friend has to pay their share by (null: joined too close to play for a deadline, so they pay before the game).
+export function shareDueMs(line: Pick<UnpaidShareRow, 'date' | 'startTime' | 'createdAt'>, venueSlug: string): number | null {
+  const tz = timezoneForVenueSlug(venueSlug)
+  const startMs = venueInstant(line.date, line.startTime.length === 5 ? `${line.startTime}:00` : line.startTime, tz).getTime()
+  return shareSchedule(startMs, Date.parse(line.createdAt))?.deadline ?? null
+}
+
+// "today 1:30 pm", "tomorrow 9 am" or "Sat 6 pm", in the club's own time.
+export function dueLabel(ms: number, venueSlug: string, now: number): string {
+  const tz = timezoneForVenueSlug(venueSlug)
+  const day = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(t))
+  const time = new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(ms)).replace(':00', '').replace(/\s/g, ' ').toLowerCase()
+  const d = day(ms)
+  if (d === day(now)) return `today ${time}`
+  if (d === day(now + DAY_MS)) return `tomorrow ${time}`
+  return `${new Intl.DateTimeFormat('en-NZ', { timeZone: tz, weekday: 'short' }).format(new Date(ms))} ${time}`
+}
+
 export function splitOverdueShares(rows: UnpaidShareRow[], venueSlug: string, nowMs: number): OverdueSummary {
   const tz = timezoneForVenueSlug(venueSlug)
   const overdue: UnpaidShareLine[] = []

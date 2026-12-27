@@ -15,7 +15,7 @@ import { currentMode } from '@/lib/view-mode-server'
 import { computeCourtDay } from '@/lib/court-day'
 import { computeCourtRevenue } from '@/lib/court-revenue'
 import { addDaysStr, computeToday, greetingFor, venueClock, type TodayBooking } from '@/lib/today'
-import { computeEmptyCourtTime, splitOverdueShares, summariseUnpaidShares } from '@/lib/money-demand'
+import { computeEmptyCourtTime, dueLabel, shareDueMs, splitOverdueShares, summariseUnpaidShares } from '@/lib/money-demand'
 import { mapUnpaidShares, unpaidSharesQuery } from '@/lib/unpaid-shares'
 import { splitOn } from '@/lib/club-access'
 import { markFirstVisits } from '@/lib/ideas-server'
@@ -255,7 +255,8 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
       checkIn={checkIn}
       hire={await deskHires(createAdminClient(), venueSlug, clock.date).catch(() => null)}
       unpaid={{ count: unpaid.count, total: isOwner ? unpaid.total : null, oldestDays: unpaid.rows[0]?.ageDays ?? null, canRemind,
-        lines: unpaid.rows.slice(0, 50).map(l => ({ id: l.id, playerName: l.playerName, organiserName: l.organiserName, courtName: l.courtName, date: l.date, startTime: l.startTime, ageDays: l.ageDays, amount: isOwner ? l.amount : null })) }}
+        lines: unpaid.rows.slice(0, 50).map(l => ({ id: l.id, playerName: l.playerName, organiserName: l.organiserName, courtName: l.courtName, date: l.date, startTime: l.startTime, ageDays: l.ageDays, amount: isOwner ? l.amount : null,
+          ...((due) => ({ payBy: due === null ? null : dueLabel(due, venueSlug, nowMs), overdue: due !== null && due <= nowMs }))(shareDueMs(l, venueSlug)) })) }}
       openSeats={{ count: seats.length, soonest: soonestLabel }}
       emptyHoursToday={empty.days[0]?.empty ?? 0}
       closeToday={closeToday}

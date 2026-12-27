@@ -6,12 +6,13 @@ import { useMemo, useState } from 'react'
 import OfferSheet from '@/components/admin/OfferSheet'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import type { CourtDay, CourtDayCell, CourtDayRow } from '@/lib/court-day'
-import { fmtClockRange, fmtHour, fmtMinutes } from '@/lib/clock'
-import { bookingsWord, clock12, comparison, courtAt, gapSentence, hhmm, initialsOf, nextBookings, slotChips, type MapBooking } from '@/lib/club-map'
+import { fmtClockRange, fmtMinutes } from '@/lib/clock'
+import { clock12, comparison, courtAt, initialsOf, slotChips, type MapBooking } from '@/lib/club-map'
 import { MIN_LEAD_HOURS } from '@/lib/offer-rules'
 import MoneyBubble from '@/components/ui/MoneyBubble'
 import { DayStrip, GlowRing, Hours } from '@/components/admin/CourtMoney'
 import type { CourtRevenueRow } from '@/lib/court-revenue'
+import { GridIcon, LockIcon } from '@/components/ui/Icons'
 
 // The court as a blue tile: COURT over the number (a named court keeps its name). The text reads "Court 3" to a screen reader.
 export function CourtBadge({ name, testId = 'court-name' }: { name: string; testId?: string }) {
@@ -75,6 +76,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
   const [sel, setSel] = useState<string | null>(null)
   const [offer, setOffer] = useState<{ from: string; to: string } | null>(null)
   const [sent, setSent] = useState<string[]>([])
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const n = day.endHour - day.firstHour
   const isNow = at === nowMinutes
   const states = useMemo(() => new Map(courts.map(c => [c.id, courtAt(bookings, c.id, at)])), [courts, bookings, at])
@@ -89,7 +91,6 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
   // Nothing more can start today: "Booked" while the last games are still on, "Courts closed" once every court is empty.
   const closedWord = playing > 0 ? 'Booked' : 'Courts closed'
   const summary = none ? (day.finished ? closedWord : 'Sold out from now') : `${day.openNow} court-${day.openNow === 1 ? 'hour' : 'hours'} open from now${showMoney && day.openValue > 0 ? ` · ${money(day.openValue, currency)} still to win` : ''}`
-  const ticks = Array.from({ length: n }, (_, i) => day.firstHour + i).filter(h => h % 3 === 0)
 
   // A ring showing how full this court is today (and, for owners, against what it could earn). On a phone it sits at the bottom of the card, where there is room.
   const ringEl = (c: CourtProp, cls: string) => {
@@ -98,84 +99,119 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
     return <span aria-hidden data-testid="court-ring" className={`${cls} shrink-0 items-center justify-center rounded-full`} style={{ width: 46, height: 46, background: `conic-gradient(#1f9a5f ${pct * 3.6}deg, var(--board-cell) 0)` }}><span className="inline-flex items-center justify-center rounded-full text-[12px] font-black" style={{ width: 34, height: 34, background: 'var(--bg-surface)', color: 'var(--text-primary)' }}>{pct}%</span></span>
   }
 
+  // A court's briefing (Day agenda): a ring for how full it is today and its two numbers, then the rest of the day as a
+  // list, like a calendar: games as blue cards, open stretches as dashed rows with the one thing worth doing about them.
   const briefing = ({ c, testid }: { c: CourtProp; testid: string }) => {
     const sfx = testid.endsWith('-m') ? '-m' : '' // the computer panel and the phone sheet both exist in the page, so their test ids differ
     const st = states.get(c.id)!
     const r = c.row
-    const dayBlocks: { l: number; w: number; kind: 'b' | 'bp' | 'gap'; label: string }[] = []
-    for (let i = 0; i < r.cells.length; i++) {
-      const cell = r.cells[i]
-      if (cell.state === 'open' && cell.past) continue
-      const kind = cell.state === 'booked' ? (cell.past ? 'bp' : 'b') : cell.state === 'open' ? 'gap' : 'bp'
-      let j = i
-      while (j + 1 < r.cells.length && r.cells[j + 1].state === cell.state && r.cells[j + 1].past === cell.past) j++
-      const range = kind === 'gap' ? r.openRanges.find(g => g.from === hhmm(cell.hour * 60)) : null
-      dayBlocks.push({ l: (i / n) * 100, w: ((j - i + 1) / n) * 100, kind, label: range ? (showMoney && range.value > 0 ? money(range.value, currency) : `${range.hours}h`) : '' })
-      i = j
-    }
-    const upcoming = nextBookings(bookings, c.id, at)
-    // No bookings today and none this day last week: no comparison ("the same as last Tuesday" says nothing).
-    const headline = c.today === 0 && c.lastWeek === 0
-      ? `${c.name} has no bookings today. ${gapSentence(r, day.finished)}`
-      : `${c.name} has ${bookingsWord(c.today)} today, ${comparison(c.today - c.lastWeek, weekdayShort)}. ${gapSentence(r, day.finished)}`
-    const statusLine = st.state === 'playing' ? `${st.who ?? 'A booking'} until ${fmtMinutes(st.until!)}` : st.state === 'blocked' ? `Blocked until ${fmtMinutes(st.until!)}` : st.next ? `Next booking ${fmtMinutes(st.next.start)}${st.next.who ? ` · ${st.next.who}` : ''}` : 'Nothing more today'
+    const pct = r.pct ?? 0
+    const statusLine = st.state === 'playing' ? `${st.who ?? 'A booking'} until ${fmtMinutes(st.until!)}` : st.state === 'blocked' ? `Blocked until ${fmtMinutes(st.until!)}` : st.next ? `Next game ${fmtMinutes(st.next.start)}${st.next.who ? ` · ${st.next.who}` : ''}` : 'Nothing more today'
+    const statusWord = st.state === 'playing' ? (isNow ? 'Playing now' : 'Playing') : st.state === 'blocked' ? 'Blocked' : isNow ? 'Free now' : 'Free'
+    // What's left of the day from the time on show: games and blocks still to finish, and the stretches still on sale.
+    type Item = { at: number; kind: 'game' | 'block' | 'open'; b?: MapBooking; g?: (typeof r.openRanges)[number] }
+    const mins = (t: string) => parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3, 5), 10)
+    const items: Item[] = [
+      ...bookings.filter(b => b.courtId === c.id && b.status !== 'cancelled' && b.end > at).map(b => ({ at: b.start, kind: (b.status === 'blocked' ? 'block' : 'game') as Item['kind'], b })),
+      ...r.openRanges.filter(g => mins(g.to) > at).map(g => ({ at: mins(g.from), kind: 'open' as const, g })),
+    ].sort((a, b) => a.at - b.at)
+    const allOpen = !!expanded[c.id]
+    const shown = allOpen ? items : items.slice(0, 5)
+    const ring = (() => { const rad = 40, circ = 2 * Math.PI * rad; return (
+      <svg width="104" height="104" viewBox="0 0 104 104" className="shrink-0" role="img" aria-label={`${pct}% of today's hours booked`} data-testid={`court-pct${sfx}`}>
+        <circle cx="52" cy="52" r={rad} fill="none" stroke="var(--board-cell, var(--bg-raised))" strokeWidth="11" />
+        {pct > 0 && <circle cx="52" cy="52" r={rad} fill="none" stroke="var(--brand-primary)" strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(circ * Math.min(pct, 100)) / 100} ${circ}`} transform="rotate(-90 52 52)" />}
+        <text x="52" y="55" textAnchor="middle" fontSize="23" fontWeight="900" fill="var(--text-primary)">{pct}%</text>
+        <text x="52" y="71" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text-muted)">booked</text>
+      </svg>) })()
+    const tile = (big: React.ReactNode, small: string, lime?: boolean, id?: string) => (
+      <div className="rounded-[12px] px-3 py-2" style={{ background: 'var(--bg-raised)' }} data-testid={id}>
+        <span className="text-[18px] font-black" style={{ color: lime ? 'var(--lime-text)' : 'var(--text-primary)' }}>{big}</span>{' '}
+        <span className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>{small}</span>
+      </div>
+    )
+    const dot = (colour: string) => <span aria-hidden className="inline-block rounded-full shrink-0" style={{ width: 8, height: 8, background: colour }} />
     return (
       <div data-testid={testid}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[22px] font-black leading-tight" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{c.name}</div>
-            <div className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}><b style={{ color: tone[st.state].text }}>● {st.state === 'playing' ? (isNow ? 'LIVE' : 'PLAYING') : st.state === 'blocked' ? 'BLOCKED' : isNow ? 'FREE NOW' : 'FREE'}</b> · {statusLine}</div>
+            <div className="text-[12.5px] mt-1 font-bold flex items-baseline gap-1.5" style={{ color: 'var(--text-muted)' }} data-testid={`court-headline${sfx}`}><span className="self-center">{dot(tone[st.state].text)}</span><span><span style={{ color: tone[st.state].text }}>{statusWord}</span> · {statusLine}</span></div>
           </div>
-          <button type="button" onClick={() => setSel(null)} aria-label="Close" className="text-lg px-2 py-1" style={{ color: 'var(--text-subtle)' }}>✕</button>
-        </div>
-        <p className="text-[17px] font-black leading-snug mt-3" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em' }} data-testid={`court-headline${sfx}`}>{headline}</p>
-
-        <div className="relative mt-4 rounded-[9px]" style={{ height: 28, background: 'var(--bg-raised)' }} aria-hidden>
-          {dayBlocks.map((b, i) => (
-            <div key={i} className="absolute top-0 bottom-0 rounded-[7px] flex items-center justify-center text-[11px] font-black"
-              style={{ left: `${b.l}%`, width: `${b.w}%`, ...(b.kind === 'gap' ? { background: 'var(--brand-yellow-muted)', border: '1.5px dashed var(--brand-yellow)', color: 'var(--open-text)' } : { background: 'var(--brand-primary)', opacity: b.kind === 'bp' ? 0.35 : 1 }) }}>{b.label}</div>
-          ))}
-        </div>
-        <div className="relative text-[10px] mt-1" style={{ height: 14, color: 'var(--text-subtle)' }} aria-hidden>
-          {ticks.map(h => <span key={h} className="absolute" style={{ left: `${((h - day.firstHour) / n) * 100}%` }}>{fmtHour(`${String(h).padStart(2, '0')}:00`)}</span>)}
+          <button type="button" onClick={() => setSel(null)} aria-label="Close" className="shrink-0 inline-flex items-center justify-center rounded-full text-[15px] font-bold" style={{ width: 34, height: 34, background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>✕</button>
         </div>
 
-        {r.openRanges.slice(0, 3).map(g => {
-          const lead = g.from.length === 5 ? parseInt(g.from.slice(0, 2), 10) * 60 - nowMinutes : 0
-          const can = showMoney && offersOn && lead >= MIN_LEAD_HOURS * 60
-          const done = sent.includes(`${c.id}-${g.from}`)
-          return (
-            <div key={g.from} className="flex items-center gap-3 py-3" style={{ borderTop: '1px solid var(--border)' }} data-testid={`court-gap${sfx}`}>
-              <span aria-hidden className="inline-flex items-center justify-center rounded-[11px] font-black shrink-0" style={{ width: 36, height: 36, background: 'var(--brand-yellow-muted)', color: 'var(--open-text)' }}>{showMoney ? '$' : '◔'}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-black" style={{ color: 'var(--text-primary)' }}>{fmtClockRange(g.from, g.to)} is open{showMoney && g.value > 0 ? ` · ${money(g.value, currency)}` : ''}</span>
-                <span className="block text-[12px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{can || done ? 'Nobody has booked it. Offer it to players who have played here before.' : lead < MIN_LEAD_HOURS * 60 ? `Starts in under ${MIN_LEAD_HOURS} hours, too late to send an offer.` : 'Nobody has booked it.'}</span>
-              </span>
-              {done ? <span className="text-[12px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>✓ Offer sent</span>
-                : can ? <button type="button" onClick={() => setOffer({ from: g.from, to: g.to })} data-testid={`court-offer${sfx}`} className="shrink-0 rounded-[11px] px-3.5 text-[12.5px] font-extrabold" style={{ minHeight: 40, background: 'var(--brand-primary)', color: 'var(--brand-primary-on, #fff)' }}>Offer a discount</button> : null}
+        <div className="lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-6 mt-3">
+          <div>
+            <div className="flex items-center gap-3 lg:flex-col lg:items-stretch">
+              <div className="lg:flex lg:justify-center">{ring}</div>
+              <div className="flex-1 grid gap-2">
+                {tile(c.today, c.today === 1 ? 'game today' : 'games today', false, `court-games${sfx}`)}
+                {showMoney && r.openValue > 0 ? tile(money(r.openValue, currency), 'left to sell', true, `court-left${sfx}`) : tile(`${r.openNow}h`, 'still open', r.openNow > 0, `court-left${sfx}`)}
+              </div>
             </div>
-          )
-        })}
+            <div className="hidden lg:flex flex-col gap-2 mt-4">{actions(c, sfx)}</div>
+          </div>
 
-        <div className="flex items-center gap-3 py-3" style={{ borderTop: '1px solid var(--border)' }}>
-          <span aria-hidden className="inline-flex items-center justify-center rounded-[11px] font-black shrink-0" style={{ width: 36, height: 36, background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>▢</span>
-          <span className="min-w-0 flex-1 text-[13px]" style={{ color: 'var(--text-primary)' }}><b>Not selling it?</b> Keep it free for maintenance or coaching.</span>
-          <Link href={`/admin?tab=bookings&venue=${encodeURIComponent(venueSlug)}&block=${encodeURIComponent(c.id)}`} data-testid={`court-block${sfx}`} className="shrink-0 rounded-[11px] px-3.5 text-[12.5px] font-extrabold inline-flex items-center" style={{ minHeight: 40, border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>Block the court</Link>
-        </div>
-
-        <div className="text-[11px] font-extrabold uppercase mt-2 mb-1" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Next on {c.name}</div>
-        {upcoming.length === 0 ? <div className="py-3 text-[13px]" style={{ color: 'var(--text-muted)', borderTop: '1px solid var(--border)' }}>Nothing more booked today.</div>
-          : upcoming.map(b => (
-            <div key={b.id} className="flex items-center gap-3 py-2.5" style={{ borderTop: '1px solid var(--border)' }}>
-              <span className="w-[84px] shrink-0 text-[17px] font-black" style={{ color: 'var(--text-primary)' }}>{fmtMinutes(b.start)}</span>
-              <span className="min-w-0 flex-1 text-[13.5px] truncate" style={{ color: 'var(--text-primary)' }}>{b.who ?? 'Booking'} · {b.people.length} {b.people.length === 1 ? 'player' : 'players'}</span>
-              <span className="text-[10.5px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap"
-                style={b.unpaid > 0 ? { background: 'var(--brand-yellow-muted)', border: '1px solid var(--brand-yellow)', color: 'var(--text-primary)' } : { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{b.unpaid > 0 ? `${b.unpaid} unpaid` : 'All paid'}</span>
+          <div className="mt-4 lg:mt-0 min-w-0">
+            <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{isNow ? 'Rest of today' : `From ${fmtMinutes(at)}`} on {c.name}</div>
+            {isNow && <div className="flex items-center gap-2 mt-2 mb-2" aria-hidden><span className="text-[10.5px] font-black" style={{ color: 'var(--lime-text)' }}>NOW {fmtMinutes(nowMinutes)}</span><span className="flex-1" style={{ height: 2, background: 'var(--lime-text)' }} /></div>}
+            {items.length === 0 && <div className="py-3 text-[13px]" style={{ color: 'var(--text-muted)' }} data-testid={`court-empty${sfx}`}>{day.finished ? 'The court is closed for today.' : 'Nothing more today: no games and nothing left to sell.'}</div>}
+            <div className="flex flex-col gap-2 mt-2" data-testid={`court-agenda${sfx}`}>
+              {shown.map(it => {
+                const time = <div className="w-[48px] lg:w-[62px] shrink-0 text-[12.5px] lg:text-[14px] font-black pt-3 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{fmtMinutes(it.at).replace(':00', '')}</div>
+                if (it.kind === 'game' || it.kind === 'block') {
+                  const b = it.b!
+                  const nowOn = b.start <= at && b.end > at
+                  return (
+                    <div key={b.id} className="flex gap-2.5" data-testid={`court-item${sfx}`} data-kind={it.kind}>
+                      {time}
+                      <div className="flex-1 min-w-0 rounded-[13px] px-3 py-2.5 flex items-center gap-2" style={it.kind === 'block' ? { background: 'var(--brand-crimson-muted)', border: '1px solid var(--brand-crimson)' } : { background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff' }}>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[13.5px] font-black truncate" style={{ color: it.kind === 'block' ? 'var(--text-primary)' : '#fff' }}>{it.kind === 'block' ? 'Blocked' : `${b.who ?? 'Booking'} · ${b.people.length} ${b.people.length === 1 ? 'player' : 'players'}`}</div>
+                          <div className="text-[11.5px] mt-0.5" style={{ color: it.kind === 'block' ? 'var(--text-muted)' : '#d6e4ff' }}>{fmtMinutes(b.start)} – {fmtMinutes(b.end)}{nowOn ? ' · on now' : ''}</div>
+                        </div>
+                        {it.kind === 'game' && <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: '#fff' }}>{dot(b.unpaid > 0 ? '#F28C38' : '#22b06c')}{b.unpaid > 0 ? `${b.unpaid} to pay` : 'Paid'}</span>}
+                      </div>
+                    </div>
+                  )
+                }
+                const g = it.g!
+                const lead = mins(g.from) - nowMinutes
+                const can = showMoney && offersOn && lead >= MIN_LEAD_HOURS * 60
+                const done = sent.includes(`${c.id}-${g.from}`)
+                const sub = done ? 'Offer sent to players who have played here.' : can ? 'Offer it to players who have played here.' : 'Players can still book it in the app.'
+                return (
+                  <div key={g.from} className="flex gap-2.5" data-testid={`court-gap${sfx}`}>
+                    {time}
+                    <div className="flex-1 min-w-0 rounded-[13px] px-3 py-2.5 flex items-center gap-2" style={{ background: 'var(--bg-raised)' }}>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13.5px] font-black" style={{ color: 'var(--text-primary)' }}><span aria-hidden className="inline-block rounded-full mr-1.5 align-middle" style={{ width: 8, height: 8, background: '#c4e62a' }} />{fmtClockRange(g.from, g.to)} · {g.hours}h open{showMoney && g.value > 0 && <> · <span style={{ color: 'var(--lime-text)' }}>{money(g.value, currency)}</span></>}</div>
+                        <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{sub}</div>
+                      </div>
+                      {done ? <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{dot('#22b06c')}Sent</span>
+                        : can ? <button type="button" onClick={() => setOffer({ from: g.from, to: g.to })} data-testid={`court-offer${sfx}`} className="shrink-0 rounded-full px-3.5 text-[12.5px] font-extrabold" style={{ minHeight: 36, background: '#d4f53c', color: '#17240a' }}>Offer it</button> : null}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
-          ))}
+            {items.length > shown.length && <button type="button" onClick={() => setExpanded(e => ({ ...e, [c.id]: true }))} data-testid={`court-more${sfx}`} className="mt-2 text-[12.5px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>See the full day ({items.length - shown.length} more)</button>}
+          </div>
+        </div>
+        <div className="flex lg:hidden gap-2 mt-4">{actions(c, sfx)}</div>
       </div>
     )
   }
+  // Block the court (for maintenance or coaching) and the full day board: under the ring on a computer, along the bottom on a phone.
+  const actions = (c: CourtProp, sfx: string) => (
+    <>
+      <Link href={`/admin?tab=bookings&venue=${encodeURIComponent(venueSlug)}&block=${encodeURIComponent(c.id)}`} data-testid={`court-block${sfx}`}
+        className="flex-1 inline-flex items-center justify-center gap-2 rounded-full px-4 text-[13px] font-extrabold" style={{ minHeight: 42, color: 'var(--text-primary)', border: '1.5px solid var(--border)' }}><LockIcon size={15} />Block the court</Link>
+      <Link href={boardHref} data-testid={`court-board${sfx}`}
+        className="flex-1 inline-flex items-center justify-center gap-2 rounded-full px-4 text-[13px] font-extrabold" style={{ minHeight: 42, color: 'var(--text-primary)', border: '1.5px solid var(--border)' }}><GridIcon size={15} />Day board</Link>
+    </>
+  )
 
   const goal = showMoney && potential > 0
   const soft = 'var(--text-muted)'

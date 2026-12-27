@@ -42,9 +42,18 @@ export const BallIcon = ({ size = 16, className }: P) => (
 )
 
 // Status as a coloured dot and plain words (Home's Coming up, My bookings): orange to pay, green paid, lime weekly.
-export type DotKind = 'owe' | 'paid' | 'reg' | 'none'
-// none: grey, for a week skipped or still to come.
-export const DOT_COLOUR: Record<DotKind, string> = { owe: '#F28C38', paid: '#22b06c', reg: '#c4e62a', none: '#8a94a6' }
+export const LockIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+)
+export const GridIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M3 10h18M9 4v17" /></svg>
+)
+export const BellIcon = ({ size = 14, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+)
+export type DotKind = 'owe' | 'paid' | 'reg' | 'none' | 'late'
+// none: grey, for a week skipped or still to come. late: red, past the time to pay.
+export const DOT_COLOUR: Record<DotKind, string> = { owe: '#F28C38', paid: '#22b06c', reg: '#c4e62a', none: '#8a94a6', late: '#e5484d' }
 export function StatusDot({ kind, text, testId, extra }: { kind: DotKind; text: string; testId?: string; extra?: Record<string, string> }) {
   return (
     <span data-testid={testId} data-chip={kind} {...extra} className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
