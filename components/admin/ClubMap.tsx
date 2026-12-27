@@ -126,7 +126,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
       </svg>) })()
     const tile = (big: React.ReactNode, small: string, lime?: boolean, id?: string) => (
       <div className="rounded-[12px] px-3 py-2" style={{ background: 'var(--bg-raised)' }} data-testid={id}>
-        <span className="text-[18px] font-black" style={{ color: lime ? 'var(--open-text)' : 'var(--text-primary)' }}>{big}</span>{' '}
+        <span className="text-[18px] font-black" style={{ color: lime ? 'var(--lime-text)' : 'var(--text-primary)' }}>{big}</span>{' '}
         <span className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>{small}</span>
       </div>
     )
@@ -155,7 +155,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
 
           <div className="mt-4 lg:mt-0 min-w-0">
             <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{isNow ? 'Rest of today' : `From ${fmtMinutes(at)}`} on {c.name}</div>
-            {isNow && <div className="flex items-center gap-2 mt-2 mb-2" aria-hidden><span className="text-[10.5px] font-black" style={{ color: 'var(--open-text)' }}>NOW {fmtMinutes(nowMinutes)}</span><span className="flex-1" style={{ height: 2, background: 'var(--brand-yellow)', boxShadow: '0 0 8px var(--brand-yellow)' }} /></div>}
+            {isNow && <div className="flex items-center gap-2 mt-2 mb-2" aria-hidden><span className="text-[10.5px] font-black" style={{ color: 'var(--lime-text)' }}>NOW {fmtMinutes(nowMinutes)}</span><span className="flex-1" style={{ height: 2, background: 'var(--lime-text)' }} /></div>}
             {items.length === 0 && <div className="py-3 text-[13px]" style={{ color: 'var(--text-muted)' }} data-testid={`court-empty${sfx}`}>{day.finished ? 'The court is closed for today.' : 'Nothing more today: no games and nothing left to sell.'}</div>}
             <div className="flex flex-col gap-2 mt-2" data-testid={`court-agenda${sfx}`}>
               {shown.map(it => {
@@ -186,7 +186,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
                     {time}
                     <div className="flex-1 min-w-0 rounded-[13px] px-3 py-2.5 flex items-center gap-2" style={{ background: 'var(--bg-raised)' }}>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] font-black" style={{ color: 'var(--text-primary)' }}><span aria-hidden className="inline-block rounded-full mr-1.5 align-middle" style={{ width: 8, height: 8, background: '#c4e62a' }} />{fmtClockRange(g.from, g.to)} · {g.hours}h open{showMoney && g.value > 0 ? ` · ${money(g.value, currency)}` : ''}</div>
+                        <div className="text-[13.5px] font-black" style={{ color: 'var(--text-primary)' }}><span aria-hidden className="inline-block rounded-full mr-1.5 align-middle" style={{ width: 8, height: 8, background: '#c4e62a' }} />{fmtClockRange(g.from, g.to)} · {g.hours}h open{showMoney && g.value > 0 && <> · <span style={{ color: 'var(--lime-text)' }}>{money(g.value, currency)}</span></>}</div>
                         <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{sub}</div>
                       </div>
                       {done ? <span className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{dot('#22b06c')}Sent</span>
