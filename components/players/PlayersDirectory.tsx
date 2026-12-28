@@ -42,7 +42,7 @@ export default function PlayersDirectory({ players, meId = null }: { players: an
       <div className="flex gap-2 mb-3" role="tablist" aria-label="Rank players by">
         {([['points', 'Points'], ['games', 'Games played']] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={by === k} onClick={() => setBy(k)} data-testid={`rank-${k}`}
-            className="rounded-full px-4 text-[13.5px] font-extrabold" style={{ minHeight: 40, ...(by === k ? { background: 'color-mix(in srgb, #d4f53c 16%, transparent)', color: 'var(--text-primary)', border: '1.5px solid var(--lime-text)' } : { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' }) }}>
+            className="rounded-full px-4 text-[13.5px] font-extrabold" style={{ minHeight: 40, ...(by === k ? { background: 'rgba(212,245,60,.16)', color: 'var(--text-primary)', border: '1.5px solid var(--lime-text)' } : { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' }) }}>
             {label}
           </button>
         ))}

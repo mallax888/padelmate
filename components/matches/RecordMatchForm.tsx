@@ -308,7 +308,8 @@ export default function RecordMatchForm({
                   className="flex flex-col items-center justify-center text-center px-3 py-3.5 rounded-[18px] transition-all"
                   style={{
                     // Picked gets a lime edge (option A); the rackets stay as they are.
-                    background: format === f.value ? 'color-mix(in srgb, #d4f53c 12%, var(--bg-raised))' : 'var(--bg-raised)',
+                    background: 'var(--bg-raised)',
+                    boxShadow: format === f.value ? 'inset 0 0 0 999px rgba(212,245,60,.12)' : 'none',
                     border: format === f.value ? '1.5px solid var(--lime-text)' : '1.5px solid var(--border)',
                     color: 'var(--text-primary)',
                   }}>

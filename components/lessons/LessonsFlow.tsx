@@ -13,7 +13,7 @@ import { fmtClock } from '@/lib/clock'
 import type { TreeClub } from '@/lib/club-tree'
 
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
-const PICKED = { background: 'color-mix(in srgb, #d4f53c 16%, transparent)', color: 'var(--text-primary)', border: '1.5px solid var(--lime-text)' } as const
+const PICKED = { background: 'rgba(212,245,60,.16)', color: 'var(--text-primary)', border: '1.5px solid var(--lime-text)' } as const
 const dayLabel = (d: string) => { const t = new Date(d + 'T12:00:00Z'); return { wd: t.toLocaleDateString('en-NZ', { weekday: 'short', timeZone: 'UTC' }), n: t.getUTCDate(), long: t.toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) } }
 const addDays = (d: string, n: number) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) }
 const endOf = (time: string, mins: number) => { const m = parseInt(time.slice(0, 2)) * 60 + parseInt(time.slice(3, 5)) + mins; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }

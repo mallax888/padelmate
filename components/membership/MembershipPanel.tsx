@@ -166,7 +166,7 @@ export default function MembershipPanel({
           const popular = mem.featured && !isCurrent
           return (
             <div key={mem.key} className="relative flex flex-col rounded-[20px] p-5" data-testid="plan-card" data-current={isCurrent ? 'yes' : undefined}
-              style={{ ...cardStyle, ...(isCurrent ? { background: 'color-mix(in srgb, #d4f53c 9%, var(--bg-surface))', border: '1.5px solid var(--lime-text)' } : { border: `1px solid ${popular ? 'var(--brand-primary)' : 'var(--border)'}` }) }}>
+              style={{ ...cardStyle, ...(isCurrent ? { background: 'var(--bg-surface)', boxShadow: 'inset 0 0 0 999px rgba(212,245,60,.09), var(--shadow-float)', border: '1.5px solid var(--lime-text)' } : { border: `1px solid ${popular ? 'var(--brand-primary)' : 'var(--border)'}` }) }}>
               {popular && (
                 <div className="absolute -top-3 left-4 text-[10.5px] px-2.5 py-1 rounded-full whitespace-nowrap font-black uppercase"
                   style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', letterSpacing: '0.06em' }}>
@@ -227,9 +227,9 @@ export default function MembershipPanel({
               onClick={() => setSelectedPack(isSelected ? null : pack.id)}
               className="cursor-pointer text-center transition-all rounded-[20px] p-4 flex flex-col items-center" data-testid="pack" data-picked={isSelected ? 'yes' : undefined}
               style={{
-                background: isSelected ? 'color-mix(in srgb, #d4f53c 14%, var(--bg-surface))' : 'var(--bg-surface)',
+                background: 'var(--bg-surface)',
                 border: isSelected ? '1.5px solid var(--lime-text)' : '1px solid var(--border)',
-                boxShadow: 'var(--shadow-float)',
+                boxShadow: isSelected ? 'inset 0 0 0 999px rgba(212,245,60,.12), var(--shadow-float)' : 'var(--shadow-float)',
               }}
             >
               <NumTile top="PACK" big={pack.sessions} size={44} />
