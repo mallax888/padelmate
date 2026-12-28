@@ -63,9 +63,7 @@ export function SettingsDrawer({ title, onClose, children }: { title: string; on
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', key)
-    const was = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = was }
+    return () => { window.removeEventListener('keydown', key) }
   }, [onClose])
   // The phone's Back closes the drawer (it doesn't leave Club settings). Opening adds one step; closing another way
   // takes it off again.

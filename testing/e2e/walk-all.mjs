@@ -1,5 +1,5 @@
 // Every page, as each kind of person: it loads, nothing breaks, and on a phone nothing scrolls sideways.
-import { chromium, devices, open, visit, ok, done, PEOPLE } from './kit.mjs'
+import { chromium, devices, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 const b = await chromium.launch()
 const PAGES = {
   cara: ['/home', '/book', '/book?club=auckland-takapuna', '/mybookings', '/find-a-game', '/players', `/players/${PEOPLE.alice.id}`, '/tournaments', '/ladders', '/membership', '/record-match'],
@@ -20,5 +20,9 @@ for (const [who, paths] of Object.entries(PAGES)) {
 }
 // Front desk never sees money: the money tabs send them back to Today.
 const d = await open(b, 'desk')
-for (const tab of ['analytics', 'reports']) { const v = await visit(d.page, `/admin?tab=${tab}`); ok(`front desk sent away from ${tab}`, /\/admin\/today/.test(v.url), v.url) }
+for (const tab of ['analytics', 'reports']) { 
+  const raw = await d.page.request.get(BASE + `/admin?tab=${tab}`, { maxRedirects: 0 }), sent = await raw.text() // exactly what the server sends
+  await d.page.goto(BASE + `/admin?tab=${tab}`, { waitUntil: 'domcontentloaded' })
+  await d.page.waitForURL(u => /\/admin\/today/.test(String(u)), { timeout: 15000 }).catch(() => {}) // the server says no at once; the address follows a moment later
+  ok(`front desk sent away from ${tab}`, /\/admin\/today/.test(d.page.url()), d.page.url()); ok(`…and no money was sent with ${tab}`, (raw.status() >= 300 || sent.length > 500) && !/Revenue|Takings/.test(sent), `${raw.status()} ${sent.length}`) }
 await done(b)

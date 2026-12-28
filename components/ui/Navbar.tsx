@@ -432,10 +432,10 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
         }}>
         {manager
           ? tabItems.map(item => (
-              <TabBarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item)} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
+              <TabBarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item) && !menuOpen} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
             ))
           : TAB_BAR_ITEMS.map(item => (
-              <TabBarLink key={item.href} href={item.href} label={item.label} active={lit(item.href)} onClick={() => { if (menuOpen) menuToGo() }} />
+              <TabBarLink key={item.href} href={item.href} label={item.label} active={lit(item.href) && !menuOpen} onClick={() => { if (menuOpen) menuToGo() }} />
             ))}
         <button onClick={() => setMenuOpen(!menuOpen)} aria-current={moreLit ? 'page' : undefined} data-testid="tab-more" className="flex items-center justify-center transition-all" style={{
           flexDirection: 'column',
