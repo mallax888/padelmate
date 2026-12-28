@@ -19,6 +19,8 @@ try {
   await login(p, 'join@test.nz')
   await p.waitForURL(u => /onboarding/.test(u.pathname), { timeout: 30000 })
   for (let i = 0; i < 6 && await p.locator('input[data-testid=onboarding-mobile]').count() === 0; i++) {
+    // The photo step's main button now picks a photo; these runs skip it.
+    if (await p.locator('[data-testid=onboarding-photo-skip]').count()) { await p.click('[data-testid=onboarding-photo-skip]'); await p.waitForTimeout(600); continue }
     const pick = p.locator('main button:not([data-testid=onboarding-next]):not(:text-is("Back"))').first()
     if (await p.locator('input[type=text], input:not([type])').count()) await p.locator('input[type=text], input:not([type])').first().fill('Sam').catch(() => {})
     else await pick.click().catch(() => {})
@@ -48,6 +50,8 @@ try {
     await q.fill('#signup-mobile', '021 555 0166'); await q.click('button[type=submit]')
     await q.waitForURL(u => /onboarding/.test(u.pathname), { timeout: 20000 }).catch(() => {})
     for (let i = 0; i < 6 && /onboarding/.test(new URL(q.url()).pathname); i++) {
+      // The photo step's main button now picks a photo; these runs skip it.
+      if (await q.locator('[data-testid=onboarding-photo-skip]').count()) { await q.click('[data-testid=onboarding-photo-skip]'); await q.waitForTimeout(600); continue }
       ok(`…welcome step ${i + 1} is not a mobile step`, await q.locator('input[data-testid=onboarding-mobile]').count() === 0)
       if (await q.locator('input[type=text], input:not([type])').count()) await q.locator('input[type=text], input:not([type])').first().fill('Fay').catch(() => {})
       else await q.locator('main button:not([data-testid=onboarding-next]):not(:text-is("Back"))').first().click().catch(() => {})

@@ -8,7 +8,7 @@ import { currencyForVenueSlug } from '@/lib/currency'
 import { loadCoaches } from '@/lib/lessons-server'
 import { loadRule } from '@/lib/cancellation-server'
 import { afterText, freeUntilLine } from '@/lib/cancellation-rules'
-import PageTitle from '@/components/ui/PageTitle'
+import PageHero from '@/components/ui/PageHero'
 import SidePanelLayout, { PanelCard } from '@/components/ui/SidePanelLayout'
 import LessonsFlow from '@/components/lessons/LessonsFlow'
 
@@ -30,13 +30,15 @@ export default async function LessonsPage({ searchParams }: { searchParams?: { c
   const rule = await loadRule(admin, club).catch(() => null)
   return (
     <div>
-      <PageTitle sub="Book a coach. The court is booked with the lesson.">Lessons</PageTitle>
+      <PageHero kicker={getVenue(club).name} title={['Book a', 'coach']} lead="Pick a coach and a time. The court is booked with the lesson." />
       <SidePanelLayout anchor="[data-testid=lesson-coach], [data-testid=lessons-none]" panel={<>
         <PanelCard title="How lessons work" testId="lessons-how">
-          <ol className="text-[13.5px] leading-relaxed list-decimal pl-4 space-y-1" style={{ color: 'var(--text-muted)' }}>
-            <li>Pick a coach and how long.</li>
-            <li>Choose a time when they and a court are both free.</li>
-            <li>Pay by card. The court is booked with the lesson.</li>
+          <ol className="flex flex-col gap-2.5" style={{ color: 'var(--text-primary)' }}>
+            {['Pick a coach and how long', 'Choose a time you are both free', 'Pay, and the court is booked'].map((t, i) => (
+              <li key={t} className="flex items-center gap-2.5 text-[14px] font-semibold">
+                <span aria-hidden className="shrink-0 w-6 h-6 rounded-full grid place-items-center text-[12px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>{i + 1}</span>{t}
+              </li>
+            ))}
           </ol>
         </PanelCard>
         {rule && (

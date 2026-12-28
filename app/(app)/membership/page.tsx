@@ -56,10 +56,6 @@ export default async function MembershipPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold">Membership & credits</h1>
-        <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Manage your plan and session credits</p>
-      </div>
       <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} giftLines={giftLines} />
     </div>
   )

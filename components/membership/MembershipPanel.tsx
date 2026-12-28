@@ -14,7 +14,9 @@ import type { Profile, CreditTransaction } from '@/types/database'
 import { bookAhead, planLines, planOf, type Plan } from '@/lib/plan-rules'
 import { CREDIT_PACKS } from '@/lib/creditPacks'
 import type { SavingsLine } from '@/lib/plan-savings'
-import { Hero, NumTile, Pill, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
+import { NumTile, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
+import PageHero from '@/components/ui/PageHero'
+import { BallIcon } from '@/components/ui/Icons'
 import PayButton from '@/components/ui/PayButton'
 import { GiftBalances, type WalletLine } from '@/components/gift/GiftWallet'
 
@@ -114,22 +116,19 @@ export default function MembershipPanel({
 
   return (
     <div style={{ userSelect: 'none' }}>
-      {/* Current plan in the blue hero */}
-      <Hero testId="plan-hero" className="mb-4">
-        <Pill>Your plan</Pill>
-        <div className="flex items-end justify-between gap-4 mt-3">
-          <div className="min-w-0">
-            <div className="text-[28px] font-black leading-tight" data-testid="current-plan-name">{currentMem.name}</div>
-            <div className="text-[13px] mt-0.5" style={{ color: '#dbe7ff' }}>
-              {currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book {bookAhead(currentMem.windowDays)} days ahead
+      {/* Current plan in the big blue header, with credits and booking window as two tiles */}
+      <PageHero testId="plan-hero" kicker="Your plan" title={[currentMem.name]}
+        lead={`${currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book ${bookAhead(currentMem.windowDays)} days ahead`}>
+        <span className="sr-only" data-testid="current-plan-name">{currentMem.name}</span>
+        <div className="grid grid-cols-2 gap-2.5">
+          {([[String(profile?.credits ?? 0), 'session credits', 'credits'], [String(bookAhead(currentMem.windowDays)), 'days ahead', 'days-ahead']] as const).map(([big, small, id]) => (
+            <div key={id} className="rounded-[16px] px-3.5 py-3" style={{ background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.18)' }}>
+              <div className="text-[26px] font-black leading-none" data-testid={id}>{big}</div>
+              <div className="text-[12px] font-semibold mt-1" style={{ color: '#d6e4ff' }}>{small}</div>
             </div>
-          </div>
-          <div className="text-right shrink-0">
-            <div className="text-[34px] font-black leading-none" data-testid="credits">{profile?.credits ?? 0}</div>
-            <div className="text-[11.5px]" style={{ color: '#dbe7ff' }}>session credits</div>
-          </div>
+          ))}
         </div>
-      </Hero>
+      </PageHero>
 
       {giftLines.length > 0 && (
         <div className="mb-6">
@@ -167,7 +166,7 @@ export default function MembershipPanel({
           const popular = mem.featured && !isCurrent
           return (
             <div key={mem.key} className="relative flex flex-col rounded-[20px] p-5" data-testid="plan-card" data-current={isCurrent ? 'yes' : undefined}
-              style={{ ...cardStyle, border: `1px solid ${popular ? 'var(--brand-primary)' : 'var(--border)'}` }}>
+              style={{ ...cardStyle, ...(isCurrent ? { background: 'var(--bg-surface)', boxShadow: 'inset 0 0 0 999px rgba(212,245,60,.09), var(--shadow-float)', border: '1.5px solid var(--lime-text)' } : { border: `1px solid ${popular ? 'var(--brand-primary)' : 'var(--border)'}` }) }}>
               {popular && (
                 <div className="absolute -top-3 left-4 text-[10.5px] px-2.5 py-1 rounded-full whitespace-nowrap font-black uppercase"
                   style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', letterSpacing: '0.06em' }}>
@@ -176,7 +175,7 @@ export default function MembershipPanel({
               )}
               <div className="flex items-baseline justify-between gap-2">
                 <div className="text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>{mem.name}</div>
-                <div className="text-[24px] price-figure" style={{ color: 'var(--text-primary)' }} data-testid="plan-price">
+                <div className="text-[24px] price-figure" style={{ color: mem.price === 0 ? 'var(--text-primary)' : 'var(--lime-text)' }} data-testid="plan-price">
                   {mem.price === 0 ? 'Free' : formatPrice(mem.price, memberCurrency)}
                   <span className="text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>{mem.price !== 0 ? '/month' : ''}</span>
                 </div>
@@ -194,11 +193,12 @@ export default function MembershipPanel({
                   disabled={isCurrent || upgrading}
                   style={{
                     cursor: isCurrent ? 'default' : 'pointer',
-                    // Your plan is the white pill.
-                    background: isCurrent ? 'var(--today-block-bg)' : undefined,
-                    color: isCurrent ? 'var(--today-block-fg)' : undefined,
-                    borderColor: isCurrent ? 'transparent' : undefined,
-                    boxShadow: isCurrent ? 'var(--today-block-shadow)' : undefined,
+                    // Your plan: a quiet lime-edged pill, matching the card's lime edge.
+                    background: isCurrent ? 'transparent' : undefined,
+                    color: isCurrent ? 'var(--lime-text)' : undefined,
+                    borderColor: isCurrent ? 'var(--lime-text)' : undefined,
+                    borderRadius: 999,
+                    boxShadow: 'none',
                     opacity: 1,
                   }}
                   onClick={() => handleUpgrade(mem.key)}
@@ -227,9 +227,9 @@ export default function MembershipPanel({
               onClick={() => setSelectedPack(isSelected ? null : pack.id)}
               className="cursor-pointer text-center transition-all rounded-[20px] p-4 flex flex-col items-center" data-testid="pack" data-picked={isSelected ? 'yes' : undefined}
               style={{
-                background: isSelected ? 'var(--brand-primary-muted)' : 'var(--bg-surface)',
-                border: `1px solid ${isSelected ? 'var(--brand-primary)' : 'var(--border)'}`,
-                boxShadow: 'var(--shadow-float)',
+                background: 'var(--bg-surface)',
+                border: isSelected ? '1.5px solid var(--lime-text)' : '1px solid var(--border)',
+                boxShadow: isSelected ? 'inset 0 0 0 999px rgba(212,245,60,.12), var(--shadow-float)' : 'var(--shadow-float)',
               }}
             >
               <NumTile top="PACK" big={pack.sessions} size={44} />
@@ -301,7 +301,7 @@ export default function MembershipPanel({
           onClick={e => e.target === e.currentTarget && setShowBookingPrompt(null)}>
           <div className="sheet-panel rounded-t-[22px] sm:rounded-[22px] p-6 w-full max-w-sm text-center"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--brand-primary)', boxShadow: 'var(--glow-primary)' }}>
-            <div style={{ fontSize: 40, marginBottom: 8 }}>🎾</div>
+            <div className="flex justify-center mb-2" aria-hidden><BallIcon size={40} /></div>
             <div className="text-lg font-bold mb-1" style={{ color: 'var(--text-primary)' }}>
               Welcome to {showBookingPrompt}!
             </div>
@@ -309,7 +309,7 @@ export default function MembershipPanel({
               Your new perks are active now. Ready to put them to use?
             </p>
             <button
-              className="btn-main mb-2"
+              className="btn-main rounded-full mb-2"
               onClick={() => router.push('/book')}
             >
               New booking →

@@ -5,7 +5,8 @@ import { useState, useEffect, useId } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { AnsweredRow, AskCard, FlowButton, FlowProgress, FLOW_FRAME } from '@/components/ui/PromptFlow'
+import { AnsweredRow, AskCard, FlowButton, FLOW_FRAME } from '@/components/ui/PromptFlow'
+import PageHero from '@/components/ui/PageHero'
 
 type Player = { id: string; full_name: string | null; nickname: string | null; ranking_points: number | null }
 type SetScore = { t1: number; t2: number }
@@ -14,6 +15,7 @@ type Step = 'who' | 'score' | 'check'
 const POINTS = { win: 10, loss: 2, win_bonus: 5 }
 const STEPS: Step[] = ['who', 'score', 'check']
 const LABEL: Record<Step, string> = { who: 'Who played?', score: 'What was the score?', check: 'Check it over' }
+const HERO: Record<Step, string[]> = { who: ['Who', 'played'], score: ['The', 'score'], check: ['Check it', 'over'] }
 
 function isValidSet(t1: number, t2: number): boolean {
   if (t1 === t2) return false
@@ -275,7 +277,11 @@ export default function RecordMatchForm({
 
   return (
     <div className={FLOW_FRAME}>
-      <FlowProgress total={STEPS.length} current={promptNo} />
+      <PageHero kicker={`Question ${promptNo} of ${STEPS.length}`} title={HERO[step]} end={step === 'check' ? '.' : '?'} lead={step === 'who' ? (prefill ? 'Filled in from your booking. Change any of them.' : 'Pick the players on each side.') : step === 'score' ? 'Set by set. The match ends when one side wins two sets.' : 'This updates the leaderboard straight away.'}>
+        <div className="flex gap-1.5" data-testid="flow-progress" aria-hidden>
+          {STEPS.map((x, i) => <div key={x} className="h-[5px] flex-1 rounded-full" style={{ background: i < promptNo ? '#d4f53c' : 'rgba(255,255,255,.22)' }} />)}
+        </div>
+      </PageHero>
       <div className="flex flex-col gap-4">
         {prefill && (
           <div className="rounded-[20px] px-4 py-3.5 flex items-center gap-3" data-testid="booking-banner"
@@ -292,24 +298,24 @@ export default function RecordMatchForm({
         {step === 'check' && <AnsweredRow id="score" label="Score" value={`${winnerName} win ${scoreText}`} onChange={() => setStep('score')} />}
 
         {step === 'who' && (
-          <AskCard n={promptNo} total={STEPS.length} title={LABEL.who} subtitle={prefill ? 'Filled in from your booking. Change any of them.' : 'Pick the players on each side.'}>
+          <AskCard bare n={promptNo} total={STEPS.length} title={LABEL.who} subtitle={prefill ? 'Filled in from your booking. Change any of them.' : 'Pick the players on each side.'}>
             <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Format" data-testid="format">
               {([
                 { value: 'doubles' as const, label: 'Doubles', desc: '2 vs 2', icon: <RacketPair /> },
                 { value: 'singles' as const, label: 'Singles', desc: '1 vs 1', icon: <Racket /> },
               ]).map(f => (
                 <button key={f.value} type="button" role="radio" aria-checked={format === f.value} onClick={() => changeFormat(f.value)}
-                  className="flex flex-col items-center justify-center text-center px-3 py-3 rounded-xl transition-all"
+                  className="flex flex-col items-center justify-center text-center px-3 py-3.5 rounded-[18px] transition-all"
                   style={{
-                    // Picked turns white (ink on the light theme), never a blue ring on a blue button.
-                    background: format === f.value ? 'var(--today-block-bg)' : 'var(--bg-raised)',
-                    border: `1px solid ${format === f.value ? 'transparent' : 'var(--border)'}`,
-                    boxShadow: format === f.value ? 'var(--today-block-shadow)' : 'none',
-                    color: format === f.value ? 'var(--today-block-fg)' : 'var(--text-primary)',
+                    // Picked gets a lime edge (option A); the rackets stay as they are.
+                    background: 'var(--bg-raised)',
+                    boxShadow: format === f.value ? 'inset 0 0 0 999px rgba(212,245,60,.12)' : 'none',
+                    border: format === f.value ? '1.5px solid var(--lime-text)' : '1.5px solid var(--border)',
+                    color: 'var(--text-primary)',
                   }}>
                   <div className="leading-none mb-1.5 flex items-end justify-center" style={{ height: 48 }}>{f.icon}</div>
-                  <div className="text-base font-bold" style={{ color: format === f.value ? 'var(--today-block-fg)' : 'var(--text-primary)' }}>{f.label}</div>
-                  <div className="text-xs mt-0.5 font-semibold" style={{ color: format === f.value ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{f.desc}</div>
+                  <div className="text-base font-extrabold" style={{ color: 'var(--text-primary)' }}>{f.label}</div>
+                  <div className="text-xs mt-0.5 font-semibold" style={{ color: 'var(--text-muted)' }}>{f.desc}</div>
                 </button>
               ))}
             </div>
@@ -320,7 +326,7 @@ export default function RecordMatchForm({
         )}
 
         {step === 'score' && (
-          <AskCard n={promptNo} total={STEPS.length} title={LABEL.score} subtitle="Set by set. The match ends when one side wins two sets.">
+          <AskCard bare n={promptNo} total={STEPS.length} title={LABEL.score} subtitle="Set by set. The match ends when one side wins two sets.">
             {sets.some((s, i) => s !== undefined && i !== activeSetIndex) && (
               <div className="flex flex-wrap gap-2" data-testid="set-chips">
                 {sets.map((score, i) => i === activeSetIndex ? null : (
@@ -363,7 +369,7 @@ export default function RecordMatchForm({
         )}
 
         {step === 'check' && (
-          <AskCard n={promptNo} total={STEPS.length} title={LABEL.check} subtitle="This updates the leaderboard straight away.">
+          <AskCard bare n={promptNo} total={STEPS.length} title={LABEL.check} subtitle="This updates the leaderboard straight away.">
             {matchWinner && (
               <div className="text-center text-sm font-semibold py-3 rounded-xl" data-testid="result"
                 style={{ background: matchWinner === 1 ? 'var(--brand-primary-muted)' : 'var(--team2-muted)', color: matchWinner === 1 ? 'var(--brand-primary-text)' : 'var(--team2)', border: `1px solid ${matchWinner === 1 ? 'var(--brand-primary)' : 'var(--team2)'}` }}>

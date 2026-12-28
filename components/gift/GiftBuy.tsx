@@ -54,8 +54,8 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
 
       <SheetLabel>How much</SheetLabel>
       <div className="flex flex-wrap gap-2">
-        {GIFT_AMOUNTS.map(a => <Choice key={a} on={preset === a} onClick={() => setPreset(a)} testId={`gift-amount-${a}`}>{formatPrice(a, currency).replace(/\.00$/, '')}</Choice>)}
-        <Choice on={preset === 'other'} onClick={() => setPreset('other')} testId="gift-amount-other">Other</Choice>
+        {GIFT_AMOUNTS.map(a => <Choice lime key={a} on={preset === a} onClick={() => setPreset(a)} testId={`gift-amount-${a}`}>{formatPrice(a, currency).replace(/\.00$/, '')}</Choice>)}
+        <Choice lime on={preset === 'other'} onClick={() => setPreset('other')} testId="gift-amount-other">Other</Choice>
       </div>
       {preset === 'other' && (
         <input className="input mt-2.5 max-w-[200px]" inputMode="numeric" placeholder={`${GIFT_MIN} to ${GIFT_MAX}`} value={other}
@@ -71,9 +71,9 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
 
       <SheetLabel>When it arrives</SheetLabel>
       <div className="flex flex-wrap gap-2">
-        <Choice on={when === 'now'} onClick={() => setWhen('now')} testId="gift-when-now">Now</Choice>
-        {christmas && <Choice on={when === 'christmas'} onClick={() => setWhen('christmas')} testId="gift-when-christmas">Christmas morning</Choice>}
-        <Choice on={when === 'day'} onClick={() => setWhen('day')} testId="gift-when-day">Pick a day</Choice>
+        <Choice lime on={when === 'now'} onClick={() => setWhen('now')} testId="gift-when-now">Now</Choice>
+        {christmas && <Choice lime on={when === 'christmas'} onClick={() => setWhen('christmas')} testId="gift-when-christmas">Christmas morning</Choice>}
+        <Choice lime on={when === 'day'} onClick={() => setWhen('day')} testId="gift-when-day">Pick a day</Choice>
       </div>
       {when === 'day' && (
         <input className="input mt-2.5 max-w-[220px]" type="date" min={today} max={yearOn} value={day} onChange={e => setDay(e.target.value)} aria-label="The day it arrives" data-testid="gift-day" />

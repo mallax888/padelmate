@@ -1,3 +1,6 @@
+import { holdLeft } from '@/lib/unpaid-hold'
+import { bookerShareCents } from '@/lib/share-rules'
+import { formatPrice, currencyForVenueSlug } from '@/lib/currency'
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -28,7 +31,7 @@ export default async function PlayPage() {
   if (profile && !profile.onboarding_completed) redirect('/onboarding')
   const today = venueClock(profile?.home_venue_slug ?? 'auckland-takapuna', Date.now()).date
 
-  const cols = 'id, date, start_time, end_time, status, user_id, courts(name, venue_slug)'
+  const cols = 'id, date, start_time, end_time, status, user_id, price_nzd, payment_method, stripe_payment_id, pay_by, created_at, courts(name, venue_slug)'
   const [{ data: own }, { data: shared }] = await Promise.all([
     admin.from('bookings').select(cols).eq('user_id', me).in('status', ['confirmed', 'pending']).gte('date', today).order('date').order('start_time').limit(10),
     admin.from('booking_splits').select(`bookings!inner(${cols})`).eq('user_id', me).neq('status', 'declined').gte('bookings.date', today).in('bookings.status', ['confirmed', 'pending']).limit(20),
@@ -52,7 +55,12 @@ export default async function PlayPage() {
     const hour = Number(String(b.start_time).slice(0, 2))
     const when = b.date === venueToday ? (hour >= 17 ? 'TONIGHT' : 'TODAY') : b.date === tomorrow ? 'TOMORROW' : `${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTHS[m - 1]}`
     const spots = Math.max(0, 4 - playerIds.length)
+    // Their own booking whose payment didn't finish: Home says so, with the way to finish it, instead of "Let's play".
+    const hold = b.user_id === me ? holdLeft(b, nowMs) : null
+    const shares = ((splits ?? []) as any[]).filter(s => s.status !== 'declined' && s.status !== 'cancelled').length
+    const owe = hold ? formatPrice(bookerShareCents(Number(b.price_nzd) || 0, shares + 1) / 100, currencyForVenueSlug(slug)) : null
     next = {
+      ...(hold ? { unpaid: { minutes: hold.minutes, amount: owe as string, bookingId: b.id } } : {}),
       startsAt: start,
       line: `${when} AT ${fmtClock(b.start_time).toUpperCase()}`,
       court: String(b.courts?.name ?? 'Court').replace(/^court\s*/i, '') || '1',

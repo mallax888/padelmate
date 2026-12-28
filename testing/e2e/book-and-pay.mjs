@@ -27,6 +27,7 @@ ok('Checkout: Cara is charged her half', (await p.textContent('[data-testid=amou
 const booking = sql(`select id, price_nzd from bookings where user_id = '${PEOPLE.cara.id}' and status = 'confirmed' order by created_at desc limit 1`).split('|')
 ok('Booking: held while she pays, not yet paid', !!booking[0] && sql(`select coalesce(stripe_payment_id, '') from bookings where id = '${booking[0]}'`) === '')
 ok('Booking: her half is half the court price', Math.abs(Number(share) * 2 - Number(booking[1])) < 0.02, `${share} x2 vs ${booking[1]}`)
+ok("Friends: Ben isn't asked to pay while Cara is still on the payment page", Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.ben.id}' and type like 'split_request%' and created_at > now() - interval '5 minutes'`)) === 0)
 
 // 2. A declined card changes nothing; the test card pays.
 await p.fill('[data-testid=card]', '4000 0000 0000 0002'); await p.click('[data-testid=pay]')
@@ -39,7 +40,7 @@ const pi = await waitFor(() => sql(`select coalesce(stripe_payment_id, '') from 
 ok("Booking: Cara's payment recorded", pi.startsWith('pi_test_'), pi)
 const split = sql(`select id, status, amount_nzd from booking_splits where booking_id = '${booking[0]}' and user_id = '${PEOPLE.ben.id}'`).split('|')
 ok("Split: Ben's share waiting, same as Cara's", split[1] === 'pending' && Math.abs(Number(split[2]) - Number(share)) < 0.02, split.join(' '))
-ok('Notification: Ben was asked to pay', Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.ben.id}' and type = 'split_request'`)) > 0)
+ok('Notification: Ben was asked to pay once Cara had paid, with the court and time', await waitFor(() => Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.ben.id}' and type like 'split_request%' and message like '%booked%with you%' and created_at > now() - interval '5 minutes'`)) > 0))
 await c.ctx.close()
 
 // 3. Ben pays his share from My bookings.

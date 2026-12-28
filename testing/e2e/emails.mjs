@@ -46,8 +46,8 @@ try {
   common(m1, 'booking confirmed'); await shot('1-booking-confirmed', m1)
 
   // 2. Game invite: Ben booked, Cara owes a share
-  const game = pick(sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
-    values ('${PEOPLE.ben.id}', '${court}', current_date + 3, '18:00', '19:30', 90, 'confirmed', 64, 'card', 'emails-test') returning id`))
+  const game = pick(sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id, notes)
+    values ('${PEOPLE.ben.id}', '${court}', current_date + 3, '18:00', '19:30', 90, 'confirmed', 64, 'card', 'pi_emails_test', 'emails-test') returning id`))
   sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status, created_at) values ('${game}', '${PEOPLE.ben.id}', '${PEOPLE.cara.id}', 16, 'pending', now() - interval '15 minutes')`)
   const c2 = await cron('/api/cron/split-reminders')
   const m2 = mail(PEOPLE.cara.email, /invited you to padel/)

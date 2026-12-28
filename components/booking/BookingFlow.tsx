@@ -32,6 +32,7 @@ import { memberDiscount, memberWindowDays, effectivePlans, planOf, type PlanRow 
 import NearMe from '@/components/booking/NearMe'
 import type { Court, Profile } from '@/types/database'
 import { VENUES, COUNTRIES, type Venue } from '@/lib/venues'
+import { SKILL_LEVELS } from '@/lib/skill-levels'
 import { playSelectionSound, playBackSound } from '@/lib/sounds'
 import { defaultRange } from '@/lib/matchmaking'
 import { DEFAULT_RULE, bookingRuleLines, type CancellationRule } from '@/lib/cancellation-rules'
@@ -96,11 +97,24 @@ type Step = 'country' | 'region' | 'venue' | 'date' | 'duration' | 'time' | 'cou
 // A player in the split picker. splitCount is how many courts this member has
 // already shared with them (from booking_splits) and is absent on a search
 // result, which by definition is someone they may never have played with.
-type Player = { id: string; full_name: string | null; nickname: string | null; splitCount?: number }
+type Player = { id: string; full_name: string | null; nickname: string | null; skill_level?: string | null; home_venue_slug?: string | null; splitCount?: number }
 
 export type MyWait = { id: string; venue_slug: string; date: string; start_time: string; duration_minutes: number; status: string }
 
 const playerName = (p: Player) => p.nickname ?? p.full_name ?? 'Player'
+// In the friend picker: first name and surname initial ("Sam M."), so two Sams can be told apart, and their initials.
+const pickerName = (p: Player) => {
+  const parts = String(p.full_name ?? '').trim().split(/\s+/).filter(Boolean)
+  const first = p.nickname ?? parts[0] ?? 'Player'
+  const last = parts.length > 1 ? parts[parts.length - 1] : ''
+  return last && !first.toLowerCase().includes(last.toLowerCase()) ? `${first} ${last[0].toUpperCase()}.` : first
+}
+const pickerInitials = (p: Player) => {
+  const parts = String(p.full_name ?? p.nickname ?? '').trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+}
+const PICKER_COLOURS = ['#7cc4ff', '#f0a36b', '#c4a8ff', '#5fd3a5', '#ff9db5', '#d4f53c']
+const pickerColour = (id: string) => PICKER_COLOURS[Array.from(id).reduce((n, c) => n + c.charCodeAt(0), 0) % PICKER_COLOURS.length]
 // "Sam", "Sam and Jo", "Sam, Jo and Alex"
 const joinNames = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
@@ -909,18 +923,9 @@ export default function BookingFlow({
           amount_nzd: splitAmount,
           status: 'pending',
         })
-        if (splitError) {
-          console.error('Failed to create booking split for', pid, splitError)
-          continue
-        }
-        const { error: notifyError } = await sb.from('notifications').insert({
-          user_id: pid,
-          type: 'split_request',
-          message: (profile?.full_name ?? 'Someone') + ' is requesting ' + formatPrice(splitAmount, currency) + ' for a court booking.',
-        })
-        if (notifyError) {
-          console.error('Failed to notify', pid, 'of split request', notifyError)
-        }
+        if (splitError) console.error('Failed to create booking split for', pid, splitError)
+        // Friends are asked to pay by the server once this booking is paid (stripe webhook / gift credit), not here:
+        // asking now told them about a game that might never happen if the payment page is left.
       }
     }
 
@@ -1710,13 +1715,13 @@ export default function BookingFlow({
                               border: selected ? '1px solid var(--brand-primary)' : '1px solid var(--border)',
                               boxShadow: selected ? 'var(--glow-primary)' : 'none',
                             }}>
-                            <span className="min-w-0 text-left">
-                              <span className="block text-sm truncate" style={{ color: selected ? 'var(--brand-primary-text)' : 'var(--text-primary)' }}>{playerName(p)}</span>
-                              {p.splitCount !== undefined && (
-                                <span className="block text-[10px] mt-0.5" style={{ color: 'var(--text-subtle)' }}>
-                                  Split {p.splitCount} {p.splitCount === 1 ? 'court' : 'courts'} together
-                                </span>
-                              )}
+                            <span aria-hidden className="inline-flex items-center justify-center rounded-full shrink-0 text-[11px] font-black" style={{ width: 32, height: 32, background: pickerColour(p.id), color: '#0b1220' }}>{pickerInitials(p)}</span>
+                            <span className="min-w-0 flex-1 text-left" data-testid="picker-player">
+                              <span className="block text-sm font-bold truncate" style={{ color: selected ? 'var(--brand-primary-text)' : 'var(--text-primary)' }}>{pickerName(p)}</span>
+                              <span className="block text-[11px] mt-0.5 truncate" style={{ color: 'var(--text-subtle)' }}>
+                                {[SKILL_LEVELS.find(l => l.value === p.skill_level)?.label ?? null, p.home_venue_slug ? (VENUES.find(v => v.slug === p.home_venue_slug)?.name ?? null)?.replace(/^Pacific Padel\s+/i, '') ?? null : null,
+                                  p.splitCount !== undefined ? `split ${p.splitCount} ${p.splitCount === 1 ? 'court' : 'courts'} together` : null].filter(Boolean).join(' · ') || 'Player'}
+                              </span>
                             </span>
                             {selected && <span className="text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--brand-primary-text)' }}>{formatPrice(friendShareCents(courtPrice, seatCount + 1) / 100, currency)} each</span>}
                           </button>

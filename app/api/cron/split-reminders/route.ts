@@ -73,6 +73,9 @@ type SplitRow = {
     date: string
     start_time: string
     status: string
+    stripe_payment_id?: string | null
+    payment_method?: string | null
+    pay_by?: string | null
     courts: { name: string | null; venue_slug: string | null } | null
   } | null
   profiles: { email: string | null; full_name: string | null; nickname: string | null } | null
@@ -102,7 +105,7 @@ export async function GET(request: Request) {
   const TRACKING_COLUMNS = 'reminder_count, reminder_sent_at,'
   const columns = `
     id, user_id, invited_by, amount_nzd, created_at, ${TRACKING_COLUMNS}
-    bookings!booking_splits_booking_id_fkey ( id, date, start_time, status, courts ( name, venue_slug ) ),
+    bookings!booking_splits_booking_id_fkey ( id, date, start_time, status, stripe_payment_id, payment_method, pay_by, courts ( name, venue_slug ) ),
     profiles!booking_splits_user_id_fkey ( email, full_name, nickname ),
     inviter:profiles!booking_splits_invited_by_fkey ( full_name, nickname )
   `
@@ -135,6 +138,9 @@ export async function GET(request: Request) {
     // shares; chasing one would be asking for money against a court the
     // player can no longer use.
     if (!booking || booking.status !== 'confirmed') continue
+    // The person who booked hasn't paid yet (they are on the payment page, or left it and the court will be released):
+    // friends aren't chased until the booking is really on.
+    if (booking.payment_method === 'card' && !booking.stripe_payment_id && !booking.pay_by) continue
 
     const venueSlug = booking.courts?.venue_slug ?? null
     const startsAt = venueInstant(booking.date, booking.start_time, timezoneForVenueSlug(venueSlug))

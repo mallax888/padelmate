@@ -2,7 +2,6 @@
 import GoogleButton, { googleOn } from '@/components/auth/GoogleButton'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { CHECK_EMAIL_KEY, nextQuery, returnTarget } from '@/lib/return-to'
@@ -15,7 +14,6 @@ const PASSKEY_HERE_KEY = 'pt-passkey-here'
 
 export default function LoginPage() {
   const supabase = createClient()
-  const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -68,8 +66,9 @@ export default function LoginPage() {
       try { firstTime = !!sessionStorage.getItem(CHECK_EMAIL_KEY); sessionStorage.removeItem(CHECK_EMAIL_KEY) } catch { /* private window */ }
       try { localStorage.setItem(LAST_KEY, 'email') } catch { /* private window */ }
       toast.success(firstTime ? 'Welcome to PadelTech!' : 'Welcome back!')
-      router.replace(returnTarget())
-      router.refresh()
+      // A full page load, so the server sends them on (to the welcome steps if they haven't finished joining) with no
+      // flash of the page in between.
+      window.location.assign(returnTarget())
     }
     setLoading(false)
   }
@@ -89,8 +88,9 @@ export default function LoginPage() {
       if (data.session) {
         try { localStorage.setItem(PASSKEY_HERE_KEY, '1') } catch { /* private window */ }
         toast.success('Welcome back!')
-        router.replace(returnTarget())
-        router.refresh()
+        // A full page load, so the server sends them on (to the welcome steps if they haven't finished joining) with no
+        // flash of the page in between.
+        window.location.assign(returnTarget())
       }
     } catch (e: any) {
       // signInWithPasskey() can throw instead of returning `error` for some

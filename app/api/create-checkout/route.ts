@@ -1,3 +1,4 @@
+import { askFriendsToPay } from '@/lib/share-requests-server'
 import { NextResponse } from 'next/server'
 import { createCheckout, paymentTarget } from '@/lib/club-payments'
 import { createServerClient } from '@/lib/supabase-server'
@@ -76,6 +77,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'This booking can no longer be paid. Please book again.' }, { status: 409 })
       }
       await settleGift(admin, bookingId)
+      await askFriendsToPay(admin, bookingId).catch(e => console.error('Could not ask friends to pay', bookingId, e))
       await sendPaidBookingEmail(admin, bookingId, getAppUrl(request), 'paid with gift credit')
       return NextResponse.json({ paid: true, url: back ? `${getAppUrl(request)}${back}?paid=1` : `${getAppUrl(request)}/mybookings?payment=success` })
     }
