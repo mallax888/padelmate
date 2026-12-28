@@ -33,6 +33,10 @@ export type Venue = {
 export type Country = {
   name: string
   flag: string
+  // Two-letter country code (as phones' connections report it, for "clubs in your country first") and the money
+  // every club in this country charges in. A new country needs both.
+  code: string
+  currency: 'nzd' | 'aud' | 'zar'
   regions: string[]
 }
 
@@ -40,9 +44,9 @@ export type Country = {
 // and Admin's venue picker, so the two never drift out of sync with each
 // other or with the regions actually used below.
 export const COUNTRIES: Country[] = [
-  { name: 'New Zealand', flag: '/flags/nz.svg', regions: ['Auckland', 'Wellington', 'Christchurch'] },
-  { name: 'South Africa', flag: '/flags/za.svg', regions: ['Nelspruit', 'Johannesburg', 'Cape Town', 'Durban', 'Pretoria'] },
-  { name: 'Australia', flag: '/flags/au.svg', regions: ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide'] },
+  { name: 'New Zealand', flag: '/flags/nz.svg', code: 'NZ', currency: 'nzd', regions: ['Auckland', 'Wellington', 'Christchurch'] },
+  { name: 'South Africa', flag: '/flags/za.svg', code: 'ZA', currency: 'zar', regions: ['Nelspruit', 'Johannesburg', 'Cape Town', 'Durban', 'Pretoria'] },
+  { name: 'Australia', flag: '/flags/au.svg', code: 'AU', currency: 'aud', regions: ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide'] },
 ]
 
 export const VENUES: Venue[] = [

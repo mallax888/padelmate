@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@/lib/supabase-server'
 import OnboardingFlow from '@/components/onboarding/OnboardingFlow'
+import { areaFromRequest } from '@/lib/your-area-server'
 import { liveClubSlugs } from '@/lib/live-clubs'
 import { INVITE_COOKIE, joinPathFor, safeNext } from '@/lib/return-to'
 import { CLUB_COOKIE, bookPathForCookie } from '@/lib/club-link'
@@ -31,5 +32,5 @@ export default async function OnboardingPage({ searchParams }: { searchParams: {
   if (typeof meta.ref_by === 'string' && typeof meta.ref_club === 'string') await recordReferral(meta.ref_by, meta.ref_club, session!.user.id).catch(() => null)
   // The mobile from the sign-up form (Google sign-ins have none, so they get the mobile step).
   const signupMobile = typeof session!.user.user_metadata?.phone === 'string' ? session!.user.user_metadata.phone as string : null
-  return <OnboardingFlow userId={session!.user.id} defaultName={profile?.full_name ?? ''} signupMobile={signupMobile} hasPhoto={!!(profile as any)?.avatar_url} liveSlugs={await liveClubSlugs()} />
+  return <OnboardingFlow userId={session!.user.id} defaultName={profile?.full_name ?? ''} signupMobile={signupMobile} hasPhoto={!!(profile as any)?.avatar_url} liveSlugs={await liveClubSlugs()} area={(({ country, city }) => ({ country, city }))(areaFromRequest(null))} />
 }
