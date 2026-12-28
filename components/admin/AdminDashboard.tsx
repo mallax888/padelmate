@@ -29,7 +29,7 @@ import MemberPlanDialog from '@/components/admin/MemberPlanDialog'
 import { effectivePlans, planOf, tierLabel, type PlanRow } from '@/lib/plan-rules'
 import RegularsSummaryCard from '@/components/admin/RegularsSummaryCard'
 import { ADMIN_TABS, FRONT_DESK_TABS } from '@/lib/view-mode'
-import { fromMinutes, weekBounds, type WeekHours } from '@/lib/venue-hours'
+import { fromMinutes, toMinutes, weekBounds, type WeekHours } from '@/lib/venue-hours'
 import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import type { UnpaidShareRow } from '@/lib/money-demand'
 import type { WaitDemand } from '@/lib/waitlist-rules'
@@ -39,6 +39,10 @@ import MoneyBubble, { moneyVars } from '@/components/ui/MoneyBubble'
 import { bookingKind, countChange, moneyChange, weekMoney, MONEY_HEX, type MoneyKind } from '@/lib/money-colours'
 import { splitOverdueShares } from '@/lib/money-demand'
 import type { ReportRow } from '@/lib/report-rules'
+import { walkInName } from '@/lib/walk-in'
+import MoveSheet from '@/components/admin/MoveSheet'
+import DayPhone from '@/components/admin/DayPhone'
+import { TELL_AFTER_MS, UNDO_MS, sameSpot, type Spot } from '@/lib/spot'
 import { WeekHero, WeekTile, StillOpen, type OpenTime } from '@/components/admin/WeekFull'
 import { weekCell, weekSummary, type WeekCell } from '@/lib/week-full'
 import type { WaitingNow } from '@/lib/waitlist'
@@ -1200,22 +1204,54 @@ function BoardView({
   // The web Board shows every booking as a status bubble: paid green, pending blue, open play grey, blocked red.
   const boardKind = (b: any): MoneyKind => b.status === 'blocked' ? 'loss' : publicBookingIdSet.has(b.id) ? 'none' : bookingKind(b.status)
 
-  const moveBooking = async (bookingId: string, changes: { newDate?: string; newCourtId?: string; newStartTime?: string }) => {
+  // Every move from the Board (dragged on a computer, or picked from the list) can be undone for a few seconds; only then
+  // are the players told. Moving the same game again inside that time still counts from where it first was.
+  const [movingGame, setMovingGame] = useState<string | null>(null)
+  const lastMove = useRef<{ id: string; was: Spot; at: number } | null>(null)
+  const spotOf = (b: any): Spot => ({ date: b.date, start: b.start_time.slice(0, 5), courtId: b.court_id })
+  const putAt = async (bookingId: string, to: Spot): Promise<boolean> => {
     setMoving(true)
-    const res = await fetch('/api/admin/reschedule-booking', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bookingId, ...changes }),
-    })
-    const data = await res.json()
+    const res = await fetch('/api/admin/reschedule-booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookingId, newDate: to.date, newCourtId: to.courtId, newStartTime: to.start, quiet: true }) }).catch(() => null)
+    const data = res ? await res.json().catch(() => ({})) : {}
     setMoving(false)
-    if (!res.ok) {
-      toast.error(data.error ?? 'Could not reschedule booking')
-      return
-    }
-    toast.success(data.told > 0 ? `Moved. ${data.told} ${data.told === 1 ? 'player' : 'players'} told.` : 'Moved')
+    if (!res?.ok) { toast.error(data.error ?? 'Could not move that game. Check your connection and try again.'); return false }
     router.refresh()
+    return true
   }
+  const announceMove = async (bookingId: string, from: Spot, to: Spot, players: boolean): Promise<boolean> => {
+    if (!await putAt(bookingId, to)) return false
+    const prev = lastMove.current, at = Date.now(), was = prev && prev.id === bookingId && at - prev.at < TELL_AFTER_MS ? prev.was : from
+    lastMove.current = { id: bookingId, was, at }
+    const id = `moved-${bookingId}`, court = venueCourts.find((c: any) => c.id === to.courtId)?.name ?? 'the new court'
+    // Put back where it started before anyone heard: there is nothing to tell.
+    const tell = !sameSpot(was, to)
+    const undo = async () => {
+      toast.dismiss(id)
+      // The message can stay up longer than the time to undo (resting on it holds it open). After that it is a new move.
+      if (tell && Date.now() - at > UNDO_MS + 1000) { await announceMove(bookingId, to, was, players); return }
+      if (await putAt(bookingId, was)) { lastMove.current = null; toast.success(tell && players ? 'Put back. Nobody was told.' : 'Put back') }
+    }
+    toast(<span className="flex items-center gap-3" data-testid="moved-toast">
+      <span><b className="block text-[14px] font-extrabold">Moved to {court}, {to.date === from.date ? '' : `${formatDateCompact(to.date)}, `}{fmtClock(to.start)}</b>{tell && players && <span className="block text-[12px]" style={{ color: 'var(--text-muted)' }}>We tell the players in a few seconds</span>}</span>
+      <button type="button" data-testid="undo-move" onClick={undo} className="text-[13.5px] font-extrabold px-2 shrink-0" style={{ minHeight: 44, color: 'var(--label-blue)' }}>Undo</button>
+    </span>, { id, duration: UNDO_MS })
+    if (!tell) return true
+    // Also tells anyone waiting for the time it left. Sent straight away and finished by the server, so closing the app doesn't stop the players being told.
+    fetch('/api/admin/reschedule-booking/tell', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookingId, was, to }) })
+      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error); if (d.told > 0) toast.success(`${d.told} ${d.told === 1 ? 'player' : 'players'} told`) })
+      .catch(() => { if (players && lastMove.current?.at === at) toast.error('The game moved, but we could not tell the players. Please let them know.') })
+    return true
+  }
+  const moveBooking = async (bookingId: string, changes: { newDate?: string; newCourtId?: string; newStartTime?: string }): Promise<boolean> => {
+    const b = bookings.find((x: any) => x.id === bookingId)
+    if (!b) return false
+    const here = spotOf(b), to: Spot = { date: changes.newDate ?? here.date, start: (changes.newStartTime ?? here.start).slice(0, 5), courtId: changes.newCourtId ?? here.courtId }
+    return sameSpot(here, to) ? false : announceMove(bookingId, here, to, b.status !== 'blocked' && !walkInName(b.notes))
+  }
+  const gameToMove = movingGame ? bookings.find((b: any) => b.id === movingGame) : null
+  // A game that is over stays where it was.
+  const canMove = (id: string) => { const b = bookings.find((x: any) => x.id === id); return !!b && b.status !== 'cancelled' && (b.date > today || (b.date === today && (b.end_time <= b.start_time || toMinutes(b.end_time) > clubNow))) }
+  const startMove = (id: string) => canMove(id) ? () => { setMovingGame(id); setRosterBooking(null) } : undefined
 
   // Was a local reimplementation of formatDate, character for character.
   const dayLabel = formatDate
@@ -1290,12 +1326,15 @@ function BoardView({
     ? dayLabel(weekDates[0]) + ' – ' + dayLabel(weekDates[6])
     : dayLabel(boardDate)
 
+  const dayGames = bookings.filter((b: any) => b.date === boardDate && b.status !== 'cancelled' && b.status !== 'blocked' && venueCourts.some((c: any) => c.id === b.court_id)).length
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {/* Said "Today's Bookings" over a month of October 2026. It now names
           whatever the view is actually showing. */}
-      {stats && <div className="pb-2">{stats}</div>}
-      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{viewMode === 'day' ? "Today's bookings" : viewMode === 'week' ? 'This week\u2019s bookings' : 'This month\u2019s bookings'}</p>
+      {/* On a phone the day itself comes first, with the club's numbers under it. */}
+      {stats && <div className={`pb-2 ${viewMode === 'day' ? 'order-last md:order-none' : ''}`}>{stats}</div>}
+      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{viewMode === 'day' ? <>{boardDate === today ? "Today's bookings" : 'Bookings that day'}<span className="md:hidden" data-testid="day-count"> · {dayGames} {dayGames === 1 ? 'game' : 'games'}</span></> : viewMode === 'week' ? 'This week\u2019s bookings' : 'This month\u2019s bookings'}</p>
       {/* One date control for Day, Week and Month, in the same place in all three: both arrows
           together on the left, stepping by whatever is on screen (a day, a week, a month), with
           the date beside them and a way back to now. Grid / List only applies to Day, so it sits
@@ -1329,8 +1368,9 @@ function BoardView({
         </div>
       </div>
 
+      {/* A phone steps by day with the arrows; the strip of days and Grid / List are for the wide screen. */}
       {viewMode === 'day' && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
           {/* Two days behind the selected one, four ahead, so yesterday is one tap. A fixed width
               keeps every pill the same size and the row from reflowing as the dates change. */}
           <div className="flex gap-2 flex-wrap">
@@ -1671,7 +1711,11 @@ function BoardView({
                 never going to fit. A court column is now several hundred
                 pixels wide, and a two-hour booking is one tall block rather
                 than a sliver. */}
-            <div className="bd-card" ref={dayCardRef} style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: 12, overflow: 'auto', maxHeight: '72vh' }}>
+            <div className="md:hidden">
+              <DayPhone courts={venueCourts} rows={bookings.filter((b: any) => b.date === boardDate && b.status !== 'cancelled')} fromHour={rowFrom} hours={TIME_ROWS.length} nowMin={boardDate === today && clubNow > 0 ? clubNow : null} look={cellAppearance} head={name => <CourtTile name={name} />}
+                onOpen={(b, court) => setRosterBooking({ id: b.id, title: `${court} · ${fmtClockRange(b.start_time, b.end_time)}`, subtitle: `${formatDate(boardDate)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}` })} />
+            </div>
+            <div className="bd-card hidden md:block" ref={dayCardRef} style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: 12, overflow: 'auto', maxHeight: '72vh' }}>
             {(() => {
               // A true timeline: every hour is HOUR_PX tall whatever is booked, and a booking is placed by its own start and
               // end, to the minute. (Table rows used to stretch around a booking that started on the half hour, so a 11:30
@@ -1847,6 +1891,7 @@ function BoardView({
               subtitle={rosterBooking.subtitle}
               currency={venueCurrency}
               onClose={() => setRosterBooking(null)}
+              onMove={startMove(rosterBooking.id)}
             />
           </div>
         )}
@@ -1861,8 +1906,13 @@ function BoardView({
             subtitle={rosterBooking.subtitle}
             currency={venueCurrency}
             onClose={() => setRosterBooking(null)}
+            onMove={startMove(rosterBooking.id)}
           />
         </div>
+      )}
+      {gameToMove && (
+        <MoveSheet key={gameToMove.id} booking={gameToMove} who={cellAppearance(gameToMove).label === 'Blocked' ? 'Blocked time' : gameToMove.profiles?.full_name ?? 'This game'} courts={venueCourts} bookings={bookings} week={week} today={today} nowMin={clubNow} busy={moving} onClose={() => setMovingGame(null)}
+          onMove={async to => { if (await moveBooking(gameToMove.id, { newDate: to.date, newCourtId: to.courtId, newStartTime: to.start })) { setMovingGame(null); if (viewMode === 'day') setBoardDate(to.date) } }} />
       )}
     </div>
   )

@@ -5,7 +5,7 @@ import { localDateStr } from '@/lib/utils'
 import { notifyWaitlistForSlot } from '@/lib/waitlist'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
-import { afterMove, outsideHours } from '@/lib/move-booking'
+import { afterMove, outsideHours, syncOpenPlay } from '@/lib/move-booking'
 
 // Staff-side counterpart to /api/reschedule-booking: that route is
 // member-facing, locked to the booking's own owner and a 24-hour notice
@@ -30,7 +30,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   }
 
-  const { bookingId, newDate, newCourtId, newStartTime } = await request.json()
+  // quiet: the Board tells the players itself a few seconds later (./tell), so a move can be undone first.
+  const { bookingId, newDate, newCourtId, newStartTime, quiet } = await request.json()
   if (!bookingId || (!newDate && !newCourtId && !newStartTime)) {
     return NextResponse.json({ error: 'Missing bookingId and at least one of newDate/newCourtId/newStartTime' }, { status: 400 })
   }
@@ -87,6 +88,11 @@ export async function POST(request: Request) {
   }
   if (!updated) {
     return NextResponse.json({ error: 'Booking not found, already cancelled, or outside your venue' }, { status: 400 })
+  }
+
+  if (quiet === true) {
+    await syncOpenPlay(admin, bookingId)
+    return NextResponse.json({ success: true })
   }
 
   // The time the booking left is free again: tell anyone waiting for it.
