@@ -7,6 +7,8 @@ import { notifyWaitlistForBookings } from '@/lib/waitlist'
 import { columnMissing, releaseOverdueRegularWeeks, sendRegularReminders } from '@/lib/regulars'
 import { processShareDeadlines } from '@/lib/shares'
 import { sendDueGiftCards } from '@/lib/gift-cards-server'
+import { dropUnpaidChanges } from '@/lib/change-booking'
+import { warnExpiringCredit } from '@/lib/wallet-server'
 import { getAppUrl } from '@/lib/env'
 import { withLink } from '@/lib/notify-links'
 import { sendPushToUser } from '@/lib/push'
@@ -81,6 +83,8 @@ export async function GET(request: Request) {
   // Gift cards whose day has come (the gift card job does this too; this catches any it missed).
   let giftsSent = 0
   try { giftsSent = await sendDueGiftCards(supabase, getAppUrl(request)) } catch (err) { console.error('Gift card step failed:', err) }
+  // Padel Wallet: credit held for a change nobody paid for goes back, and credit about to run out is mentioned once.
+  try { await dropUnpaidChanges(supabase); await warnExpiringCredit(supabase) } catch (err) { console.error('Wallet step failed:', err) }
 
   if (!staleBookings || staleBookings.length === 0) {
     return NextResponse.json({ released: 0, regulars, shares, giftsSent })

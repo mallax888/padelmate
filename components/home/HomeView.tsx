@@ -164,7 +164,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                       : <Avatars names={seatNames} size={28} />}
                     <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
                     <span className="ml-auto"><ChatButton bookingId={next.id} onTicket compact minHeight={36} testId="home-chat" /></span>
-                    <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-2.5 text-[13px] font-extrabold inline-flex items-center justify-center gap-[5px] whitespace-nowrap shrink-0" style={actStyle('edit', 36)}><ActIcon k="edit" color="#ffffff" /><span className="fit-word">Edit</span></Link>
+                    <Link href={`/mybookings?open=${next.id}`} aria-label="Change booking" className="rounded-full px-2.5 text-[13px] font-extrabold inline-flex items-center justify-center gap-[5px] whitespace-nowrap shrink-0" style={actStyle('edit', 36)}><ActIcon k="edit" color="#ffffff" /><span className="fit-word">Change</span></Link>
                   </FitRow>
                   <div className="grid grid-cols-2 gap-2">
                     {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket full minHeight={38} />}
@@ -212,7 +212,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 <div className="flex flex-wrap gap-2 mt-4">
                   <ChatButton bookingId={next.id} onTicket minHeight={38} testId="home-chat-desktop" />
                   {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket minHeight={38} testId="directions-desktop" />}
-                  <Link href="/mybookings" aria-label="Edit booking" className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" color="#ffffff" />Edit</Link>
+                  <Link href={`/mybookings?open=${next.id}`} aria-label="Change booking" className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" color="#ffffff" />Change</Link>
                   <CalendarButton booking={{ id: next.id, date: next.date, start_time: next.start_time, end_time: next.end_time ?? next.start_time }} courtLabel={next.courts?.name ?? 'Court'} venueAddress={nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : ''} onTicket minHeight={38} testId="add-to-calendar-desktop" />
                 </div>
               </div>

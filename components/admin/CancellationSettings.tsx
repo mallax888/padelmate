@@ -73,7 +73,7 @@ export default function CancellationSettings({ venueSlug, rule, rainRefund = nul
                 <span className="block text-[11px] mt-1.5 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>When rain is likely during an outdoor game, players are told the day before and can move indoors or to a drier time for free. Full refund also lets them cancel for their money back.</span>
               </div>
             )}
-            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-subtle)' }}>{afterText(r)} Half back means account credit to use on their next booking. Everyone else on a split booking is always refunded in full, and a booking you cancel yourself is always refunded in full.</p>
+            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-subtle)' }}>{afterText(r)} Half back means Padel Wallet credit to use on their next booking. Everyone else on a split booking is always refunded in full, and a booking you cancel yourself is always refunded in full.</p>
           </div>
         </>
       ) : <span className="block text-xs mt-1" style={muted}>Not switched on yet. Run the 037 database change first.</span>}

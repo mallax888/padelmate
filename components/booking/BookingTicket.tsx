@@ -106,7 +106,7 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
         )}
         {onEdit && (
           <button type="button" onClick={onEdit} aria-label="Change Your booking" className="text-[13px] font-extrabold rounded-full px-3.5 py-1.5 shrink-0"
-            style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>Edit</button>
+            style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>Change</button>
         )}
       </div>}
     </div>

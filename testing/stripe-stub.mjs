@@ -38,7 +38,7 @@ http.createServer(async (req, res) => {
   }
   // Refunds: always succeed; the test can list them at /test/refunds.
   if (req.method === 'POST' && url.pathname === '/v1/refunds') {
-    const p = parse(body), r = { id: `re_test_${++n}`, object: 'refund', status: 'succeeded', payment_intent: p.payment_intent }
+    const p = parse(body), r = { id: `re_test_${++n}`, object: 'refund', status: 'succeeded', payment_intent: p.payment_intent, amount: p.amount ? Number(p.amount) : null }
     refunds.push(r); res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(r))
   }
   if (req.method === 'GET' && url.pathname === '/test/refunds') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(refunds)) }

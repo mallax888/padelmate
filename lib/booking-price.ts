@@ -23,16 +23,21 @@ import { coachFrom, lessonPrice } from '@/lib/lessons'
 // booking and was open when the booking was made; otherwise the offer is dropped and
 // the price goes back to the normal one. The player gets the better of the offer and
 // their member discount, never both.
-export async function verifyAndCorrectBookingPrice(
-  admin: SupabaseClient<Database>,
-  bookingId: string,
-): Promise<{ verifiedPrice: number; userId: string | null; status: string; stripePaymentId: string | null } | null> {
+// Everything the price depends on, read once: then ask for the price on any court at any time (the booking's own, or
+// anywhere it could move to).
+export type Pricer = {
+  booking: { id: string; court_id: string; date: string; start_time: string; duration_minutes: number; price_nzd: number; user_id: string | null; status: string; stripe_payment_id: string | null }
+  court: any; claimedOffer: string | null; lesson: boolean
+  priceAt: (court: any, date: string, start: string) => { price: number; offerKept: boolean }
+}
+export async function loadPricer(admin: SupabaseClient<Database>, bookingId: string): Promise<Pricer | null> {
   const { data: booking } = await admin
     .from('bookings')
     .select('id, court_id, date, start_time, duration_minutes, price_nzd, user_id, status, stripe_payment_id')
     .eq('id', bookingId)
     .single()
   if (!booking) return null
+  const { data: court } = await admin.from('courts').select('id, price_per_hour, price_per_hour_peak, venue_slug').eq('id', booking.court_id).single()
 
   // A lesson: the coach's price for its length, never the court's rate, a member discount or an offer. (The column
   // only exists once the lessons database change has been run.)
@@ -40,68 +45,59 @@ export async function verifyAndCorrectBookingPrice(
   if (!lessonError && lessonRow?.coach_id) {
     const lesson = lessonRow.coaches ? lessonPrice(coachFrom({ ...lessonRow.coaches, id: lessonRow.coach_id }), booking.duration_minutes) : null
     if (lesson === null) return null
-    if (lesson !== Number(booking.price_nzd)) await admin.from('bookings').update({ price_nzd: lesson }).eq('id', bookingId)
-    return { verifiedPrice: lesson, userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id }
+    return { booking: booking as any, court, claimedOffer: null, lesson: true, priceAt: () => ({ price: lesson, offerKept: false }) }
   }
-
-  const { data: court } = await admin
-    .from('courts')
-    .select('id, price_per_hour, price_per_hour_peak, venue_slug')
-    .eq('id', booking.court_id)
-    .single()
   if (!court) return null
 
   // The member's plan at their home club (see lib/plan-rules.ts): its discount applies
   // to bookings at that club only. A database without club plans yet gives the
   // standard plans, as before.
+  const slug = (court as any).venue_slug as string
   let discount = 0
   if (booking.user_id) {
-    const { data: profile } = await admin
-      .from('profiles')
-      .select('membership_tier, home_venue_slug')
-      .eq('id', booking.user_id)
-      .single()
+    const { data: profile } = await admin.from('profiles').select('membership_tier, home_venue_slug').eq('id', booking.user_id).single()
     const home = (profile as any)?.home_venue_slug ?? null
     const rows = home ? await loadPlanRows(admin, [home]) : null
-    discount = memberDiscount(rows, { tier: profile?.membership_tier, homeSlug: home, bookingSlug: (court as any).venue_slug })
+    discount = memberDiscount(rows, { tier: profile?.membership_tier, homeSlug: home, bookingSlug: slug })
   }
-
-  const durationHours = booking.duration_minutes / 60
 
   // The offer the booking claims, if any. The column only exists once the offers
   // database change has been run, so a failed read just means "no offer".
-  let offerPercent: number | null = null
   const { data: claim, error: claimError } = await (admin as any).from('bookings').select('offer_id, created_at').eq('id', bookingId).maybeSingle()
   const claimedOffer: string | null = !claimError ? claim?.offer_id ?? null : null
-  if (claimedOffer) {
-    const { data: offer } = await (admin as any).from('court_offers').select('*').eq('id', claimedOffer).maybeSingle()
-    const venue = { venue_slug: (court as any).venue_slug as string }
-    if (offer && venue && offerValidForBooking(offer, {
-      createdAtMs: Date.parse(claim.created_at), venueSlug: venue.venue_slug, date: booking.date,
-      startMin: toMin(booking.start_time), durMin: booking.duration_minutes,
-    })) offerPercent = offer.discount_percent
-  }
+  const { data: offer } = claimedOffer ? await (admin as any).from('court_offers').select('*').eq('id', claimedOffer).maybeSingle() : { data: null }
 
   // Any price test the owner is trying at this club (Suggestions) applies here exactly as on the booking screen.
   // A booking made before a test started keeps the price it was made at.
   const madeAt = !claimError && claim?.created_at ? Date.parse(claim.created_at) : null
-  const tests = (await loadPriceTests(admin, [(court as any).venue_slug])).filter(t => madeAt == null || !t.created_at || Date.parse(t.created_at) <= madeAt)
+  const tests = (await loadPriceTests(admin, [slug])).filter(t => madeAt == null || !t.created_at || Date.parse(t.created_at) <= madeAt)
   // Last-minute deals (Ideas): booked within the last couple of hours before it starts. Worked out from when the
   // booking was really made, never from anything the browser says.
-  const slug = (court as any).venue_slug as string
-  const at = madeAt ?? Date.now()
-  const last = lastMinutePercent(await loadClubIdeas(admin, [slug]), slug, venueClock(slug, at).date,
-    venueInstant(booking.date, `${booking.start_time.slice(0, 5)}:00`, timezoneForVenueSlug(slug)).getTime(), at)
-  const lastWins = last != null && (offerPercent == null || last > offerPercent)
-  const { price: verifiedPrice, offerApplied } = priceWithOffer(
-    basePricePerHour(court as any, booking.date, booking.start_time.slice(0, 5), tests), durationHours, discount, lastWins ? last : offerPercent,
-  )
-
-  if (verifiedPrice !== booking.price_nzd) {
-    await admin.from('bookings').update({ price_nzd: verifiedPrice }).eq('id', bookingId)
+  const at = madeAt ?? Date.now(), ideas = await loadClubIdeas(admin, [slug]), madeOn = venueClock(slug, at).date
+  return {
+    booking: booking as any, court, claimedOffer, lesson: false,
+    priceAt: (c, date, start) => {
+      const offerPercent: number | null = offer && offerValidForBooking(offer, {
+        createdAtMs: Date.parse(claim.created_at), venueSlug: slug, date, startMin: toMin(start), durMin: booking.duration_minutes,
+      }) ? offer.discount_percent : null
+      const last = lastMinutePercent(ideas, slug, madeOn, venueInstant(date, `${start.slice(0, 5)}:00`, timezoneForVenueSlug(slug)).getTime(), at)
+      const lastWins = last != null && (offerPercent == null || last > offerPercent)
+      const { price, offerApplied } = priceWithOffer(basePricePerHour(c as any, date, start.slice(0, 5), tests), booking.duration_minutes / 60, discount, lastWins ? last : offerPercent)
+      return { price, offerKept: offerApplied && !lastWins }
+    },
   }
-  // An offer that did not end up applying is dropped, so results never count it.
-  if (claimedOffer && (!offerApplied || lastWins)) await (admin as any).from('bookings').update({ offer_id: null }).eq('id', bookingId)
+}
 
+export async function verifyAndCorrectBookingPrice(
+  admin: SupabaseClient<Database>,
+  bookingId: string,
+): Promise<{ verifiedPrice: number; userId: string | null; status: string; stripePaymentId: string | null } | null> {
+  const pricer = await loadPricer(admin, bookingId)
+  if (!pricer) return null
+  const { booking } = pricer
+  const { price: verifiedPrice, offerKept } = pricer.priceAt(pricer.court, booking.date, booking.start_time)
+  if (verifiedPrice !== Number(booking.price_nzd)) await admin.from('bookings').update({ price_nzd: verifiedPrice }).eq('id', bookingId)
+  // An offer that did not end up applying is dropped, so results never count it.
+  if (pricer.claimedOffer && !offerKept) await (admin as any).from('bookings').update({ offer_id: null }).eq('id', bookingId)
   return { verifiedPrice, userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id }
 }

@@ -25,6 +25,8 @@ import { syncClubs } from '@/lib/clubs-sync'
 import { settleGame } from '@/lib/find-game-server'
 import { markHirePaid } from '@/lib/hire-server'
 import { claimPaidSeat } from '@/lib/first-come-server'
+import { finishPaidChange } from '@/lib/change-booking'
+import { addCredit, tellWallet } from '@/lib/wallet-server'
 
 export async function POST(request: Request) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
@@ -268,6 +270,21 @@ export async function POST(request: Request) {
     } else if (type === 'tournament_entry' && session.metadata.entryId) {
       // A tournament entry fee: the player is in (or refunded, if the spot went while they paid). First delivery only.
       await markTournamentEntryPaid(supabase, session.metadata.entryId, session.payment_intent ?? null)
+    } else if (type === 'booking_change' && session.metadata.changeId) {
+      // The difference for a dearer time is paid: the booking moves now (or it is refunded, if that time has gone).
+      const r = await finishPaidChange(supabase, session.metadata.changeId, session.payment_intent ?? null)
+      if (r?.done) await syncReceiveMoneyToXero(supabase, appUrl, { amount: amountPaid, currency: paidCurrency, description: `${r.courtName} booking changed`, reference: `Change ${session.id}`, contactName: undefined, idempotencyKey: session.id })
+    } else if (type === 'wallet_pack' && userId && session.metadata.venueSlug) {
+      // A pack: the credit goes into their wallet, once however often this is delivered.
+      const { data: already } = await (supabase as any).from('gift_cards').select('id').eq('stripe_session_id', session.id).limit(1)
+      const credit = Number(session.metadata.creditCents) || 0
+      if (!already?.length) {
+        const ok = await addCredit(supabase, { userId, venueSlug: session.metadata.venueSlug, cents: credit, source: 'pack', paidCents: session.amount_total ?? 0, stripePaymentId: session.payment_intent ?? null, sessionId: session.id })
+        if (ok) {
+          await tellWallet(supabase, userId, 'Your pack is ready', `${formatPrice(credit / 100, paidCurrency)} to play with at ${getVenue(session.metadata.venueSlug).name}. It comes off your next booking by itself.`)
+          await syncReceiveMoneyToXero(supabase, appUrl, { amount: amountPaid, currency: paidCurrency, description: 'Padel Wallet pack', reference: `Pack ${session.id}`, contactName: undefined, idempotencyKey: session.id })
+        } else reportMoneyIssue('A pack was paid for but the credit could not be added', { userId, session: session.id, credit })
+      }
     } else if (type === 'gift_card' && session.metadata.giftCardId) {
       // A gift card bought for someone: paid now, sent now or on the day chosen (the scheduled job sends those).
       // Only the first delivery finds it unpaid, so a retry sends nothing twice.

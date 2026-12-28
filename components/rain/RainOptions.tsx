@@ -6,18 +6,17 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { fmtClock, fmtHour } from '@/lib/clock'
-import RescheduleModal from '@/components/booking/RescheduleModal'
+import type { CurrencyCode } from '@/lib/currency'
+import ChangeBooking from '@/components/booking/ChangeBooking'
 import type { WxHour } from '@/lib/weather'
-import type { WeekHours } from '@/lib/venue-hours'
 
 type Props = {
   booking: { id: string; courtId: string; date: string; start: string; duration: number; court: string; status: string }
-  venueName: string; outdoor: boolean
+  venueName: string; currency: CurrencyCode; today: string; outdoor: boolean
   rain: { pct: number; at: string; hours: WxHour[] } | null
   likely: boolean; isHost: boolean; hostName: string
   indoor: { id: string; name: string } | null
   dryDate: string | null; refundOn: boolean; choice: string | null
-  hours: WeekHours | null
 }
 
 const WARN = 'var(--amber-fill)'
@@ -134,8 +133,8 @@ export default function RainOptions(p: Props) {
       )}
 
       {moving && p.isHost && (
-        <RescheduleModal rain bookingId={b.id} courtId={b.courtId} courtLabel={b.court} venueName={p.venueName} durationMinutes={b.duration} bookingWindowDays={14}
-          hours={p.hours} onClose={() => setMoving(false)} onRescheduled={() => { setMoving(false); router.refresh() }} />
+        <ChangeBooking rain bookingId={b.id} venueName={p.venueName} currency={p.currency} today={p.today} startDate={b.date} windowDays={14}
+          onClose={() => setMoving(false)} onChanged={() => { setMoving(false); router.refresh() }} />
       )}
     </Shell>
   )

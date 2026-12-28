@@ -1,0 +1,116 @@
+'use client'
+// A player changes their booking: pick a day, tap a court beside a time, and see what it costs or gives back before
+// anything happens. The same list the club uses to move a game.
+import { useEffect, useState } from 'react'
+import toast from 'react-hot-toast'
+import Sheet from '@/components/ui/Sheet'
+import PayButton from '@/components/ui/PayButton'
+import MoneyBack, { type MoneyTo } from '@/components/wallet/MoneyBack'
+import { CourtTiles, DayPills, plusDays, shortDay } from '@/components/booking/CourtList'
+import { fromMinutes, toMinutes } from '@/lib/venue-hours'
+import { fmtClock, fmtClockRange } from '@/lib/clock'
+import { formatPrice, type CurrencyCode } from '@/lib/currency'
+import { changeWords, shortMoney } from '@/lib/wallet'
+import { giftToApply } from '@/lib/gift-cards'
+
+type Row = { start: string; courts: { id: string; cents: number }[] }
+type Day = { rows: Row[]; now: { date: string; start: string; courtId: string }; minutes: number; courts: { id: string; name: string; type: string | null }[]; paid: boolean; walletCents: number; cardCents: number }
+const MUTED = { color: 'var(--text-muted)' } as const
+
+export default function ChangeBooking({ bookingId, venueName, currency, today, startDate, windowDays, onClose, onChanged, rain = false }: {
+  bookingId: string; venueName: string; currency: CurrencyCode; today: string; startDate: string; windowDays: number; onClose: () => void; onChanged: () => void
+  // Moving because rain is likely: allowed whatever the notice, on the same court, and the price stays as it was. (Moving
+  // indoors is its own choice on that page.)
+  rain?: boolean
+}) {
+  const last = plusDays(today, windowDays), first = startDate > today ? startDate : today
+  const near = [first, plusDays(first, 1), plusDays(first, 2)].filter(d => d <= last)
+  const [date, setDate] = useState(first), [day, setDay] = useState<Day | null>(null), [failed, setFailed] = useState<string | null>(null), [tries, setTries] = useState(0)
+  const [picked, setPicked] = useState<{ start: string; court: string; cents: number } | null>(null), [early, setEarly] = useState(false), [step, setStep] = useState<'pick' | 'money'>('pick')
+  const [to, setTo] = useState<MoneyTo>('wallet'), [useWallet, setUseWallet] = useState(true), [busy, setBusy] = useState(false)
+  const money = (n: number) => shortMoney(formatPrice(n, currency))
+
+  useEffect(() => {
+    let on = true
+    setPicked(null); setEarly(false); setFailed(null)
+    fetch(`/api/reschedule-booking?bookingId=${bookingId}&date=${date}`).then(async r => { const d = await r.json().catch(() => ({})); if (!on) return; if (!r.ok) setFailed(d.error ?? 'Could not load the times.'); else setDay(rain ? { ...d, courts: d.courts.filter((c: any) => c.id === d.now.courtId), rows: d.rows.map((x: Row) => ({ ...x, courts: x.courts.filter(c => c.id === d.now.courtId).map(c => ({ ...c, cents: 0 })) })) } : d) })
+      .catch(() => { if (on) setFailed('Could not load the times. Check your connection.') })
+    return () => { on = false }
+  }, [bookingId, date, rain, tries])
+
+  const rows = (day?.rows ?? []).filter(r => r.courts.length > 0), old = day?.now.start ?? '00:00'
+  const later = rows.filter(r => r.start >= old), sooner = rows.length - later.length, show = early || later.length === 0 ? rows : later
+  const court = (id: string) => day?.courts.find(c => c.id === id)?.name ?? 'Court'
+  const label = picked ? `${date === day?.now.date ? '' : `${shortDay(date)}, `}${court(picked.court)}, ${fmtClock(picked.start)}` : ''
+  // Courts can have their own prices: one line when they all cost the same, the range when they don't.
+  const words = (r: Row) => { const all = r.courts.map(c => c.cents), lo = Math.min(...all), hi = Math.max(...all); return lo === hi ? { cents: lo, text: changeWords(lo, money) } : { cents: lo, text: picked?.start === r.start ? changeWords(picked.cents, money) : `${changeWords(lo, money)}, or ${changeWords(hi, money).toLowerCase()}` } }
+
+  const cents = picked?.cents ?? 0, fromWallet = cents > 0 && useWallet ? giftToApply(day?.walletCents ?? 0, cents) : 0, byCard = cents - fromWallet
+  const choose = cents < 0 && (day?.cardCents ?? 0) > 0
+
+  async function go(moneyTo: MoneyTo = to) {
+    if (!picked) return
+    setBusy(true)
+    const res = await fetch('/api/reschedule-booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookingId, newDate: date, newStartTime: picked.start, newCourtId: picked.court, agreedCents: cents, moneyTo, useWallet, ...(rain ? { rain: true } : {}) }) }).catch(() => null)
+    const d = res ? await res.json().catch(() => ({})) : {}
+    if (d.url) { window.location.href = d.url; return }
+    setBusy(false)
+    if (!res?.ok) {
+      toast.error(d.error ?? 'Could not change the booking. Check your connection and try again.', { duration: 6000 })
+      if (res?.status === 409) { setStep('pick'); setTries(n => n + 1) } // taken, or the price moved: show it as it is now
+      return
+    }
+    const back = Number(d.backCents) || 0
+    toast.success(<span data-testid="changed-toast"><b>Changed to {label}.</b>{back > 0 ? ` ${money(back / 100)} is ${d.backTo === 'card' ? 'on its way back to your card' : d.backTo === 'both' ? 'on its way back to your card and your Padel Wallet' : 'in your Padel Wallet'}.` : ''}</span>, { duration: 6000 })
+    if (d.refundFailed) toast.error('The money back could not be sent to your card automatically. Please get in touch and we will sort it out.', { duration: 9000 })
+    onChanged()
+  }
+
+  if (step === 'money' && picked) return (
+    <Sheet label={choose ? `${money(-cents / 100)} back` : `${money(cents / 100)} more`} title={choose ? 'Where should it go?' : 'Pay the difference'} sub={`${label} is ${choose ? `${money(-cents / 100)} cheaper` : `${money(cents / 100)} more than you paid`}.`}
+      onClose={onClose} onCancel={() => setStep('pick')} cancelText="Back" busy={busy} testId="change-money" {...(choose ? { action: 'Change booking', onAction: () => void go() } : {})}>
+      {choose
+        ? <MoneyBack to={to} onPick={setTo} club={venueName} partCard={(day?.cardCents ?? 0) < -cents ? money((day?.cardCents ?? 0) / 100) : null} />
+        : <>
+            {(day?.walletCents ?? 0) > 0 && giftToApply(day!.walletCents, cents) > 0 && (
+              <button type="button" role="switch" aria-checked={useWallet} onClick={() => setUseWallet(u => !u)} data-testid="change-wallet" className="w-full flex items-center justify-between gap-3 text-left rounded-[16px] p-4 mt-4" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
+                <span><span className="block text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>Use my Padel Wallet</span><span className="block text-[12.5px] mt-0.5" style={MUTED}>{money(day!.walletCents / 100)} to spend{fromWallet > 0 && byCard > 0 ? ` · ${money(byCard / 100)} left to pay` : ''}</span></span>
+                <span aria-hidden className="relative shrink-0 rounded-full" style={{ width: 46, height: 28, background: useWallet ? '#d4f53c' : 'var(--bg-base)', border: '1px solid var(--border)' }}><span className="absolute rounded-full" style={{ width: 20, height: 20, top: 3, left: useWallet ? 21 : 3, background: useWallet ? '#17240a' : 'var(--text-muted)' }} /></span>
+              </button>
+            )}
+            <div className="mt-4">{byCard > 0
+              ? <PayButton amount={formatPrice(byCard / 100, currency)} onClick={() => void go()} busy={busy} testId="change-pay" />
+              : <button type="button" onClick={() => void go()} disabled={busy} className="btn-main btn-main-lime disabled:opacity-60" style={{ borderRadius: 16, minHeight: 60, fontSize: 17 }} data-testid="change-pay-wallet">{busy ? 'Changing…' : 'Change it, paid from my wallet'}</button>}</div>
+            <p className="text-[12.5px] mt-3 text-center" style={MUTED}>Your booking stays where it is until this is paid.</p>
+          </>}
+    </Sheet>
+  )
+
+  return (
+    <Sheet label="Change booking" title="Tap a court" sub={day ? `Now ${court(day.now.courtId)}, ${shortDay(day.now.date)}, ${fmtClockRange(day.now.start, fromMinutes(toMinutes(day.now.start) + day.minutes))}` : venueName} onClose={onClose} testId="change-booking" busy={busy}
+      action={busy ? 'Changing…' : picked ? label : 'Change'} disabled={!picked} why={!picked && 'Tap a free court first'}
+      onAction={() => { if (!picked) return; if (picked.cents > 0 || (picked.cents < 0 && (day?.cardCents ?? 0) > 0)) setStep('money'); else void go('wallet') }}>
+      <DayPills near={near} date={date} min={today} max={last} onPick={setDate} testId="change-day" />
+      {failed ? <div className="mt-5"><p className="text-[13.5px]" style={MUTED}>{failed}</p><button type="button" onClick={() => setTries(n => n + 1)} className="text-[13px] font-extrabold" style={{ minHeight: 40, color: 'var(--label-blue)' }}>Try again</button></div>
+        : !day ? <p className="text-[13.5px] mt-5" style={MUTED}>Finding free courts…</p>
+        : rows.length === 0 ? <p className="text-[13.5px] mt-5" style={MUTED}>No court is free for {day.minutes} minutes that day. Try another day.</p> : (
+        <div className="mt-4" data-testid="change-list">
+          {!early && later.length > 0 && sooner > 0 && <button type="button" onClick={() => setEarly(true)} className="text-[13px] font-extrabold" style={{ minHeight: 40, color: 'var(--label-blue)' }}>Earlier times ›</button>}
+          <div className="flex justify-between text-[10.5px] font-extrabold uppercase pb-1.5" style={{ letterSpacing: '0.12em', ...MUTED }}><span>Start</span><span>Free courts</span></div>
+          {show.map(r => {
+            const w = words(r)
+            return (
+              <div key={r.start} className="flex items-center gap-2 py-2" style={{ borderTop: '1px solid var(--border)' }} data-testid="change-row" data-start={r.start}>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{fmtClock(r.start)}</span>
+                  <span className="block text-[11.5px] font-bold leading-tight" data-testid="change-price" style={{ color: w.cents < 0 ? 'var(--go-text)' : w.cents > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>{day.paid && !rain ? w.text : ''}</span>
+                </span>
+                <CourtTiles courts={day.courts} at={fmtClock(r.start)} free={r.courts.map(c => c.id)} picked={picked?.start === r.start ? picked.court : null} testId="change-court" onPick={id => setPicked({ start: r.start, court: id, cents: r.courts.find(c => c.id === id)!.cents })} />
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </Sheet>
+  )
+}

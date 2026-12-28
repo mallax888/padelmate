@@ -51,13 +51,14 @@ try {
       const p = await who('alice'); await visit(p, `/mybookings?open=${moving}`); await p.waitForTimeout(700)
       if (!await p.locator('[data-testid=booking-reschedule]:visible').count()) await p.locator('[data-testid=booking-row]', { hasText: /9:00/ }).first().click().catch(() => {})
       await p.locator('[data-testid=booking-reschedule]').first().click(); await p.waitForTimeout(700)
-      const x = p.locator('[data-testid=move-booking]'), at = t => x.getByRole('button', { name: t, exact: true })
-      await at('10:00 am').evaluate(e => e.click()); ok('Move: a taken time can\'t be picked', await at('10:00 am').getAttribute('aria-pressed') === 'false')
-      await at('12:00 pm').click()
-      await look(p, 'Move a booking', 'move-booking', [/MOVE BOOKING/i, /Pick a new time/, /Another day/, /Move to \w{3} 12:00 pm/])
-      await x.locator('input[type=date]').fill(day(5)); await p.waitForTimeout(700); ok('…any other day, through the calendar', !/Another day/.test(await x.innerText()))
-      await x.locator('[data-testid=move-day]').nth(1).click(); await p.waitForTimeout(700); await at('12:30 pm').click(); await x.locator('[data-testid=sheet-action]').click(); await p.waitForTimeout(1500)
-      ok('…and it moves the booking', sql(`select to_char(date, 'YYYY-MM-DD') || ' ' || left(start_time::text, 5) from bookings where id = '${moving}'`) === `${day(2)} 12:30`, sql(`select date || ' ' || start_time from bookings where id = '${moving}'`))
+      const x = p.locator('[data-testid=change-booking]'); await x.locator('[data-testid=change-row]').first().waitFor()
+      ok('Change: its own spot can\'t be picked', await x.locator('[data-start="09:00"] [data-testid=change-court]').first().isDisabled())
+      await x.locator('[data-start="12:00"] [data-testid=change-court]').nth(1).click()
+      await look(p, 'Change a booking', 'change-booking', [/CHANGE BOOKING/i, /Tap a court/, /More days/, /Court 2, 12:00 pm/])
+      await x.locator('input[type=date]').fill(day(10)); await p.waitForTimeout(700); ok('…any other day, through the calendar', !/More days/.test(await x.innerText()))
+      await x.locator('[data-testid=change-day]').nth(1).click(); await p.waitForTimeout(900); await x.locator('[data-start="12:30"] [data-testid=change-court]').first().click(); await x.locator('[data-testid=sheet-action]').click()
+      const more = p.locator('[data-testid=change-money] [data-testid=sheet-action]'); await p.waitForTimeout(900); if (await more.count()) { await more.click(); await p.waitForTimeout(1200) }
+      ok('…and it moves the booking', sql(`select to_char(date, 'YYYY-MM-DD') || ' ' || left(start_time::text, 5) from bookings where id = '${moving}'`) === `${day(7)} 12:30`, sql(`select date || ' ' || start_time from bookings where id = '${moving}'`))
     })(),
     (async () => { // 3 Skip a week
       const p = await who('alice'); await visit(p, '/mybookings'); const card = p.locator('[data-testid=regular-series]', { hasText: /2:00 pm/ }).first()

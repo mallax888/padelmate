@@ -1,6 +1,6 @@
 // Speed on a phone: Home and My bookings show without first downloading the database client (it follows just
 // after, for staying signed in and the bell), and what relies on it still works: the bell gets a new message
-// while the page is open, Reschedule opens, and Sign out signs you out.
+// while the page is open, Change booking opens, and Sign out signs you out.
 import { chromium, devices, open, visit, ok, done, BASE, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
@@ -31,7 +31,7 @@ if (!seen) { await visit(page, '/home'); await page.waitForTimeout(1500); await 
 ok('Bell: a new message shows', seen > 0)
 sql(`delete from public.notifications where message = '${msg}'`)
 
-// Reschedule (now loaded only when tapped) still opens.
+// Change booking (now loaded only when tapped) still opens.
 const d = sql(`select to_char((now() at time zone 'Pacific/Auckland')::date + 5, 'YYYY-MM-DD')`)
 sql(`delete from public.bookings where user_id = '${PEOPLE.alice.id}' and date = '${d}' and start_time = '07:00'`)
 sql(`insert into public.bookings (user_id, court_id, date, start_time, end_time, duration_minutes, price_nzd, status, payment_method)
@@ -41,7 +41,7 @@ await visit(page, '/mybookings'); await page.waitForTimeout(1000)
 await page.locator('[data-testid=booking-row]', { hasText: /7:00/ }).first().click().catch(() => {}); await page.waitForTimeout(500)
 await page.locator('[data-testid=booking-reschedule]').first().click().catch(() => {})
 await page.waitForTimeout(1500)
-ok('My bookings: Reschedule opens', await page.getByText('Pick a new time', { exact: true }).isVisible().catch(() => false))
+ok('My bookings: Change booking opens', await page.getByText('Tap a court', { exact: true }).isVisible().catch(() => false))
 await page.keyboard.press('Escape').catch(() => {})
 sql(`delete from public.bookings where user_id = '${PEOPLE.alice.id}' and date = '${d}' and start_time = '07:00'`)
 

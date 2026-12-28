@@ -10,8 +10,10 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import HireCard, { PickupLine } from '@/components/hire/HireCard'
-import { BallIcon, PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import { BallIcon, WalletIcon, PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
 import Sheet from '@/components/ui/Sheet'
+import MoneyBack, { type MoneyTo } from '@/components/wallet/MoneyBack'
+import { venueClock } from '@/lib/today'
 import { spotsLeftLine } from '@/lib/first-come'
 import { gearLine, type HireView } from '@/lib/hire-rules'
 import { cn, formatDate } from '@/lib/utils'
@@ -34,7 +36,7 @@ import ChatButton, { ChatUnread } from '@/components/chat/ChatButton'
 // The game's chat stays open a week after it (lib/chat.ts), for a rematch.
 const chatOpenFor = (b: { status: string; date: string }, past?: boolean) => b.status !== 'cancelled' && b.status !== 'blocked' && (!past || Date.now() - Date.parse(b.date + 'T00:00:00Z') < 8 * 864e5)
 import dynamic from 'next/dynamic'
-import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
+import { type VenueSettingsMap } from '@/lib/venue-settings'
 import { shareSchedule, shareStage, coverCents, bookerShareCents, friendShareCents } from '@/lib/share-rules'
 import { canSkipWeek, weekRows, upcomingWeeks, bookedWeekCount, weekdayPlural, seriesDates, type WeekRow } from '@/lib/regulars-rules'
 import PushRemindersPrompt from '@/components/ui/PushRemindersPrompt'
@@ -45,8 +47,8 @@ import PayButton from '@/components/ui/PayButton'
 import PastHistory from '@/components/booking/PastHistory'
 import { buildPastHistory, type PastOwn, type PastShare } from '@/lib/past-history'
 import { useBackCloses } from '@/lib/use-back-closes'
-// Only fetched when someone taps Reschedule (it brings the database client with it).
-const RescheduleModal = dynamic(() => import('@/components/booking/RescheduleModal'), { ssr: false })
+// Only fetched when someone taps Change booking.
+const ChangeBooking = dynamic(() => import('@/components/booking/ChangeBooking'), { ssr: false })
 
 interface BookingWithCourt {
   id: string
@@ -177,7 +179,7 @@ function paymentLabel(method: string, stripeId: string | null, notes?: string | 
   if (method === 'card' && stripeId) return { label: 'Paid', color: 'var(--brand-primary-text)' }
   if (method === 'card' && !stripeId) return { label: 'Payment pending', color: 'var(--text-muted)' }
   if (method === 'credits') return { label: 'Paid with credits', color: 'var(--brand-primary-text)' }
-  if (method === 'gift') return { label: 'Paid with gift credit', color: 'var(--brand-primary-text)' }
+  if (method === 'gift') return { label: 'Paid from Padel Wallet', color: 'var(--brand-primary-text)' }
   if (method === 'membership_allowance') return { label: 'Membership', color: 'var(--brand-primary-text)' }
   if (method === 'staff_block') return { label: 'Staff block', color: 'var(--text-muted)' }
   return { label: method, color: 'var(--text-muted)' }
@@ -631,7 +633,12 @@ function MyBookingsListInner({
   plan = null,
   openGone = null,
   hire = {},
+  walletOn = false,
+  walletCents = 0,
 }: {
+  /** Padel Wallet (083): whether it's there, and what's in it at their home club. */
+  walletOn?: boolean
+  walletCents?: number
   /** Racket and ball hire per game (078): what can be added, and what you've got. */
   hire?: Record<string, HireView>
   /** The game a link pointed at, if it has since been cancelled (?open=<id>). */
@@ -669,6 +676,14 @@ function MyBookingsListInner({
   // moment a reminder is obviously worth having, so the permission ask leans
   // on it rather than waiting to be found in the navbar.
   const justPaid = searchParams?.get('payment') === 'success' || searchParams?.get('split') === 'paid'
+  const changePaid = searchParams?.get('change') === 'done'
+  useEffect(() => {
+    if (!changePaid) return
+    // The booking moves a moment after the payment, so look again before saying where it is.
+    toast.success('Paid. Moving your booking now.', { id: 'change-done', duration: 6000 })
+    router.replace('/mybookings'); const t = setTimeout(() => router.refresh(), 1500)
+    return () => clearTimeout(t)
+  }, [changePaid]) // eslint-disable-line react-hooks/exhaustive-deps
   const hirePaid = searchParams?.get('hire') === 'paid'
   const joinedPaid = searchParams?.get('joined') === '1'
   useEffect(() => { if (joinedPaid) toast.success("You're in! Your spot is paid for.", { id: 'fc-joined', duration: 5000 }) }, [joinedPaid])
@@ -702,6 +717,7 @@ function MyBookingsListInner({
   // time zone, not the viewer's, so the server (UTC) and the player's phone always agree and the page does not
   // flip between "This week" and "Next week" while it loads.
   const homeSlug: string | null = (profile as any)?.home_venue_slug ?? null
+  const homeCurrency = currencyForRegion(VENUES.find(v => v.slug === homeSlug)?.region)
   const hasEnded = (date: string, endTime: string, venueSlug?: string | null) =>
     venueInstant(date, String(endTime), timezoneForVenueSlug(venueSlug ?? homeSlug)).getTime() <= now.getTime()
   const upcoming = bookings.filter(b => b.status !== 'cancelled' && !hasEnded(b.date, b.end_time, (b.courts as any)?.venue_slug))
@@ -730,6 +746,8 @@ function MyBookingsListInner({
     .filter(b => b.status !== 'cancelled')
     .sort((a, b) => (b.date + b.start_time).localeCompare(a.date + a.start_time))[0] ?? null
 
+  const [cancelAsk, setCancelAsk] = useState<{ body: string; club: string; resolve: (to: MoneyTo | null) => void } | null>(null)
+  const [cancelTo, setCancelTo] = useState<MoneyTo>('wallet')
   const handleCancel = async (id: string) => {
     const booking = bookings.find(b => b.id === id)
     if (!booking) return
@@ -759,24 +777,31 @@ function MyBookingsListInner({
       : ''
     const rule = rules[(booking.courts as any)?.venue_slug] ?? DEFAULT_RULE
     const outcome = cancelOutcome(hoursUntil, rule)
-    const giftNote = giftUsed > 0 && !giftOnly ? (outcome === 'full' ? ' The gift credit you used comes back too.' : outcome === 'half' ? ' Half the gift credit you used comes back too.' : '') : ''
+    const giftNote = giftUsed > 0 && !giftOnly ? (outcome === 'full' ? ' The wallet credit you used comes back too.' : outcome === 'half' ? ' Half the wallet credit you used comes back too.' : '') : ''
     const policy = (!isPaid
       ? 'No payment has been charged yet, so it is simply cancelled, with no charge or credit.'
       : giftOnly
-      ? (outcome === 'full' ? 'It is more than ' + hoursWord(rule.freeHours) + ' away, so your gift credit comes back in full.'
-        : outcome === 'half' ? 'It is less than ' + hoursWord(rule.freeHours) + ', so half your gift credit (' + formatPrice(giftUsed / 200, currency) + ') comes back.'
-        : 'It is less than ' + hoursWord(rule.freeHours) + ' away, so the club keeps the gift credit used and nothing comes back.')
+      ? (outcome === 'full' ? 'It is more than ' + hoursWord(rule.freeHours) + ' away, so it all goes back in your Padel Wallet.'
+        : outcome === 'half' ? 'It is less than ' + hoursWord(rule.freeHours) + ' away, so half of it (' + formatPrice(giftUsed / 200, currency) + ') goes back in your Padel Wallet.'
+        : 'It is less than ' + hoursWord(rule.freeHours) + ' away, so the club keeps the credit you used and nothing comes back.')
       : outcome === 'full'
-      ? 'It is more than ' + hoursWord(rule.freeHours) + ' away, so you get a full refund to your card within 5 to 10 business days.'
+      ? 'It is more than ' + hoursWord(rule.freeHours) + ' away, so you get ' + (walletOn ? 'all of it back.' : 'a full refund to your card within 5 to 10 business days.')
       : outcome === 'half'
-      ? 'It is less than ' + hoursWord(rule.freeHours) + ' away, so you get 50% back (' + formatPrice(yourShare * 0.5, currency) + ') as account credit.'
+      ? 'It is less than ' + hoursWord(rule.freeHours) + ' away, so half comes back (' + formatPrice(yourShare * 0.5, currency) + ') as credit in your Padel Wallet.'
       : 'It is less than ' + hoursWord(rule.freeHours) + ' away, so the club keeps the payment and nothing comes back.') + giftNote + othersNote
-    if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: policy, action: 'Cancel booking', keep: 'Keep it' }))) return
+    // It all comes back and some of it was paid by card: they say where it goes. Otherwise a plain "are you sure".
+    let moneyTo: MoneyTo = 'card'
+    if (walletOn && outcome === 'full' && (booking as any).stripe_payment_id) {
+      const picked = await new Promise<MoneyTo | null>(resolve => setCancelAsk({ body: policy, club: VENUES.find(v => v.slug === (booking.courts as any)?.venue_slug)?.name ?? 'the club', resolve }))
+      setCancelAsk(null)
+      if (!picked) return
+      moneyTo = picked
+    } else if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: policy, action: 'Cancel booking', keep: 'Keep it' }))) return
     setCancelling(id)
     const res = await fetch('/api/cancel-booking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bookingId: id }),
+      body: JSON.stringify({ bookingId: id, moneyTo }),
     })
     const data = await res.json()
     if (!res.ok) {
@@ -792,9 +817,11 @@ function MyBookingsListInner({
         : !data.isPaid
         ? 'Booking cancelled.' + othersRefunded
         : giftOnly
-        ? (giftBack > 0 ? 'Booking cancelled. ' + formatPrice(giftBack / 100, currency) + ' gift credit is back on your account.' : "Booking cancelled. Under the club's cancellation rule the gift credit was kept.") + othersRefunded
+        ? (giftBack > 0 ? 'Booking cancelled. ' + formatPrice(giftBack / 100, currency) + ' is back in your Padel Wallet.' : "Booking cancelled. Under the club's cancellation rule the credit was kept.") + othersRefunded
         : !isFree(data.hoursUntil, rule)
-        ? (data.creditAmount > 0 ? 'Booking cancelled. ' + formatPrice(data.creditAmount, currency) + ' credit added to your account.' : "Booking cancelled. Under the club's cancellation rule the payment was kept.") + othersRefunded
+        ? (data.creditAmount > 0 ? 'Booking cancelled. ' + formatPrice(data.creditAmount, currency) + ' is in your Padel Wallet.' : "Booking cancelled. Under the club's cancellation rule the payment was kept.") + othersRefunded
+        : data.walletCents > 0
+        ? 'Booking cancelled. ' + formatPrice((data.walletCents + giftBack) / 100, currency) + ' is in your Padel Wallet.' + othersRefunded
         : 'Booking cancelled. Full refund will appear on your card in 5-10 business days.' + othersRefunded
       if (data.refundFailed) {
         toast.error(message, { duration: 8000 })
@@ -820,6 +847,12 @@ function MyBookingsListInner({
 
   return (
     <div>
+      {cancelAsk && (
+        <Sheet label="Cancel booking" title="Cancel this booking?" onClose={() => cancelAsk.resolve(null)} cancelText="Keep it" action="Cancel booking" onAction={() => cancelAsk.resolve(cancelTo)} testId="cancel-money">
+          <p className="text-[14px] mt-3 leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-muted)' }}>{cancelAsk.body}</p>
+          <MoneyBack to={cancelTo} onPick={setCancelTo} club={cancelAsk.club} />
+        </Sheet>
+      )}
       {openGone && (
         <div className="rounded-2xl p-4 mb-6" data-testid="open-gone" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
           <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>This game was cancelled</div>
@@ -908,9 +941,9 @@ function MyBookingsListInner({
       )}
 
       {/* A quiet line for the two things worth knowing up top: credit to spend, and a paid plan. */}
-      {((profile?.credits ?? 0) > 0 || (mem.name && !/casual/i.test(String(mem.name)))) && (
+      {(walletCents > 0 || (mem.name && !/casual/i.test(String(mem.name)))) && (
         <div className="flex flex-wrap gap-2 mb-4 lg:hidden" data-testid="my-summary">
-          {(profile?.credits ?? 0) > 0 && <span className="text-xs font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--busy-amber)' }}>{formatPrice(profile?.credits ?? 0, currencyForRegion(VENUES.find(v => v.slug === homeSlug)?.region))} credit to spend</span>}
+          {walletCents > 0 && <Link href="/wallet" className="text-xs font-extrabold rounded-full px-3 inline-flex items-center gap-1.5" style={{ minHeight: 32, background: 'rgba(212,245,60,.14)', color: 'var(--lime-text)' }} data-testid="wallet-chip"><WalletIcon size={14} />{formatPrice(walletCents / 100, homeCurrency)} in your wallet</Link>}
           {mem.name && !/casual/i.test(String(mem.name)) && <span className="text-xs font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{mem.name} member</span>}
         </div>
       )}
@@ -920,7 +953,7 @@ function MyBookingsListInner({
       <SidePanelLayout panelFirstOnPhone anchor="[data-testid=regular-series], [data-testid=booking-row], [data-testid=joined-row], [data-testid=past-row]" panel={<>
         <div className="hidden lg:block">
           <PanelCard title="Your account" testId="my-account">
-            <PanelRow label="Credit to spend" value={formatPrice(profile?.credits ?? 0, currencyForRegion(VENUES.find(v => v.slug === homeSlug)?.region))} strong={(profile?.credits ?? 0) > 0 ? 'var(--brand-green)' : undefined} />
+            <PanelRow label="Padel Wallet" value={formatPrice(walletCents / 100, homeCurrency)} strong={walletCents > 0 ? 'var(--brand-green)' : undefined} />
             <PanelRow label="Membership" value={mem.name ? (/casual/i.test(String(mem.name)) ? 'Casual' : String(mem.name)) : 'Casual'} />
             <PanelRow label="Coming up" value={`${upcoming.length + upcomingJoined.length} ${upcoming.length + upcomingJoined.length === 1 ? 'game' : 'games'}`} />
             <PanelRow label="Played" value={`${pastCount} ${pastCount === 1 ? 'game' : 'games'}`} />
@@ -1005,7 +1038,7 @@ function MyBookingsListInner({
           {footerRule ? policySummary(footerRule) : 'Each club sets its own cancellation rule'} · <span style={{ color: 'var(--brand-primary-text)', fontWeight: 600 }}>Full policy</span>
         </summary>
         <div className="mt-2 pt-2 leading-relaxed mx-auto max-w-md" style={{ borderTop: '1px solid var(--border)' }}>
-          {footerRule ? policyDetail(footerRule) : 'The rule for each booking is shown when you cancel or reschedule it. Everyone else on a split booking is refunded in full, whatever the notice.'}
+          {footerRule ? policyDetail(footerRule) : 'The rule for each booking is shown when you cancel or change it. Everyone else on a split booking is refunded in full, whatever the notice.'}
         </div>
       </details>
     </div>
@@ -1014,7 +1047,7 @@ function MyBookingsListInner({
 
 function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, splits = [], bookingWindowDays = 14, stripeDashboardBase, venueSettings = {}, sharesOn = false, hire }: { hire?: HireView; sharesOn?: boolean; startOpen?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; stripeDashboardBase: string; venueSettings?: VenueSettingsMap }) {
   const router = useRouter()
-  // The court's clock, matching the server -- otherwise the Reschedule
+  // The court's clock, matching the server -- otherwise the Change
   // button offers itself on bookings the API will refuse, or hides on ones
   // it would allow.
   const bookingDateTime = venueInstant(
@@ -1064,7 +1097,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   const bookingCurrency = currencyForRegion(venue?.region)
 
   // Every upcoming booking used to be a full card with Directions, Add to
-  // calendar, Reschedule and Cancel on it, so three bookings filled the
+  // calendar, Change and Cancel on it, so three bookings filled the
   // screen with four copies of the same four buttons. The next game stays
   // open, because that is the one people come here to check; the rest are a
   // line each until you ask for more.
@@ -1109,18 +1142,9 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
     )
   }
 
-  const rescheduleModal = showReschedule && venue ? (
-    <RescheduleModal
-      bookingId={b.id}
-      courtId={b.court_id}
-      courtLabel={`${b.courts?.name} — ${b.courts?.type}`}
-      venueName={venue.name}
-      durationMinutes={b.duration_minutes}
-      bookingWindowDays={bookingWindowDays}
-      hours={weekFor(venueSettings, (b.courts as any)?.venue_slug ?? '')}
-      onClose={() => setShowReschedule(false)}
-      onRescheduled={() => { setShowReschedule(false); router.refresh() }}
-    />
+  const changeSheet = showReschedule && venue ? (
+    <ChangeBooking bookingId={b.id} venueName={venue.name} currency={currencyForRegion(venue.region)} today={venueClock(venue.slug, Date.now()).date} startDate={b.date} windowDays={bookingWindowDays}
+      onClose={() => setShowReschedule(false)} onChanged={() => { setShowReschedule(false); router.refresh() }} />
   ) : null
 
   // An opened booking is a set of tiles: the ticket across the top, then where, what you pay, the friends, sharing,
@@ -1200,7 +1224,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
               <AddToCalendarButton booking={b} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} full />
               {canReschedule && (
                 <button type="button" onClick={() => setShowReschedule(true)} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold" data-testid="booking-reschedule"
-                  style={{ background: 'var(--bg-raised)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' }}>Reschedule</button>
+                  style={{ background: 'var(--bg-raised)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' }}>Change booking</button>
               )}
               {canCancel && (
                 <button type="button" onClick={onCancel} disabled={cancelling} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold disabled:opacity-60" data-testid="booking-cancel"
@@ -1210,7 +1234,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           )}
           {(canReschedule || canCancel) && (
             <p className="col-span-2 text-center text-[11.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-              {[canReschedule ? 'Reschedule: no charge' : null, canCancel ? `Cancel: ${!isPaid ? 'no charge' : isLateCancel ? (rule.after === 'half' ? '50% back as credit' : 'no refund') : 'full refund'}` : null].filter(Boolean).join(' · ')}
+              {[canReschedule ? 'Change: pay only a price difference' : null, canCancel ? `Cancel: ${!isPaid ? 'no charge' : isLateCancel ? (rule.after === 'half' ? 'half back as wallet credit' : 'no refund') : 'full refund'}` : null].filter(Boolean).join(' · ')}
             </p>
           )}
 
@@ -1289,7 +1313,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           )}
 
         </div>
-        {rescheduleModal}
+        {changeSheet}
       </div>
     )
   }
@@ -1422,9 +1446,9 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                 className="btn btn-sm w-full sm:w-auto justify-center"
                 style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', border: '1px solid var(--brand-primary)', fontWeight: 600 }}
               >
-                Reschedule
+                Change booking
               </button>
-              <span className="text-xs text-center" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>No charge</span>
+              <span className="text-xs text-center" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Any price difference</span>
             </div>
           )}
           {canCancel && (
@@ -1432,7 +1456,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
               <button className="btn btn-danger btn-sm w-full sm:w-auto justify-center" onClick={onCancel} disabled={cancelling}>
                 {cancelling ? '…' : 'Cancel'}
               </button>
-              <span className="text-xs text-center" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{!isPaid ? 'No charge' : isLateCancel ? (rule.after === 'half' ? '50% credit' : 'No refund') : 'Full refund'}</span>
+              <span className="text-xs text-center" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{!isPaid ? 'No charge' : isLateCancel ? (rule.after === 'half' ? 'Half as credit' : 'No refund') : 'Full refund'}</span>
             </div>
           )}
         </div>
@@ -1457,7 +1481,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           ))}
         </div>
       )}
-      {rescheduleModal}
+      {changeSheet}
     </div>
   )
 }

@@ -65,7 +65,7 @@ export function giftReport(cards: GiftSoldCard[], uses: GiftUseRow[], range: { f
   const sold = cards.filter(c => inRange(c.paidOn))
   const used = uses.filter(u => u.status === 'used' && inRange(u.usedOn))
   const spent = new Map<string, number>()
-  for (const u of uses) if (u.status === 'used' || u.status === 'held') spent.set(u.cardId, (spent.get(u.cardId) ?? 0) + u.cents)
+  for (const u of uses) if (u.status === 'used' || u.status === 'held' || u.status === 'sent') spent.set(u.cardId, (spent.get(u.cardId) ?? 0) + u.cents)
   const owed = cards.filter(c => !c.expiresOn || c.expiresOn >= today).reduce((s, c) => s + Math.max(0, c.cents - (spent.get(c.id) ?? 0)), 0)
   return {
     soldCents: sold.reduce((s, c) => s + c.cents, 0), soldCount: sold.length,

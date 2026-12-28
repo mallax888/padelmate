@@ -4,6 +4,8 @@ import { prepayReady } from '@/lib/regulars'
 import { createServerClient } from '@/lib/supabase-server'
 import Link from 'next/link'
 import MyBookingsList from '@/components/booking/MyBookingsList'
+import { walletReady } from '@/lib/wallet-server'
+import { giftBalanceAt } from '@/lib/gift-cards-server'
 import { loadRules } from '@/lib/cancellation-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { stripeDashboardBase } from '@/lib/stripe'
@@ -112,6 +114,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
   // Their plan at their home club: its name, and how many days ahead they can book.
   const home: string | null = (profile as any)?.home_venue_slug ?? null
   const mp = home ? planOf(effectivePlans(await loadPlanRows(supabase as any, [home]), home), (profile as any)?.membership_tier) : null
+  const [walletOn, walletCents] = await Promise.all([walletReady(createAdminClient()), home ? giftBalanceAt(createAdminClient(), session!.user.id, home) : Promise.resolve(0)])
   const memberPlan = mp ? { name: mp.name, windowDays: mp.windowDays } : null
 
   return (
@@ -123,7 +126,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
         </div>
         <Link href="/book" data-testid="new-booking" aria-label="New booking" className="shrink-0 rounded-full px-4 text-[13px] font-extrabold inline-flex items-center" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>+ New</Link>
       </div>
-      <MyBookingsList openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
+      <MyBookingsList walletOn={walletOn} walletCents={walletCents} openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
     </div>
   )
 }

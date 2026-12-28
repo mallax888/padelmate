@@ -17,7 +17,7 @@ export default async function DeleteAccountPage() {
       <UL>
         <li><B>Removed:</B> your name, nickname, email, mobile, photo, notifications, alerts and your place on any ladder.</li>
         <li><B>Closed:</B> your login. You won&apos;t be able to sign in again with this account.</li>
-        <li><B>Lost:</B> any account credit, gift card balance or membership you have left. They can&apos;t be refunded once the account is gone.</li>
+        <li><B>Lost:</B> anything left in your Padel Wallet, and any membership. They can&apos;t be refunded once the account is gone.</li>
         <li><B>Kept, without your name:</B> past bookings and payments (tax law needs them for 7 years) and match results other players&apos; history uses. They show as &quot;Deleted player&quot;.</li>
       </UL>
       <H2>Before you start</H2>

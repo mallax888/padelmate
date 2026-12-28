@@ -138,7 +138,7 @@ export default function MembershipPanel({
       {giftLines.length > 0 && (
         <div className="mb-6">
           <GiftBalances lines={giftLines} />
-          <a href="/gift" className="inline-block text-[12.5px] font-bold mt-2" style={{ color: 'var(--brand-primary-text)' }}>Gift cards ›</a>
+          <a href="/wallet" className="inline-block text-[12.5px] font-bold mt-2" style={{ color: 'var(--brand-primary-text)' }}>Padel Wallet ›</a>
         </div>
       )}
 
