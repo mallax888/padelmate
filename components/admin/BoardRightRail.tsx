@@ -13,7 +13,7 @@ type Slice = { label: string; count: number; color: string }
 // segments. Same category colours as the Board grid itself (see
 // AdminDashboard's cellAppearance) so this reads as one consistent system
 // rather than an unrelated chart palette.
-function Donut({ slices, total }: { slices: Slice[]; total: number }) {
+function Donut({ slices, total, games }: { slices: Slice[]; total: number; games: number }) {
   const size = 120
   const strokeWidth = 16
   const r = (size - strokeWidth) / 2
@@ -34,7 +34,7 @@ function Donut({ slices, total }: { slices: Slice[]; total: number }) {
           return el
         })}
       </g>
-      <text x={size / 2} y={size / 2 - 4} textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--text-primary)">{total}</text>
+      <text x={size / 2} y={size / 2 - 4} textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--text-primary)">{games}</text>
       <text x={size / 2} y={size / 2 + 14} textAnchor="middle" fontSize="10" fill="var(--text-subtle)">bookings</text>
     </svg>
   )
@@ -77,7 +77,7 @@ export default function BoardRightRail({
       <div className="rounded-2xl p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
         <CardHeading>{overviewLabel}</CardHeading>
         <div className="flex items-center gap-4">
-          <Donut slices={slices} total={total} />
+          <Donut slices={slices} total={total} games={todayCounts.regular + todayCounts.openPlay} />
           <div className="space-y-2 flex-1 min-w-0">
             {slices.map(s => (
               <div key={s.label} className="flex items-center gap-2 text-xs">

@@ -14,7 +14,7 @@ import { ADMIN_TABS, canOpenTab, homePathFor, seesMoney } from '@/lib/view-mode'
 import { currentMode } from '@/lib/view-mode-server'
 import { loadVenueSettings } from '@/lib/venue-settings'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { loadWaitlistDemand } from '@/lib/waitlist'
+import { loadWaitlistDemand, loadWaitingNow } from '@/lib/waitlist'
 import { loadOfferRows } from '@/lib/offers'
 import { loadPlanRows } from '@/lib/club-plans'
 import { loadCostsFor } from '@/lib/running-costs-server'
@@ -178,6 +178,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     loadPlanRows(createAdminClient(), scopeSlugs),
     loadVenueSettings(supabase),
     isOwner ? loadCostsFor(createAdminClient(), scopeSlugs) : Promise.resolve(null),
+    loadWaitingNow(createAdminClient(), scopeSlugs),
   ])
   extrasP.catch(() => {})
 
@@ -198,7 +199,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   // Owners only: how many people waited for full times (null hides the card), the offers they have sent and what came of them
   // (null hides the Fill it buttons), the membership plans for the clubs this person covers (null before the club plans change),
   // and the clubs' opening hours.
-  const [waitDemand, offers, plans, venueSettings, runningCosts] = await extrasP
+  const [waitDemand, offers, plans, venueSettings, runningCosts, waitingNow] = await extrasP
 
   const publicBookingIds = (openMatchRows ?? []).map((m: any) => m.booking_id as string)
 
@@ -237,6 +238,6 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   const initialVenue = pickable.length ? await pickAdminClub(pickable, { wanted: searchParams?.venue, managed: managedVenueSlug, home: (profile as any).home_venue_slug }) : undefined
 
   return (
-    <AdminDashboard bookings={withWalkInNames(isOwner ? (bookings ?? []) : (bookings ?? []).map((b: any) => ({ ...b, price_nzd: 0 })))} canSeeMoney={isOwner} members={members ?? []} courts={courts ?? []} managedVenueSlug={managedVenueSlug} managedCountry={managedCountry} analytics={analytics} courtPerfBookings={courtPerfBookings} creditTransactions={creditTransactions} reportBookings={isOwner ? (reportRows ?? []) : []} publicBookingIds={publicBookingIds} unpaidShares={unpaidShares} waitDemand={waitDemand} offers={offers} plans={plans} venueSettings={venueSettings} runningCosts={runningCosts} initialTab={(ADMIN_TABS as readonly string[]).includes(searchParams?.tab ?? '') ? (searchParams!.tab as typeof ADMIN_TABS[number]) : undefined} initialVenue={initialVenue} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} todayStr={initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()} staffName={(profile as any).nickname ?? (profile as any).full_name ?? null} />
+    <AdminDashboard waitingNow={waitingNow} bookings={withWalkInNames(isOwner ? (bookings ?? []) : (bookings ?? []).map((b: any) => ({ ...b, price_nzd: 0 })))} canSeeMoney={isOwner} members={members ?? []} courts={courts ?? []} managedVenueSlug={managedVenueSlug} managedCountry={managedCountry} analytics={analytics} courtPerfBookings={courtPerfBookings} creditTransactions={creditTransactions} reportBookings={isOwner ? (reportRows ?? []) : []} publicBookingIds={publicBookingIds} unpaidShares={unpaidShares} waitDemand={waitDemand} offers={offers} plans={plans} venueSettings={venueSettings} runningCosts={runningCosts} initialTab={(ADMIN_TABS as readonly string[]).includes(searchParams?.tab ?? '') ? (searchParams!.tab as typeof ADMIN_TABS[number]) : undefined} initialVenue={initialVenue} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} todayStr={initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()} staffName={(profile as any).nickname ?? (profile as any).full_name ?? null} />
   )
 }
