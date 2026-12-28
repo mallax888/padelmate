@@ -38,8 +38,10 @@ export default function BookingRosterModal({
   subtitle,
   currency,
   onClose,
+  onMove,
   inline = false,
 }: {
+  onMove?: () => void // left out for a game that is over
   bookingId: string
   title: string
   subtitle: string
@@ -136,7 +138,7 @@ export default function BookingRosterModal({
 
   return (
     // Beside the board on a wide screen; on a phone, the app's usual pop-up from the bottom.
-    <Shell inline={inline} onClose={onClose} title={title} sub={subtitle}>
+    <Shell inline={inline} onClose={onClose} onMove={onMove} title={title} sub={subtitle}>
         <div className={`rounded-[18px] ${inline ? 'px-3' : 'px-3.5'} mt-4`} style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid="roster-list">
           {error ? (
             <div className="px-3 py-6 text-sm text-center" style={{ color: 'var(--text-subtle)' }}>{error}</div>
@@ -238,8 +240,8 @@ export default function BookingRosterModal({
 }
 
 // Docked beside the board it is a card in the page, with its own heading; otherwise the app's pop-up.
-function Shell({ inline, onClose, title, sub, children }: { inline: boolean; onClose: () => void; title: string; sub: string; children: React.ReactNode }) {
-  if (!inline) return <PopUp label="Booking details" title={title} sub={sub} onClose={onClose} cancelText="Done" phoneOnly testId="booking-details">{children}</PopUp>
+function Shell({ inline, onClose, onMove, title, sub, children }: { inline: boolean; onClose: () => void; onMove?: () => void; title: string; sub: string; children: React.ReactNode }) {
+  if (!inline) return <PopUp label="Booking details" title={title} sub={sub} onClose={onClose} cancelText="Done" action={onMove ? 'Move this game' : undefined} onAction={onMove} phoneOnly testId="booking-details">{children}</PopUp>
   return (
     <div className="rounded-[22px] w-full p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="booking-details">
       <div className="flex items-start justify-between gap-3">
@@ -251,6 +253,7 @@ function Shell({ inline, onClose, title, sub, children }: { inline: boolean; onC
         <button type="button" onClick={onClose} aria-label="Close" className="shrink-0 inline-flex items-center justify-center rounded-[11px] text-[15px] font-black" style={{ width: 34, height: 34, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>✕</button>
       </div>
       {children}
+      {onMove && <button type="button" onClick={onMove} data-testid="move-this" className="btn-main btn-main-lime mt-4" style={{ borderRadius: 14 }}>Move this game</button>}
     </div>
   )
 }

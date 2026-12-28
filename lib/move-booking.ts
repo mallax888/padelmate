@@ -8,8 +8,7 @@ import { withLink } from '@/lib/notify-links'
 import { sendPushToUser } from '@/lib/push'
 import { postUpdate } from '@/lib/chat-server'
 import { walkInName } from '@/lib/walk-in'
-
-export type Spot = { date: string; start: string; courtId: string }
+import type { Spot } from '@/lib/spot'
 
 // Why a booking can't go there, in words for the person moving it; null when it can.
 export async function outsideHours(admin: any, slug: string, date: string, start: string, minutes: number): Promise<string | null> {
@@ -20,12 +19,19 @@ export async function outsideHours(admin: any, slug: string, date: string, start
   return null
 }
 
+// The Open play listing follows its booking.
+export async function syncOpenPlay(admin: any, bookingId: string): Promise<void> {
+  const { data: b } = await admin.from('bookings').select('court_id, date, start_time, end_time').eq('id', bookingId).maybeSingle()
+  if (b) await admin.from('open_matches').update({ date: b.date, start_time: b.start_time, end_time: b.end_time, court_id: b.court_id }).eq('booking_id', bookingId)
+}
+
 // After the booking itself has moved. Best effort: the move stands even if telling someone fails.
 export async function afterMove(admin: any, bookingId: string, was: Spot, moverId: string, byClub: boolean, quietInChat = false): Promise<number> {
   try {
     const { data: b } = await admin.from('bookings').select('id, user_id, court_id, date, start_time, end_time, status, notes, courts(name)').eq('id', bookingId).maybeSingle()
     if (!b || b.status === 'blocked') return 0
-    const { data: match } = await admin.from('open_matches').update({ date: b.date, start_time: b.start_time, end_time: b.end_time, court_id: b.court_id }).eq('booking_id', bookingId).select('id').maybeSingle()
+    await syncOpenPlay(admin, bookingId)
+    const { data: match } = await admin.from('open_matches').select('id').eq('booking_id', bookingId).maybeSingle()
     if (b.date === was.date && b.start_time.slice(0, 5) === was.start.slice(0, 5) && b.court_id === was.courtId) return 0
     const [{ data: shares }, { data: seats }, { data: oldCourt }] = await Promise.all([
       admin.from('booking_splits').select('user_id').eq('booking_id', bookingId).in('status', ['pending', 'paid']),
