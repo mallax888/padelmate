@@ -3,6 +3,9 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { localDateStr } from '@/lib/utils'
 import { notifyWaitlistForSlot } from '@/lib/waitlist'
+import { loadTeamCaller } from '@/lib/team-server'
+import { covers } from '@/lib/team'
+import { afterMove, outsideHours } from '@/lib/move-booking'
 
 // Staff-side counterpart to /api/reschedule-booking: that route is
 // member-facing, locked to the booking's own owner and a 24-hour notice
@@ -34,10 +37,13 @@ export async function POST(request: Request) {
 
   const { data: current } = await supabase
     .from('bookings')
-    .select('date, court_id, start_time, duration_minutes')
+    .select('date, court_id, start_time, duration_minutes, status, courts(venue_slug)')
     .eq('id', bookingId)
     .maybeSingle()
-  if (!current) {
+  // Someone on a club's team can also read their own games at other clubs, so the club is checked as well.
+  const caller = await loadTeamCaller()
+  const slug = (current as any)?.courts?.venue_slug
+  if (!current || !caller || !slug || !covers(caller.reach, { kind: 'club', venueSlug: slug })) {
     return NextResponse.json({ error: 'Booking not found or outside your venue' }, { status: 404 })
   }
 
@@ -47,6 +53,16 @@ export async function POST(request: Request) {
   }
   const finalCourtId = newCourtId ?? current.court_id
   const finalStartTime = newStartTime ? `${newStartTime.slice(0, 5)}:00` : current.start_time
+  const admin = createAdminClient()
+  if (newCourtId && newCourtId !== current.court_id) {
+    const { data: court } = await admin.from('courts').select('venue_slug').eq('id', newCourtId).maybeSingle()
+    if ((court as any)?.venue_slug !== slug) return NextResponse.json({ error: 'That court is at another club.' }, { status: 400 })
+  }
+  // Blocked time can sit anywhere; a game has to fit in opening hours.
+  if (current.status !== 'blocked') {
+    const closed = await outsideHours(admin, slug, finalDate, finalStartTime, current.duration_minutes)
+    if (closed) return NextResponse.json({ error: closed }, { status: 400 })
+  }
   const [h, m] = finalStartTime.slice(0, 5).split(':').map(Number)
   const endTotal = h * 60 + m + current.duration_minutes
   const finalEndTime = `${String(Math.floor(endTotal / 60)).padStart(2, '0')}:${String(endTotal % 60).padStart(2, '0')}:00`
@@ -74,9 +90,12 @@ export async function POST(request: Request) {
   }
 
   // The time the booking left is free again: tell anyone waiting for it.
-  await notifyWaitlistForSlot(createAdminClient(), {
+  await notifyWaitlistForSlot(admin, {
     courtId: current.court_id, date: current.date, startTime: current.start_time, durationMinutes: current.duration_minutes,
   })
 
-  return NextResponse.json({ success: true })
+  // The Play page follows, and the players are told.
+  const told = await afterMove(admin, bookingId, { date: current.date, start: current.start_time, courtId: current.court_id }, session.user.id, true)
+
+  return NextResponse.json({ success: true, told })
 }

@@ -1213,7 +1213,7 @@ function BoardView({
       toast.error(data.error ?? 'Could not reschedule booking')
       return
     }
-    toast.success('Booking moved')
+    toast.success(data.told > 0 ? `Moved. ${data.told} ${data.told === 1 ? 'player' : 'players'} told.` : 'Moved')
     router.refresh()
   }
 
@@ -1588,7 +1588,7 @@ function BoardView({
                             const look = cellAppearance(b)
                             return b.status === 'blocked'
                               ? <span key={b.id} className="text-center rounded-[7px] text-[10.5px] font-bold py-[3px]" style={{ background: look.background, color: look.color }}>Blocked</span>
-                              : <button key={b.id} type="button" data-testid="week-chip" className="rounded-[7px] text-[10.5px] font-extrabold whitespace-nowrap" style={{ minHeight: rows.length === 1 ? 34 : 24, background: look.background, color: look.color }} aria-label={`${look.label}, ${fmtClockRange(b.start_time, b.end_time)}. See the booking`}
+                              : <button key={b.id} type="button" data-testid="week-chip" className="rounded-[7px] text-[10.5px] max-[350px]:text-[8.5px] max-[350px]:tracking-tight font-extrabold whitespace-nowrap px-0" style={{ minHeight: rows.length === 1 ? 34 : 24, background: look.background, color: look.color }} aria-label={`${look.label}, ${fmtClockRange(b.start_time, b.end_time)}. See the booking`}
                                   onClick={() => setRosterBooking({ id: b.id, title: `${court.name} · ${fmtClockRange(b.start_time, b.end_time)}`, subtitle: `${formatDate(d)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}` })}>{fmtClock(b.start_time)}</button>
                           })}
                         </span>
