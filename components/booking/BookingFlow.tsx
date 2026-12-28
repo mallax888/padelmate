@@ -1,6 +1,7 @@
 'use client'
 
 import { BallIcon, PinIcon, RepeatIcon } from '@/components/ui/Icons'
+import Glyph from '@/components/ui/Glyph'
 import { whyNot } from '@/lib/why'
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
@@ -1211,7 +1212,7 @@ export default function BookingFlow({
           ))}
             <div className="rounded-2xl lg:rounded-[20px] p-3 lg:p-5 flex flex-col items-center justify-center lg:justify-start gap-1.5 lg:gap-3 min-h-[112px] lg:min-h-[180px] bg-[var(--bg-base)] lg:bg-[var(--bg-surface)]"
               style={{ border: '1px dashed var(--border)', position: 'relative', cursor: 'default' }}>
-              <div className="text-[26px] lg:text-4xl leading-none">🌍</div>
+              <div className="text-[26px] lg:text-4xl leading-none"><Glyph name="globe" /></div>
               <div className="text-sm lg:text-lg font-bold text-center" style={{ color: 'var(--text-muted)' }}>New country</div>
               <div className="text-xs text-center px-2 py-1 rounded-full font-semibold" style={{ background: 'var(--amber-muted)', color: 'var(--busy-amber)' }}>Coming soon</div>
               
@@ -1255,7 +1256,7 @@ export default function BookingFlow({
             )
           })}
           <div className="flex items-center justify-center gap-3 rounded-[20px] px-4 py-3 bg-[var(--bg-surface)]" style={{ border: '1px dashed var(--border)', cursor: 'default' }}>
-            <span className="text-[22px] leading-none" aria-hidden>🌍</span>
+            <span className="text-[22px] leading-none" aria-hidden><Glyph name="globe" /></span>
             <span className="text-[15px] font-bold" style={{ color: 'var(--text-muted)' }}>New country</span>
             <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ background: 'var(--amber-muted)', color: 'var(--busy-amber)' }}>Coming soon</span>
           </div>
@@ -1441,7 +1442,7 @@ export default function BookingFlow({
           </div>
           {venue && date && offers.some(o => o.venue_slug === venue.slug && o.date === date) && (
             <div className="rounded-xl px-3 py-2.5 mb-3 text-sm" data-testid="deal-banner" style={{ background: 'var(--brand-green-muted, var(--brand-primary-muted))', color: 'var(--text-primary)' }}>
-              🏷️ <b>Deals on {formatDate(date)}</b> — {offers.filter(o => o.venue_slug === venue.slug && o.date === date).map(o => `${o.discount_percent}% off ${fmtClockRange(o.start_time, o.end_time)}`).join(', ')}. Look for the tag on the times.
+              <Glyph name="tag" /> <b>Deals on {formatDate(date)}</b> — {offers.filter(o => o.venue_slug === venue.slug && o.date === date).map(o => `${o.discount_percent}% off ${fmtClockRange(o.start_time, o.end_time)}`).join(', ')}. Look for the tag on the times.
             </div>
           )}
           {closedOnDate && (
@@ -1470,7 +1471,7 @@ export default function BookingFlow({
                     }}>
                     <div className="text-sm font-semibold" style={{ opacity: 0.7 }}>{fmtClock(t)}</div>
                     <div className="text-[10px] mt-0.5 font-bold" style={{ color: 'var(--brand-primary-text)' }}>
-                      {waiting ? '🔔 Waiting' : '🔔 Notify me'}
+                      <Glyph name="bell" /> {waiting ? 'Waiting' : 'Notify me'}
                     </div>
                   </button>
                 )
@@ -1492,12 +1493,12 @@ export default function BookingFlow({
                   <div className="text-[15px] font-extrabold">{fmtClock(t)}</div>
                   {deal ? (
                     <div className="text-[10px] mt-0.5 font-bold" data-testid="deal-tile" style={{ color: 'var(--brand-green, var(--brand-primary-text))' }}>
-                      🏷️ {deal.lastMinute ? 'Last-minute' : 'Deal'} {formatPrice(deal.price, currency)} <s style={{ opacity: 0.6 }}>{formatPrice(dealList, currency)}</s>
+                      <Glyph name="tag" /> {deal.lastMinute ? 'Last-minute' : 'Deal'} {formatPrice(deal.price, currency)} <s style={{ opacity: 0.6 }}>{formatPrice(dealList, currency)}</s>
                     </div>
                   ) : available && (
                     <div className="text-[10px] mt-0.5 font-bold" data-testid="time-kind"
                       style={{ color: peak ? 'var(--brand-accent)' : 'var(--go-text)' }}>
-                      {peak ? '⚡ Peak' : '✓ Off-peak'}
+                      {peak ? <><Glyph name="bolt" /> Peak</> : '✓ Off-peak'}
                     </div>
                   )}
                   {!available && <div className="text-[10px] mt-0.5">{beyondClose ? 'Closed' : 'Taken'}</div>}
@@ -1547,7 +1548,7 @@ export default function BookingFlow({
                 ) : (
                   <button disabled={waitBusy} onClick={() => joinWait(waitSheet)} className="w-full rounded-xl py-3 text-sm font-bold"
                     style={{ background: '#d4f53c', color: '#17240a', minHeight: 48 }}>
-                    {waitBusy ? 'Saving…' : '🔔 Notify me'}
+                    {waitBusy ? 'Saving…' : <><Glyph name="bell" /> Notify me</>}
                   </button>
                 )}
                 <button disabled={waitBusy} onClick={() => setWaitSheet(null)} className="w-full mt-2 py-2.5 text-sm" style={{ color: 'var(--text-subtle)' }}>Close</button>
@@ -1586,7 +1587,7 @@ export default function BookingFlow({
           <div className="rounded-2xl p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>🎾 Open play</div>
+                <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}><Glyph name="racket" /> Open play</div>
                 <div className="text-xs mt-0.5" style={{ color: 'var(--text-subtle)' }}>List your spare seats so other members can join</div>
               </div>
               <button onClick={() => setMakePublic(!makePublic)}
@@ -1895,7 +1896,7 @@ export default function BookingFlow({
               ['Date', date ? formatDate(date) : ''],
               ['Time', time && duration ? fmtClockRange(time, addHoursDecimal(time, duration)) : ''],
               ['Duration', duration ? durationLabel(duration) : ''],
-              ['Pricing', isPeak ? '⚡ Peak rate' : '✓ Off-peak rate'],
+              ['Pricing', isPeak ? 'Peak rate' : 'Off-peak rate'],
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between py-2 text-sm"
                 style={{ borderBottom: '1px solid var(--border)' }}>

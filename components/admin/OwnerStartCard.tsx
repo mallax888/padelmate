@@ -25,7 +25,7 @@ export default function OwnerStartCard({ plan, links }: { plan: StartPlan; links
       <div className="rounded-[20px] px-5 py-4" style={CARD}>
         <div className="text-[16px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Your part</div>
         <div className="flex flex-col" style={{ borderTop: '1px solid var(--border)', marginTop: 8 }}>{plan.yours.map(s => <Row key={s.key} s={s} href={links[s.key]} />)}</div>
-        {plan.yoursDone && <p className="text-[13.5px] font-extrabold mt-1" style={{ color: '#13834F' }} data-testid="start-yours-done">That&apos;s it, you&apos;re done. 🎉</p>}
+        {plan.yoursDone && <p className="text-[13.5px] font-extrabold mt-1" style={{ color: '#13834F' }} data-testid="start-yours-done">That&apos;s it, you&apos;re done.</p>}
       </div>
       <div className="rounded-[20px] px-5 py-4" style={CARD}>
         <div className="text-[16px] font-extrabold" style={{ color: 'var(--text-primary)' }} data-testid="start-theirs-title">{plan.theirsTitle}</div>

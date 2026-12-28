@@ -1,7 +1,7 @@
 // Unit checks for the monthly owner report, the pricing suggestions and price tests (lib/insights.ts).
 // Run: npx -y tsx@4.19.2 testing/unit/insights.test.ts
 import assert from 'node:assert/strict'
-import { addDays, applyTestChange, buildMonthlyReport, buildSuggestions, daysLabel, driftingPlayers, testChangePerHour, testCovers, testProgress, type InBooking, type InCourt, type PriceTest } from '@/lib/insights'
+import { addDays, applyTestChange, buildMonthlyReport, buildSuggestions, daysLabel, driftingPlayers, firstClues, testChangePerHour, testCovers, testProgress, type InBooking, type InCourt, type PriceTest } from '@/lib/insights'
 import { basePricePerHour } from '@/lib/pricing'
 
 let pass = 0
@@ -105,6 +105,36 @@ check('test progress: week, fill before and now, takings against the four weeks 
   assert.equal(p.gain, Math.round(165 - 70 / 28 * 9))
   assert.equal(testProgress({ ...t, status: 'kept', ends_on: null }, { courts, bookings: rows, week, today: '2026-11-26' }).state, 'kept')
   assert.equal(testProgress(t, { courts, bookings: rows, week, today: '2026-12-20' }).state, 'finished')
+})
+
+// First clues: Thursday 26 November 2026 is "today"; the club is open 7 am to 10 pm on weekdays with four courts.
+const clue = (c: ReturnType<typeof firstClues>, key: string) => c.list.find(x => x.key === key)?.text
+const share = (booking: InBooking, user: string, status = 'paid') => ({ booking_id: booking.id!, user_id: user, amount_nzd: 20, status })
+check('first clues: busiest, empty and least-used, from paid past games only', () => {
+  const rows = [bk('c1', '2026-11-23', '18:00', '19:00'), bk('c2', '2026-11-24', '19:00', '20:00', 70, 'u2'), bk('c3', '2026-11-25', '20:00', '21:00', 70, 'u3'), bk('c1', '2026-11-21', '09:00', '10:00', 70, 'u4'),
+    bk('c4', '2026-11-24', '12:00', '13:00', 70, 'u9', { status: 'cancelled' }), bk('c4', '2026-11-26', '12:00', '13:00', 70, 'u9'), bk('c4', '2026-09-01', '18:00', '19:00', 70, 'u9')]
+  const c = firstClues({ courts, bookings: rows, splits: [], week, today: '2026-11-26' })
+  assert.equal(c.games, 4); assert.equal(c.left, 36); assert.equal(c.fourWeeks, true)
+  assert.equal(clue(c, 'busy'), 'Weekdays 6\u20139 pm \u00b7 3 of your 4 games')
+  assert.equal(clue(c, 'empty'), 'Weekdays 7 am \u2013 6 pm \u00b7 220 free court hours a week') // 11 hours x 5 days x 4 courts
+  assert.equal(clue(c, 'court'), 'Court 4 \u00b7 no games yet')
+  assert.equal(clue(c, 'back'), 'None of your 4 players has been back yet')
+})
+check('first clues: an old weekday game still means someone has played then', () => {
+  const c = firstClues({ courts, bookings: [bk('c1', '2026-11-23', '18:00', '19:00'), bk('c1', '2026-08-04', '12:00', '13:00')], splits: [], week, today: '2026-11-26' })
+  assert.equal(clue(c, 'empty'), 'Weekdays 7 am \u2013 12 pm \u00b7 100 free court hours a week')
+})
+check('first clues: played again counts friends who shared, never a cancelled share', () => {
+  const x = bk('c1', '2026-11-23', '18:00', '19:00'), y = bk('c2', '2026-11-24', '18:00', '19:00')
+  assert.equal(clue(firstClues({ courts, bookings: [x, y], splits: [share(x, 'u2'), share(y, 'u2'), share(x, 'u3'), share(y, 'u3', 'cancelled')], week, today: '2026-11-26' }), 'back'), '2 of your 3 players have played again')
+  assert.equal(clue(firstClues({ courts, bookings: [x, y], splits: [share(x, 'u2'), share(y, 'u2')], week, today: '2026-11-26' }), 'back'), 'Both your players have played again')
+})
+check('first clues: no games says nothing, one game does not call anything busy, and 40 quick games still wait four weeks', () => {
+  assert.deepEqual(firstClues({ courts, bookings: [], splits: [], week, today: '2026-11-26' }), { games: 0, need: 40, left: 40, fourWeeks: false, list: [] })
+  const one = firstClues({ courts, bookings: [bk('c1', '2026-11-23', '18:00', '19:00')], splits: [], week, today: '2026-11-26' })
+  assert.equal(clue(one, 'busy'), undefined); assert.equal(clue(one, 'back'), undefined); assert.equal(clue(one, 'court'), undefined)
+  const many = firstClues({ courts, bookings: Array.from({ length: 41 }, () => bk('c1', '2026-11-23', '18:00', '19:00')), splits: [], week, today: '2026-11-26' })
+  assert.equal(many.left, 0); assert.equal(many.fourWeeks, false)
 })
 
 console.log(`\n${pass} passed, 0 failed`)

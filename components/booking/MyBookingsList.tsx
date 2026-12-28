@@ -1,6 +1,7 @@
 'use client'
 
 import { holdLeft, paymentUnfinished } from '@/lib/unpaid-hold'
+import Glyph from '@/components/ui/Glyph'
 import { whyNot } from '@/lib/why'
 import { useOrigin } from '@/lib/use-origin'
 import { ask } from '@/components/ui/AskHost'
@@ -247,7 +248,7 @@ const PlayAgainCard = ({ booking }: { booking: BookingWithCourt }) => {
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-base"
           style={{ background: 'var(--brand-primary-muted)' }}>
-          🎾
+          <Glyph name="racket" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-[15px]" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 700 }}>
@@ -586,7 +587,7 @@ function WaitingCard({ waits }: { waits: WaitingFor[] }) {
   const clubName = (slug: string) => VENUES.find(v => v.slug === slug)?.name ?? slug
   return (
     <div className="mt-4" data-testid="waiting-card">
-      <div className="text-[11px] font-bold uppercase tracking-wide mb-2" style={{ color: 'var(--text-subtle)' }}>🔔 Waiting for</div>
+      <div className="text-[11px] font-bold uppercase tracking-wide mb-2" style={{ color: 'var(--text-subtle)' }}><Glyph name="bell" /> Waiting for</div>
       <div className="space-y-4">
         {rows.map(w => {
           const [h, m] = w.start_time.slice(0, 5).split(':').map(Number)

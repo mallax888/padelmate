@@ -1,5 +1,6 @@
 'use client'
 import { whyNot } from '@/lib/why'
+import Glyph from '@/components/ui/Glyph'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
@@ -247,14 +248,14 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
           </div>
           {heard && (
             <div className="rounded-2xl px-3 py-2.5 text-[14px]" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="voice-heard">
-              🎙️ Heard: <b>&ldquo;{heard.text || '…'}&rdquo;</b>
+              <Glyph name="mic" /> Heard: <b>&ldquo;{heard.text || '…'}&rdquo;</b>
               <div className="font-extrabold mt-1" style={{ color: heard.ok ? 'var(--brand-green)' : 'var(--amber-fill)' }}>{heard.ok ? `✓ ${heard.ok}` : "Didn't catch a score. Try again."}</div>
             </div>
           )}
           {voiceOk ? (
             <>
               <button type="button" onClick={listen} disabled={done} data-testid="voice-mic" aria-label={listening ? 'Stop listening' : 'Say the score'} className="mx-auto grid place-items-center rounded-full text-[46px] disabled:opacity-50"
-                style={{ width: 120, height: 120, background: 'var(--lime)', boxShadow: listening ? '0 0 0 14px rgba(212,245,60,.25), 0 0 0 30px rgba(212,245,60,.1)' : '0 0 0 10px rgba(212,245,60,.12)', margin: '8px auto' }}>🎙️</button>
+                style={{ width: 120, height: 120, background: 'var(--lime)', boxShadow: listening ? '0 0 0 14px rgba(212,245,60,.25), 0 0 0 30px rgba(212,245,60,.1)' : '0 0 0 10px rgba(212,245,60,.12)', margin: '8px auto' }}><Glyph name="mic" /></button>
               <p className="text-center text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{listening ? 'Listening · just call out the score. Tap to stop.' : 'Tap once, then call out "15 9", "point Cara" or "undo" as you play'}</p>
               {canSpeak() && (
                 <label className="flex items-center justify-center gap-2 text-[13px] font-semibold" style={{ color: 'var(--text-muted)' }}>
@@ -274,7 +275,7 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
       <div className="grid grid-cols-2 gap-2">
         <button type="button" {...whyNot(!saving && !history.length && 'Nothing to undo yet', undo)} disabled={saving} data-testid="score-undo" className="rounded-full py-2.5 text-[14px] font-bold disabled:opacity-40" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>↶ Undo</button>
         {mode === 'tap'
-          ? <button type="button" {...whyNot(!canSpeak() && "Reading the score out isn't available in this browser", () => speak(spokenScore(s)))} data-testid="score-read" className="rounded-full py-2.5 text-[14px] font-bold" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>🔊 Read score</button>
+          ? <button type="button" {...whyNot(!canSpeak() && "Reading the score out isn't available in this browser", () => speak(spokenScore(s)))} data-testid="score-read" className="rounded-full py-2.5 text-[14px] font-bold" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}><Glyph name="speaker" /> Read score</button>
           : <button type="button" onClick={() => setMode('tap')} className="rounded-full py-2.5 text-[14px] font-bold" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>Tap instead</button>}
       </div>
     </>

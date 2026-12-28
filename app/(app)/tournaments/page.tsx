@@ -1,4 +1,5 @@
 import { TrophyIcon } from '@/components/ui/Icons'
+import Glyph from '@/components/ui/Glyph'
 import { endedLine, endedOf, needsResults } from '@/lib/tournament-end'
 import { venueClock } from '@/lib/today'
 import Link from 'next/link'
@@ -15,9 +16,9 @@ import { fmtClock } from '@/lib/clock'
 export const metadata = { title: 'Tournaments' }
 
 const START_ONE = [
-  { id: 'americano', icon: '🔄', name: 'Americano', blurb: 'New partner every round · 8–24 players' },
-  { id: 'mexicano', icon: '📈', name: 'Mexicano', blurb: 'Matched by score each round · 8–24' },
-  { id: 'single_elim', icon: '🏆', name: 'Knockout', blurb: 'Pairs, a bracket, a champion · 4–32 pairs' },
+  { id: 'americano', icon: 'repeat' as const, name: 'Americano', blurb: 'New partner every round · 8–24 players' },
+  { id: 'mexicano', icon: 'trend' as const, name: 'Mexicano', blurb: 'Matched by score each round · 8–24' },
+  { id: 'single_elim', icon: 'trophy' as const, name: 'Knockout', blurb: 'Pairs, a bracket, a champion · 4–32 pairs' },
 ]
 
 export default async function TournamentsPage() {
@@ -83,14 +84,14 @@ export default async function TournamentsPage() {
       {(tournaments ?? []).length === 0 ? (
         isStaff ? (
           <div className="rounded-[20px] text-center px-5 py-7" data-testid="empty-tournaments-staff" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div className="text-[30px] leading-none" aria-hidden>🏆</div>
+            <div className="text-[30px] leading-none" aria-hidden><Glyph name="trophy" /></div>
             <div className="text-[17px] font-extrabold mt-2.5" style={{ color: 'var(--text-primary)' }}>No tournaments yet</div>
             <p className="text-[13.5px] mt-1.5 mx-auto max-w-[420px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Run an Americano, a round robin or a knockout. Players sign up from their phones and the draw is made for you.</p>
           </div>
         ) : (
           // A player with nothing here yet: say what will appear, and give them something to do now.
           <div className="rounded-[20px] text-center px-5 py-7" data-testid="empty-tournaments" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div className="text-[30px] leading-none" aria-hidden>🏆</div>
+            <div className="text-[30px] leading-none" aria-hidden><Glyph name="trophy" /></div>
             <div className="text-[17px] font-extrabold mt-2.5" style={{ color: 'var(--text-primary)' }}>No tournaments yet</div>
             <p className="text-[13.5px] mt-1.5 mb-4 mx-auto max-w-[280px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>When your club runs an Americano or a knockout, it shows up here and you can sign up.</p>
             <Link href="/book" className="btn-main btn-main-lime inline-flex w-auto px-6">Book a court →</Link>
@@ -107,7 +108,7 @@ export default async function TournamentsPage() {
               <div className="text-[18px] font-black text-white mt-0.5 mb-3">Pick a format and go</div>
               {START_ONE.map(f => (
                 <Link key={f.id} href={`/tournaments/new?format=${f.id}`} data-testid={`start-${f.id}`} className="flex items-center gap-3 rounded-[14px] px-3 py-2.5 mb-2 text-white" style={{ background: 'rgba(255,255,255,.1)' }}>
-                  <span aria-hidden className="text-[20px]">{f.icon}</span>
+                  <span aria-hidden className="text-[20px]"><Glyph name={f.icon} /></span>
                   <span className="min-w-0 flex-1"><span className="block font-black text-[14.5px]">{f.name}</span><span className="block text-[11.5px]" style={{ opacity: 0.8 }}>{f.blurb}</span></span>
                   <span aria-hidden>›</span>
                 </Link>
@@ -182,7 +183,7 @@ export default async function TournamentsPage() {
                         <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{formatName(t.format)} · {formatDate(t.date)} · {venue?.name ?? t.venue_slug}</div>
                         {rot && <div className="h-1.5 rounded-full overflow-hidden mt-3" style={{ background: 'var(--bg-raised)' }}><div className="h-full" style={{ width: `${Math.round((round / total) * 100)}%`, background: 'var(--lime)' }} /></div>}
                         <div className="flex items-center justify-between gap-2 mt-3">
-                          <span className="text-[13px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{top ? `🏅 ${top.name} leads · ${top.points}` : 'Under way'}</span>
+                          <span className="text-[13px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{top ? <><Glyph name="medal" /> {top.name} leads · {top.points}</> : 'Under way'}</span>
                           <span className="rounded-full px-3.5 py-1.5 text-[13px] font-extrabold shrink-0" style={{ background: 'var(--lime)', color: '#0b1220' }}>Open ›</span>
                         </div>
                       </Link>
@@ -197,7 +198,7 @@ export default async function TournamentsPage() {
                     return (
                       <Link key={t.id} href={`/tournaments/${t.id}`} data-testid="tournament-row" className="flex items-center gap-3 rounded-[20px] p-3.5"
                         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-                        <span aria-hidden className="grid place-items-center rounded-[14px] shrink-0 text-[22px]" style={{ width: 46, height: 46, background: cancelled ? 'var(--bg-raised)' : 'linear-gradient(135deg,#f5c542,#e0a800)' }}>{cancelled ? '✕' : '🏆'}</span>
+                        <span aria-hidden className="grid place-items-center rounded-[14px] shrink-0 text-[22px]" style={{ width: 46, height: 46, background: cancelled ? 'var(--bg-raised)' : 'linear-gradient(135deg,#f5c542,#e0a800)' }}>{cancelled ? '✕' : <Glyph name="trophy" />}</span>
                         <div className="min-w-0 flex-1">
                           <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{t.name}</div>
                           <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>{formatDate(t.date)} · {formatName(t.format)}{cancelled ? ' · Cancelled' : endedOf(t) ? ` · ${endedOf(t)!.scored === 0 ? 'Ended with no results' : endedLine(endedOf(t)!)}` : ''}</div>

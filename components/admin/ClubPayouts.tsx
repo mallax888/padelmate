@@ -34,7 +34,7 @@ export default function ClubPayouts({ venueSlug, returning }: { venueSlug: strin
     } catch { setFailed(true) }
   }, [venueSlug])
   useEffect(() => { void load() }, [load])
-  useEffect(() => { if (returning === 'return') toast('Welcome back. Checking with Stripe…', { icon: '🔄' }) }, [returning])
+  useEffect(() => { if (returning === 'return') toast('Welcome back. Checking with Stripe…') }, [returning])
 
   const connect = async () => {
     setBusy(true)

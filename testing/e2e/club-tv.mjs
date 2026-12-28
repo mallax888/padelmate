@@ -9,6 +9,9 @@ const post = (page, url, body) => page.evaluate(async ([u, b]) => { const r = aw
 const get = (page, url) => page.evaluate(async u => (await fetch(u, { cache: 'no-store' })).json(), url)
 const frag = async () => (await fetch(`${BASE}/tv/${SLUG}?fragment=1`)).text()
 sql(`delete from tournaments where name like 'TV Club %'`)
+// One left running, or just won, by another test would (rightly) take over the club's screen.
+sql(`update tournaments set status = 'completed' where venue_slug = '${SLUG}' and status = 'in_progress';
+  update tournament_matches set completed_at = now() - interval '3 hours' where completed_at is not null and tournament_id in (select id from tournaments where venue_slug = '${SLUG}')`)
 const savedHours = sql(`select coalesce(hours::text, 'null') from venue_settings where venue_slug = '${SLUG}'`)
 const savedShow = sql(`select coalesce(tv_screen::text, 'null') from venue_settings where venue_slug = '${SLUG}'`)
 const allDay = JSON.stringify(Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map(d => [d, { open: '00:00', close: '24:00' }])))

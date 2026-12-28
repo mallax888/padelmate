@@ -2,6 +2,7 @@
 // One league (lib/leagues-server.ts viewLeague): enter with a partner while sign-ups are open; then your next match,
 // the table and the fixtures. The club team starts the league and can set a result.
 import { useEffect, useState } from 'react'
+import Glyph from '@/components/ui/Glyph'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import ChatButton from '@/components/chat/ChatButton'
@@ -85,7 +86,7 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
   return (
     <div data-testid="league-hub">
       <div className="flex items-start gap-3">
-        <span className="w-14 h-14 rounded-[16px] flex items-center justify-center shrink-0 text-[26px]" style={{ background: 'var(--brand-primary)' }} aria-hidden>🏅</span>
+        <span className="w-14 h-14 rounded-[16px] flex items-center justify-center shrink-0 text-[26px]" style={{ background: 'var(--brand-primary)' }} aria-hidden><Glyph name="medal" /></span>
         <div className="flex-1 min-w-0">
           <h1 className="text-[24px] font-black leading-tight" style={{ color: 'var(--text-primary)' }} data-testid="league-title">{v.name}</h1>
           <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{v.club} · {v.when}</div>
@@ -159,7 +160,7 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
           )}
           {v.status === 'finished' && division?.table[0] && (
             <div className="p-4 text-center" style={CARD} data-testid="league-winner">
-              <div className="text-[30px]" aria-hidden>🏆</div>
+              <div className="text-[30px]" aria-hidden><Glyph name="trophy" /></div>
               <div className="text-[17px] font-black" style={{ color: 'var(--text-primary)' }}>{division.table[0].pair} won Division {division.n}</div>
             </div>
           )}

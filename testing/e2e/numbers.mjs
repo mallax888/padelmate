@@ -15,6 +15,7 @@ ok('Numbers: opens for the investor', await op.locator('[data-testid=numbers]').
 ok('…with the six headline numbers', (await Promise.all(['revenue', 'full', 'per-hour', 'players', 'back', 'profit'].map(k => op.locator(`[data-testid=numbers-${k}]`).count()))).every(c => c === 1))
 ok('…how full by day and hour, busiest and quietest, and each court', await op.locator('[data-testid=numbers-heat] table td').count() > 20 && await op.locator('[data-testid=numbers-stretches]').count() === 1 && await op.locator('[data-testid=numbers-courts] span').count() >= 1)
 ok('…where the money comes from, budget, and whether new players stick', await op.locator('[data-testid=numbers-streams]').count() === 1 && await op.locator('[data-testid=numbers-budget] svg').count() === 1 && await op.locator('[data-testid=numbers-cohorts] tbody tr').count() === 4)
+ok('…the blue header leads with revenue, and the page still has its name for screen readers', await op.locator('[data-testid=page-hero] [data-testid=numbers-revenue]').count() === 1 && /^Numbers/.test(((await op.locator('main h1').first().textContent()) ?? '').trim()))
 ok('…no budget yet: a link to set one', await op.locator('[data-testid=numbers-set-budget]').count() >= 1)
 
 // The same court and coaching money as the Money tab, this month

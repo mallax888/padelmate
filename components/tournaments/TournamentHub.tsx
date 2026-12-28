@@ -1,6 +1,7 @@
 'use client'
 
 import { TrophyIcon } from '@/components/ui/Icons'
+import Glyph from '@/components/ui/Glyph'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -207,7 +208,7 @@ export default function TournamentHub({
 
       {winner && (
         <div className="rounded-[20px] p-4 flex items-center gap-3" data-testid="champion" style={{ background: 'linear-gradient(160deg, #f7d25a, #e0a921)', color: '#2a1d00' }}>
-          <span aria-hidden className="text-[30px]">🏆</span><div>
+          <span aria-hidden className="text-[30px]"><Glyph name="trophy" /></span><div>
           <div className="text-[11px] font-bold uppercase tracking-wide opacity-80">{t.format === 'americano' || t.format === 'mexicano' ? 'Top of the leaderboard' : 'Champions'}</div>
           <div className="text-xl font-black mt-0.5">{winner.name}</div>
           {winner.runnerUp && <div className="text-sm mt-0.5 opacity-80">Runners-up: {winner.runnerUp}</div>}
@@ -244,7 +245,7 @@ export default function TournamentHub({
           <ul className="mt-4 space-y-2.5 text-[14px]" style={{ color: 'var(--text-primary)' }}>
             <li className="flex gap-2.5"><span aria-hidden className="pt-0.5"><TrophyIcon size={14} /></span><span>Final standings use the <b>matches already scored</b>.</span></li>
             {endWhat.unplayed > 0 && <li className="flex gap-2.5"><span aria-hidden>✂️</span><span>{endWhat.unplayed} unplayed {endWhat.unplayed === 1 ? 'match is' : 'matches are'} dropped.</span></li>}
-            <li className="flex gap-2.5"><span aria-hidden>🔔</span><span>Players get the result, or a note that it ended.</span></li>
+            <li className="flex gap-2.5"><span aria-hidden><Glyph name="bell" /></span><span>Players get the result, or a note that it ended.</span></li>
           </ul>
           {endWhat.scored === 0 && <div className="rounded-[14px] p-3 mt-4 text-[13px]" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="end-no-scores">No matches were scored, so this will end <b style={{ color: 'var(--text-primary)' }}>with no results</b>.</div>}
         </Sheet>

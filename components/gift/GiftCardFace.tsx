@@ -1,4 +1,6 @@
 // The gift card itself, the same blue card the email shows: the amount, the club, and the code.
+import Glyph from '@/components/ui/Glyph'
+
 export default function GiftCardFace({ amount, club, code, small = false }: { amount: string; club: string; code?: string | null; small?: boolean }) {
   return (
     <div data-testid="gift-card-face" className="rounded-[18px] text-white relative overflow-hidden"
@@ -7,7 +9,7 @@ export default function GiftCardFace({ amount, club, code, small = false }: { am
       <div className="leading-none mt-2 price-figure" style={{ fontSize: small ? 30 : 40 }}>{amount}</div>
       <div className="text-[14px] font-semibold mt-1.5" style={{ opacity: 0.92 }}>to play at {club}</div>
       {code && <div className="mt-4 text-[14px] font-bold" style={{ fontFamily: 'ui-monospace, Menlo, monospace', letterSpacing: '0.08em' }}>{code}</div>}
-      <span aria-hidden className="absolute text-[54px]" style={{ right: 14, bottom: 4, opacity: 0.22 }}>🎾</span>
+      <span aria-hidden className="absolute text-[54px]" style={{ right: 14, bottom: 4, opacity: 0.22 }}><Glyph name="racket" /></span>
     </div>
   )
 }

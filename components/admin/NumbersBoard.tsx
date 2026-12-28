@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import ClubPicker from '@/components/ui/ClubPicker'
 import type { CurrencyCode } from '@/lib/currency'
+import Glyph from '@/components/ui/Glyph'
+import { HERO_BG } from '@/components/ui/PageHero'
 import { NUMBERS_PERIODS, type Numbers, type NumbersPeriod } from '@/lib/numbers'
 
 const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
@@ -23,7 +25,8 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
   const sign = currency === 'zar' ? 'R' : '$'
   const money = (v: number) => `${v < 0 ? '−' : ''}${sign}${Math.abs(v) >= 10000 ? `${(Math.abs(v) / 1000).toFixed(1)}k` : Math.abs(v).toLocaleString('en-NZ', { maximumFractionDigits: 0 })}`
   const q = (extra: Record<string, string> = {}) => new URLSearchParams({ venue: venueSlug, ...extra }).toString()
-  const vs = n.before ? `on ${n.before.label}` : ''
+  // This month so far is compared with the same days last month (lib/numbers.ts spansFor).
+  const than = n.before ? (n.period === 'month' ? `at this point in ${n.before.label}` : n.before.label) : ''
   const delta = (c: number | null, unit: '%' | ' pts' | '$', good = true) => c == null || c === 0 ? null : (
     <span className="font-extrabold whitespace-nowrap" style={{ color: (c > 0) === good ? UP : DOWN }}>{c > 0 ? '▲' : '▼'} {unit === '$' ? `${sign}${Math.abs(c).toFixed(2)}` : `${Math.abs(c)}${unit}`}</span>
   )
@@ -48,26 +51,30 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
 
   return (
     <div className="w-full max-w-[1100px] mx-auto" data-testid="numbers">
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-[26px] font-extrabold" style={TEXT}>Numbers</h1>
-          <p className="text-[13px] mt-0.5" style={MUTED}>{clubName} · {n.span.label}{n.before ? ` · compared with ${n.before.label}` : ''}</p>
+      {/* The big blue header: what came in, how that compares, and the budget. The page's name is there for screen readers. */}
+      <section className="rounded-[24px] px-5 pt-5 pb-5 sm:px-6" style={{ background: HERO_BG, boxShadow: 'var(--shadow-float)', color: '#ffffff' }} data-testid="page-hero">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-[11px] font-black uppercase min-w-0" style={{ letterSpacing: '0.16em', color: '#cfe0ff', border: 'none', padding: 0, lineHeight: 1.5 }}><span className="sr-only">Numbers: </span>{n.period === 'month' ? `${n.span.label.split(' ')[0]} so far` : n.span.label}{clubs.length > 1 ? '' : ` \u00b7 ${clubName}`}</h1>
+          <a href={`/api/admin/numbers?${q({ p: n.period, format: 'csv' })}`} className="rounded-full px-3.5 text-[12.5px] font-extrabold inline-flex items-center gap-1.5 shrink-0" style={{ minHeight: 36, background: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.24)', color: '#ffffff' }} data-testid="numbers-download"><Glyph name="download" size={14} />Download</a>
         </div>
-        <a href={`/api/admin/numbers?${q({ p: n.period, format: 'csv' })}`} className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center" style={{ minHeight: 38, border: '1.5px solid var(--border)', ...TEXT }} data-testid="numbers-download">Download</a>
-      </div>
+        <div data-testid="numbers-revenue">
+          <div className="font-black leading-none mt-2 price-figure" style={{ fontSize: 'clamp(42px, 13vw, 56px)', letterSpacing: '-0.04em', color: '#ffffff' }}>{money(n.revenue.total)}<span style={{ color: '#d4f53c' }}>.</span></div>
+          <p className="text-[13.5px] mt-2.5" style={{ color: '#d6e4ff' }}><b style={{ color: '#ffffff' }}>Revenue</b>{n.revenue.change == null || !n.before ? '' : n.revenue.change === 0 ? ` \u00b7 the same as ${than}` : ` \u00b7 ${Math.abs(n.revenue.change)}% ${n.revenue.change > 0 ? 'more' : 'less'} than ${than}`}</p>
+          {n.revenue.vsBudget != null
+            ? <p className="text-[13px] font-extrabold mt-2" style={{ color: '#d4f53c' }}>{Math.abs(n.revenue.vsBudget)}% {n.revenue.vsBudget >= 0 ? 'ahead of' : 'behind'} budget</p>
+            : budgetReady ? <Link href={`/admin/setup?${q({ open: 'budget' })}`} className="inline-flex items-center text-[13px] font-extrabold mt-1 min-h-[32px]" style={{ color: '#d4f53c' }} data-testid="numbers-set-budget">Set a budget ›</Link> : null}
+        </div>
+      </section>
       {clubs.length > 1 && <div className="mt-3"><ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/numbers?p=${n.period}&venue=`} /></div>}
-      <div role="group" aria-label="Period" className="flex gap-1 rounded-full p-1 mt-3 w-full sm:w-auto sm:inline-flex" style={{ background: 'var(--bg-raised)' }} data-testid="numbers-periods">
+      <div role="group" aria-label="Period" className="flex sm:gap-1 rounded-full p-1 mt-3 w-full sm:w-auto sm:inline-flex" style={{ background: 'var(--bg-raised)' }} data-testid="numbers-periods">
         {NUMBERS_PERIODS.map(p => (
           <Link key={p.key} href={`/admin/numbers?${q({ p: p.key })}`} aria-current={p.key === n.period ? 'true' : undefined} data-testid={`numbers-${p.key}`}
-            className="flex-1 sm:flex-none rounded-full px-3.5 text-[13px] font-bold inline-flex items-center justify-center whitespace-nowrap"
-            style={{ minHeight: 36, background: p.key === n.period ? 'var(--bg-surface)' : 'transparent', color: p.key === n.period ? 'var(--text-primary)' : 'var(--text-muted)' }}>{p.label}</Link>
+            className="flex-1 sm:flex-none rounded-full px-0.5 sm:px-3.5 text-[12.5px] sm:text-[13px] font-bold inline-flex items-center justify-center whitespace-nowrap"
+            style={{ minHeight: 36, background: p.key === n.period ? '#d4f53c' : 'transparent', color: p.key === n.period ? '#17240a' : 'var(--text-muted)' }}>{p.label}</Link>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-4">
-        {tile('numbers-revenue', 'Revenue', money(n.revenue.total), <>{delta(n.revenue.change, '%')}{n.revenue.change != null ? ` ${vs}` : ''}{n.revenue.vsBudget != null
-          ? <> · <span className="font-extrabold" style={{ color: n.revenue.vsBudget >= 0 ? UP : DOWN }}>{Math.abs(n.revenue.vsBudget)}% {n.revenue.vsBudget >= 0 ? 'ahead of' : 'behind'} budget</span></>
-          : budgetReady ? <> · {budgetLink}</> : null}</>)}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-4 [&>:last-child]:col-span-2 lg:[&>:last-child]:col-span-1">
         {tile('numbers-full', 'Courts full', o.pct == null ? '–' : `${o.pct}%`, <>Peak {o.peak ?? '–'}% · off-peak {o.offPeak ?? '–'}% {delta(o.change, ' pts')}</>,
           <div className="h-2 rounded-full mt-2.5 overflow-hidden" style={{ background: 'var(--bg-raised)' }}><div className="h-full rounded-full" style={{ width: `${o.pct ?? 0}%`, background: 'var(--brand-primary)' }} /></div>)}
         {tile('numbers-per-hour', 'Per court hour', n.perHour.value == null ? '–' : `${sign}${n.perHour.value.toFixed(2)}`, <>{delta(n.perHour.change, '$')} {o.openHours.toLocaleString('en-NZ')} court hours open</>)}

@@ -1,4 +1,5 @@
 import webpush from 'web-push'
+import { apnsConfigured, sendApns } from '@/lib/apns'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 
@@ -47,6 +48,8 @@ async function sendToSubscriptions(admin: SupabaseClient<Database>, subs: Subscr
 }
 
 export async function sendPushToUser(admin: SupabaseClient<Database>, userId: string, payload: PushPayload) {
+  // The iPhone app's alerts go through Apple (lib/apns.ts); browsers' through web push. Either can be set up alone.
+  await sendToApps(admin, userId, payload)
   if (!isConfigured()) return
   const { data: subs } = await admin
     .from('push_subscriptions')
@@ -54,4 +57,15 @@ export async function sendPushToUser(admin: SupabaseClient<Database>, userId: st
     .eq('user_id', userId)
   if (!subs || subs.length === 0) return
   await sendToSubscriptions(admin, subs, payload)
+}
+
+async function sendToApps(admin: SupabaseClient<Database>, userId: string, payload: PushPayload) {
+  if (!apnsConfigured()) return
+  try {
+    const { data } = await (admin as any).from('native_push_tokens').select('token').eq('user_id', userId).eq('platform', 'ios')
+    const tokens = ((data ?? []) as { token: string }[]).map(r => r.token)
+    const results = await sendApns(tokens, payload)
+    const gone = results.filter(r => r.gone).map(r => r.token)
+    if (gone.length) await (admin as any).from('native_push_tokens').delete().in('token', gone)
+  } catch (e) { console.error('Could not send an app alert', e) }
 }

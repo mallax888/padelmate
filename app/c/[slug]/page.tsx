@@ -264,7 +264,7 @@ function ClubOffPage({ slug, states }: { slug: string; states: Record<string, Cl
     : nearby.length > 1 ? { label: `Find a club in ${where}`, href: '#nearby' }
     : { label: 'Find a club', href: '/book' }
   return (
-    <NotFoundCard testId="club-off-page" icon="🎾" kicker="Not taking bookings here" title={`${venue.name} isn't on PadelTech right now`}
+    <NotFoundCard testId="club-off-page" icon="racket" kicker="Not taking bookings here" title={`${venue.name} isn't on PadelTech right now`}
       text={nearby.length ? `You can still book other clubs near you${where ? ` in ${where}` : ''}.` : 'You can still book other clubs on PadelTech.'}
       action={action} nearby={nearby.map(v => ({ slug: v.slug, name: v.name, region: v.region }))} />
   )

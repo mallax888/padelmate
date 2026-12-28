@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import Glyph from '@/components/ui/Glyph'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { copyText } from '@/lib/copy-text'
@@ -86,7 +87,7 @@ export default function InviteTeam({ clubs, canGrantAll, defaultClub, invites, r
             </div>
           )}
           {!allClubs && clubs.length > (asManager ? 1 : 0) && <ClubPicker choices={clubs} current={club} onPick={setClub} className="mb-0" testId="invite-club" />}
-          {asManager && <p className="text-[12.5px] mt-3" style={{ color: 'var(--text-muted)' }} data-testid="invite-money-note">🔒 New managers don&apos;t see money. Only the investor can switch that on.</p>}
+          {asManager && <p className="text-[12.5px] mt-3" style={{ color: 'var(--text-muted)' }} data-testid="invite-money-note"><Glyph name="lock" /> New managers don&apos;t see money. Only the investor can switch that on.</p>}
           <button type="submit" disabled={busy || (!allClubs && !club)} className="btn-main btn-main-lime mt-5 disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="invite-send">{busy ? 'Sending…' : 'Send invite'}</button>
         </form>
       )}

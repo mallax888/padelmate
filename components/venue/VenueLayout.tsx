@@ -1,16 +1,16 @@
 ﻿'use client'
 
 import Image from 'next/image'
+import Glyph, { type GlyphName } from '@/components/ui/Glyph'
 import { type Venue } from '@/lib/venues'
 
-const ICON_MAP: Record<string, string> = {
-  'ti-parking': 'P',
-  'ti-coffee': '☕',
-  'ti-shirt': '👕',
-  'ti-shopping-bag': '🛍️',
-  'ti-bulb': '💡',
-  'ti-tools': '🔧',
-  'ti-baby-carriage': '🧸',
+const ICON_MAP: Record<string, GlyphName> = {
+  'ti-coffee': 'cup',
+  'ti-shirt': 'shirt',
+  'ti-shopping-bag': 'bag',
+  'ti-bulb': 'bulb',
+  'ti-tools': 'tool',
+  'ti-baby-carriage': 'child',
 }
 
 export default function VenueLayout({ venue }: { venue: Venue }) {
@@ -70,7 +70,7 @@ export default function VenueLayout({ venue }: { venue: Venue }) {
             className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full"
             style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}
           >
-            <span>{ICON_MAP[a.icon] ?? '•'}</span>
+            <span>{ICON_MAP[a.icon] ? <Glyph name={ICON_MAP[a.icon]} /> : a.icon === 'ti-parking' ? 'P' : '•'}</span>
             <span>{a.label}</span>
           </div>
         ))}

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { endedLine, loadShared } from '@/lib/share-server'
@@ -47,7 +48,7 @@ export default async function SharedTournament({ params }: { params: { id: strin
           </div>
           {champ ? (
             <div data-testid="shared-podium">
-              <div className="text-[44px] leading-none mt-3" aria-hidden>{finished ? '🏆' : '🏅'}</div>
+              <div className="text-[44px] leading-none mt-3" aria-hidden><Glyph name={finished ? 'trophy' : 'medal'} /></div>
               <div role="heading" aria-level={1} className="text-[38px] font-black leading-tight mt-1 break-words" style={{ color: '#0b1220' }}>{champ.name}</div>
               <div className="text-[15px] font-extrabold mt-0.5">
                 {champ.points} points{champ.played > 0 ? ` · ${champ.won} ${champ.won === 1 ? 'win' : 'wins'} from ${champ.played}` : ''}{s.live ? ' · leading' : ''}

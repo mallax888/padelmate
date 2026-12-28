@@ -48,7 +48,7 @@ export default async function SuggestionsPage({ searchParams }: { searchParams?:
     .map(i => ({ id: i.id, kind: i.kind, settings: i.settings, state: i.status as 'trying' | 'kept', ...ideaWeek(i, today), result: (results as any)[i.id] ?? null }))
   return (
     <Suggestions key={slug} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} ready={loaded.ready} enough={loaded.enough}
-      suggestions={loaded.suggestions} tests={loaded.tests} testsGain={loaded.testsGain} sign={moneySign(loaded.currency)} games={loaded.games}
+      suggestions={loaded.suggestions} tests={loaded.tests} testsGain={loaded.testsGain} sign={moneySign(loaded.currency)} clues={loaded.clues}
       starter={{ price, running, runningKinds: live.map(i => i.kind), waiting, ready }} />
   )
 }
