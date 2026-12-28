@@ -12,7 +12,7 @@ import { cn, formatDateWithYear } from '@/lib/utils'
 import { formatPrice, currencyForVenueSlug, localPriceFromNzd } from '@/lib/currency'
 import type { Profile, CreditTransaction } from '@/types/database'
 import { bookAhead, planLines, planOf, type Plan } from '@/lib/plan-rules'
-import { CREDIT_PACKS } from '@/lib/creditPacks'
+import { CREDIT_PACKS, PACKS_ON_SALE } from '@/lib/creditPacks'
 import type { SavingsLine } from '@/lib/plan-savings'
 import { NumTile, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
 import PageHero, { HERO_BG, LIME } from '@/components/ui/PageHero'
@@ -115,20 +115,24 @@ export default function MembershipPanel({
     }
   }
 
+  const showCredits = PACKS_ON_SALE || (profile?.credits ?? 0) > 0
+
   return (
     <div style={{ userSelect: 'none' }}>
       {/* Current plan in the big blue header, with credits and booking window as two tiles */}
       <PageHero testId="plan-hero" kicker="Your plan" title={[currentMem.name]}
         lead={`${currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book ${bookAhead(currentMem.windowDays)} days ahead`}>
         <span className="sr-only" data-testid="current-plan-name">{currentMem.name}</span>
-        <div className="grid grid-cols-2 gap-2.5">
-          {([[String(profile?.credits ?? 0), 'session credits', 'credits'], [String(bookAhead(currentMem.windowDays)), 'days ahead', 'days-ahead']] as const).map(([big, small, id]) => (
-            <div key={id} className="rounded-[16px] px-3.5 py-3" style={{ background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.18)' }}>
-              <div className="text-[26px] font-black leading-none" data-testid={id}>{big}</div>
-              <div className="text-[12px] font-semibold mt-1" style={{ color: '#d6e4ff' }}>{small}</div>
-            </div>
-          ))}
-        </div>
+        {showCredits && (
+          <div className="grid grid-cols-2 gap-2.5">
+            {([[String(profile?.credits ?? 0), 'session credits', 'credits'], [String(bookAhead(currentMem.windowDays)), 'days ahead', 'days-ahead']] as const).map(([big, small, id]) => (
+              <div key={id} className="rounded-[16px] px-3.5 py-3" style={{ background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.18)' }}>
+                <div className="text-[26px] font-black leading-none" data-testid={id}>{big}</div>
+                <div className="text-[12px] font-semibold mt-1" style={{ color: '#d6e4ff' }}>{small}</div>
+              </div>
+            ))}
+          </div>
+        )}
       </PageHero>
 
       {giftLines.length > 0 && (
@@ -215,6 +219,7 @@ export default function MembershipPanel({
       </div>
 
       {/* Credit packs */}
+      {PACKS_ON_SALE && (<>
       <SectionLabel>Session packs</SectionLabel>
       <p className="text-[13px] mb-3 -mt-1 ml-0.5" style={{ color: 'var(--text-muted)' }}>
         Pre-buy sessions at a discount — use any time, on any court
@@ -254,6 +259,8 @@ export default function MembershipPanel({
           <div className="w-full sm:w-[320px] shrink-0"><PayButton amount={formatPrice(localPriceFromNzd(CREDIT_PACKS.find(p => p.id === selectedPack)?.priceNzd ?? 0, memberCurrency), memberCurrency)} onClick={handlePurchase} busy={purchasing} testId="pack-pay" /></div>
         </div>
       )}
+
+      </>)}
 
       {/* Transaction history */}
       {transactions.length > 0 && (
