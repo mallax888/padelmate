@@ -41,7 +41,7 @@ await visit(page, '/mybookings'); await page.waitForTimeout(1000)
 await page.locator('[data-testid=booking-row]', { hasText: /7:00/ }).first().click().catch(() => {}); await page.waitForTimeout(500)
 await page.locator('[data-testid=booking-reschedule]').first().click().catch(() => {})
 await page.waitForTimeout(1500)
-ok('My bookings: Reschedule opens', await page.getByText('Reschedule booking', { exact: true }).isVisible().catch(() => false))
+ok('My bookings: Reschedule opens', await page.getByText('Pick a new time', { exact: true }).isVisible().catch(() => false))
 await page.keyboard.press('Escape').catch(() => {})
 sql(`delete from public.bookings where user_id = '${PEOPLE.alice.id}' and date = '${d}' and start_time = '07:00'`)
 

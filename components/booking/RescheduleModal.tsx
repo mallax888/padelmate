@@ -8,6 +8,7 @@ import toast from 'react-hot-toast'
 import { localDateStr } from '@/lib/utils'
 import { dayHours, slotTimes, toMinutes, type WeekHours } from '@/lib/venue-hours'
 import { readBusy } from '@/lib/court-busy'
+import Sheet, { SheetLabel } from '@/components/ui/Sheet'
 
 export default function RescheduleModal({
   bookingId,
@@ -103,74 +104,40 @@ export default function RescheduleModal({
     onRescheduled()
   }
 
+  // The next three days as one-tap choices; any other day through the calendar.
+  const day = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-NZ', { timeZone: 'UTC', ...o })
+  const short = (d: string) => `${day(d, { weekday: 'short' })} ${day(d, { day: 'numeric' })}`
+  const near = [1, 2, 3].map(n => localDateStr(new Date(Date.now() + n * 24 * 60 * 60 * 1000))).filter(d => d <= maxDate)
+  const other = !near.includes(date)
+  const pill = 'rounded-full text-[13px] font-extrabold inline-flex items-center justify-center whitespace-nowrap'
+  const look = (on: boolean) => on ? { background: '#d4f53c', color: '#17240a', border: '1px solid #d4f53c' } : { background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)' }
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
-      style={{ background: 'rgba(5,10,18,0.6)' }}
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-sm sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5"
-        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="font-extrabold text-base" style={{ color: 'var(--text-primary)' }}>Reschedule booking</div>
-        <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{courtLabel} · {venueName}</div>
-
-        <label className="block text-xs font-bold mt-4 mb-1.5" style={{ color: 'var(--text-muted)' }}>New date</label>
-        <input
-          type="date"
-          value={date}
-          min={minDate}
-          max={maxDate}
-          onChange={e => setDate(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg text-sm"
-          style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
-        />
-
-        <label className="block text-xs font-bold mt-4 mb-1.5" style={{ color: 'var(--text-muted)' }}>New time</label>
-        <div className="grid grid-cols-4 gap-1.5 max-h-40 overflow-y-auto">
-          {timeSlots.length === 0 && (
-            <div className="col-span-4 text-xs py-2" style={{ color: 'var(--text-muted)' }}>{venueName} is closed that day. Pick another date.</div>
-          )}
-          {timeSlots.map(t => {
-            const available = isSlotAvailable(t)
-            const selected = t === time
-            return (
-              <button
-                key={t}
-                type="button"
-                {...whyNot(!available && "That time isn't free. Pick another one", () => setTime(t))}
-                className="text-xs font-semibold py-1.5 rounded-lg"
-                style={{
-                  background: selected ? 'var(--brand-primary)' : 'var(--bg-raised)',
-                  color: selected ? 'var(--brand-primary-on)' : available ? 'var(--text-primary)' : 'var(--text-muted)',
-                  border: '1px solid ' + (selected ? 'var(--brand-primary)' : 'var(--border)'),
-                  opacity: available ? 1 : 0.4,
-                  cursor: available ? 'pointer' : 'not-allowed',
-                }}
-              >
-                {fmtClock(t)}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="flex gap-2 mt-5">
-          <button type="button" onClick={onClose} className="flex-1 text-sm font-bold py-2.5 rounded-xl" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={!time || submitting}
-            className="flex-1 text-sm font-bold py-2.5 rounded-xl"
-            style={{ background: '#d4f53c', color: '#17240a', opacity: !time || submitting ? 0.6 : 1 }}
-          >
-            {submitting ? 'Saving…' : 'Confirm'}
-          </button>
-        </div>
+    <Sheet label="Move booking" title="Pick a new time" sub={`${courtLabel} · ${venueName}`} onClose={onClose} testId="move-booking"
+      action={submitting ? 'Moving…' : time ? `Move to ${day(date, { weekday: 'short' })} ${fmtClock(time)}` : 'Move booking'} onAction={handleConfirm} busy={submitting} disabled={!time} why={!time && 'Pick a start time first'}>
+      <SheetLabel>Day</SheetLabel>
+      <div className="flex flex-wrap gap-2">
+        {near.map(d => <button key={d} type="button" aria-pressed={d === date} onClick={() => setDate(d)} data-testid="move-day" className={`${pill} px-4`} style={{ minHeight: 42, ...look(d === date) }}>{short(d)}</button>)}
+        {/* The phone's own calendar, under a pill that looks like the others. */}
+        <label className={`${pill} px-4 relative overflow-hidden cursor-pointer focus-within:ring-2`} style={{ minHeight: 42, ...look(other) }}>
+          {other ? `${short(date)} ${day(date, { month: 'short' })}` : 'Another day'}
+          <input type="date" aria-label="Another day" value={date} min={minDate} max={maxDate} onChange={e => e.target.value && setDate(e.target.value)} onClick={e => { try { (e.currentTarget as any).showPicker?.() } catch { /* opens by itself on phones */ } }}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+        </label>
       </div>
-    </div>
+      <SheetLabel>Start time</SheetLabel>
+      {timeSlots.length === 0
+        ? <p className="text-[13.5px]" style={{ color: 'var(--text-muted)' }}>{venueName} is closed that day. Pick another day.</p>
+        : <>
+            <div className="grid grid-cols-4 gap-2" data-testid="move-times">
+              {timeSlots.map(t => {
+                const free = isSlotAvailable(t), on = t === time
+                return <button key={t} type="button" aria-pressed={on} {...whyNot(!free && "That time isn't free. Pick another one", () => setTime(t))} className={`${pill} !text-[12.5px] aria-disabled:!opacity-100`}
+                  style={{ minHeight: 40, ...look(on), ...(free ? {} : { color: 'var(--text-subtle)', textDecoration: 'line-through' }) }}>{fmtClock(t)}</button>
+              })}
+            </div>
+            <p className="text-[12px] mt-2.5" style={{ color: 'var(--text-muted)' }}>Crossed-out times aren&apos;t free.</p>
+          </>}
+    </Sheet>
   )
 }

@@ -2,6 +2,7 @@
 import ChatButton from '@/components/chat/ChatButton'
 import Glyph from '@/components/ui/Glyph'
 import FitRow from '@/components/ui/FitRow'
+import Sheet from '@/components/ui/Sheet'
 
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
@@ -171,22 +172,22 @@ function LevelDetails({ players, counts, youIfJoin }: { players: DetailPlayer[];
 }
 
 // The heads-up before joining a game well outside your level. A warning, not a block.
-function JoinWarningDialog({ warning, rating, range, onCloser, onAnyway, onClose }: { warning: JoinWarning; rating: number; range: string; onCloser: () => void; onAnyway: () => void; onClose: () => void }) {
+function JoinWarningDialog({ warning, rating, range, levels, onCloser, onAnyway, onClose }: { warning: JoinWarning; rating: number; range: string; levels: string; onCloser: () => void; onAnyway: () => void; onClose: () => void }) {
   const above = warning.direction === 'above'
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={above ? 'This game is above your level' : 'This game is below your level'}
-      style={{ background: 'rgba(5,10,18,0.6)' }} onClick={onClose}>
-      <div className="w-full max-w-md sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5 overflow-y-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', maxHeight: 'calc(100dvh - 2rem)', boxShadow: '0 30px 80px -10px rgba(5,10,18,0.6)' }} onClick={e => e.stopPropagation()}>
-        <div className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{above ? 'This game is above your level' : 'This game is below your level'}</div>
-        <p className="text-sm mt-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          This one is for {range}. You&apos;re {skillLabelForRating(rating)} ({levelNumber(rating)}), {warning.gap.toFixed(1)} {above ? 'below' : 'above'} its range.{' '}
-          {above ? "It may be a tough game, and it can make it harder for the other players." : 'You may find it easy, and the others may find you hard to keep up with.'}
-        </p>
-        <button onClick={onCloser} className="w-full rounded-xl text-sm font-extrabold mt-4" style={{ minHeight: 48, background: '#d4f53c', color: '#17240a' }}>Show me games closer to my level</button>
-        <button onClick={onAnyway} className="w-full rounded-xl text-sm font-bold mt-2.5" style={{ minHeight: 46, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Request to join anyway</button>
-        <p className="text-xs mt-3 text-center" style={{ color: 'var(--text-subtle)' }}>A warning, not a block. You can always ask to join.</p>
+    <Sheet label="Heads up" title={above ? 'This game is above your level' : 'This game is below your level'} onClose={onClose} testId="level-warning" stack
+      action="Show me closer games" onAction={onCloser} cancelText="Ask to join anyway" onCancel={onAnyway}>
+      <div className="grid grid-cols-2 gap-2.5 mt-4">
+        {[['This game', levels, range], ['You', levelNumber(rating), skillLabelForRating(rating)]].map(([k, v, w], n) => (
+          <div key={k} className="rounded-[18px] px-4 py-3 min-w-0" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
+            <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{k}</div>
+            <div className="text-[25px] font-black leading-tight mt-0.5 whitespace-nowrap" style={{ letterSpacing: '-0.02em', color: n ? 'var(--lime-text)' : 'var(--text-primary)' }}>{v}</div>
+            <div className="text-[12px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{w}</div>
+          </div>
+        ))}
       </div>
-    </div>
+      <p className="text-[13.5px] mt-3.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>{above ? 'It may be a tough game, and harder for the others too.' : 'You may find it easy, and the others may find you hard to keep up with.'} You can still ask to join.</p>
+    </Sheet>
   )
 }
 
@@ -613,7 +614,7 @@ export default function FindGameList({
       ))}
 
       {warned && viewerRating !== null && (
-        <JoinWarningDialog warning={warned.warning} rating={viewerRating} range={skillLabelForRange(warned.match.skill_min, warned.match.skill_max)}
+        <JoinWarningDialog levels={`${levelNumber(warned.match.skill_min)}–${levelNumber(warned.match.skill_max)}`} warning={warned.warning} rating={viewerRating} range={skillLabelForRange(warned.match.skill_min, warned.match.skill_max)}
           onClose={() => setWarned(null)}
           onCloser={() => { setFitsOnly(true); setWarned(null) }}
           onAnyway={() => { const m = warned.match; setWarned(null); void handleRequest(m) }} />
