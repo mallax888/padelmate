@@ -41,9 +41,9 @@ const chips = await p.evaluate(() => [...document.querySelectorAll('[data-testid
 ok('My bookings: "to pay" labels are amber, not lime', chips.length > 0 && chips.every(c => c !== 'rgb(212, 245, 60)'), chips.join(','))
 
 await visit(p, '/membership')
-await p.locator('[data-testid=pack]').first().click()
+await p.locator('[data-testid=plan-hero]').waitFor()
 const pack = await look(p)
-ok('Membership: Buy pack is the same blue PAY button, with the price', pack.some(x => /^PAY \$\d+\.\d\d$/.test(x.text)) && pack.every(fine), JSON.stringify(pack))
+ok('Membership: every pay button is the same blue PAY button, with the price', pack.some(x => /^PAY \$\d+\.\d\d$/.test(x.text)) && pack.every(fine), JSON.stringify(pack))
 ok('Membership: choosing a paid plan is the same pay button, price with cents and no /month', pack.some(x => /^PAY \$\d+\.\d\d$/.test(x.text)), JSON.stringify(pack.map(x => x.text)))
 ok('No page errors', a.errors.length === 0, a.errors.join(' | '))
 clean()

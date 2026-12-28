@@ -21,7 +21,7 @@ ok('Her unpaid share can no longer be paid', sql(`select status from booking_spl
 // Stripe's payment page closes after about half an hour.
 const browser = await chromium.launch()
 const { page } = await open(browser, 'alice')
-const c = await page.evaluate(async () => { const res = await fetch('/api/checkout-credits', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ packId: 'pack5' }) }); return res.json() })
+const c = await page.evaluate(async () => { const res = await fetch('/api/checkout-membership', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ planKey: 'club' }) }); return res.json() })
 const id = String(c.url ?? '').split('/').pop()
 const s = await (await fetch(`http://localhost:12111/v1/checkout/sessions/${id}`)).json()
 const mins = (Number(s.expires_at) - Date.now() / 1000) / 60

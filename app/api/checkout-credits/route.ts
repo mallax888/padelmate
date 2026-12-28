@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createCheckout, paymentTarget } from '@/lib/club-payments'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { createServerClient } from '@/lib/supabase-server'
-import { CREDIT_PACKS } from '@/lib/creditPacks'
+import { CREDIT_PACKS, PACKS_ON_SALE } from '@/lib/creditPacks'
 import { getAppUrl } from '@/lib/env'
 import { currencyForVenueSlug, localPriceFromNzd } from '@/lib/currency'
 import { syncClubs } from '@/lib/clubs-sync'
@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     if (!session) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    if (!PACKS_ON_SALE) return NextResponse.json({ error: 'Session packs aren\u2019t on sale at the moment.' }, { status: 410 })
     const { packId } = await request.json()
     const pack = CREDIT_PACKS.find(p => p.id === packId)
     if (!pack) {
