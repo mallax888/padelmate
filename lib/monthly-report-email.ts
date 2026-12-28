@@ -25,13 +25,16 @@ export function monthlyReportEmail(r: MonthlyReport, ideas: { title: string; sub
 <div><b style="color:#1a8f55">Best:</b> ${esc(n.highlight.best)}.</div>
 <div><b style="color:#c2410c">Worst:</b> ${esc(n.highlight.worst)}.</div>
 ${ideas[0] ? `<div><b>Try next:</b> ${esc(ideas[0].title)}. <span style="color:#5b6576">${esc(ideas[0].sub)}</span></div>` : ''}</div>` : ''
+  // Paying back the club, when the owner has set what it cost to set up (and running costs)
+  const pb = n?.payback?.ready ? n.payback : null
+  const payback = pb ? `<div style="margin-top:14px;background:#f2f5fa;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5"><div style="font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#6b768a;text-transform:uppercase">Paying back the club</div><div style="margin-top:4px"><b style="font-size:18px">${pb.pct}%</b> back · ${esc(money(Math.max(0, pb.back)))} of ${esc(money(pb.cost))}${pb.monthsLeft === 0 ? ' · <b style="color:#1a8f55">all paid back</b>' : pb.by ? ` · all back by <b>${esc(pb.by)}</b>` : ''}${pb.yearly != null ? ` · <b>${pb.yearly}%</b> return a year` : ''}</div></div>` : ''
   const html = `<div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;color:#0b1220;border-radius:16px;overflow:hidden;border:1px solid #e3e7ec">
 <div style="background:#0b1220;padding:20px 26px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td>${logoImg('dark', 34)}</td><td style="text-align:right;color:#cfe0ff;font-size:13px">Monthly update<br><b style="color:#fff">${esc(r.label)}</b></td></tr></table></div>
 <div style="padding:24px 26px">
 <div style="font-size:14px;color:#5b6576">Hi ${esc(o.name)},</div>
 <div style="font-size:22px;font-weight:900;margin-top:6px">${esc(headline)}</div>
 <div style="color:#5b6576;font-size:14px;margin-top:6px">${esc(intro)}</div>
-${tiles}${lines}
+${tiles}${payback}${lines}
 <div style="margin-top:20px"><a href="${esc(o.numbersUrl ?? o.reportUrl)}" style="display:inline-block;background:#2c5fc4;color:#fff;font-weight:800;border-radius:999px;padding:12px 22px;font-size:14px;text-decoration:none">See all the numbers</a></div>
 <p style="margin:14px 0 0;font-size:12.5px"><a href="${esc(o.reportUrl)}" style="color:#2F70CC;font-weight:700;text-decoration:none">Monthly report</a> &nbsp;·&nbsp; <a href="${esc(o.suggestionsUrl)}" style="color:#2F70CC;font-weight:700;text-decoration:none">Ideas for ${esc(o.nextMonthLabel)}</a></p>
 <p style="margin:16px 0 0;font-size:11.5px;color:#8a929c">Sent on the 1st of each month to the club's investors · PadelTech</p>

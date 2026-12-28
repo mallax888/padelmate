@@ -17,8 +17,8 @@ const heatFg = (v: number | null) => (v != null && v >= 55 ? '#ffffff' : 'var(--
 
 // The club investor dashboard: six headline numbers, how full the courts are, where the money comes from, revenue
 // against budget, and whether new players stick.
-export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, budgetReady }: {
-  n: Numbers; clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; currency: CurrencyCode; budgetReady: boolean
+export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, budgetReady, setupReady = false }: {
+  n: Numbers; clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; currency: CurrencyCode; budgetReady: boolean; setupReady?: boolean
 }) {
   const sign = currency === 'zar' ? 'R' : '$'
   const money = (v: number) => `${v < 0 ? '−' : ''}${sign}${Math.abs(v) >= 10000 ? `${(Math.abs(v) / 1000).toFixed(1)}k` : Math.abs(v).toLocaleString('en-NZ', { maximumFractionDigits: 0 })}`
@@ -77,6 +77,52 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
           ? <Link href={`/admin/setup?${q({ open: 'running-costs' })}`} className="font-bold" style={{ color: 'var(--brand-primary-text)' }}>Add running costs</Link>
           : <>After costs {money(n.profit.costs ?? 0)} and fees {money(n.profit.fees)}{n.profit.margin != null ? <> · <span className="font-extrabold" style={{ color: n.profit.margin >= 0 ? UP : DOWN }}>{n.profit.margin}% margin</span></> : null}</>)}
       </div>
+
+      {/* Paying back the club (option A): a lime ring for how much of the set-up cost is back, when it's all back, and the
+          return a year. Needs the set-up cost (Club settings → Budget) and running costs. */}
+      {n.payback ? (() => {
+        const p = n.payback, R = 38, C = 2 * Math.PI * R, shown = Math.min(100, p.pct)
+        const setupHref = `/admin/setup?${q({ open: 'budget' })}`
+        const row = (label: string, value: React.ReactNode, testId?: string) => (
+          <div className="flex items-baseline justify-between gap-3 py-2.5 text-[14px]" style={{ borderTop: '1px solid var(--border)' }}>
+            <span style={MUTED}>{label}</span><b className="text-right" style={TEXT} data-testid={testId}>{value}</b></div>)
+        return (
+          <section className="rounded-[20px] p-5 mt-3 min-w-0" style={CARD} data-testid="numbers-payback">
+            <span className={CAP} style={capStyle}>Paying back the club</span>
+            {!p.ready ? (
+              <p className="text-[13.5px] mt-3" style={MUTED}>Set up for {money(p.cost)}. <Link href={`/admin/setup?${q({ open: 'running-costs' })}`} className="font-bold" style={{ color: 'var(--brand-primary-text)' }}>Add running costs</Link> to see how much is paid back.</p>
+            ) : (<>
+              <div className="flex items-center gap-4 mt-3">
+                <svg width="92" height="92" viewBox="0 0 92 92" role="img" aria-label={`${p.pct}% paid back`} className="shrink-0">
+                  <circle cx="46" cy="46" r={R} fill="none" stroke="var(--bg-raised)" strokeWidth="10" />
+                  {shown > 0 && <circle cx="46" cy="46" r={R} fill="none" stroke="var(--lime-text)" strokeWidth="10" strokeLinecap="round" strokeDasharray={C.toFixed(1)} strokeDashoffset={(C * (1 - shown / 100)).toFixed(1)} transform="rotate(-90 46 46)" />}
+                  <text x="46" y="52" textAnchor="middle" fontSize="20" fontWeight="900" fill="var(--text-primary)" data-testid="payback-pct">{p.pct}%</text>
+                </svg>
+                <div className="min-w-0">
+                  <div className="text-[22px] font-black leading-tight" style={TEXT} data-testid="payback-back">{money(Math.max(0, p.back))} <span className="text-[14px] font-semibold" style={MUTED}>of {money(p.cost)} back</span></div>
+                  <div className="text-[13.5px] mt-1" style={MUTED} data-testid="payback-when">
+                    {p.monthsLeft === 0 ? <b style={{ color: 'var(--lime-text)' }}>All paid back</b>
+                      : p.by ? <>Paid back by <b style={TEXT}>{p.by}</b><br />{p.monthsLeft} {p.monthsLeft === 1 ? 'month' : 'months'} to go</>
+                      : p.monthly == null ? 'Too early to say: needs one full month'
+                      : 'Not paying back yet at this profit'}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-3">
+                {row('Return a year', p.yearly == null ? '–' : <span style={{ color: p.yearly >= 0 ? 'var(--lime-text)' : DOWN }}>{p.yearly}%</span>, 'payback-yearly')}
+                {row('Profit a month (last 3 months)', p.monthly == null ? '–' : money(p.monthly))}
+                {row('Set up for', <>{money(p.cost)} · <Link href={setupHref} className="font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="payback-change">Change</Link></>)}
+              </div>
+              <p className="text-[11.5px] mt-2" style={MUTED}>Counts profit since {p.since ?? 'the club joined PadelTech'}{p.before > 0 ? `, plus ${money(p.before)} from before` : ''}.</p>
+            </>)}
+          </section>
+        )
+      })() : setupReady ? (
+        <section className="rounded-[20px] p-5 mt-3 flex items-center justify-between gap-3 flex-wrap" style={CARD} data-testid="numbers-payback-empty">
+          <div><span className={CAP} style={capStyle}>Paying back the club</span><p className="text-[13.5px] mt-1" style={MUTED}>See how much of the set-up cost is back, and when it will all be back.</p></div>
+          <Link href={`/admin/setup?${q({ open: 'budget' })}`} className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center" style={{ minHeight: 40, border: '1.5px solid var(--border)', ...TEXT }} data-testid="numbers-add-setup">Add what the club cost to set up</Link>
+        </section>
+      ) : null}
 
       <div className="grid lg:grid-cols-[1.25fr_1fr] gap-3 mt-3 items-start">
         <section className="rounded-[20px] p-5 min-w-0" style={CARD} data-testid="numbers-heat">

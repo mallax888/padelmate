@@ -28,6 +28,7 @@ export type NumbersInput = {
   monthlyCosts: number | null
   fees: Record<string, number> // PadelTech and card fees by month 'YYYY-MM'
   budget: Record<string, number> // the club's monthly revenue plan by month
+  setup?: { cost: number; before: number } | null // what the club cost to set up, and profit made before PadelTech
   members: { active: number; cancelled: number } // paid memberships now, and ones ended in the period
 }
 
@@ -167,6 +168,7 @@ export type Numbers = {
   series: { month: string; label: string; actual: number; budget: number | null }[]
   busiest: QuietBusy | null; quietest: QuietBusy | null
   highlight: Highlight
+  payback: Payback | null
 }
 
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'am' : 'pm'}`
@@ -184,6 +186,47 @@ export function stretches(o: Occupancy): { busiest: QuietBusy | null; quietest: 
   }
   const lab = (k: number) => `Weekdays ${hourLabel(o.hours[k]).replace(/am|pm/, m => (o.hours[k] < 12) === (o.hours[k] + 3 < 12) ? '' : m)}–${hourLabel(o.hours[k] + 3)}`
   return { busiest: best ? { label: lab(best.k), pct: Math.round(best.v) } : null, quietest: worst ? { label: lab(worst.k), pct: Math.round(worst.v) } : null }
+}
+
+// Paying back the club (return on investment): how much of the set-up cost the club's profit has paid back since it
+// joined PadelTech (plus any profit the owner says it made before), when it will all be back at the average profit of
+// the last three full months, and the return a year. Profit is the Numbers page's: revenue less running costs and fees.
+export type Payback = {
+  cost: number; before: number
+  ready: boolean // false: running costs aren't set, so there is no profit to count
+  back: number; pct: number
+  monthly: number | null // average profit a month over the last (up to) three full months; null before a full month
+  monthsLeft: number | null // 0 when it's all back; null when profit isn't paying it back
+  by: string | null // "April 2028"
+  yearly: number | null // return a year, %
+  since: string | null // "July 2026": the first month counted
+}
+
+export function paybackFor(i: NumbersInput): Payback | null {
+  if (!i.setup || !(i.setup.cost > 0)) return null
+  const cost = i.setup.cost, before = i.setup.before > 0 ? i.setup.before : 0
+  if (!(i.monthlyCosts && i.monthlyCosts > 0)) return { cost, before, ready: false, back: before, pct: Math.max(0, Math.round(before / cost * 100)), monthly: null, monthsLeft: null, by: null, yearly: null, since: null }
+  const dates = [...i.bookings.filter(b => EARNED(b.status)).map(b => b.date), ...i.entries.map(e => e.date), ...i.hire.map(e => e.date)].filter(d => d <= i.today).sort()
+  const todayM = monthOf(i.today)
+  const profits: { month: string; profit: number; full: boolean }[] = []
+  if (dates.length) {
+    for (let m = monthOf(dates[0]); m <= todayM; m = addMonths(m, 1)) {
+      const s = span(`${m}-01`, m === todayM ? i.today : monthEnd(m), m)
+      const costs = i.monthlyCosts * s.days / daysInMonth(m)
+      profits.push({ month: m, profit: revenueIn(i, s).total - costs - (i.fees[m] ?? 0), full: m < todayM })
+    }
+  }
+  const back = r2(before + profits.reduce((t, p) => t + p.profit, 0))
+  const full = profits.filter(p => p.full).slice(-3)
+  const monthly = full.length ? r2(full.reduce((t, p) => t + p.profit, 0) / full.length) : null
+  const left = cost - back
+  const monthsLeft = left <= 0 ? 0 : monthly != null && monthly > 0 ? Math.ceil(left / monthly) : null
+  return {
+    cost, before, ready: true, back, pct: Math.max(0, Math.round(back / cost * 100)), monthly, monthsLeft,
+    by: monthsLeft != null && monthsLeft > 0 ? monthName(addMonths(todayM, monthsLeft)) : null,
+    yearly: monthly != null ? Math.round(monthly * 12 / cost * 100) : null,
+    since: profits.length ? monthName(profits[0].month) : null,
+  }
 }
 
 export function computeNumbers(i: NumbersInput): Numbers {
@@ -253,6 +296,7 @@ export function computeNumbers(i: NumbersInput): Numbers {
     cancellations: earned + cancelled > 0 ? Math.round(cancelled / (earned + cancelled) * 1000) / 10 : null,
     series, busiest, quietest,
     highlight: { best: '', worst: '' },
+    payback: paybackFor(i),
   }
   n.highlight = highlights(n)
   return n
@@ -289,7 +333,9 @@ export function numbersCsv(n: Numbers, club: string): string {
     ['Active players', n.players.active, n.players.before ?? '', n.players.change != null ? `${n.players.change}%` : ''], ['New players', n.players.fresh],
     ['Came back (2+ games) %', n.comeBack.pct ?? '', n.comeBack.before ?? '', n.comeBack.change ?? ''],
     ['Running costs', n.profit.costs ?? ''], ['Fees', n.profit.fees], ['Profit', n.profit.value ?? ''], ['Margin %', n.profit.margin ?? ''],
-    ['Member churn %', n.memberChurn ?? ''], ['Cancellations %', n.cancellations ?? ''], [],
+    ['Member churn %', n.memberChurn ?? ''], ['Cancellations %', n.cancellations ?? ''],
+    ...(n.payback ? [['Set-up cost', n.payback.cost], ['Paid back so far', n.payback.ready ? n.payback.back : ''], ['Paid back %', n.payback.ready ? n.payback.pct : ''],
+      ['Profit a month (last 3 full months)', n.payback.monthly ?? ''], ['Return a year %', n.payback.yearly ?? ''], ['All paid back by', n.payback.monthsLeft === 0 ? 'Paid back' : n.payback.by ?? '']] : []), [],
     ['Income by stream'], ...n.revenue.streams.map(s => [s.label, s.amount]), [],
     ['Courts'], ...n.occupancy.perCourt.map(c => [c.name, c.pct != null ? `${c.pct}%` : '']), [],
     ['Month', 'Revenue', 'Budget'], ...n.series.map(s => [s.month, s.actual, s.budget ?? '']),
