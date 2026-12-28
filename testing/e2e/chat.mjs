@@ -103,7 +103,7 @@ await bp.reload({ waitUntil: 'networkidle' })
 await bp.locator('[data-testid=chat-mute]').click()
 await bp.waitForTimeout(1200)
 ok('Mute is saved', sql(`select muted from game_chat_state where user_id = '${PEOPLE.ben.id}' and booking_id = '${soon}'`) === 't' && await bp.locator('[data-testid=chat-mute][aria-pressed=true]').count() === 1)
-await visit(cp, '/tournaments') // Cara leaves the chat: while it is open, new messages count as read
+await visit(bp, '/tournaments'); await visit(cp, '/tournaments') // Ben and Cara leave the chat: while it is open, new messages count as read
 await api(ap, `/api/chat/${soon}`, 'POST', { text: 'See you all there' })
 ok('A muted player gets no bell line', sql(`select count(*) from notifications where type = 'chat:${soon}' and user_id = '${PEOPLE.ben.id}' and read = false`) === '0')
 ok('…but the others still do', sql(`select count(*) from notifications where type = 'chat:${soon}' and user_id = '${PEOPLE.cara.id}' and read = false`) === '1')
@@ -205,7 +205,7 @@ ok('A made-up game is not found', (await api(ap, '/api/chat/00000000-0000-0000-0
 await visit(bp, '/mybookings')
 // A joined game is a closed row (like your own games): the new-messages count shows on it; tap it open for Chat.
 const joinedRow = bp.locator(`#booking-${soon} [data-testid=joined-row]`)
-await joinedRow.locator('[data-testid=booking-chat-unread]').waitFor({ timeout: 20000 }).catch(() => {})
+await joinedRow.locator('[data-testid=booking-chat-unread]').waitFor({ timeout: 8000 }).catch(() => {})
 const rowCount = await joinedRow.locator('[data-testid=booking-chat-unread]').innerText().catch(() => '')
 await joinedRow.click().catch(() => {})
 await bp.locator(`a[href="/chat/${soon}"]`).first().waitFor({ timeout: 8000 }).catch(() => {})
