@@ -43,10 +43,20 @@ export async function loadBudget(admin: any, slug: string): Promise<Record<strin
   return out
 }
 
-export async function loadNumbers(admin: any, slug: string, period: NumbersPeriod, nowMs: number): Promise<{ numbers: Numbers; hasCourts: boolean; budgetReady: boolean }> {
+// What the club cost to set up (Club settings → Budget), for paying back the club. undefined: before database change 082.
+export async function loadSetup(admin: any, slug: string): Promise<{ cost: number; before: number } | null | undefined> {
+  const { data, error } = await admin.from('venue_settings').select('setup_cost, profit_before').eq('venue_slug', slug).maybeSingle()
+  if (error) return undefined
+  const cost = Number(data?.setup_cost) || 0
+  return cost > 0 ? { cost, before: Number(data?.profit_before) || 0 } : null
+}
+
+export async function loadNumbers(admin: any, slug: string, period: NumbersPeriod, nowMs: number): Promise<{ numbers: Numbers; hasCourts: boolean; budgetReady: boolean; setupReady: boolean }> {
   const today = venueClock(slug, nowMs).date
   const { now } = spansFor(period, today)
-  const from = `${addMonths(monthOf(today), -15)}-01`
+  const setup = await loadSetup(admin, slug).catch(() => undefined)
+  // Paying back the club counts every month since the club joined, so look further back when a set-up cost is set.
+  const from = `${addMonths(monthOf(today), setup ? -36 : -15)}-01`
   const { data: courtRows } = await admin.from('courts').select('id, name').eq('venue_slug', slug).eq('is_active', true).order('name')
   const courts = ((courtRows ?? []) as any[]).map(c => ({ id: c.id as string, name: c.name as string }))
   const [settings, bookings, costs, budget] = await Promise.all([
@@ -91,13 +101,19 @@ export async function loadNumbers(admin: any, slug: string, period: NumbersPerio
 
   // PadelTech and card fees, month by month
   const fees: Record<string, number> = {}
-  for (let m = monthOf(now.from); m <= monthOf(now.to); m = addMonths(m, 1)) {
-    try { const st = await loadStatement(admin, slug, m); if (st) fees[m] = (st.totals.fee || 0) + (st.totals.stripeFee || 0) } catch { /* none */ }
+  const feeMonths = new Set<string>()
+  for (let m = monthOf(now.from); m <= monthOf(now.to); m = addMonths(m, 1)) feeMonths.add(m)
+  if (setup) {
+    const first = bookings.filter(b => b.status !== 'cancelled').map(b => b.date).sort()[0]
+    if (first) for (let m = monthOf(first); m <= monthOf(today); m = addMonths(m, 1)) feeMonths.add(m)
   }
+  await Promise.all(Array.from(feeMonths).map(async m => {
+    try { const st = await loadStatement(admin, slug, m); if (st) fees[m] = (st.totals.fee || 0) + (st.totals.stripeFee || 0) } catch { /* none */ }
+  }))
 
   const numbers = computeNumbers({
     today, period, courts, week: weekFor(settings, slug), bookings, splits, memberIncomeMonthly, entries, hire,
-    monthlyCosts: costs?.[slug]?.monthly ?? null, fees, budget: budget ?? {}, members,
+    monthlyCosts: costs?.[slug]?.monthly ?? null, fees, budget: budget ?? {}, members, setup: setup ?? null,
   })
-  return { numbers, hasCourts: courts.length > 0, budgetReady: budget !== null }
+  return { numbers, hasCourts: courts.length > 0, budgetReady: budget !== null, setupReady: setup !== undefined }
 }

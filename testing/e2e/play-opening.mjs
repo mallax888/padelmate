@@ -21,7 +21,7 @@ ok('Nothing booked: a Book a court button, and a greeting', await cp.locator('[d
 await cp.locator('[data-testid=play-book]').click(); await cp.waitForURL(/\/book/, { timeout: 15000 }).catch(() => {})
 ok('…which opens booking', cp.url().includes('/book'))
 
-sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes) values ('${PEOPLE.cara.id}', '${court}', '${day(3)}', '18:00', '19:30', 90, 'confirmed', 80, 'card', '${NOTE}')`)
+sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id, notes) values ('${PEOPLE.cara.id}', '${court}', '${day(3)}', '18:00', '19:30', 90, 'confirmed', 80, 'card', 'pi_play_opening', '${NOTE}')`)
 await cp.goto(BASE + '/'); await cp.waitForLoadState('networkidle')
 await cp.locator('[data-testid=play-next]').waitFor({ timeout: 8000 }).catch(() => {})
 ok('With a game: the ticket shows the court and the club', /COURT/.test(await cp.locator('[data-testid=play-next]').innerText()) && /Takapuna/.test(await cp.locator('[data-testid=play-next]').innerText()))

@@ -76,7 +76,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, rainRefund = null, runningCosts, budget, thisMonth = null, briefing = null, giftCards = null, coaches = null, hire = null, payouts = null, listing = null }: {
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, rainRefund = null, runningCosts, budget, setupCost, thisMonth = null, briefing = null, giftCards = null, coaches = null, hire = null, payouts = null, listing = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -107,6 +107,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   runningCosts?: RunningCosts | null
   // The monthly revenue plan (081): undefined for managers (tile hidden), null before the database change.
   budget?: Record<string, number> | null
+  // What the club cost to set up (paying back the club on Numbers); 'off' before database change 082
+  setupCost?: { cost: number; before: number } | null | 'off'
   thisMonth?: string
   // Where this club is on the map for "clubs near me". Null when the 031 database change hasn't been run.
   // Card payments to the club's bank: connected, started but not finished, or not started (null: payments are off here).
@@ -396,7 +398,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     ...(giftCard ? { gifts: { title: 'Gift cards', body: giftCard } } : {}),
     payouts: { title: 'Get paid', body: <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} /> },
     ...(memberships ? { plans: { title: 'Memberships', body: <MembershipPlans venueSlug={venue.slug} currency={currency} plans={memberships.plans} stats={memberships.stats} examplePrice={memberships.examplePrice} /> } } : {}),
-    ...(budget !== undefined ? { budget: { title: 'Budget', body: <BudgetSettings venueSlug={venue.slug} budget={budget} thisMonth={thisMonth ?? ''} sign={currency === 'zar' ? 'R' : '$'} /> } } : {}),
+    ...(budget !== undefined ? { budget: { title: 'Budget', body: <BudgetSettings venueSlug={venue.slug} budget={budget} thisMonth={thisMonth ?? ''} sign={currency === 'zar' ? 'R' : '$'} setupCost={setupCost} /> } } : {}),
     'running-costs': { title: 'Running costs', body: <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} /> },
     ...(bookingLink ? { 'booking-link': { title: 'Booking link & QR', body: <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} /> } } : {}),
     briefing: { title: 'Morning briefing', body: <BriefingSettings venueSlug={venue.slug} settings={briefing} /> },

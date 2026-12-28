@@ -20,7 +20,7 @@ import { loadRule, rulesAvailable } from '@/lib/cancellation-server'
 import { rainRefundOn } from '@/lib/rain-server'
 import { NO_COSTS } from '@/lib/running-costs'
 import { loadCostsFor } from '@/lib/running-costs-server'
-import { loadBudget } from '@/lib/numbers-server'
+import { loadBudget, loadSetup } from '@/lib/numbers-server'
 import { venueClock } from '@/lib/today'
 import { headers } from 'next/headers'
 import { linkSummary } from '@/lib/club-link'
@@ -152,6 +152,7 @@ export default async function SetupPage({ searchParams }: { searchParams?: { ven
       rainRefund={await rainRefundOn(admin, slug)}
       runningCosts={costsMap ? (costsMap[slug] ?? NO_COSTS) : null}
       budget={await loadBudget(admin, slug).catch(() => null)}
+      setupCost={await loadSetup(admin, slug).then(v => v === undefined ? 'off' as const : v).catch(() => 'off' as const)}
       thisMonth={venueClock(slug, Date.now()).date.slice(0, 7)}
       giftCards={giftCards}
       coaches={await loadCoaches(admin, slug, true)}

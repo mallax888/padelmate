@@ -27,6 +27,6 @@ export default async function NumbersPage({ searchParams }: { searchParams?: { v
   if (clubs.length === 0) redirect('/admin/welcome')
   const slug = await pickAdminClub(clubs.map(c => c.slug), { wanted: searchParams?.venue, managed: caller.reach.venueSlug, home: caller.homeVenueSlug })
   const period: NumbersPeriod = NUMBERS_PERIODS.some(p => p.key === searchParams?.p) ? (searchParams!.p as NumbersPeriod) : 'month'
-  const { numbers, budgetReady } = await loadNumbers(admin, slug, period, Date.now())
-  return <NumbersBoard n={numbers} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currencyForVenueSlug(slug)} budgetReady={budgetReady} />
+  const { numbers, budgetReady, setupReady } = await loadNumbers(admin, slug, period, Date.now())
+  return <NumbersBoard n={numbers} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currencyForVenueSlug(slug)} budgetReady={budgetReady} setupReady={setupReady} />
 }
