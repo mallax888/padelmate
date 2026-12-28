@@ -12,8 +12,8 @@ import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import { fmtClock } from '@/lib/clock'
 import type { TreeClub } from '@/lib/club-tree'
 
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', border: '1px solid transparent' } as const
+const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
+const PICKED = { background: 'color-mix(in srgb, #d4f53c 16%, transparent)', color: 'var(--text-primary)', border: '1.5px solid var(--lime-text)' } as const
 const dayLabel = (d: string) => { const t = new Date(d + 'T12:00:00Z'); return { wd: t.toLocaleDateString('en-NZ', { weekday: 'short', timeZone: 'UTC' }), n: t.getUTCDate(), long: t.toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) } }
 const addDays = (d: string, n: number) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) }
 const endOf = (time: string, mins: number) => { const m = parseInt(time.slice(0, 2)) * 60 + parseInt(time.slice(3, 5)) + mins; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
@@ -70,7 +70,6 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
             {fromPrice(c) !== null && <span className="shrink-0 text-right text-[12px]" style={{ color: 'var(--text-muted)' }}>from<br /><b className="text-[15px]" style={{ color: 'var(--text-primary)' }}>{money(fromPrice(c)!)}</b></span>}
           </button>
         ))}</div>}
-      <p className="note-under">Pick a coach, then a time when they and a court are both free. The court is booked with the lesson.</p>
     </div>
   )
 
@@ -105,7 +104,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
           <button key={t} type="button" onClick={() => setTime(t)} aria-pressed={time === t} data-testid="lesson-time"
             className="rounded-[14px] py-3 text-[14.5px] font-extrabold" style={time === t ? PICKED : { ...card, color: 'var(--text-primary)' }}>{fmtClock(t)}</button>))}</div>}
       <p className="text-[12.5px] mt-2.5" style={{ color: 'var(--text-subtle)' }}>Only times when {coach.name.split(' ')[0]} and a court are both free. We book the court for you.</p>
-      <button type="button" {...whyNot(!time && 'Pick a time first', () => setStep('pay'))} className="btn-main btn-main-lime mt-5" style={{ borderRadius: 16 }} data-testid="lesson-continue">Continue</button>
+      <button type="button" {...whyNot(!time && 'Pick a time first', () => setStep('pay'))} className="btn-main btn-main-lime rounded-full mt-5" data-testid="lesson-continue">Continue</button>
     </div>
   )
 

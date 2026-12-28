@@ -4,7 +4,6 @@ import { createServerClient } from '@/lib/supabase-server'
 import RecordMatchForm from '@/components/matches/RecordMatchForm'
 import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
 import { formatDate } from '@/lib/utils'
-import { FLOW_FRAME } from '@/lib/flow-frame'
 
 export const metadata = { title: 'Record a match' }
 
@@ -72,10 +71,6 @@ export default async function RecordMatchPage({
 
   return (
     <div>
-      <div className={`mb-6 ${FLOW_FRAME}`}>
-        <h1 className="text-2xl font-semibold">Record a match</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Enter the result to update the leaderboard</p>
-      </div>
       <SidePanelLayout anchor="[data-testid=open-question], [data-testid=format]" panel={<>
         <PanelCard title="Your record" testId="my-record">
           <PanelRow label="Ranking points" value={me?.ranking_points ?? 0} strong="var(--brand-primary-text)" />

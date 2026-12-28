@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import ClubShell, { clubCard } from '@/components/club/ClubShell'
+import PageHero from '@/components/ui/PageHero'
 
 const empty = { clubName: '', country: '', city: '', address: '', courts: '', phone: '', contactName: '', email: '', website: '' }
 
@@ -29,7 +30,9 @@ export default function StartClubForm() {
     return (
       <ClubShell>
         <div className="rounded-2xl p-6" style={clubCard} data-testid="request-sent">
-          <div className="w-11 h-11 rounded-full grid place-items-center text-xl font-extrabold mb-4" style={{ background: 'rgba(52,211,153,.16)', color: '#34D399' }}>✓</div>
+          <div className="w-12 h-12 rounded-full grid place-items-center mb-4" style={{ background: '#d4f53c', color: '#17240a' }} aria-hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          </div>
           <h1 className="text-xl font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Thanks, we have your request</h1>
           <p className="text-sm" style={{ color: 'var(--text-muted)' }}>We will check <b>{f.clubName}</b> and email {done} within one working day with a link to set your password.</p>
           <p className="text-sm mt-5" style={{ color: 'var(--text-subtle)' }}>Not a club? <Link href="/auth/signup" className="font-semibold" style={{ color: 'var(--brand-primary-text)' }}>Sign up as a player</Link></p>
@@ -48,9 +51,8 @@ export default function StartClubForm() {
   )
   return (
     <ClubShell wide>
-      <div className="rounded-2xl p-6" style={clubCard}>
-        <h1 className="text-xl font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>Start your club</h1>
-        <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>Tell us about your club. We check every new club and email you within one working day.</p>
+      <PageHero kicker="PadelTech for clubs" title={['Bring', 'your club']} lead="Tell us about your club. We check every new club and email you within one working day." className="mb-4" />
+      <div className="rounded-[22px] p-5 sm:p-6" style={{ ...clubCard, boxShadow: 'var(--shadow-float)' }}>
         <form onSubmit={submit} className="space-y-4" noValidate>
           {field('clubName', 'Club name', { autoComplete: 'organization', required: true, placeholder: 'e.g. Harbourside Padel' })}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{field('country', 'Country', { required: true, placeholder: 'e.g. New Zealand' })}{field('city', 'City', { required: true, placeholder: 'e.g. Auckland' })}</div>
@@ -60,7 +62,7 @@ export default function StartClubForm() {
           {/* A field only bots fill in. */}
           <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }}><label>Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} /></label></div>
           {error && !error.field && <p role="alert" className="text-sm" style={{ color: 'var(--brand-crimson)' }} data-testid="request-error">{error.message}</p>}
-          <button type="submit" disabled={busy} className="btn-main">{busy ? 'Sending…' : 'Send request'}</button>
+          <button type="submit" disabled={busy} className="btn-main rounded-full">{busy ? 'Sending…' : 'Send request'}</button>
           <p className="text-xs" style={{ color: 'var(--text-subtle)' }}>No password yet. You set it when we approve your club.</p>
         </form>
       </div>

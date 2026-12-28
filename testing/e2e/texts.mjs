@@ -13,8 +13,8 @@ const court = sql(`select id from courts where venue_slug = '${CLUB}' and is_act
 sql(`set session_replication_role = replica; delete from bookings where notes = 'texts test'; delete from sms_log;
   update profiles set phone = '+64211234567', sms_reminders = true where id = '${BEN}'`)
 const share = sql(`set session_replication_role = replica;
-  with b as (insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
-    values ('${ALICE}', '${court}', (${NZ})::date + 1, '06:00', '07:00', 60, 'confirmed', 80, 'card', 'texts test') returning id)
+  with b as (insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id, notes)
+    values ('${ALICE}', '${court}', (${NZ})::date + 1, '06:00', '07:00', 60, 'confirmed', 80, 'card', 'pi_texts_test', 'texts test') returning id)
   insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) select id, '${ALICE}', '${BEN}', 20, 'pending' from b returning id`).match(/[0-9a-f-]{36}/)[0]
 
 const b = await chromium.launch()

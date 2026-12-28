@@ -7,7 +7,7 @@ import { venueClock } from '@/lib/today'
 import { christmasFor, normalGiftCode } from '@/lib/gift-cards'
 import { giftBalances, giftClubsOff } from '@/lib/gift-cards-server'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
-import PageTitle from '@/components/ui/PageTitle'
+import PageHero from '@/components/ui/PageHero'
 import GiftBuy from '@/components/gift/GiftBuy'
 import GiftShare from '@/components/gift/GiftShare'
 import GiftCardFace from '@/components/gift/GiftCardFace'
@@ -51,7 +51,7 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
 
   return (
     <div>
-      <PageTitle sub="A gift card to play at a club. Lasts 3 years.">Gift padel</PageTitle>
+      <PageHero kicker="Gift cards" title={['Give', 'padel']} lead="A gift card to play at a club. Lasts 3 years." />
       <SidePanelLayout anchor="[data-testid=gift-buy-card]" panel={<>
         <PanelCard title="Your gift credit" testId="gift-wallet">
           {balances.length
@@ -80,7 +80,7 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
       )}
       {clubs.length > 0
         // The buying form sits in a card like everything else, and ends level with the side column.
-        ? <div className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="gift-buy-card" data-panel-end>
+        ? <div className="rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="gift-buy-card" data-panel-end>
             <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
           </div>
         : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No club is selling gift cards right now.</p>}

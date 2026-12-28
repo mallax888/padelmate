@@ -15,6 +15,8 @@ await p.fill('#signup-name', 'Fresh Player'); await p.fill('#signup-email', EMAI
 await p.locator('button[type=submit]').click()
 await p.waitForURL(u => /onboarding/.test(u.pathname), { timeout: 20000 })
 for (let i = 0; i < 8 && /onboarding/.test(p.url()); i++) {
+  // The photo step's main button now picks a photo; these runs skip it.
+  if (await p.locator('[data-testid=onboarding-photo-skip]').count()) { await p.click('[data-testid=onboarding-photo-skip]'); await p.waitForTimeout(600); continue }
   const input = p.locator('input[type=text]:visible').first()
   if (await input.count()) await input.fill('Fresh').catch(() => {}); else await p.locator('main button:visible:not([data-testid=onboarding-next])').filter({ hasNotText: /^Back$/ }).nth(1).click().catch(() => {})
   await p.locator('[data-testid=onboarding-next]').click().catch(() => {}); await p.waitForTimeout(1200)

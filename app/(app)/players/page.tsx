@@ -7,6 +7,7 @@ import { isManagerRole, seesMoney } from '@/lib/view-mode'
 import { currentMode } from '@/lib/view-mode-server'
 ﻿import { createServerClient } from '@/lib/supabase-server'
 import PlayersDirectory from '@/components/players/PlayersDirectory'
+import PageHero from '@/components/ui/PageHero'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES, getVenue } from '@/lib/venues'
 import { currencyForRegion } from '@/lib/currency'
@@ -82,10 +83,10 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
 
   return (
     <div>
-      <div className="mb-5" style={{ userSelect: 'none' }}>
-        <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Players</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{club ? `${club.list.length} ${club.list.length === 1 ? 'player' : 'players'} at ${club.name}` : managing ? 'Your club\u2019s players, with their stats and ranking' : 'Everyone on PadelTech, with their stats and ranking'}</p>
-      </div>
+      {club || managing ? (
+        <PageHero kicker={club ? club.name : 'Your club'} title={['Players']}
+          lead={club ? `${club.list.length} ${club.list.length === 1 ? 'player' : 'players'} at ${club.name}` : 'Your club\u2019s players, with their stats and ranking'} />
+      ) : null}
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
 

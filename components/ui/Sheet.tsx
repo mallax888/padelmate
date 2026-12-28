@@ -15,11 +15,12 @@ export function SheetLabel({ children, hint }: { children: ReactNode; hint?: Rea
   )
 }
 
-// A pill choice: white when picked.
-export function Choice({ on, onClick, children, testId }: { on: boolean; onClick: () => void; children: ReactNode; testId?: string }) {
+// A pill choice: white when picked, or lime on the pages with the big blue header (`lime`).
+export const LIME_PICKED = { background: 'color-mix(in srgb, #d4f53c 16%, transparent)', color: 'var(--text-primary)', border: '1.5px solid var(--lime-text)' } as const
+export function Choice({ on, onClick, children, testId, lime = false }: { on: boolean; onClick: () => void; children: ReactNode; testId?: string; lime?: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} data-testid={testId}
-      className="rounded-full px-4 min-h-[40px] text-[13.5px] font-extrabold whitespace-nowrap" style={on ? PICKED : PILL}>{children}</button>
+      className="rounded-full px-4 min-h-[40px] text-[13.5px] font-extrabold whitespace-nowrap" style={on ? (lime ? LIME_PICKED : PICKED) : PILL}>{children}</button>
   )
 }
 
