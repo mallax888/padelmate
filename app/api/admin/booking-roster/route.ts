@@ -101,7 +101,7 @@ export async function GET(request: Request) {
     const seated = new Set([booking.user_id, ...(matchPlayers ?? []).filter((p: any) => p.status !== 'declined').map((p: any) => p.player_id)])
     const { data: shares } = await admin.from('booking_splits').select('id, user_id, status, profiles!booking_splits_user_id_fkey(full_name, nickname)').eq('booking_id', bookingId)
     const sharers = (shares ?? []).filter((x: any) => x.user_id && x.status !== 'cancelled' && !seated.has(x.user_id)).map((x: any) => ({
-      id: x.user_id as string, playerId: x.user_id as string, rowId: null as string | null, name: x.profiles?.nickname ?? x.profiles?.full_name ?? '—', role: 'joined', joinStatus: 'accepted' as string | null, replacedName: null as string | null,
+      id: x.user_id as string, playerId: x.user_id as string, rowId: null as string | null, name: x.profiles?.nickname ?? x.profiles?.full_name ?? '—', role: 'sharing', joinStatus: 'accepted' as string | null, paymentStatus: x.status as string, replacedName: null as string | null,
     }))
 
     // Open Play has no per-player payment tracking today -- joining a match

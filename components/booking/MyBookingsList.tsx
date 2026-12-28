@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import HireCard, { PickupLine } from '@/components/hire/HireCard'
 import { BallIcon, PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import Sheet from '@/components/ui/Sheet'
 import { spotsLeftLine } from '@/lib/first-come'
 import { gearLine, type HireView } from '@/lib/hire-rules'
 import { cn, formatDate } from '@/lib/utils'
@@ -398,6 +399,7 @@ const fmtDueShort = (iso: string, tz: string) => 'Due ' + new Intl.DateTimeForma
 function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series: RegularSeries; bookings: BookingWithCourt[]; onSkip: (bookingId: string) => void; prepayOn?: boolean }) {
   const router = useRouter()
   const [sheet, setSheet] = useState(false)
+  const [skipId, setSkipId] = useState<string | null>(null)
   const [stopping, setStopping] = useState(false)
   const [payingAll, setPayingAll] = useState(false)
   const tz = timezoneForVenueSlug(r.venue_slug)
@@ -536,25 +538,22 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
         </>
       )}
       {sheet && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label="Skip a week" style={{ background: 'rgba(5,10,18,0.6)' }} onClick={() => setSheet(false)}>
-          <div className="w-full max-w-md sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5 overflow-y-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', maxHeight: 'calc(100dvh - 2rem)', boxShadow: '0 30px 80px -10px rgba(5,10,18,0.6)' }} onClick={e => e.stopPropagation()}>
-            <div className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Skip a week</div>
-            <p className="text-sm mt-1 mb-4" style={{ color: 'var(--text-muted)' }}>The court goes back on sale and anyone waiting for it is told. You keep your regular.</p>
-            <div className="grid grid-cols-2 gap-2">
-              {skippable.map(w => (
-                <button key={w.date} onClick={() => { setSheet(false); onSkip(w.bookingId!) }}
-                  data-kind={w.kind}
-                  className="rounded-xl py-3 text-sm font-bold"
-                  style={{ background: w.kind === 'paid' ? 'var(--brand-green-muted)' : 'var(--brand-yellow-muted)', border: `1.5px solid ${w.kind === 'paid' ? 'var(--brand-green)' : 'var(--brand-yellow)'}`, color: 'var(--text-primary)' }}>
-                  {fmtShort(w.date)}
-                  <div className="text-[10px] font-bold" style={{ color: w.kind === 'paid' ? 'var(--brand-green)' : 'var(--busy-amber)' }}>{w.kind === 'paid' ? '✓ Paid' : 'Not paid yet'}</div>
+        <Sheet label="Weekly regular" title="Skip a week" sub="The court goes back on sale and anyone waiting for it is told. You keep your regular." onClose={() => { setSheet(false); setSkipId(null) }} cancelText="Keep all" testId="skip-week"
+          action={skippable.find(w => w.bookingId === skipId) ? `Skip ${fmtShort(skippable.find(w => w.bookingId === skipId)!.date)}` : 'Skip a week'} disabled={!skipId} why={!skipId && 'Pick the week to skip first'}
+          onAction={() => { const id = skipId!; setSheet(false); setSkipId(null); onSkip(id) }}>
+          <div role="radiogroup" aria-label="Which week" className="rounded-[18px] px-3.5 mt-4" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
+            {skippable.map((w, k) => {
+              const on = w.bookingId === skipId
+              return (
+                <button key={w.date} type="button" role="radio" aria-checked={on} data-kind={w.kind} data-testid="skip-week-row" onClick={() => setSkipId(w.bookingId!)} className="flex items-center justify-between gap-3 w-full text-left py-3" style={{ borderTop: k ? '1px solid var(--border)' : 'none', minHeight: 58 }}>
+                  <span><span className="block text-[14.5px] font-extrabold mb-0.5" style={{ color: 'var(--text-primary)' }}>{fmtShort(w.date)}</span><StatusDot kind={w.kind === 'paid' ? 'paid' : 'none'} text={w.kind === 'paid' ? 'Paid' : 'Not paid yet'} /></span>
+                  <span aria-hidden className="shrink-0 rounded-full" style={{ width: 22, height: 22, border: on ? '7px solid var(--lime)' : '2px solid var(--text-subtle)' }} />
                 </button>
-              ))}
-            </div>
-            <p className="text-xs mt-3 text-center" style={{ color: 'var(--text-subtle)' }}>You can skip a week up to {hoursWord(rule.freeHours)} before it starts, the same as cancelling. A week you have already paid for is refunded.</p>
-            <button onClick={() => setSheet(false)} className="w-full mt-2 py-2.5 text-sm" style={{ color: 'var(--text-subtle)' }}>Close</button>
+              )
+            })}
           </div>
-        </div>
+          <p className="text-[12px] mt-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>You can skip a week up to {hoursWord(rule.freeHours)} before it starts, the same as cancelling. A week you have already paid for is refunded.</p>
+        </Sheet>
       )}
     </div>
   )

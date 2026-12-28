@@ -516,10 +516,11 @@ h1, h2, h3, h4, h5, h6 {
 html { overscroll-behavior-y: none; }
 /* While a menu or pop-up is open, the page behind it stays still. Every one of them has a full-screen shade
    (fixed inset-0), so one rule covers them all, new ones too. The menu itself still scrolls when it is long, and
-   reaching its end doesn't pull the page along. Shades that only show on a phone don't hold the page on a computer. */
-html:has(.fixed.inset-0:not(.md\:hidden, .lg\:hidden)) { overflow: hidden; }
-@media (max-width: 767.98px) { html:has(.fixed.inset-0.md\:hidden, [data-testid="notif-panel"]) { overflow: hidden; } }
-@media (max-width: 1023.98px) { html:has(.fixed.inset-0.lg\:hidden) { overflow: hidden; } }
+   reaching its end doesn't pull the page along. Shades that only show on a phone (themselves, or inside something
+   that does) don't hold the page on a computer. */
+html:has(.fixed.inset-0:not(.md\:hidden, .lg\:hidden, .md\:hidden *, .lg\:hidden *)) { overflow: hidden; }
+@media (max-width: 767.98px) { html:has(.fixed.inset-0.md\:hidden, .md\:hidden .fixed.inset-0, [data-testid="notif-panel"]) { overflow: hidden; } }
+@media (max-width: 1023.98px) { html:has(.fixed.inset-0.lg\:hidden, .lg\:hidden .fixed.inset-0) { overflow: hidden; } }
 .fixed.inset-0 { touch-action: pinch-zoom; }
 .fixed.inset-0 .overflow-y-auto, .fixed.overflow-y-auto, [data-testid="notif-panel"] .overflow-y-auto { overscroll-behavior: contain; }
 /* Room for the scrollbar is kept on every page, long or short, so a page never jumps sideways when you move between

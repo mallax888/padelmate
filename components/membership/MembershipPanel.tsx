@@ -15,7 +15,8 @@ import { bookAhead, planLines, planOf, type Plan } from '@/lib/plan-rules'
 import { CREDIT_PACKS } from '@/lib/creditPacks'
 import type { SavingsLine } from '@/lib/plan-savings'
 import { NumTile, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
-import PageHero from '@/components/ui/PageHero'
+import PageHero, { HERO_BG, LIME } from '@/components/ui/PageHero'
+import Sheet from '@/components/ui/Sheet'
 import { BallIcon } from '@/components/ui/Icons'
 import PayButton from '@/components/ui/PayButton'
 import { GiftBalances, type WalletLine } from '@/components/gift/GiftWallet'
@@ -296,33 +297,13 @@ export default function MembershipPanel({
 
       {/* Booking prompt after upgrade */}
       {showBookingPrompt && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
-          style={{ background: 'rgba(5,10,18,0.6)' }}
-          onClick={e => e.target === e.currentTarget && setShowBookingPrompt(null)}>
-          <div className="sheet-panel rounded-t-[22px] sm:rounded-[22px] p-6 w-full max-w-sm text-center"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--brand-primary)', boxShadow: 'var(--glow-primary)' }}>
-            <div className="flex justify-center mb-2" aria-hidden><BallIcon size={40} /></div>
-            <div className="text-lg font-bold mb-1" style={{ color: 'var(--text-primary)' }}>
-              Welcome to {showBookingPrompt}!
-            </div>
-            <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>
-              Your new perks are active now. Ready to put them to use?
-            </p>
-            <button
-              className="btn-main rounded-full mb-2"
-              onClick={() => router.push('/book')}
-            >
-              New booking →
-            </button>
-            <button
-              className="w-full py-2 text-xs font-medium"
-              style={{ color: 'var(--text-muted)' }}
-              onClick={() => setShowBookingPrompt(null)}
-            >
-              Maybe later
-            </button>
+        <Sheet label="Membership" title={`Welcome to ${showBookingPrompt}`} showTitle={false} onClose={() => setShowBookingPrompt(null)} cancelText="Later" action="Book a court" onAction={() => router.push('/book')} testId="plan-welcome">
+          <div className="rounded-[22px] px-5 py-6 mt-3" style={{ background: HERO_BG, color: '#ffffff' }}>
+            <BallIcon size={40} />
+            <div className="text-[34px] font-black leading-[1.05] mt-3.5" style={{ letterSpacing: '-0.03em' }}>Welcome to<br />{showBookingPrompt}<span style={{ color: LIME }}>.</span></div>
+            <p className="text-[14px] mt-2.5" style={{ color: '#d6e4ff' }}>Your new perks are on now.</p>
           </div>
-        </div>
+        </Sheet>
       )}
     </div>
   )

@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
+import Avatar from '@/components/ui/Avatar'
+import PopUp from '@/components/ui/Sheet'
+import { StatusDot, type DotKind } from '@/components/ui/Icons'
 
 type RosterPlayer = {
   id: string
   playerId: string | null
   rowId: string | null
   name: string
-  role: 'organizer' | 'invited' | 'joined'
+  role: 'organizer' | 'invited' | 'joined' | 'sharing'
   replacedName: string | null
   paymentStatus?: string
   amount?: number
@@ -21,11 +24,13 @@ type RosterResponse =
   | { type: 'split'; players: RosterPlayer[]; priceNzd?: number; paidTotal?: number; noShow?: NoShow }
   | { type: 'open_play'; players: RosterPlayer[]; priceNzd?: number; noShow?: NoShow }
 
-const STATUS_BADGE: Record<string, { label: string; bg: string; color: string }> = {
-  paid: { label: 'Paid', bg: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' },
-  pending: { label: 'Pending', bg: '#F59E0B26', color: '#F59E0B' },
-  accepted: { label: 'Joined', bg: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' },
+const STATUS: Record<string, { label: string; dot: DotKind }> = {
+  paid: { label: 'Paid', dot: 'paid' },
+  pending: { label: 'To pay', dot: 'owe' },
+  accepted: { label: 'In', dot: 'paid' },
 }
+const ASKED = { label: 'Asked to join', dot: 'none' as DotKind } // an Open play request the organiser hasn't answered
+const ROLE: Record<string, string> = { organizer: 'Organiser', joined: 'Joined', invited: 'Sharing the cost', sharing: 'Sharing the cost' }
 
 export default function BookingRosterModal({
   bookingId,
@@ -130,72 +135,38 @@ export default function BookingRosterModal({
   const memberMatches = results.filter(m => !alreadyOnBooking.has(m.id))
 
   return (
-    // Sat dead centre, over the board it describes -- so checking a booking
-    // meant covering the grid you were reading it against. On a wide screen it
-    // now sits against the right edge with a much lighter scrim, leaving the
-    // calendar visible behind it. On a phone there is no room to be out of the
-    // way, so it stays a sheet, anchored to the bottom where a thumb is.
-    <Shell inline={inline} onClose={onClose}>
-        <div className="flex items-start justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
-          {/* A heading of its own, so the panel reads as a section of the page
-              rather than a card that appeared. "Booking details" rather than
-              "Who's playing" because it already carries payment status and the
-              total collected, and will likely grow further. */}
-          <div className="min-w-0">
-            <div className="font-bold text-sm" style={{ color: 'var(--text-primary)', borderLeft: '3px solid var(--brand-primary)', paddingLeft: 8 }}>
-              Booking details
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--text-primary)', paddingLeft: 11 }}>{title}</div>
-            <div className="text-xs mt-0.5" style={{ color: 'var(--text-subtle)', paddingLeft: 11 }}>{subtitle}</div>
-          </div>
-          <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-            style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>✕</button>
-        </div>
-
-        <div className="px-2 py-2 overflow-y-auto">
+    // Beside the board on a wide screen; on a phone, the app's usual pop-up from the bottom.
+    <Shell inline={inline} onClose={onClose} title={title} sub={subtitle}>
+        <div className={`rounded-[18px] ${inline ? 'px-3' : 'px-3.5'} mt-4`} style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid="roster-list">
           {error ? (
             <div className="px-3 py-6 text-sm text-center" style={{ color: 'var(--text-subtle)' }}>{error}</div>
           ) : !data ? (
             <div className="px-3 py-6 text-sm text-center" style={{ color: 'var(--text-subtle)' }}>Loading…</div>
           ) : (
-            data.players.map(p => {
-              const statusKey = data.type === 'split' ? p.paymentStatus : (p.joinStatus ?? 'accepted')
-              const badge = statusKey ? STATUS_BADGE[statusKey] : undefined
+            data.players.map((p, k) => {
+              const badge = p.paymentStatus ? STATUS[p.paymentStatus] : p.joinStatus === 'pending' ? ASKED : STATUS[p.joinStatus ?? 'accepted']
               const isReplacing = replacingRowId !== null && replacingRowId === p.rowId
               return (
                 <div key={p.rowId ?? p.id}>
-                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
-                    style={isReplacing ? { background: 'var(--bg-raised)', outline: '1px solid var(--brand-primary-muted)' } : undefined}>
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                      style={{ background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
-                      {p.name.slice(0, 1).toUpperCase()}
-                    </div>
+                  <div className="flex items-center gap-3 py-2.5" style={{ borderTop: k ? '1px solid var(--border)' : 'none', minHeight: 58 }}>
+                    <Avatar name={p.playerId ? p.name : '+'} size={inline ? 32 : 36} />
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}</div>
-                      <div className="text-xs capitalize truncate" style={{ color: 'var(--text-subtle)' }}>
-                        {p.role}{p.replacedName ? ` · took ${p.replacedName}'s seat` : ''}
+                      <div className="text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}</div>
+                      <div className="text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>
+                        {p.playerId || p.role === 'organizer' ? ROLE[p.role] : 'Spot held'}{p.replacedName ? ` · took ${p.replacedName}'s seat` : ''}
                       </div>
+                      {/* Beside the board there is less room: the dot goes under the name, so names aren't cut short. */}
+                      {badge && inline && <div className="mt-0.5"><StatusDot kind={badge.dot} text={badge.label} /></div>}
                     </div>
-                    {badge && (
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-full shrink-0" style={{ background: badge.bg, color: badge.color }}>
-                        {badge.label}
-                      </span>
-                    )}
+                    {badge && !inline && <StatusDot kind={badge.dot} text={badge.label} />}
                     {p.rowId && (
-                      <button
-                        onClick={() => { setReplacingRowId(isReplacing ? null : p.rowId); setSearch('') }}
-                        title="Replace this player"
-                        className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs"
-                        style={isReplacing
-                          ? { background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', border: '1px solid var(--brand-primary)' }
-                          : { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                        ↻
-                      </button>
+                      <button type="button" onClick={() => { setReplacingRowId(isReplacing ? null : p.rowId); setSearch('') }} aria-expanded={isReplacing} aria-label={`Swap ${p.name} for someone else`} data-testid="roster-swap"
+                        className="shrink-0 rounded-full px-3 text-[12px] font-extrabold" style={{ minHeight: 36, border: '1px solid var(--border)', background: isReplacing ? 'var(--bg-raised)' : 'transparent', color: 'var(--text-primary)' }}>{isReplacing ? 'Close' : 'Swap'}</button>
                     )}
                   </div>
 
                   {isReplacing && (
-                    <div className="mx-2 mb-2 p-3 rounded-xl" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
+                    <div className="mb-3 p-3 rounded-[14px]" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
                       <div className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>Who&apos;s taking {p.name}&apos;s place?</div>
                       <input
                         autoFocus
@@ -238,7 +209,7 @@ export default function BookingRosterModal({
         </div>
 
         {data?.noShow?.available && data.noShow.started && (
-          <div className="flex items-center justify-between gap-3 px-5 py-3" style={{ borderTop: '1px solid var(--border)' }} data-testid="no-show-row">
+          <div className="flex items-center justify-between gap-3 px-1 pt-4" data-testid="no-show-row">
             {data.noShow.at ? (
               <>
                 <span className="text-xs font-semibold" style={{ color: 'var(--brand-crimson)' }}>Didn&apos;t turn up. The payment was kept.</span>
@@ -255,7 +226,7 @@ export default function BookingRosterModal({
         )}
 
         {data && data.type === 'split' && data.priceNzd != null && data.paidTotal != null && (
-          <div className="flex items-center justify-between px-5 py-3" style={{ borderTop: '1px solid var(--border)' }}>
+          <div className="flex items-center justify-between px-1 pt-4">
             <span className="text-xs" style={{ color: 'var(--text-subtle)' }}>Total collected</span>
             <span className="text-sm font-bold" style={{ color: data.paidTotal >= data.priceNzd ? 'var(--brand-primary-text)' : '#F59E0B' }}>
               {formatPrice(data.paidTotal, currency)} of {formatPrice(data.priceNzd, currency)}
@@ -266,26 +237,20 @@ export default function BookingRosterModal({
   )
 }
 
-// Docked, the panel is just a card in the layout. As an overlay it needs the
-// fixed wrapper and a backdrop to dismiss it, which on a phone is a sheet
-// anchored to the bottom where a thumb is.
-function Shell({ inline, onClose, children }: { inline: boolean; onClose: () => void; children: React.ReactNode }) {
-  const card = (
-    <div className="relative rounded-2xl w-full overflow-hidden flex flex-col"
-      style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        boxShadow: 'var(--shadow-float)',
-        maxHeight: inline ? undefined : '85vh',
-      }}>
-      {children}
-    </div>
-  )
-  if (inline) return card
+// Docked beside the board it is a card in the page, with its own heading; otherwise the app's pop-up.
+function Shell({ inline, onClose, title, sub, children }: { inline: boolean; onClose: () => void; title: string; sub: string; children: React.ReactNode }) {
+  if (!inline) return <PopUp label="Booking details" title={title} sub={sub} onClose={onClose} cancelText="Done" phoneOnly testId="booking-details">{children}</PopUp>
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div className="absolute inset-0" style={{ background: 'rgba(5,10,18,0.6)' }} onClick={onClose} aria-hidden />
-      <div className="sheet-panel relative w-full sm:max-w-sm">{card}</div>
+    <div className="rounded-[22px] w-full p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="booking-details">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Booking details</div>
+          <div className="text-[18px] font-black mt-1 leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</div>
+          <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{sub}</div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="shrink-0 inline-flex items-center justify-center rounded-[11px] text-[15px] font-black" style={{ width: 34, height: 34, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>✕</button>
+      </div>
+      {children}
     </div>
   )
 }

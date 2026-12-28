@@ -7,6 +7,8 @@ import toast from 'react-hot-toast'
 import { getInitials } from '@/lib/utils'
 import { copyText } from '@/lib/copy-text'
 import type { TeamScope } from '@/lib/team'
+import Sheet from '@/components/ui/Sheet'
+import Avatar from '@/components/ui/Avatar'
 import type { PendingInvite } from './InviteTeam'
 import { clubTint, clubShort, initials } from '@/components/club/ClubSwitcher'
 
@@ -25,10 +27,7 @@ const ROLE_TEXT: Record<Role, { title: string; text: string; pill: string }> = {
 }
 
 function Radio({ selected }: { selected: boolean }) {
-  return (
-    <span aria-hidden className="ml-auto shrink-0 rounded-full"
-      style={{ width: 22, height: 22, border: `2px solid ${selected ? 'var(--brand-primary)' : 'var(--text-subtle)'}`, background: selected ? 'radial-gradient(circle, var(--brand-primary) 0 45%, transparent 50%)' : 'transparent' }} />
-  )
+  return <span aria-hidden className="ml-auto shrink-0 rounded-full" style={{ width: 22, height: 22, border: selected ? '7px solid var(--lime)' : '2px solid var(--text-subtle)' }} />
 }
 
 function Option({ selected, onClick, title, text, children }: { selected: boolean; onClick: () => void; title: string; text?: string; children?: React.ReactNode }) {
@@ -36,7 +35,7 @@ function Option({ selected, onClick, title, text, children }: { selected: boolea
     <div role="radio" aria-checked={selected} tabIndex={0} onClick={onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
       className="rounded-[14px] px-3.5 py-3 mt-2 cursor-pointer"
-      style={{ minHeight: 64, background: selected ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', border: `1px solid ${selected ? 'var(--brand-primary)' : 'var(--border)'}` }}>
+      style={{ minHeight: 64, background: selected ? 'rgba(212,245,60,.12)' : 'var(--bg-base)', border: `1.5px solid ${selected ? 'var(--lime-text)' : 'var(--border)'}` }}>
       <div className="flex items-center gap-3">
         <div className="min-w-0">
           <div className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>{title}</div>
@@ -109,25 +108,6 @@ function MoneySwitch({ userId, name, initial, onChanged }: { userId: string; nam
         className="ml-auto shrink-0 relative rounded-full disabled:opacity-60" style={{ width: 50, height: 30, background: on ? 'var(--brand-primary)' : 'var(--border)' }}>
         <span aria-hidden className="absolute rounded-full" style={{ top: 3, left: on ? 23 : 3, width: 24, height: 24, background: '#ffffff', transition: 'left .15s' }} />
       </button>
-    </div>
-  )
-}
-
-function Sheet({ title, onClose, children }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-  return (
-    <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center" role="dialog" aria-modal="true">
-      <div className="absolute inset-0" style={{ background: 'rgba(10,12,15,0.55)' }} onClick={onClose} />
-      <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-[26px] md:rounded-[26px] px-4 pt-3.5"
-        style={{ ...card, paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
-        <div className="mx-auto mb-3.5 md:hidden" style={{ width: 42, height: 4, borderRadius: 4, background: 'var(--text-subtle)', opacity: 0.6 }} />
-        <div className="text-[19px] font-extrabold" style={{ ...display, color: 'var(--text-primary)' }}>{title}</div>
-        {children}
-      </div>
     </div>
   )
 }
@@ -356,25 +336,26 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
       </div>
 
       {adding && (
-        <Sheet title="Add team member" onClose={closeAll}>
-          <p className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Find them by name or email. They need a PadelTech account.</p>
+        <Sheet label="Your team" title="Add a team member" sub="They need a PadelTech account first." onClose={closeAll} testId="team-add" busy={busy}
+          action={picked ? (busy ? 'Adding…' : `Add ${picked.name.split(' ')[0]} as ${ROLE_TEXT[role].title}`) : undefined}
+          onAction={() => { if (picked) finish({ action: 'add', userId: picked.id, role, scope }, `${picked.name} added as ${ROLE_TEXT[role].title}`) }}>
           {!picked ? (
             <>
               <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or email" aria-label="Find a person"
-                className="w-full rounded-xl px-3.5 mt-4 text-sm" style={{ minHeight: 46, background: 'var(--bg-raised)', border: '1px solid var(--brand-primary)', color: 'var(--text-primary)' }} />
-              <div className="mt-2.5 rounded-[14px] overflow-hidden" style={{ border: results.length > 0 ? '1px solid var(--border)' : 'none' }}>
-                {results.map(r => {
+                className="w-full rounded-[16px] px-4 mt-4 text-[14.5px]" style={{ minHeight: 50, background: 'var(--bg-base)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+              {results.length > 0 && <div className="mt-3 rounded-[18px] px-3.5" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
+                {results.map((r, k) => {
                   const onTeam = r.role === 'admin' || r.role === 'staff'
                   return (
-                    <button key={r.id} type="button" {...whyNot(onTeam && 'Already on your team', () => setPicked(r))}
-                      className="flex items-center gap-3 px-3 py-2 w-full text-left aria-disabled:!opacity-60" style={{ minHeight: 60, borderBottom: '1px solid var(--border)' }}>
-                      <span aria-hidden className="inline-flex items-center justify-center rounded-full text-xs font-extrabold shrink-0" style={{ width: 36, height: 36, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{getInitials(r.name)}</span>
-                      <span className="min-w-0"><span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{r.name}</span><span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{r.email}</span></span>
-                      {onTeam && <span className="ml-auto text-[10.5px] font-extrabold uppercase px-2 py-1 rounded-full" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{r.isMe ? 'You' : 'On team'}</span>}
+                    <button key={r.id} type="button" {...whyNot(onTeam && 'Already on your team', () => setPicked(r))} data-testid="team-found"
+                      className="flex items-center gap-3 py-2.5 w-full text-left aria-disabled:!opacity-60" style={{ minHeight: 60, borderTop: k ? '1px solid var(--border)' : 'none' }}>
+                      <Avatar name={r.name} size={36} />
+                      <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{r.name}</span><span className="block text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>{r.email}</span></span>
+                      <span className="shrink-0 rounded-full px-3.5 py-2 text-[12px] font-extrabold whitespace-nowrap" style={onTeam ? { color: 'var(--text-muted)', border: '1px solid var(--border)' } : { background: '#d4f53c', color: '#17240a' }}>{onTeam ? (r.isMe ? 'You' : 'On the team') : 'Add'}</span>
                     </button>
                   )
                 })}
-              </div>
+              </div>}
               {query.trim().length >= 2 && !searching && results.length === 0 && (
                 <p className="text-xs mt-3 px-1" style={{ color: 'var(--text-muted)' }}>No one found. They need to sign up to PadelTech first, and their home club needs to be one you cover.</p>
               )}
@@ -390,17 +371,15 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
             <>
               {!asManager && <><Label>Their role</Label><RolePicker role={role} setRole={setRole} />
               <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} /></>}
-              <button type="button" disabled={busy} onClick={() => finish({ action: 'add', userId: picked.id, role, scope }, `${picked.name} added as ${ROLE_TEXT[role].title}`)}
-                className="flex items-center justify-center w-full rounded-2xl mt-4 text-[14.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 48, background: '#d4f53c', color: '#17240a' }}>
-                {busy ? 'Adding…' : `Add ${picked.name.split(' ')[0]} as ${ROLE_TEXT[role].title}`}
-              </button>
             </>
           )}
         </Sheet>
       )}
 
       {editing && (
-        <Sheet title={<span>{editing.name}<span className="block text-xs font-normal mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-body), sans-serif' }}>{editing.email}</span></span>} onClose={closeAll}>
+        <Sheet label="Your team" title={editing.name} sub={editing.email} onClose={closeAll} testId="team-edit" busy={busy}
+          action={asManager || (myClubs.length > 1 && editing.role === 'staff' && role === 'staff') ? undefined : busy ? 'Saving…' : 'Save'} cancelText={asManager || (myClubs.length > 1 && editing.role === 'staff' && role === 'staff') ? 'Done' : 'Cancel'}
+          onAction={() => finish({ action: 'update', userId: editing.id, role, scope }, 'Saved')}>
           {asManager ? (
             <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Manager · {editing.scopeLabel}{editing.seesMoney ? ' · Sees money' : ''}. Only the investor can change who sees money.</p>
           ) : <>
@@ -411,16 +390,9 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           {editing.role === 'staff' && role === 'staff' && (
             <MoneySwitch userId={editing.id} name={editing.name.split(' ')[0]} initial={!!editing.seesMoney} onChanged={on => { setEditing({ ...editing, seesMoney: on }); router.refresh() }} />
           )}
-          {!(myClubs.length > 1 && editing.role === 'staff' && role === 'staff') && (
-            <button type="button" disabled={busy} onClick={() => finish({ action: 'update', userId: editing.id, role, scope }, 'Saved')}
-              className="btn-main mt-4">
-              {busy ? 'Saving…' : 'Save changes'}
-            </button>
-          )}
           </>}
           {!confirmRemove ? (
-            <button type="button" onClick={() => setConfirmRemove(true)} className="flex items-center justify-center w-full rounded-2xl mt-2.5 text-sm font-extrabold"
-              style={{ minHeight: 48, background: 'var(--brand-crimson-muted)', border: '1px solid var(--brand-crimson)', color: 'var(--brand-crimson)' }}>Remove from team</button>
+            <button type="button" onClick={() => setConfirmRemove(true)} className="flex items-center justify-center w-full mt-3 text-[13.5px] font-extrabold" style={{ minHeight: 44, color: 'var(--brand-crimson)' }}>Remove from team</button>
           ) : (
             <div className="rounded-2xl mt-2.5 p-3.5" style={{ background: 'var(--brand-crimson-muted)', border: '1px solid var(--brand-crimson)' }}>
               <p className="text-[13px]" style={{ color: 'var(--text-primary)' }}>Remove {editing.name.split(' ')[0]} from the team? They become a regular player. Their bookings and history stay.</p>

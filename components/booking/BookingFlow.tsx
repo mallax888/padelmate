@@ -1,6 +1,7 @@
 'use client'
 
 import { BallIcon, PinIcon, RepeatIcon } from '@/components/ui/Icons'
+import Sheet from '@/components/ui/Sheet'
 import Glyph from '@/components/ui/Glyph'
 import { whyNot } from '@/lib/why'
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
@@ -1512,48 +1513,24 @@ export default function BookingFlow({
 
           {/* The "Notify me" sheet for one full start time. */}
           {waitSheet && venue && date && duration && (
-            <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label="Wait for this time"
-              style={{ background: 'rgba(0,0,0,0.5)' }} onClick={() => !waitBusy && setWaitSheet(null)}>
-              <div className="w-full max-w-lg rounded-t-3xl p-5 pb-7" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} onClick={e => e.stopPropagation()}>
-                <div className="mx-auto mb-4 h-1 w-10 rounded-full" style={{ background: 'var(--border)' }} />
-                {waitFor(waitSheet) ? (
-                  <>
-                    <div className="text-lg font-bold mb-1" style={{ color: 'var(--text-primary)' }}>You&apos;re on the list</div>
-                    <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>We&apos;ll tell you the moment a court at {fmtClock(waitSheet)} opens up. First to book it gets it.</p>
-                  </>
-                ) : (
-                  <>
-                    <div className="text-lg font-bold mb-1" style={{ color: 'var(--text-primary)' }}>Tell me if {fmtClock(waitSheet)} opens up</div>
-                    <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>If someone cancels, we&apos;ll tell you straight away. First to book it gets it.</p>
-                  </>
-                )}
-                <div className="rounded-xl mb-4" style={{ background: 'var(--bg-raised)' }}>
-                  {[
-                    ['Club', venue.name],
-                    ['When', `${formatDate(date)}, ${fmtClockRange(waitSheet, addHoursDecimal(waitSheet, (waitFor(waitSheet)?.duration_minutes ?? duration * 60) / 60))}`],
-                    ['Court', 'Any court'],
-                    ['Tell me by', 'Notification + bell'],
-                  ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between px-3.5 py-2.5 text-sm" style={{ borderBottom: '1px solid var(--border)' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>{k}</span>
-                      <span className="font-medium text-right ml-4" style={{ color: 'var(--text-primary)' }}>{v}</span>
-                    </div>
-                  ))}
-                </div>
-                {waitFor(waitSheet) ? (
-                  <button disabled={waitBusy} onClick={() => stopWait(waitSheet)} className="w-full rounded-xl py-3 text-sm font-bold"
-                    style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)', minHeight: 48 }}>
-                    {waitBusy ? 'Stopping…' : 'Stop waiting'}
-                  </button>
-                ) : (
-                  <button disabled={waitBusy} onClick={() => joinWait(waitSheet)} className="w-full rounded-xl py-3 text-sm font-bold"
-                    style={{ background: '#d4f53c', color: '#17240a', minHeight: 48 }}>
-                    {waitBusy ? 'Saving…' : <><Glyph name="bell" /> Notify me</>}
-                  </button>
-                )}
-                <button disabled={waitBusy} onClick={() => setWaitSheet(null)} className="w-full mt-2 py-2.5 text-sm" style={{ color: 'var(--text-subtle)' }}>Close</button>
+            <Sheet label="Waiting list" title={waitFor(waitSheet) ? "You're on the list" : `Tell me if ${fmtClock(waitSheet)} opens up`} testId="wait-sheet"
+              sub={waitFor(waitSheet) ? `We'll tell you the moment a court at ${fmtClock(waitSheet)} opens up. First to book it gets it.` : "If someone cancels, we'll tell you straight away. First to book it gets it."}
+              onClose={() => !waitBusy && setWaitSheet(null)} busy={waitBusy} cancelText={waitFor(waitSheet) ? 'Close' : 'Not now'}
+              action={waitFor(waitSheet) ? (waitBusy ? 'Stopping…' : 'Stop waiting') : (waitBusy ? 'Saving…' : 'Tell me')} onAction={() => waitFor(waitSheet) ? stopWait(waitSheet) : joinWait(waitSheet)}>
+              <div className="rounded-[18px] px-3.5 mt-4" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
+                {[
+                  ['Club', venue.name],
+                  ['When', `${formatDate(date)}, ${fmtClockRange(waitSheet, addHoursDecimal(waitSheet, (waitFor(waitSheet)?.duration_minutes ?? duration * 60) / 60))}`],
+                  ['Court', 'Any court'],
+                  ['How', 'Alert and bell'],
+                ].map(([k, v], n) => (
+                  <div key={k} className="flex justify-between gap-4 py-3 text-[13.5px]" style={{ borderTop: n ? '1px solid var(--border)' : 'none' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>{k}</span>
+                    <span className="font-bold text-right" style={{ color: 'var(--text-primary)' }}>{v}</span>
+                  </div>
+                ))}
               </div>
-            </div>
+            </Sheet>
           )}
         </div>
       )}
