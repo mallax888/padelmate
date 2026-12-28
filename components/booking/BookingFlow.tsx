@@ -909,18 +909,9 @@ export default function BookingFlow({
           amount_nzd: splitAmount,
           status: 'pending',
         })
-        if (splitError) {
-          console.error('Failed to create booking split for', pid, splitError)
-          continue
-        }
-        const { error: notifyError } = await sb.from('notifications').insert({
-          user_id: pid,
-          type: 'split_request',
-          message: (profile?.full_name ?? 'Someone') + ' is requesting ' + formatPrice(splitAmount, currency) + ' for a court booking.',
-        })
-        if (notifyError) {
-          console.error('Failed to notify', pid, 'of split request', notifyError)
-        }
+        if (splitError) console.error('Failed to create booking split for', pid, splitError)
+        // Friends are asked to pay by the server once this booking is paid (stripe webhook / gift credit), not here:
+        // asking now told them about a game that might never happen if the payment page is left.
       }
     }
 

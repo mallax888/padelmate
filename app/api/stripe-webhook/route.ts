@@ -1,3 +1,4 @@
+import { askFriendsToPay } from '@/lib/share-requests-server'
 import { fmtClockRange } from '@/lib/clock'
 import { loadRule } from '@/lib/cancellation-server'
 import { afterText, freeUntilLine } from '@/lib/cancellation-rules'
@@ -314,6 +315,8 @@ export async function POST(request: Request) {
         .maybeSingle()
       // Find me a game: the booker's share may be the last one in.
       if (booking) await settleGame(supabase, bookingId).catch(() => null)
+      // Now the booker has paid, ask the friends on it to pay their share (never before: the booking might not happen).
+      if (booking) await askFriendsToPay(supabase, bookingId).catch(e => console.error('Could not ask friends to pay', bookingId, e))
 
       if (!booking) {
         // Three ways to get here and only one of them is fine: a retried
