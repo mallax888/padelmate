@@ -4,6 +4,9 @@ import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-q', '-c', q]).toString().trim()
 const C = 'auckland-takapuna', T = `(now() at time zone 'Pacific/Auckland')::date`, R = 'set session_replication_role = replica;', { alice, ben, cara } = PEOPLE
+// batch3 leaves a fifth court behind; off for this test, which counts on the club's own four.
+const extra = sql(`select coalesce(string_agg(id::text, ','), '') from courts where venue_slug = '${C}' and is_active and name !~ '^Court [1-4]$'`).split(',').filter(Boolean), setExtra = on => extra.length && sql(`update courts set is_active = ${on} where id in (${extra.map(x => `'${x}'`).join(',')})`)
+setExtra(false)
 const cs = sql(`select id from courts where venue_slug = '${C}' and is_active order by name`).split('\n'), day = n => sql(`select to_char(${T} + ${n}, 'YYYY-MM-DD')`), N = 9
 const wipe = () => sql(`${R} delete from notifications where type like 'booking_rescheduled%'; delete from open_matches where booking_id in (select id from bookings where notes like '%move-list'); delete from booking_splits where booking_id in (select id from bookings where notes like '%move-list'); delete from game_chat_messages where booking_id in (select id from bookings where notes like '%move-list'); delete from bookings where notes like '%move-list'`)
 wipe(); sql(`${R} delete from bookings where court_id in (${cs.map(c => `'${c}'`).join(',')}) and date in (${T} + ${N}, ${T} + ${N + 1})`)
@@ -47,6 +50,11 @@ try {
 
   const small = (await open(b, 'desk', phone(320))).page; await board(small); await small.locator('[data-testid=board-next]').click(); ok('Smallest phone: the day fits', await fits(small)); await small.locator('[data-testid=day-phone-game]:visible', { hasText: 'Alice' }).click(); await small.locator('[data-testid=booking-details] [data-testid=sheet-action]:visible').click(); const y = small.locator('[data-testid=move-game]'); await y.waitFor()
   ok('…and so does the list, each time on one line', await fits(small) && await y.locator('[data-testid=move-game-row]').first().evaluate(e => e.getBoundingClientRect().height < 75) && await y.evaluate(e => e.scrollWidth <= e.clientWidth + 1)); await pic(small, 'small')
+  sql(`${R} insert into courts (name, type, venue_slug, price_per_hour, is_active) select n, type, venue_slug, price_per_hour, true from courts, unnest(array['Court 77', 'Centre Court']) n where id = '${cs[0]}'`)
+  const six = (await open(b, 'desk', phone(320))).page; await board(six); await six.locator('[data-testid=board-next]').click(); const g6 = six.locator('[data-testid=day-phone-game]:visible', { hasText: 'Alice' }); await g6.waitFor()
+  ok('Six courts on the smallest phone: the page still fits, the day slides sideways', await fits(six) && await g6.locator('span').first().evaluate(e => e.scrollWidth <= e.clientWidth)); await six.locator('[data-testid=day-phone]').evaluate(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 90)); await pic(six, 'six-day'); await g6.click()
+  await six.locator('[data-testid=booking-details] [data-testid=sheet-action]:visible').click(); const z = six.locator('[data-testid=move-game]'); await z.waitFor(); await pic(six, 'six-list')
+  ok('…and the list keeps each court number in its own place, on two even lines', await z.evaluate(e => { const n = [...e.querySelectorAll('[data-testid=move-game-row]')[0].querySelectorAll('button')].map(x => x.getBoundingClientRect()); return n.length === 6 && e.scrollWidth <= e.clientWidth + 1 && n[0].left === n[3].left && n[2].top === n[0].top && n[5].top === n[3].top })); sql(`${R} delete from courts where venue_slug = '${C}' and name in ('Court 77', 'Centre Court')`)
 
   const w = (await open(b, 'desk', { viewport: { width: 1440, height: 900 }, colorScheme: 'dark', ...tz })).page; await board(w); await w.locator('[data-testid=board-next]').click()
   ok('Computer: the wide grid, as before', await w.locator('[data-testid=day-block]:visible').count() === 1 && await w.locator('[data-testid=day-phone]:visible').count() === 0)
@@ -56,5 +64,5 @@ try {
   const out = await (await open(b, 'alice')).page.evaluate(async d => (await fetch('/api/admin/reschedule-booking/tell', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })).status, { bookingId: id, was: { date: day(N), start: '09:00', courtId: cs[0] }, to: { date: day(N + 1), start: '10:00', courtId: cs[1] } })
   ok('A player can\'t send those messages', out === 403, out)
   ok('No errors on the page', s.errors.length === 0, JSON.stringify(s.errors).slice(0, 300))
-} finally { wipe() }
+} finally { wipe(); sql(`${R} delete from courts where venue_slug = '${C}' and name in ('Court 77', 'Centre Court')`); setExtra(true) }
 await done(b)
