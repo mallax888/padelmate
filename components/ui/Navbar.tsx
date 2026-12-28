@@ -94,6 +94,9 @@ const ICONS: Record<string, JSX.Element> = {
   '/platform': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
   ),
+  '/platform/numbers': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+  ),
   '/platform/launch': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 15h8"/></svg>
   ),
@@ -266,7 +269,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   const isOwner = viewMode === 'owner'
   const withMoney = !isOwner && managerMoney
   // Admin view (platform admins): only PadelTech's own pages.
-  const adminItems = [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, ...(launchOpen ? [{ href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] : [])]
+  const adminItems = [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, { href: '/platform/numbers', label: 'PadelTech numbers', tab: null as string | null }, ...(launchOpen ? [{ href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] : [])]
   const admin = adminView && isPlatform
   const switchMode: SwitchMode = admin ? 'admin' : viewMode
   const tabItems = admin ? adminItems : isOwner ? OWNER_TAB_ITEMS : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS

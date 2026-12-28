@@ -74,6 +74,7 @@ export default function RoleDoors() {
           <Link href={d.go.href} data-testid={`door-go-${k}`} style={{ display: 'block', textAlign: 'center', fontWeight: 800, padding: 15, borderRadius: 14, fontSize: 15.5, background: d.colour, color: d.ink }}>{d.go.text}</Link>
           <Link href={d.alt.href} style={{ display: 'block', textAlign: 'center', fontWeight: 800, padding: 15, borderRadius: 14, fontSize: 15.5, marginTop: 10, border: '1.5px solid rgba(255,255,255,.14)', color: 'var(--ink)' }}>{d.alt.text}</Link>
           <p style={{ fontSize: 13, opacity: 0.6, marginTop: 12, textAlign: 'center' }}>{d.small}</p>
+          {k === 'owner' && <Link href="/club/calculator" data-testid="door-calculator" style={{ display: 'block', textAlign: 'center', fontWeight: 800, fontSize: 14, marginTop: 6, color: 'var(--lime)' }}>What could PadelTech earn your club? Try the calculator ›</Link>}
         </div>
         <div style={{ alignSelf: 'start', borderRadius: 20, background: '#F1F3F6', color: '#0F151C', padding: 16, boxShadow: '0 20px 50px rgba(0,0,0,.35)' }}><Peek door={k} /></div>
       </div>
