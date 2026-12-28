@@ -1,19 +1,11 @@
-import { countryOfRegion } from '@/lib/venues'
-﻿import { getVenue } from '@/lib/venues'
+﻿import { COUNTRIES, getVenue } from '@/lib/venues'
 
 export type CurrencyCode = 'nzd' | 'aud' | 'zar'
 
-const NZ_REGIONS = ['Auckland', 'Wellington', 'Christchurch']
-const AU_REGIONS = ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide']
-const ZA_REGIONS = ['Nelspruit', 'Johannesburg', 'Cape Town', 'Durban', 'Pretoria']
-
+// A club charges in its country's money, as set on the country (lib/venues.ts COUNTRIES). No region: NZ dollars.
 export function currencyForRegion(region: string | undefined | null): CurrencyCode {
   if (!region) return 'nzd'
-  if (AU_REGIONS.includes(region)) return 'aud'
-  if (ZA_REGIONS.includes(region)) return 'zar'
-  // A city added with a new club: its country's money.
-  const country = countryOfRegion(region)
-  return country === 'Australia' ? 'aud' : country === 'South Africa' ? 'zar' : 'nzd'
+  return COUNTRIES.find(c => c.regions.includes(region))?.currency ?? 'nzd'
 }
 
 export function currencyForVenueSlug(venueSlug: string | null | undefined): CurrencyCode {

@@ -13,16 +13,17 @@ const CHIP: Record<string, React.CSSProperties> = {
   lime: { background: '#d4f53c', color: '#17240a' }, green: { background: 'var(--brand-green-muted)', color: 'var(--brand-green)' },
   muted: { background: 'var(--bg-raised)', color: 'var(--text-muted)' }, blue: { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' },
 }
-export function BookRow({ label, value, muted, eyebrow, title, sub, price, priceBig, chip, picked, dim, onClick, testid, extra }: {
+export function BookRow({ label, value, muted, eyebrow, title, sub, price, priceBig, chip, picked, dim, you, onClick, testid, extra }: {
   label: string; value: ReactNode; muted?: boolean; eyebrow?: string; title: string; sub?: string; price?: ReactNode; priceBig?: boolean; chip?: RowChip; picked?: boolean; dim?: boolean
+  /** Your city (or club): a lime edge, so it stands out at the top of the list. */ you?: boolean
   onClick: () => void; testid?: string; extra?: Record<string, string | number | undefined>
 }) {
   const on = !!picked
   return (
     <button type="button" onClick={onClick} data-testid={testid} data-picked={on ? 'yes' : undefined} {...(extra ?? {})}
       className="w-full flex items-center gap-3 rounded-[20px] p-4 text-left transition-colors"
-      style={on ? { background: 'var(--today-block-bg)', border: '1px solid transparent', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', opacity: dim ? 0.7 : 1 }}
-      onMouseEnter={e => { if (!on) e.currentTarget.style.borderColor = 'var(--brand-primary)' }} onMouseLeave={e => { if (!on) e.currentTarget.style.borderColor = 'var(--border)' }}>
+      style={on ? { background: 'var(--today-block-bg)', border: '1px solid transparent', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : you ? { background: 'var(--bg-surface)', border: '1.5px solid var(--lime-text)', boxShadow: 'inset 0 0 0 999px rgba(212,245,60,.07)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', opacity: dim ? 0.7 : 1 }}
+      onMouseEnter={e => { if (!on) e.currentTarget.style.borderColor = 'var(--brand-primary)' }} onMouseLeave={e => { if (!on) e.currentTarget.style.borderColor = you ? 'var(--lime-text)' : 'var(--border)' }}>
       {/* priceBig (How long?): the minutes in the same blue tile as the dates, and the price on the right. */}
       <span aria-hidden className={`shrink-0 flex flex-col items-center justify-center${priceBig ? ' len-tile' : ''}`} data-on={priceBig ? (on ? 'true' : 'false') : undefined}
         style={priceBig ? { width: 48, height: 48, borderRadius: 14 } : { width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>

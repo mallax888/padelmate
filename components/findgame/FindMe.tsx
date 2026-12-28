@@ -8,7 +8,8 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { PARTS, PART_LABEL, PART_WINDOW, GAME_MINUTES, MIN_LEAD_MINUTES, type Part, type Kind, type Slot } from '@/lib/find-game'
 
-type Club = { slug: string; name: string; km: number | null; place: string; tint: string }
+type Club = { slug: string; name: string; km: number | null; place: string; tint: string; city?: string; near?: boolean; inCountry?: boolean }
+type YourArea = { country: string | null; city: string | null }
 type Mine =
   | { state: 'none' }
   | { state: 'looking'; slots: Slot[]; labels: string[]; venues: string[]; kind: Kind; level: number; others: number }
@@ -22,7 +23,7 @@ const CLUB_TINTS = ['#7c4dff', '#10a37f', '#e5482c', '#f5b400', '#2f70cc']
 const shortName = (n: string) => n.replace(/^Pacific Padel /, '')
 const CHIPS = 4 // how many nearby clubs show as chips before "More clubs"
 
-export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level }: { today: string; nowMinutes: number; clubs: Omit<Club, 'tint'>[]; home: string | null; level: number | null }) {
+export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level, area = { country: null, city: null } }: { today: string; nowMinutes: number; clubs: Omit<Club, 'tint'>[]; home: string | null; level: number | null; area?: YourArea }) {
   // Clubs come nearest first (from the home club). Each keeps one colour wherever it shows.
   const clubs = useMemo<Club[]>(() => rawClubs.map((c, i) => ({ ...c, tint: CLUB_TINTS[i % CLUB_TINTS.length] })), [rawClubs])
   const router = useRouter()
@@ -36,7 +37,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
   const [sheet, setSheet] = useState(false)
   const homeClub = clubs.find(c => c.slug === home) ?? null
   // Chips: the nearest few, plus any club picked from "More clubs" so you can see it.
-  const chipClubs = clubs.filter((c, i) => i < CHIPS || venues.includes(c.slug))
+  const chipClubs = clubs.filter(c => c.inCountry !== false).filter((c, i) => i < CHIPS || venues.includes(c.slug)).concat(clubs.filter(c => c.inCountry === false && venues.includes(c.slug)))
   const toggleClub = (slug: string) => setVenues(v => v.includes(slug) ? v.filter(x => x !== slug) : [...v, slug])
 
   const load = useCallback(async () => {
@@ -224,7 +225,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
         </button>
       </div>
       {editing && <button type="button" onClick={() => setEditing(false)} className="block mx-auto mt-3 text-[13.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Cancel</button>}
-      {sheet && <ClubSheet clubs={clubs} home={home} picked={venues} onToggle={toggleClub} onClose={() => setSheet(false)} />}
+      {sheet && <ClubSheet clubs={clubs} home={home} area={area} picked={venues} onToggle={toggleClub} onClose={() => setSheet(false)} />}
     </div>
   )
 }
@@ -247,8 +248,11 @@ function ClubDot({ club }: { club: Club }) {
 
 // "More clubs": a sheet that slides up (a centred box on a computer). Search by name or town, nearest first, tick
 // the ones you want.
-function ClubSheet({ clubs, home, picked, onToggle, onClose }: { clubs: Club[]; home: string | null; picked: string[]; onToggle: (slug: string) => void; onClose: () => void }) {
+function ClubSheet({ clubs, home, area, picked, onToggle, onClose }: { clubs: Club[]; home: string | null; area: YourArea; picked: string[]; onToggle: (slug: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
+  // Only your country's clubs, your city first; other countries behind one link (or already picked).
+  const abroad = clubs.filter(c => c.inCountry === false)
+  const [everywhere, setEverywhere] = useState(false)
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', esc)
@@ -256,7 +260,12 @@ function ClubSheet({ clubs, home, picked, onToggle, onClose }: { clubs: Club[]; 
     return () => { window.removeEventListener('keydown', esc); document.body.style.overflow = prev }
   }, [onClose])
   const words = q.trim().toLowerCase()
-  const shown = clubs.filter(c => !words || `${c.name} ${c.place}`.toLowerCase().includes(words))
+  const shown = clubs.filter(c => (everywhere || c.inCountry !== false || picked.includes(c.slug)) && (!words || `${c.name} ${c.place} ${c.city ?? ''}`.toLowerCase().includes(words)))
+  const groups: { label: string; rows: Club[] }[] = area.country ? [
+    { label: area.city ? `In ${area.city}` : `In ${area.country}`, rows: shown.filter(c => c.inCountry !== false && (area.city ? c.near : true)) },
+    { label: `Elsewhere in ${area.country}`, rows: area.city ? shown.filter(c => c.inCountry !== false && !c.near) : [] },
+    { label: 'Other countries', rows: shown.filter(c => c.inCountry === false) },
+  ].filter(g => g.rows.length) : [{ label: clubs.some(c => c.km != null) ? 'Nearest first' : 'All clubs', rows: shown }]
   return (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Add clubs" data-testid="fmg-club-sheet">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0" style={{ background: 'rgba(0,0,0,.55)' }} />
@@ -267,13 +276,15 @@ function ClubSheet({ clubs, home, picked, onToggle, onClose }: { clubs: Club[]; 
           <div className="text-[19px] font-black mb-3" style={{ color: 'var(--text-primary)' }}>Add clubs</div>
           <label className="flex items-center gap-2 rounded-full px-4" style={{ minHeight: 46, background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search clubs or towns" aria-label="Search clubs or towns" data-testid="fmg-club-search"
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={area.country && !everywhere ? `Search clubs in ${area.country}` : 'Search clubs or towns'} aria-label="Search clubs or towns" data-testid="fmg-club-search"
               className="flex-1 bg-transparent outline-none text-[15px]" style={{ color: 'var(--text-primary)' }} />
           </label>
         </div>
         <div className="px-4 overflow-y-auto flex-1">
-          <div className="text-[10.5px] font-black uppercase mb-1" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>{clubs.some(c => c.km != null) ? 'Nearest first' : 'All clubs'}</div>
-          {shown.map(c => {
+          {groups.map(g => (
+            <div key={g.label} data-testid="fmg-sheet-group">
+              <div className="text-[10.5px] font-black uppercase mb-1 mt-3 first:mt-0" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>{g.label}</div>
+              {g.rows.map(c => {
             const on = picked.includes(c.slug)
             return (
               <button key={c.slug} type="button" aria-pressed={on} onClick={() => onToggle(c.slug)} data-testid="fmg-sheet-club"
@@ -288,7 +299,12 @@ function ClubSheet({ clubs, home, picked, onToggle, onClose }: { clubs: Club[]; 
                 </span>
               </button>
             )
-          })}
+              })}
+            </div>
+          ))}
+          {abroad.length > 0 && area.country && !everywhere && (
+            <button type="button" onClick={() => setEverywhere(true)} data-testid="fmg-other-countries" className="w-full text-center text-[13.5px] font-extrabold py-3" style={{ color: 'var(--brand-primary-text)' }}>Show clubs in other countries</button>
+          )}
           {!shown.length && <p className="text-[13.5px] py-6 text-center" style={{ color: 'var(--text-muted)' }}>No clubs match &ldquo;{q}&rdquo;</p>}
         </div>
         <div className="p-4">

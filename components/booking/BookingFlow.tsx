@@ -32,6 +32,7 @@ import { memberDiscount, memberWindowDays, effectivePlans, planOf, type PlanRow 
 import NearMe from '@/components/booking/NearMe'
 import type { Court, Profile } from '@/types/database'
 import { VENUES, COUNTRIES, type Venue } from '@/lib/venues'
+import { NO_AREA, citiesFirst, cityKm, type Area } from '@/lib/your-area'
 import { SKILL_LEVELS } from '@/lib/skill-levels'
 import { playSelectionSound, playBackSound } from '@/lib/sounds'
 import { defaultRange } from '@/lib/matchmaking'
@@ -142,6 +143,7 @@ export default function BookingFlow({
     regularRules = {},
     offers = [],
     offerPrefill = null,
+    area = NO_AREA,
     plans = [],
     priceTests = [],
     clubIdeas = [],
@@ -180,6 +182,8 @@ export default function BookingFlow({
     // The clubs' starter ideas (Ideas): last-minute deals take money off a court booked close to its start.
     clubIdeas?: ClubIdea[]
     offerPrefill?: { venueSlug: string; date: string } | null
+    // Your area (home club, else where you're connecting from): the city list starts in your country, your city first.
+    area?: Area
     // Every club's membership plans (empty until clubs have set their own). A member's
     // discount and how far ahead they can book come from their plan at their home club.
     plans?: PlanRow[]
@@ -213,10 +217,16 @@ export default function BookingFlow({
     ? COUNTRIES.find(c => c.regions.includes(homeVenue.region))?.name ?? null
     : null
 
-  const [step, setStep] = useState<Step>(homeVenue ? 'date' : STEPS[0])
-  const [country, setCountry] = useState<string | null>(homeCountry ?? ONLY_COUNTRY)
+  // Your country, when it has clubs taking bookings: the city step opens there and the country step is skipped
+  // ("Playing in another country? Change" still reaches it).
+  const areaCountry = area.country && LIVE_COUNTRIES.some(c => c.name === area.country) ? area.country : null
+  const startCountry = homeCountry ?? ONLY_COUNTRY ?? areaCountry
+  const [step, setStep] = useState<Step>(homeVenue ? 'date' : startCountry && STEPS[0] === 'country' ? 'region' : STEPS[0])
+  const [country, setCountry] = useState<string | null>(startCountry)
   const [region, setRegion] = useState<string | null>(homeVenue?.region ?? null)
   const [venue, setVenue] = useState<Venue | null>(homeVenue)
+  // Changing where you play goes back to the cities of the country you're in, not to the list of countries.
+  const whereStart = (): Step => (country && STEPS[0] === 'country' ? 'region' : STEPS[0])
   // "Clubs near me" replaces the steps while it is open.
   const [nearOpen, setNearOpen] = useState(false)
   const currency = currencyForRegion(venue?.region)
@@ -1022,7 +1032,7 @@ export default function BookingFlow({
       {header}
       <NearMe venues={LIVE_VENUES} courtCounts={courtCounts} settings={venueSettings} offers={offers} homeSlug={homeSlug}
         onClose={() => setNearOpen(false)}
-        onFallback={() => { setNearOpen(false); setVenue(null); setDate(null); setTime(null); setStep(STEPS[0]) }}
+        onFallback={() => { setNearOpen(false); setVenue(null); setDate(null); setTime(null); setStep(whereStart()) }}
         onPick={v => {
           setCountry(COUNTRIES.find(c => c.regions.includes(v.region))?.name ?? null); setRegion(v.region); setVenue(v)
           setDate(null); setCourtTypeFilter(null); setTime(null); setStep('date'); setNearOpen(false); playSelectionSound()
@@ -1060,7 +1070,7 @@ export default function BookingFlow({
       <button type="button" onClick={onChange} className="text-[13px] font-bold shrink-0" style={{ color: 'var(--link-change)' }} aria-label={`Change ${label}`}>Change</button>
     </div>
   )
-  const changeWhere = () => { setDate(null); setTime(null); setStep(STEPS[0]); playBackSound() }
+  const changeWhere = () => { setDate(null); setTime(null); setStep(whereStart()); playBackSound() }
   const answeredRows: React.ReactNode[] = []
   if (!venuePickerSkipped && venue && done('where') && step !== 'confirm') answeredRows.push(doneRow('where', 'Where', <>{venue.name} · {venue.region}</>, changeWhere, flagImg(venueCountry?.name) ?? undefined))
   if (step !== 'confirm' && date && done('date')) answeredRows.push(doneRow('date', 'When', formatDate(date), () => { setStep('date'); playBackSound() }))
@@ -1254,21 +1264,28 @@ export default function BookingFlow({
       )}
       {step === 'region' && (
         <div className="grid gap-3 lg:grid-cols-2 animate-fade-in" data-testid="city-grid">
-          {[...countryFilteredRegions, ...Array.from(new Set(SOON_VENUES.filter(v => !countryFilteredRegions.includes(v.region) && (!country || COUNTRIES.find(c => c.name === country)?.regions.includes(v.region))).map(v => v.region)))].map(r => {
+          {(country === area.country ? citiesFirst : (x: string[]) => x)([...countryFilteredRegions, ...Array.from(new Set(SOON_VENUES.filter(v => !countryFilteredRegions.includes(v.region) && (!country || COUNTRIES.find(c => c.name === country)?.regions.includes(v.region))).map(v => v.region)))], area).map(r => {
+            const yours = country === area.country && r === area.city
+            const far = country === area.country && !yours ? cityKm(r, area) : null
+            const whereLine = (base: string) => yours ? `Near you · ${base}` : far != null ? `${far.toLocaleString('en-NZ')} km away · ${base}` : base
             if (!countryFilteredRegions.includes(r)) {
               const soon = SOON_VENUES.filter(v => v.region === r).length
-              return <BookRow key={r} testid={`city-${r}`} label={soon === 1 ? 'CLUB' : 'CLUBS'} value={soon} eyebrow={country ?? undefined} title={r} sub="Coming soon" muted
+              return <BookRow key={r} testid={`city-${r}`} label={soon === 1 ? 'CLUB' : 'CLUBS'} value={soon} eyebrow={country && country !== area.country ? country : undefined} title={r} sub={whereLine('Coming soon')} muted you={yours} chip={yours ? { text: 'YOUR CITY', kind: 'lime' } : undefined}
                 onClick={() => { setRegion(r); setVenue(null); setDate(null); setDuration(null); setTime(null); setStep('venue'); playSelectionSound() }} />
             }
             const venues = LIVE_VENUES.filter(v => v.region === r)
             const totalCourts = courts.filter(ct => venues.some(v => v.slug === (ct as any).venue_slug)).length
             return (
-              <BookRow key={r} testid={`city-${r}`} label={venues.length === 1 ? 'VENUE' : 'VENUES'} value={venues.length} eyebrow={country ?? undefined} title={r}
-                sub={totalCourts > 0 ? `${totalCourts} courts` : 'Courts coming soon'} muted={totalCourts === 0}
+              <BookRow key={r} testid={`city-${r}`} label={venues.length === 1 ? 'VENUE' : 'VENUES'} value={venues.length} eyebrow={country && country !== area.country ? country : undefined} title={r}
+                sub={whereLine(totalCourts > 0 ? `${totalCourts} ${totalCourts === 1 ? 'court' : 'courts'}` : 'Courts coming soon')} muted={totalCourts === 0} you={yours} chip={yours ? { text: 'YOUR CITY', kind: 'lime' } : undefined}
                 onClick={() => { setRegion(r); setVenue(null); setDate(null); setDuration(null); setTime(null); setStep('venue'); playSelectionSound() }} />
             )
           })}
         </div>
+      )}
+      {step === 'region' && country && LIVE_COUNTRIES.length > 1 && (
+        <button type="button" onClick={() => { setCountry(null); setRegion(null); setStep('country'); playBackSound() }} data-testid="other-country"
+          className="w-full text-center text-[13.5px] font-extrabold mt-3 min-h-[40px]" style={{ color: 'var(--brand-primary-text)' }}>Playing in another country? Change</button>
       )}
 
       {/* STEP: Venue */}
@@ -1325,7 +1342,7 @@ export default function BookingFlow({
           {/* The club is already shown in the Where row above; only when that row is skipped (a member opening on their home club) does it need its own line here. */}
           {venuePickerSkipped && (
             <button
-              onClick={() => { setDate(null); setTime(null); setStep(STEPS[0]); playBackSound() }}
+              onClick={() => { setDate(null); setTime(null); setStep(whereStart()); playBackSound() }}
               className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 mb-5 text-left"
               style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--brand-primary-text)', flexShrink: 0 }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>

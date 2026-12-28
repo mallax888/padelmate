@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
 import { SKILL_LEVELS, type SkillLevel } from '@/lib/skill-levels'
-import { VENUES } from '@/lib/venues'
+import { COUNTRIES, VENUES } from '@/lib/venues'
 import { returnTarget } from '@/lib/return-to'
 import { readClubCookie } from '@/lib/club-link'
 import { countryForSlug, mobileExample, normalizeMobile } from '@/lib/phone'
@@ -18,13 +18,15 @@ const STEPS: Step[] = ['nickname', 'photo', 'skill', 'venue', 'mobile']
 export default function OnboardingFlow({
   userId,
   defaultName, signupMobile = null, hasPhoto = false,
-  liveSlugs,
+  liveSlugs, area = null,
 }: {
   userId: string
   defaultName: string
   signupMobile?: string | null // given on the sign-up form: no mobile step here
   hasPhoto?: boolean // already has a photo (Google sign-in): no photo step
   liveSlugs?: string[]
+  // Where they're connecting from (city and country), so the club list starts there
+  area?: { country: string | null; city: string | null } | null
 }) {
   const supabase = createClient()
   const router = useRouter()
@@ -69,6 +71,17 @@ export default function OnboardingFlow({
     })
     return byRegion
   }, [liveSlugs])
+  // Your city's clubs first; the rest of your country folds away; other countries behind "Change".
+  const countryRegions = area?.country ? COUNTRIES.find(c => c.name === area.country)?.regions ?? null : null
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [allCountries, setEverywhere] = useState(false)
+  const regionEntries = Object.entries(venuesByRegion)
+  // No clubs in your country yet (or we don't know it): show them all.
+  const everywhere = allCountries || !countryRegions || !regionEntries.some(([r]) => countryRegions.includes(r))
+  const mineRegions = countryRegions && !everywhere ? regionEntries.filter(([r]) => countryRegions.includes(r)) : regionEntries
+  const cityFirst = area?.city && mineRegions.some(([r]) => r === area.city) && !everywhere
+  const shownRegions = cityFirst ? mineRegions.filter(([r]) => r === area!.city) : mineRegions
+  const moreRegions = cityFirst ? mineRegions.filter(([r]) => r !== area!.city) : []
 
   const stepIndex = steps.indexOf(step)
 
@@ -205,9 +218,9 @@ export default function OnboardingFlow({
               {kicker(stepIndex === steps.length - 1 ? 'LAST ONE' : `STEP ${stepIndex + 1} OF ${steps.length}`)}
               {big(['WHERE DO', 'YOU PLAY'], '?')}
               <p className="sr-only">Pick your home venue</p>
-              {lead('We\u2019ll open bookings here first. Optional if you play at different courts.')}
+              {lead(cityFirst ? `Clubs in ${area!.city} first. Optional if you play at different courts.` : 'We\u2019ll open bookings here first. Optional if you play at different courts.')}
               <div className="flex flex-col gap-4 mt-5 max-h-[46vh] overflow-y-auto pr-1">
-                {Object.entries(venuesByRegion).map(([region, venues]) => (
+                {[...shownRegions, ...(moreOpen ? moreRegions : [])].map(([region, venues]) => (
                   <div key={region}>
                     <div className="text-[11px] font-black mb-2" style={{ letterSpacing: '0.16em', color: '#9fb3d6' }}>{region.toUpperCase()}</div>
                     <div className="flex flex-col gap-2">
@@ -224,6 +237,12 @@ export default function OnboardingFlow({
                     </div>
                   </div>
                 ))}
+                {moreRegions.length > 0 && !moreOpen && (
+                  <button type="button" onClick={() => setMoreOpen(true)} data-testid="onboarding-more-clubs" className="text-left text-[11px] font-black" style={{ letterSpacing: '0.16em', color: '#9fb3d6' }}>MORE IN {area!.country!.toUpperCase()} ▾</button>
+                )}
+                {countryRegions && !everywhere && regionEntries.some(([r]) => !countryRegions.includes(r)) && (
+                  <button type="button" onClick={() => { setEverywhere(true); setMoreOpen(true) }} data-testid="onboarding-other-country" className="text-center text-[13.5px] font-extrabold min-h-[36px]" style={{ color: '#7cc4ff' }}>Live in another country? Change</button>
+                )}
               </div>
             </>
           )}
