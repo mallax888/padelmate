@@ -1,5 +1,6 @@
 ﻿'use client'
 import ChatButton from '@/components/chat/ChatButton'
+import Glyph from '@/components/ui/Glyph'
 import FitRow from '@/components/ui/FitRow'
 
 import { fmtClock } from '@/lib/clock'
@@ -381,7 +382,7 @@ export default function FindGameList({
     return (
       <div className="rounded-[20px] text-center px-5 py-8 sm:px-8" data-testid="open-play-empty" data-panel-end
         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-        <div className="text-3xl mb-2" aria-hidden>🎾</div>
+        <div className="text-3xl mb-2" aria-hidden><Glyph name="racket" /></div>
         <div className="text-[17px] font-extrabold" style={{ color: 'var(--text-primary)' }}>No open play right now. Start one!</div>
         <p className="text-[13.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Book a court with Open play on, and players at your level fill the empty spots.</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-5 text-left">

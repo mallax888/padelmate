@@ -56,10 +56,10 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
         <a href={`/api/admin/numbers?${q({ p: n.period, format: 'csv' })}`} className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center" style={{ minHeight: 38, border: '1.5px solid var(--border)', ...TEXT }} data-testid="numbers-download">Download</a>
       </div>
       {clubs.length > 1 && <div className="mt-3"><ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/numbers?p=${n.period}&venue=`} /></div>}
-      <div role="group" aria-label="Period" className="flex gap-1 rounded-full p-1 mt-3 w-full sm:w-auto sm:inline-flex" style={{ background: 'var(--bg-raised)' }} data-testid="numbers-periods">
+      <div role="group" aria-label="Period" className="flex sm:gap-1 rounded-full p-1 mt-3 w-full sm:w-auto sm:inline-flex" style={{ background: 'var(--bg-raised)' }} data-testid="numbers-periods">
         {NUMBERS_PERIODS.map(p => (
           <Link key={p.key} href={`/admin/numbers?${q({ p: p.key })}`} aria-current={p.key === n.period ? 'true' : undefined} data-testid={`numbers-${p.key}`}
-            className="flex-1 sm:flex-none rounded-full px-3.5 text-[13px] font-bold inline-flex items-center justify-center whitespace-nowrap"
+            className="flex-1 sm:flex-none rounded-full px-0.5 sm:px-3.5 text-[12.5px] sm:text-[13px] font-bold inline-flex items-center justify-center whitespace-nowrap"
             style={{ minHeight: 36, background: p.key === n.period ? 'var(--bg-surface)' : 'transparent', color: p.key === n.period ? 'var(--text-primary)' : 'var(--text-muted)' }}>{p.label}</Link>
         ))}
       </div>

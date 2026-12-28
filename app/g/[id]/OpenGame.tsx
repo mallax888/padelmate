@@ -1,5 +1,6 @@
 'use client'
 import { useEffect } from 'react'
+import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
 
 // Sends the person on to My bookings. Done in the browser (not a server redirect) so WhatsApp, which doesn't run
@@ -9,7 +10,7 @@ export default function OpenGame({ found }: { found: boolean }) {
   return (
     <main className="min-h-screen grid place-items-center px-6 text-center" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
       <div data-testid="game-link">
-        <div className="text-[34px]" aria-hidden>🎾</div>
+        <div className="text-[34px]" aria-hidden><Glyph name="racket" /></div>
         {found ? (
           <>
             <p className="text-[17px] font-extrabold mt-2">Opening your game…</p>

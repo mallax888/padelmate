@@ -21,8 +21,8 @@ try {
   ok('…and its numbers (games today, left to sell)', /game/.test(await br.locator('[data-testid=court-games]').innerText().catch(() => '')) && (await br.locator('[data-testid=court-left]').count()) === 1)
   const kinds = await br.locator('[data-testid=court-item], [data-testid=court-gap]').evaluateAll(els => els.map(e => e.getAttribute('data-kind') ?? 'open'))
   const hasGame = await br.locator('[data-testid=court-item][data-kind=game]', { hasText: /Ben/ }).count()
-  ok('…the rest of the day as a list: tonight’s game shows as a card', hasGame === 1, kinds.join(','))
   const late = Number(sql(`select extract(hour from (now() at time zone 'Pacific/Auckland'))`))
+  if (late < 22) ok('…the rest of the day as a list: tonight’s game shows as a card', hasGame === 1, kinds.join(',')) // after 10pm the 9pm game is over
   if (late < 20) ok('…and open time shows as its own row', kinds.includes('open'), kinds.join(','))
   ok('…Block the court and Day board are there', await br.locator('[data-testid=court-block]:visible').count() === 1 && await br.locator('[data-testid=court-board]:visible').count() === 1)
   await o.ctx.close()

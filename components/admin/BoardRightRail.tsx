@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtClock } from '@/lib/clock'
+import Glyph from '@/components/ui/Glyph'
 import CardHeading from '@/components/ui/CardHeading'
 import { formatDate } from '@/lib/utils'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
@@ -93,7 +94,7 @@ export default function BoardRightRail({
         <CardHeading>Quick actions</CardHeading>
         <div className="flex flex-col gap-4">
           <button onClick={onBlockCourt} className="btn-main btn-main-lime !justify-between px-4">
-            🔒 Block a court <span>→</span>
+            <Glyph name="lock" /> Block a court <span>→</span>
           </button>
           <button onClick={onAddCourt} className="btn-main btn-main-quiet !justify-between px-4">
             + Add a court <span>→</span>

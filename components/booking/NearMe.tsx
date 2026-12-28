@@ -1,6 +1,7 @@
 'use client'
 
 import { PinIcon } from '@/components/ui/Icons'
+import Glyph from '@/components/ui/Glyph'
 import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import type { Venue } from '@/lib/venues'
@@ -97,7 +98,7 @@ export default function NearMe({ venues, courtCounts, settings, offers, homeSlug
       </div>
 
       <div className="flex gap-2 mt-3.5 mb-3 flex-wrap" role="group" aria-label="Filter clubs">
-        {([['all', 'All'], ['deal', '🏷️ Deals'], ['open', 'Open for booking']] as [Filter, string][]).map(([k, label]) => (
+        {([['all', 'All'], ['deal', 'Deals'], ['open', 'Open for booking']] as [Filter, string][]).map(([k, label]) => (
           <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className="rounded-full px-3 py-1.5 text-xs font-extrabold"
             style={filter === k ? { background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' } : { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>{label}</button>
         ))}
@@ -121,7 +122,7 @@ export default function NearMe({ venues, courtCounts, settings, offers, homeSlug
                 {r.bookable
                   ? <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-green-muted)', color: 'var(--brand-green)' }}>Open for booking</span>
                   : <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--bg-raised)', color: 'var(--text-subtle)' }}>{(r as any).switchedOff ? CLOSED_SHORT : 'Courts coming soon'}</span>}
-                {r.deal && <span data-testid="near-deal" className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--busy-amber)' }}>🏷️ {dealLabel(r.deal, today)}</span>}
+                {r.deal && <span data-testid="near-deal" className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--busy-amber)' }}><Glyph name="tag" /> {dealLabel(r.deal, today)}</span>}
                 {r.slug === homeSlug && <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>Your club</span>}
               </span>
             </span>

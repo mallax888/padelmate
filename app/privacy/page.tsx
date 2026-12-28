@@ -6,7 +6,7 @@ export const metadata = { title: 'Privacy' }
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy">
+    <LegalPage title="Privacy policy" updated="28 December 2026">
       <P>{BUSINESS.legalName} (&quot;we&quot;, &quot;us&quot;), trading as {BUSINESS.tradingName}, respects your privacy. This policy explains what personal information we collect, why, who sees it, and your rights. We follow the New Zealand Privacy Act 2020.</P>
 
       <H2>What we collect</H2>
@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         <li><B>Payments:</B> what you paid and when. Card details go straight to Stripe. We never see or store your full card number.</li>
         <li><B>Messages and reminders:</B> the emails and notifications we send you, and your notification settings.</li>
         <li><B>Technical information:</B> basic device and error information so we can keep the service working, and a sign-in cookie.</li>
-        <li><B>Location:</B> if you tap &quot;Find a club near me&quot;, your phone or browser works out your position to show nearby clubs. We don&apos;t keep it.</li>
+        <li><B>Location:</B> if you tap &quot;Find a club near me&quot;, your phone or browser works out your position to show nearby clubs. We don&apos;t keep it. If you haven&apos;t picked a home club, we use the rough city and country of your internet connection to show clubs near you first. We don&apos;t keep that either.</li>
       </UL>
 
       <H2>Why we use it</H2>

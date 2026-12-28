@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
 import { fmtHour, fmtClock } from '@/lib/clock'
 import { padelVerdict, rainWord, windWord, wxLook, type WxHour } from '@/lib/weather'
@@ -52,7 +53,7 @@ export default function GameWeather({ club, date, time, indoor, bookingId, kept 
     const from = new Date(wx.from + 'T12:00:00Z').toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
     return (
       <section data-testid="game-weather" data-state="later" style={card}>
-        <div className="px-4 py-3 text-[13.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>🌤️ The weather for this game shows here from {from}.</div>
+        <div className="px-4 py-3 text-[13.5px] font-semibold" style={{ color: 'var(--text-muted)' }}><Glyph name="sun" /> The weather for this game shows here from {from}.</div>
         <FullForecast link={wx.link} />
       </section>
     )

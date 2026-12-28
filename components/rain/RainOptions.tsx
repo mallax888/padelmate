@@ -1,5 +1,6 @@
 'use client'
 import { whyNot } from '@/lib/why'
+import Glyph, { type GlyphName } from '@/components/ui/Glyph'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -24,11 +25,11 @@ const card: React.CSSProperties = { background: 'var(--bg-surface)', border: '1p
 const dayWord = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 const weekday = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-NZ', { weekday: 'long', timeZone: 'UTC' })
 
-function Option({ icon, title, sub, tag, best, dashed, onClick, disabled, testid, children }: { icon: string; title: string; sub: string; tag?: string; best?: boolean; dashed?: boolean; onClick?: () => void; disabled?: boolean; testid: string; children?: React.ReactNode }) {
+function Option({ icon, title, sub, tag, best, dashed, onClick, disabled, testid, children }: { icon: GlyphName; title: string; sub: string; tag?: string; best?: boolean; dashed?: boolean; onClick?: () => void; disabled?: boolean; testid: string; children?: React.ReactNode }) {
   return (
     <div className="rounded-2xl" data-testid={testid} style={{ border: `1.5px ${dashed ? 'dashed' : 'solid'} ${best ? 'var(--lime)' : 'var(--border)'}`, background: best ? 'color-mix(in srgb, var(--lime) 10%, transparent)' : 'transparent', opacity: disabled ? 0.55 : 1 }}>
       <button type="button" {...whyNot((disabled || !onClick) && sub, onClick)} className="w-full flex items-center gap-3 p-3 text-left aria-disabled:!opacity-100 aria-disabled:cursor-default">
-        <span aria-hidden className="shrink-0 grid place-items-center rounded-xl text-[19px]" style={{ width: 40, height: 40, background: 'var(--bg-raised)' }}>{icon}</span>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-xl text-[19px]" style={{ width: 40, height: 40, background: 'var(--bg-raised)' }}><Glyph name={icon} /></span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{title}{tag && <span className="text-[10px] font-black rounded-full px-1.5 py-0.5" style={{ background: 'var(--lime)', color: '#0b1220', letterSpacing: '0.05em' }}>{tag}</span>}</span>
           <span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{sub}</span>
@@ -66,23 +67,23 @@ export default function RainOptions(p: Props) {
       <Link href={`/chat/${b.id}`} className="text-center text-[13.5px] font-bold rounded-full py-3" data-testid="rain-chat" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>Open the game chat</Link>
     </div>
   )
-  const Done = ({ icon, title, sub, id }: { icon: string; title: string; sub: string; id: string }) => (
+  const Done = ({ icon, title, sub, id }: { icon: GlyphName; title: string; sub: string; id: string }) => (
     <Shell><section className="p-5 text-center" style={card} data-testid="rain-done" data-state={id}>
-      <div aria-hidden className="text-[34px]">{icon}</div>
+      <div aria-hidden className="text-[34px]"><Glyph name={icon} /></div>
       <div role="heading" aria-level={1} className="text-[20px] font-black mt-1" style={{ color: 'var(--text-primary)' }}>{title}</div>
       <p className="text-[13.5px] mt-1" style={{ color: 'var(--text-muted)' }}>{sub}</p>
     </section></Shell>
   )
 
   if (b.status === 'cancelled') return p.choice === 'cancelled'
-    ? <Done id="cancelled" icon="🌧️" title="Cancelled because of rain" sub="Everyone on the game is refunded in full." />
-    : <Done id="cancelled" icon="✖️" title="This game was cancelled" sub={when} />
+    ? <Done id="cancelled" icon="rain" title="Cancelled because of rain" sub="Everyone on the game is refunded in full." />
+    : <Done id="cancelled" icon="cross" title="This game was cancelled" sub={when} />
   if (!p.outdoor) return p.choice === 'indoor'
-    ? <Done id="indoor" icon="🏠" title={`You're playing indoors on ${b.court}`} sub={`${when} · same time, same price`} />
-    : <Done id="indoor" icon="🏠" title="This game is indoors" sub="Rain won't matter. See you on court!" />
+    ? <Done id="indoor" icon="house" title={`You're playing indoors on ${b.court}`} sub={`${when} · same time, same price`} />
+    : <Done id="indoor" icon="house" title="This game is indoors" sub="Rain won't matter. See you on court!" />
   if (!p.likely) return p.choice === 'moved'
-    ? <Done id="moved" icon="🌤️" title="Moved to a drier time" sub={`${when} · ${b.court}`} />
-    : <Done id="dry" icon="🌤️" title="Good news: rain is no longer likely" sub={`${p.rain ? `${p.rain.pct}% chance` : 'No rain expected'} for ${when}`} />
+    ? <Done id="moved" icon="sun" title="Moved to a drier time" sub={`${when} · ${b.court}`} />
+    : <Done id="dry" icon="sun" title="Good news: rain is no longer likely" sub={`${p.rain ? `${p.rain.pct}% chance` : 'No rain expected'} for ${when}`} />
 
   const r = p.rain!
   return (
@@ -108,12 +109,12 @@ export default function RainOptions(p: Props) {
         <section className="flex flex-col gap-2" data-testid="rain-options">
           <p className="text-[13px] px-1" style={{ color: 'var(--text-muted)' }}>Pick what suits your group. Everyone in the game is told.</p>
           {p.choice === 'keep' && <p className="text-[12.5px] font-bold px-1" data-testid="rain-kept" style={{ color: 'var(--text-primary)' }}>You're keeping it for now. We'll check again 3 hours before.</p>}
-          <Option testid="rain-indoor" icon="🏠" best={!!p.indoor} tag={p.indoor ? 'FREE' : undefined}
+          <Option testid="rain-indoor" icon="house" best={!!p.indoor} tag={p.indoor ? 'FREE' : undefined}
             title="Move indoors" sub={p.indoor ? `${p.indoor.name} (indoor) is free at ${fmtClock(b.start)} · same price` : `No indoor court is free at ${fmtClock(b.start)}`}
             disabled={!p.indoor || !!busy} onClick={p.indoor ? () => void act('indoor') : undefined} />
-          <Option testid="rain-drier" icon="🕒" title="Pick a drier time" sub={p.dryDate ? `${weekday(p.dryDate)} looks dry at ${fmtClock(b.start)}` : 'Choose another day or time'} disabled={!!busy} onClick={() => setMoving(true)} />
+          <Option testid="rain-drier" icon="clock" title="Pick a drier time" sub={p.dryDate ? `${weekday(p.dryDate)} looks dry at ${fmtClock(b.start)}` : 'Choose another day or time'} disabled={!!busy} onClick={() => setMoving(true)} />
           {p.refundOn ? (
-            <Option testid="rain-cancel" icon="↩️" title="Cancel with a full refund" sub="Rain cancellations are free · everyone is refunded" disabled={!!busy} onClick={() => setSure(true)}>
+            <Option testid="rain-cancel" icon="undo" title="Cancel with a full refund" sub="Rain cancellations are free · everyone is refunded" disabled={!!busy} onClick={() => setSure(true)}>
               {sure && (
                 <div className="flex gap-2 px-3 pb-3" data-testid="rain-cancel-confirm">
                   <button type="button" onClick={() => void act('cancel')} disabled={!!busy} className="flex-1 rounded-full py-2.5 text-[13.5px] font-extrabold" style={{ background: 'var(--brand-primary)', color: '#fff' }}>{busy === 'cancel' ? 'Cancelling…' : 'Yes, cancel and refund'}</button>
@@ -122,9 +123,9 @@ export default function RainOptions(p: Props) {
               )}
             </Option>
           ) : (
-            <Option testid="rain-cancel" icon="↩️" title="Cancel" sub="The club's usual cancellation rules apply" onClick={() => router.push('/mybookings')} />
+            <Option testid="rain-cancel" icon="undo" title="Cancel" sub="The club's usual cancellation rules apply" onClick={() => router.push('/mybookings')} />
           )}
-          {p.choice !== 'keep' && <Option testid="rain-keep" dashed icon="☂️" title="Keep my booking" sub="We'll check again 3 hours before" disabled={!!busy} onClick={() => void act('keep')} />}
+          {p.choice !== 'keep' && <Option testid="rain-keep" dashed icon="umbrella" title="Keep my booking" sub="We'll check again 3 hours before" disabled={!!busy} onClick={() => void act('keep')} />}
         </section>
       ) : (
         <section className="p-4 text-[13.5px]" style={card} data-testid="rain-guest">

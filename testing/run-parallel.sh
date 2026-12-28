@@ -4,9 +4,10 @@
 # (npm run build). Needs root on Linux.
 #   testing/run-parallel.sh [parts, default 4]       results: /tmp/padelmate-parts/part-N.log
 #   ONLY="roles hire" testing/run-parallel.sh 2      just these browser tests, split over the parts
+#   CMD="node testing/store-shots.mjs" testing/run-parallel.sh    one command of your own against one sealed copy
 # phone-speed measures time, so it runs by itself at the end.
 set -uo pipefail
-ROOT=$(cd "$(dirname "$0")/.." && pwd); N=${1:-4}; OUT=/tmp/padelmate-parts; rm -rf "$OUT"; mkdir -p "$OUT"
+ROOT=$(cd "$(dirname "$0")/.." && pwd); N=${1:-4}; OUT=/tmp/padelmate-parts${CMD:+-cmd-$$}; rm -rf "$OUT"; mkdir -p "$OUT"
 [ -x /tmp/postgrest ] && cp /tmp/postgrest "$OUT/postgrest"
 touch "$ROOT/.env.local"
 part() { # name, command
@@ -23,6 +24,7 @@ part() { # name, command
     set +e; eval "$CMD"; code=$?; mkdir -p /mnt/out-$NAME/$NAME; cp /tmp/padelmate-*.out /tmp/padelmate-app.log /mnt/out-$NAME/$NAME/ 2>/dev/null; exit $code
   ' part "$ROOT" "$OUT" "$1" "$2" > "$OUT/$1.log" 2>&1
 }
+if [ -n "${CMD:-}" ]; then part cmd "$CMD"; code=$?; cat "$OUT/cmd.log"; rm -rf "$OUT"; exit $code; fi
 pids=(); for i in $(seq 1 "$N"); do part "part-$i" "SHARD=$i/$N ONLY='${ONLY:-}' SKIP=phone-speed bash testing/run.sh" & pids+=($!); done
 bad=0; for p in "${pids[@]}"; do wait "$p" || bad=1; done
 if [ -z "${ONLY:-}" ]; then part speed "ONLY=phone-speed bash testing/run.sh" || bad=1; fi

@@ -1,5 +1,6 @@
 'use client'
 import Slogan from '@/components/ui/Slogan'
+import Glyph, { type GlyphName } from '@/components/ui/Glyph'
 import { useState } from 'react'
 import Link from 'next/link'
 
@@ -7,17 +8,17 @@ import Link from 'next/link'
 // button, and a peek at the screen you'll land on. Managers don't get a door: their owner invites them.
 type Door = 'player' | 'owner'
 const DOORS: Record<Door, {
-  icon: string; label: string; one: string; colour: string; tint: string; ink: string
+  icon: GlyphName; label: string; one: string; colour: string; tint: string; ink: string
   title: string; lead: string; ticks: string[]; go: { text: string; href: string }; alt: { text: string; href: string }; small: string
 }> = {
   player: {
-    icon: '🎾', label: 'PLAYER', one: 'Book a court. Find a game.', colour: '#d4f53c', tint: 'rgba(95,160,255,.18)', ink: '#17240a',
+    icon: 'racket', label: 'PLAYER', one: 'Book a court. Find a game.', colour: '#d4f53c', tint: 'rgba(95,160,255,.18)', ink: '#17240a',
     title: 'BOOK. PLAY. CONNECT.', lead: 'Free for players. Pay your share only, no chasing mates for money.',
     ticks: ['See every free court near you, live', 'Find a game at your level', 'Split the bill: everyone pays their bit', 'Reminders by text, so nobody forgets'],
     go: { text: 'Sign up free', href: '/auth/signup' }, alt: { text: 'Log in', href: '/auth/login' }, small: 'Takes 30 seconds. Apple Pay and Google Pay welcome.',
   },
   owner: {
-    icon: '📈', label: 'CLUB INVESTOR', one: 'Bring your club. Watch it make money.', colour: '#d4f53c', tint: 'rgba(95,160,255,.18)', ink: '#17240a',
+    icon: 'trend', label: 'CLUB INVESTOR', one: 'Bring your club. Watch it make money.', colour: '#d4f53c', tint: 'rgba(95,160,255,.18)', ink: '#17240a',
     title: 'Know your club is making money', lead: 'One number that matters, every day. Paid straight to your bank by Stripe.',
     ticks: ['Two jobs for you: connect your bank, invite your manager', 'Your manager sets up courts, hours and prices', 'See money in today, this week, this month', 'Ideas to fill quiet hours, sent to you'],
     go: { text: 'Start your club', href: '/club' }, alt: { text: 'Investor log in', href: '/club/login' }, small: 'About 5 minutes for you. No monthly fee: we only earn when you do.',
@@ -90,7 +91,7 @@ export default function RoleDoors() {
           background: on ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.05)', border: '2px solid #5FA0FF',
           boxShadow: on ? '0 0 0 5px rgba(95,160,255,.26), 0 16px 40px -14px rgba(95,160,255,.7)' : '0 0 0 4px rgba(95,160,255,.18), 0 14px 34px -14px rgba(95,160,255,.55)',
           opacity: open && !on ? 0.6 : 1, color: 'var(--ink)' }}>
-        <span aria-hidden className="md:mb-3.5" style={{ width: 48, height: 48, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 24, background: d.tint, gridRow: 'span 2', border: '1.5px solid #5FA0FF', boxShadow: '0 0 0 4px rgba(95,160,255,.16), 0 0 18px rgba(95,160,255,.55)' }}>{d.icon}</span>
+        <span aria-hidden className="md:mb-3.5" style={{ width: 48, height: 48, borderRadius: 14, display: 'grid', placeItems: 'center', fontSize: 24, background: d.tint, gridRow: 'span 2', border: '1.5px solid #5FA0FF', boxShadow: '0 0 0 4px rgba(95,160,255,.16), 0 0 18px rgba(95,160,255,.55)' }}><Glyph name={d.icon} style={{ color: '#d4f53c' }} /></span>
         <span className="block text-[20px] md:text-[26px]" style={{ fontWeight: 800, letterSpacing: '.06em' }}>{d.label}</span>
         <span className="block" style={{ opacity: 0.7, fontSize: 14.5, marginTop: 2 }}>{d.one}</span>
         <span aria-hidden style={{ position: 'absolute', right: 16, top: 22, width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1px solid rgba(255,255,255,.14)', fontSize: 13, transform: on ? 'rotate(180deg)' : 'none' }}>▾</span>

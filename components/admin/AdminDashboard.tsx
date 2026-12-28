@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { venueClock } from '@/lib/today'
+import Glyph from '@/components/ui/Glyph'
 import PageTitle from '@/components/ui/PageTitle'
 import { ask } from '@/components/ui/AskHost'
 import { fmtClock, fmtClockRange, fmtHour } from '@/lib/clock'
@@ -764,7 +765,7 @@ export default function AdminDashboard({
       {/* Bookings tab */}
       {tab === 'bookings' && (<>
         <div className="flex items-start justify-end gap-3 mb-4 md:hidden">
-          <button className="btn btn-primary btn-sm shrink-0" onClick={() => setShowBlock(true)}>🔒 Block a court</button>
+          <button className="btn btn-primary btn-sm shrink-0" onClick={() => setShowBlock(true)}><Glyph name="lock" /> Block a court</button>
         </div>
         {/* The four big tiles are for the PC; a phone goes straight to the bookings. */}
         {statCards && <div className="mb-6 hidden md:block">{statCards}</div>}

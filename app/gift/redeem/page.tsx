@@ -40,7 +40,7 @@ export default async function RedeemPage({ searchParams }: { searchParams?: { co
   const state = !card.redeemed_by ? 'open' : session && card.redeemed_by === session.user.id ? 'mine' : 'taken'
   const next = `${here}&club=${card.venue_slug}`
   return (
-    <AuthShell title={`${from} sent you padel 🎁`} subtitle={`${amount} to play at ${venue.name}.`} club={venue.name}>
+    <AuthShell title={`${from} sent you padel`} subtitle={`${amount} to play at ${venue.name}.`} club={venue.name}>
       <GiftRedeem code={card.code} amount={amount} club={venue.name} venueSlug={card.venue_slug} from={from} message={card.message}
         expiresOn={card.expires_on} signedIn={!!session} state={state} next={next} />
     </AuthShell>

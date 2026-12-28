@@ -1,4 +1,5 @@
 import PageHello from '@/components/ui/PageHello'
+import Glyph from '@/components/ui/Glyph'
 import { PinIcon, StatusDot } from '@/components/ui/Icons'
 import BringFriendCard from '@/components/home/BringFriendCard'
 import { ConfirmResult, WhoWonCard } from '@/components/home/WhoWon'
@@ -423,7 +424,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
             style={{ background: 'radial-gradient(110% 120% at 100% 0%, rgba(212,245,60,.22), transparent 55%), linear-gradient(150deg, #1f9a5f, #0f5f3b)' }}>
             <span className="min-w-0">
               <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cdeedd' }}>This Christmas</span>
-              <span className="block text-[19px] font-black leading-tight mt-1">Gift padel 🎁</span>
+              <span className="block text-[19px] font-black leading-tight mt-1">Gift padel <Glyph name="gift" /></span>
               <span className="block text-[13px] mt-1" style={{ color: '#dff5e9' }}>A gift card{(giftName ?? homeName) ? ` for ${giftName ?? homeName}` : ''}, emailed on Christmas morning.</span>
             </span>
             <span className="shrink-0 rounded-full px-3.5 text-[12.5px] font-black inline-flex items-center whitespace-nowrap" style={{ minHeight: 36, background: BALL, color: INK }}>Buy a gift card</span>

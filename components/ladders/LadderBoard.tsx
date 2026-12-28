@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Glyph from '@/components/ui/Glyph'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
@@ -219,7 +220,7 @@ export default function LadderBoard({ ladder, entries, challenges, isStaff, curr
             const defender = entriesById[c.defender_entry_id]
             return (
               <div key={c.id} className="rounded-[18px] px-4 py-3 text-[13.5px]" style={{ ...cardStyle, color: 'var(--text-muted)' }} data-testid="outgoing-challenge">
-                ⏳ Waiting for <b style={{ color: 'var(--text-primary)' }}>{playerName(defender?.profiles ?? null)}</b> to answer your challenge
+                <Glyph name="hourglass" /> Waiting for <b style={{ color: 'var(--text-primary)' }}>{playerName(defender?.profiles ?? null)}</b> to answer your challenge
               </div>
             )
           })}
@@ -255,7 +256,7 @@ export default function LadderBoard({ ladder, entries, challenges, isStaff, curr
                       {loading === e.id ? '…' : 'Challenge'}
                     </button>
                   ) : e.position === 1 ? (
-                    <span className="shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full" style={{ background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)' }}>👑 Top</span>
+                    <span className="shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full" style={{ background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)' }}><Glyph name="crown" /> Top</span>
                   ) : null}
                 </div>
               )

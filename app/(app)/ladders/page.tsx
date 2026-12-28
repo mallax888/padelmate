@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Glyph from '@/components/ui/Glyph'
 import { NumTile } from '@/components/ui/BoardBits'
 import { createServerClient } from '@/lib/supabase-server'
 
@@ -30,14 +31,14 @@ export default async function LaddersPage() {
       {(ladders ?? []).length === 0 ? (
         isStaff ? (
           <div className="rounded-[20px] text-center px-5 py-7" data-testid="empty-ladders-staff" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div className="text-[30px] leading-none" aria-hidden>🪜</div>
+            <div className="text-[30px] leading-none" aria-hidden><Glyph name="ladder" /></div>
             <div className="text-[17px] font-extrabold mt-2.5" style={{ color: 'var(--text-primary)' }}>No ladders yet</div>
             <p className="text-[13.5px] mt-1.5 mx-auto max-w-[420px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Players challenge the person above them and climb. Scores update the ladder on their own.</p>
           </div>
         ) : (
           // A player with nothing here yet: say what will appear, and give them something to do now.
           <div className="rounded-[20px] text-center px-5 py-7" data-testid="empty-ladders" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div className="text-[30px] leading-none" aria-hidden>🪜</div>
+            <div className="text-[30px] leading-none" aria-hidden><Glyph name="ladder" /></div>
             <div className="text-[17px] font-extrabold mt-2.5" style={{ color: 'var(--text-primary)' }}>No ladders yet</div>
             <p className="text-[13.5px] mt-1.5 mb-4 mx-auto max-w-[280px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>When your club starts a ladder, it shows up here. Challenge the players above you to climb it.</p>
             <Link href="/book" className="btn-main btn-main-lime inline-flex w-auto px-6">Book a court →</Link>

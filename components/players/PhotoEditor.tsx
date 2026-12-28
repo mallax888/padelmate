@@ -1,6 +1,7 @@
 'use client'
 // Your profile photo: pick one from the phone, it's cut to a square and shrunk to 400 × 400 here, then saved.
 import { useRef, useState } from 'react'
+import Glyph from '@/components/ui/Glyph'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
@@ -55,7 +56,7 @@ export default function PhotoEditor({ hasPhoto }: { hasPhoto: boolean }) {
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => pick(e.target.files?.[0])} data-testid="photo-input" />
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className="btn-main disabled:opacity-50 flex-1"
         style={{ borderRadius: 999, minHeight: 44, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }} data-testid="photo-pick">
-        📷 {busy ? 'Saving…' : hasPhoto ? 'Change photo' : 'Add a photo'}
+        <Glyph name="camera" /> {busy ? 'Saving…' : hasPhoto ? 'Change photo' : 'Add a photo'}
       </button>
       {hasPhoto && <button type="button" disabled={busy} onClick={remove} className="text-[13.5px] font-extrabold px-3 min-h-[44px] disabled:opacity-50" style={{ color: 'var(--text-muted)' }} data-testid="photo-remove">Remove</button>}
     </div>

@@ -2,6 +2,7 @@
 // A game's chat (lib/chat-server.ts): the players' messages, game updates in grey, quick replies, and the buttons
 // that only make sense in a chat about a booking: pay your share, find a 4th on Open play, and "Same time next week?".
 import { whyNot } from '@/lib/why'
+import Glyph from '@/components/ui/Glyph'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
@@ -149,7 +150,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
       <div className="max-w-[640px] mx-auto">
         <div className="mb-4"><BackLink fallback="/mybookings" /></div>
         <div className="p-6 text-center" style={CARD} data-testid="chat-error">
-          <div className="text-[30px]" aria-hidden>💬</div>
+          <div className="text-[30px]" aria-hidden><Glyph name="chat" /></div>
           <p className="font-extrabold mt-2" style={{ color: 'var(--text-primary)' }}>{error}</p>
         </div>
       </div>
@@ -244,7 +245,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
       <div className="flex flex-col gap-1.5" style={{ paddingBottom: closed ? 12 : me.member ? 132 : 88 }} data-testid="chat-messages">
         {messages.length === 0 && (
           <div className="text-center py-10" data-testid="chat-empty">
-            <div className="text-[34px]" aria-hidden>👋</div>
+            <div className="text-[34px]" aria-hidden><Glyph name="chat" /></div>
             <p className="font-extrabold mt-1" style={{ color: 'var(--text-primary)' }}>No messages yet</p>
             <p className="text-[13.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{closed ? 'This chat has closed.' : 'Say hi, or tap a quick reply below.'}</p>
           </div>
@@ -380,7 +381,7 @@ function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, me
         <div className="text-[17px] font-black mt-0.5" style={{ color: 'var(--text-primary)' }}>Same time next week?</div>
         <div className="text-[13.5px]" style={{ color: 'var(--text-muted)' }}>{r.day}</div>
         <div className="text-[13px] mt-2" style={{ color: 'var(--text-primary)' }} data-testid="chat-rematch-tally">
-          {r.yes.length > 0 && <span>👍 {r.yes.join(', ')}</span>}{r.yes.length > 0 && r.no.length > 0 && <span style={{ color: 'var(--text-muted)' }}> · </span>}{r.no.length > 0 && <span style={{ color: 'var(--text-muted)' }}>Can't: {r.no.join(', ')}</span>}
+          {r.yes.length > 0 && <span><Glyph name="thumb" /> {r.yes.join(', ')}</span>}{r.yes.length > 0 && r.no.length > 0 && <span style={{ color: 'var(--text-muted)' }}> · </span>}{r.no.length > 0 && <span style={{ color: 'var(--text-muted)' }}>Can't: {r.no.join(', ')}</span>}
         </div>
         {r.booked ? (
           <div className="mt-3" data-testid="chat-rematch-booked">
@@ -400,7 +401,7 @@ function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, me
           </div>
         ) : r.allIn ? (
           <div className="mt-3">
-            <div className="text-[14px] font-extrabold" style={{ color: 'var(--go-text)' }}>Everyone's in 🎉</div>
+            <div className="text-[14px] font-extrabold" style={{ color: 'var(--go-text)' }}>Everyone's in</div>
             {r.courtFree === false && <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Every court looks taken then. You can pick another time.</div>}
             {r.bookHref && <Link href={r.bookHref} className="btn-main btn-main-lime mt-2" style={{ width: 'auto', display: 'inline-flex', minHeight: 44, borderRadius: 999, padding: '0 18px', fontSize: 14 }} data-testid="chat-rematch-book">Book it and split</Link>}
           </div>

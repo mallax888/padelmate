@@ -114,7 +114,7 @@ ok('After a game: "Play again?" is offered', await ap.locator('[data-testid=chat
 ok('…but not before one', (await api(ap, `/api/chat/${soon}`, 'PATCH', { action: 'rematch' })).status === 400)
 await ap.locator('[data-testid=chat-rematch-button]').click()
 await ap.locator('[data-testid=chat-rematch]').waitFor({ timeout: 8000 }).catch(() => {})
-ok('Asking posts the question with the date a week on, and Alice counts as in', await ap.locator('[data-testid=chat-rematch]').count() === 1 && new RegExp(`👍 You|👍 Alice`).test(await ap.locator('[data-testid=chat-rematch-tally]').innerText()))
+ok('Asking posts the question with the date a week on, and Alice counts as in', await ap.locator('[data-testid=chat-rematch]').count() === 1 && /^\s*(You|Alice)/.test(await ap.locator('[data-testid=chat-rematch-tally]').innerText()) && await ap.locator('[data-testid=chat-rematch-tally] [data-glyph=thumb]').count() === 1)
 const rm = sql(`select id from game_chat_messages where booking_id = '${past}' and kind = 'rematch'`)
 ok('Only asked once', (await api(bp, `/api/chat/${past}`, 'PATCH', { action: 'rematch' })).status === 400)
 await visit(bp, `/chat/${past}`)

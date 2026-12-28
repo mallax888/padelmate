@@ -1,4 +1,5 @@
 import { CalendarIcon, TrophyIcon } from '@/components/ui/Icons'
+import Glyph from '@/components/ui/Glyph'
 import { createServerClient } from '@/lib/supabase-server'
 import Avatar from '@/components/ui/Avatar'
 import PhotoEditor, { RemovePlayerPhoto } from '@/components/players/PhotoEditor'
@@ -248,7 +249,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
           <SectionLabel>Usually plays</SectionLabel>
           <div className="flex flex-wrap gap-2">
             {usual.when && <span className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-when"><span className="inline-flex items-center gap-1.5"><CalendarIcon size={13} />{usual.when}</span></span>}
-            {usual.court && <span className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-court">🎾 {usual.court}</span>}
+            {usual.court && <span className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-court"><Glyph name="racket" /> {usual.court}</span>}
             {ladders.map(l => (
               <Link key={l.id} href={`/ladders/${l.id}`} className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-ladder"><span className="inline-flex items-center gap-1.5"><TrophyIcon size={13} />{l.name} · #{l.position}</span></Link>
             ))}

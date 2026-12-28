@@ -1,5 +1,7 @@
 'use client'
 import { baseType, destinationFor } from '@/lib/notify-links'
+import type React from 'react'
+import Glyph from '@/components/ui/Glyph'
 
 import { useState, useEffect, useLayoutEffect, useRef, useId, useCallback } from 'react'
 import { createPortal } from 'react-dom'
@@ -162,11 +164,11 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
   // Where a notification takes you (lib/notify-links.ts): the exact game or page it's about.
 
   // What kind of thing it is: the tile's colour and mark, and which filter it falls under.
-  const kindOf = (full: string): { tone: 'paid' | 'todo' | 'game' | 'news'; mark: string; group: 'money' | 'games' | 'other' } => {
+  const kindOf = (full: string): { tone: 'paid' | 'todo' | 'game' | 'news'; mark: React.ReactNode; group: 'money' | 'games' | 'other' } => {
     const type = baseType(full)
     if (type === 'share_covered' || type === 'split_paid' || type === 'invite_joined' || type === 'join_accepted') return { tone: 'paid', mark: type === 'join_accepted' ? '✓' : '$', group: type === 'join_accepted' ? 'games' : 'money' }
     if (/split|share_cover_due|regular_payment|booking_released/.test(type)) return { tone: 'todo', mark: '!', group: 'money' }
-    if (type === 'chat') return { tone: 'game', mark: '💬', group: 'games' }
+    if (type === 'chat') return { tone: 'game', mark: <Glyph name="chat" />, group: 'games' }
     if (type === 'game') return { tone: 'game', mark: '★', group: 'games' }
     if (type === 'chat_report') return { tone: 'todo', mark: '!', group: 'other' }
     if (type === 'join_request') return { tone: 'todo', mark: '?', group: 'games' }
@@ -221,7 +223,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
 
       {notifications.length === 0 ? (
         <div className="px-6 pt-4 pb-8 text-center" data-testid="notif-empty">
-          <div className="text-[28px]" aria-hidden>🎾</div>
+          <div className="text-[28px]" aria-hidden><Glyph name="racket" /></div>
           <div className="text-[15px] font-black mt-1" style={{ color: 'var(--text-primary)' }}>You&apos;re all caught up</div>
           <div className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Payments, games and club news show up here.</div>
         </div>

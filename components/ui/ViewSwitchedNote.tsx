@@ -7,7 +7,7 @@ export default function ViewSwitchedNote() {
   useEffect(() => {
     if (!/(?:^|;\s*)pc_switched=player/.test(document.cookie)) return
     document.cookie = 'pc_switched=; Max-Age=0; Path=/'
-    toast('Switched to Player view to open this. Switch back any time: tap your initials at the top.', { id: 'view-switched', icon: '🔁', duration: 6000 })
+    toast('Switched to Player view to open this. Switch back any time: tap your initials at the top.', { id: 'view-switched', duration: 6000 })
   }, [])
   return null
 }

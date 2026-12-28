@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import Glyph from '@/components/ui/Glyph'
 import QRCode from 'qrcode'
 import toast from 'react-hot-toast'
 import { screenCode } from '@/lib/americano-live'
@@ -23,8 +24,8 @@ export default function ShowOnScreen({ tournamentId, className = '', icon = fals
   return (
     <>
       {icon
-        ? <button type="button" onClick={() => setOpen(true)} data-testid="club-tv" aria-label="Show on a screen" title="Show on a screen" className="grid place-items-center rounded-full text-[17px] shrink-0" style={{ width: 38, height: 38, background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>📺</button>
-        : <button type="button" onClick={() => setOpen(true)} data-testid="club-tv" className={className || 'flex-1 text-center rounded-full py-2.5 text-[13.5px] font-bold'} style={className ? undefined : { border: '1.5px solid var(--border)', color: 'var(--text-primary)', minWidth: 140 }}>📺 Show on a screen</button>}
+        ? <button type="button" onClick={() => setOpen(true)} data-testid="club-tv" aria-label="Show on a screen" title="Show on a screen" className="grid place-items-center rounded-full text-[17px] shrink-0" style={{ width: 38, height: 38, background: 'var(--bg-raised)', border: '1px solid var(--border)' }}><Glyph name="screen" /></button>
+        : <button type="button" onClick={() => setOpen(true)} data-testid="club-tv" className={className || 'flex-1 text-center rounded-full py-2.5 text-[13.5px] font-bold'} style={className ? undefined : { border: '1.5px solid var(--border)', color: 'var(--text-primary)', minWidth: 140 }}><Glyph name="screen" /> Show on a screen</button>}
       {open && (
         <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Show on a screen" onClick={() => setOpen(false)}>
           <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,.5)' }} />

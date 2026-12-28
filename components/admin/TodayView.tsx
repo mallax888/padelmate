@@ -1,4 +1,5 @@
 import { fmtClock } from '@/lib/clock'
+import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import type { TodaySummary } from '@/lib/today'
@@ -155,7 +156,7 @@ export default function TodayView(p: TodayViewProps) {
             <div className="min-w-0">
               <div className="text-[19px] font-extrabold leading-tight" style={{ ...display, color: 'var(--text-primary)' }}>{fmtClock(n.start)}</div>
               <div className="text-[13px] font-bold truncate mt-0.5" style={{ color: 'var(--text-muted)' }}><span className="sr-only">{n.courtName} · </span>{n.bookerName ?? 'Booking'} · {n.players} {n.players === 1 ? 'player' : 'players'}</div>
-              {n.firstVisit && <div className="text-[12px] font-extrabold mt-0.5" style={{ color: 'var(--lime-tag)' }} data-testid="first-visit">🍹 First visit · free drink</div>}
+              {n.firstVisit && <div className="text-[12px] font-extrabold mt-0.5" style={{ color: 'var(--lime-tag)' }} data-testid="first-visit"><Glyph name="cup" /> First visit · free drink</div>}
             </div>
             <span className="ml-auto flex flex-col items-end gap-1.5">
               {p.checkIn && <CheckInButton bookingId={n.id} arrivedAt={p.checkIn.at[n.id] ?? null} />}

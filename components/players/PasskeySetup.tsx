@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Glyph from '@/components/ui/Glyph'
 import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
 
@@ -128,8 +129,8 @@ export default function PasskeySetup() {
         {registering
           ? 'Follow the prompt…'
           : passkeys.length > 0
-          ? '🔒 Add another device'
-          : '🔒 Add fingerprint sign-in for this device'}
+          ? <><Glyph name="lock" /> Add another device</>
+          : <><Glyph name="lock" /> Add fingerprint sign-in for this device</>}
       </button>
     </div>
   )

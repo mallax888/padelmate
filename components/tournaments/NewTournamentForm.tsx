@@ -1,5 +1,6 @@
 'use client'
 import { whyNot } from '@/lib/why'
+import Glyph, { type GlyphName } from '@/components/ui/Glyph'
 import SignupFields, { DEFAULT_SIGNUP, signupPayload, type SignupForm } from '@/components/tournaments/SignupFields'
 
 import { useMemo, useState } from 'react'
@@ -55,9 +56,9 @@ function Chip({ on, children, ...rest }: { on: boolean; children: React.ReactNod
 
 // One format as a tappable card: its name, what it is, whether it fits the day.
 // Declared outside the form so it keeps its identity between renders.
-const FORMAT_ICON: Record<string, string> = {
-  americano: '🔄', mexicano: '📈', team_americano: '👥', fixed_round_robin: '🔁', king_of_court: '👑',
-  single_elim: '🏆', double_elim: '🥈', groups_knockout: '🗂️', swiss: '🧭',
+const FORMAT_ICON: Record<string, GlyphName> = {
+  americano: 'repeat', mexicano: 'trend', team_americano: 'people', fixed_round_robin: 'repeat', king_of_court: 'crown',
+  single_elim: 'trophy', double_elim: 'medal', groups_knockout: 'grid', swiss: 'compass',
 }
 
 function FormatCard({ id, name, blurb, note, tag, on, disabled, badge, onClick, testId }: {
@@ -68,7 +69,7 @@ function FormatCard({ id, name, blurb, note, tag, on, disabled, badge, onClick, 
     <button type="button" {...whyNot(disabled && (badge === 'Coming soon' ? `${name} is coming soon` : `${name} needs a one-off set-up first`), onClick)} aria-pressed={on} data-testid={testId}
       className="text-left rounded-[18px] p-3 transition-colors disabled:opacity-60 w-full flex gap-3 items-start"
       style={{ background: on ? 'rgba(212,245,60,.08)' : 'var(--bg-surface)', border: `1.5px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
-      <span aria-hidden className="shrink-0 grid place-items-center rounded-[14px] text-[22px]" style={{ width: 44, height: 44, background: 'var(--bg-raised)' }}>{FORMAT_ICON[id] ?? '🎾'}</span>
+      <span aria-hidden className="shrink-0 grid place-items-center rounded-[14px] text-[22px]" style={{ width: 44, height: 44, background: 'var(--bg-raised)' }}><Glyph name={FORMAT_ICON[id] ?? 'racket'} /></span>
       <span className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[15.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{name}</span>

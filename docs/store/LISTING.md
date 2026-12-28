@@ -1,6 +1,8 @@
 # PadelTech: App Store and Google Play listing
 
-Everything both stores ask for, ready to paste. Screenshots are in `docs/store/screenshots/`.
+Everything both stores ask for, ready to paste. Screenshots are in `docs/store/screenshots/`, made from the real app with
+made-up players and a made-up club. To make them again after the look changes:
+`CMD="node testing/store-shots.mjs" testing/run-parallel.sh`. The app is iPhone-only for now, so no iPad screenshots.
 
 ## Names and short text
 
@@ -63,7 +65,8 @@ Answer **no** to everything about violence, sexual content, gambling, drugs and 
   chat, which both stores require.
 - **Unrestricted web access:** no.
 
-Expected result: **Apple 12+** (because people can message each other), **Google: Teen / PEGI 12** for the same reason.
+Expected result: **Apple 13+** (because people can message each other; Apple's ratings are now 4+, 9+, 13+, 16+ and 18+),
+**Google: Teen / PEGI 12** for the same reason.
 
 ## Privacy answers
 
@@ -78,7 +81,9 @@ What PadelTech collects, linked to the person's account, never used for tracking
 | Crash reports | Fixing bugs (Sentry) | Diagnostics (crash data) | App info and performance |
 
 - **Card details:** taken by Stripe on Stripe's own page. PadelTech never sees or stores them.
-- **Location:** used only on the phone to sort clubs by distance. It's never sent to PadelTech, so it isn't "collected".
+- **Location:** the phone's exact position is used only on the phone to sort clubs by distance. For someone with no home
+  club, the rough city of their internet connection puts nearby clubs first; it's used for that page and not kept. Neither
+  is stored, so neither counts as "collected".
 - **Data is encrypted in transit:** yes. **People can ask for their data to be deleted:** yes, in the app (Delete my account).
 
 ## Notes for Apple's reviewers

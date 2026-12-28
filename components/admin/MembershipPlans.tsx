@@ -1,6 +1,7 @@
 'use client'
 
 import { ask } from '@/components/ui/AskHost'
+import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -133,7 +134,7 @@ export default function MembershipPlans({ venueSlug, currency, plans, stats, exa
                 {n > 0 ? (
                   <Link href={`/players?venue=${encodeURIComponent(venueSlug)}${p.key === 'casual' ? '' : '&seg=members'}&plan=${encodeURIComponent(p.key)}`} data-testid={`plan-members-${p.key}`}
                     className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-black" style={{ background: '#ffffff', color: '#1d3f8d' }}>
-                    <span aria-hidden>👥</span> {n} {n === 1 ? 'member' : 'members'} →
+                    <span aria-hidden><Glyph name="people" /></span> {n} {n === 1 ? 'member' : 'members'} →
                   </Link>
                 ) : (
                   <span data-testid={`plan-members-${p.key}`} className="inline-flex rounded-full px-3 py-1.5 text-[11.5px] font-extrabold" style={{ background: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)' }}>No members yet</span>

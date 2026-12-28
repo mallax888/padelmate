@@ -18,7 +18,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26 # Apple only takes apps built with Xcode 26 or later (since 28 April 2026)
     timeout-minutes: 45
     defaults:
       run:
@@ -28,6 +28,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Check the build tools are new enough for Apple
+        run: |
+          xcodebuild -version
+          v=$(xcodebuild -version | awk 'NR==1{print int($2)}'); [ "$v" -ge 26 ] || { echo "Xcode $v is too old: Apple needs 26 or later"; exit 1; }
       - name: Install the app framework
         run: npm ci && npx cap sync ios
       - name: Apple key
