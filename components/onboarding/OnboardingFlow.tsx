@@ -1,6 +1,7 @@
 'use client'
 
 import { whyNot } from '@/lib/why'
+import { RacketIcon } from '@/components/ui/Icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { squareJpeg } from '@/components/players/PhotoEditor'
 import { useRouter } from 'next/navigation'
@@ -28,14 +29,16 @@ export default function OnboardingFlow({
 }) {
   const supabase = createClient()
   const router = useRouter()
-  const [step, setStep] = useState<Step>('nickname')
-  const [nickname, setNickname] = useState(defaultName.split(' ')[0] ?? '')
+  // The name they typed when signing up is their name here too (changeable in their profile), so it isn't asked again.
+  const firstName = (defaultName.trim().split(/\s+/)[0] ?? '').slice(0, 30)
+  const [nickname, setNickname] = useState(firstName)
   const [skillLevel, setSkillLevel] = useState<SkillLevel | null>(null)
   const [homeVenueSlug, setHomeVenueSlug] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [mobile, setMobile] = useState(signupMobile ?? '')
   // The mobile was given when they signed up: the welcome steps stop at the home club.
-  const steps: Step[] = STEPS.filter(x => !(x === 'mobile' && signupMobile) && !(x === 'photo' && hasPhoto))
+  const steps: Step[] = STEPS.filter(x => !(x === 'mobile' && signupMobile) && !(x === 'photo' && hasPhoto) && !(x === 'nickname' && firstName))
+  const [step, setStep] = useState<Step>(steps[0] ?? 'skill')
   // The optional photo: saved as soon as it's picked, shown in the circle.
   const [photo, setPhoto] = useState<string | null>(null)
   const [photoBusy, setPhotoBusy] = useState(false)
@@ -134,7 +137,7 @@ export default function OnboardingFlow({
         <div className="rounded-2xl p-6" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
           {step === 'nickname' && (
             <>
-              <div className="text-2xl mb-2">🎾</div>
+              <div className="mb-2" style={{ color: 'var(--lime-text)' }}><RacketIcon size={28} /></div>
               <h1 className="text-xl font-extrabold mb-1" style={{ color: 'var(--text-primary)' }}>Welcome to PadelTech</h1>
               <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>What should other players call you?</p>
               <input
@@ -150,12 +153,13 @@ export default function OnboardingFlow({
 
           {step === 'photo' && (
             <div className="flex flex-col items-center text-center" data-testid="onboarding-photo">
-              <h1 className="text-xl font-extrabold mb-1" style={{ color: 'var(--text-primary)' }}>Add a photo</h1>
+              <div className="mb-2" style={{ color: 'var(--lime-text)' }}><RacketIcon size={28} /></div>
+              <h1 className="text-xl font-extrabold mb-1" style={{ color: 'var(--text-primary)' }}>{nickname ? `Hi ${nickname}, add a photo?` : 'Add a photo'}</h1>
               <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>So other players can spot you at the court. You can change it any time.</p>
               <button type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy} aria-label="Pick a photo" className="rounded-full overflow-hidden flex items-center justify-center disabled:opacity-60"
                 style={{ width: 120, height: 120, background: 'var(--bg-raised)', border: '2px dashed var(--border)' }} data-testid="onboarding-photo-pick">
                 {/* eslint-disable-next-line @next/next/no-img-element -- the photo they just picked */}
-                {photo ? <img src={photo} alt="" width={120} height={120} className="w-full h-full object-cover" /> : <span className="text-[36px]" aria-hidden>📷</span>}
+                {photo ? <img src={photo} alt="" width={120} height={120} className="w-full h-full object-cover" /> : <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ color: 'var(--text-muted)' }}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>}
               </button>
               <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={e => pickPhoto(e.target.files?.[0])} data-testid="onboarding-photo-input" />
               <span className="text-[13.5px] font-extrabold mt-3" style={{ color: 'var(--label-blue)' }}>{photoBusy ? 'Saving…' : photo ? 'Looks good! Tap to change' : 'Tap to choose a photo'}</span>

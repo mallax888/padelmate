@@ -100,7 +100,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     try { return { venue: opensOn.slug, dates, rows: await readBusyDays(supabase, ids, dates) } } catch { return null }
   }
   const [{ data: partnerProfiles }, regularRules, prepayOn, initialBusy] = await Promise.all([
-    partnerIds.length ? supabase.from('profiles').select('id, full_name, nickname').in('id', partnerIds) : Promise.resolve({ data: [] as { id: string; full_name: string | null; nickname: string | null }[] }),
+    partnerIds.length ? supabase.from('profiles').select('id, full_name, nickname, skill_level, home_venue_slug').in('id', partnerIds) : Promise.resolve({ data: [] as { id: string; full_name: string | null; nickname: string | null; skill_level?: string | null; home_venue_slug?: string | null }[] }),
     regularsOn ? loadRegularRules(supabase) : Promise.resolve({}),
     regularsOn ? prepayReady(supabase as any) : Promise.resolve(false),
     busyFor(),

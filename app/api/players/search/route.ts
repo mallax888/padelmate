@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, nickname')
+    .select('id, full_name, nickname, skill_level, home_venue_slug')
     .or(`full_name.ilike.%${term}%,nickname.ilike.%${term}%`)
     // With the club/player split on, owners are club accounts too and never show up as players.
     .not('role', 'in', splitOn() ? '(staff,admin)' : '(staff)')

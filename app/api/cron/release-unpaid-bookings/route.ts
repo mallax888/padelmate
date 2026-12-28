@@ -1,3 +1,4 @@
+import { UNPAID_HOLD_MINUTES } from '@/lib/unpaid-hold'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { applyCancellationRefund } from '@/lib/cancellation'
@@ -12,7 +13,7 @@ import { sendPushToUser } from '@/lib/push'
 import { formatDate } from '@/lib/utils'
 import { fmtClock } from '@/lib/clock'
 
-const HOLD_MINUTES = 20
+const HOLD_MINUTES = UNPAID_HOLD_MINUTES
 
 export async function GET(request: Request) {
   if (!process.env.CRON_SECRET) {

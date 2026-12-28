@@ -39,7 +39,7 @@
   --brand-primary-muted:#1F5FB526;
   --brand-accent-muted: #D8380F1A;
   /* The "Change" link on an answered question: not the primary blue, so it reads as an action. */
-  --link-change:        var(--brand-accent);
+  --link-change:        var(--brand-primary-text); /* "Change" links: the app's blue, not orange */
   --label-blue:         #2f5fb8;
   /* Orange text on light screens: a true orange that still reads clearly on white (5.2:1), not the old brown. */
   --busy-amber:         #c2410c;

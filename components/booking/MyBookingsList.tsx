@@ -1,5 +1,6 @@
 'use client'
 
+import { holdLeft, paymentUnfinished } from '@/lib/unpaid-hold'
 import { whyNot } from '@/lib/why'
 import { useOrigin } from '@/lib/use-origin'
 import { ask } from '@/components/ui/AskHost'
@@ -1070,10 +1071,12 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   if (collapsible && !expanded) {
     const unpaidCount = splits.filter(s => s.status !== 'paid').length
     const needsPay = !b.stripe_payment_id && !!b.pay_by
+    const unfinished = !past && paymentUnfinished(b)
     const bareCourt = String(b.courts?.name ?? '').replace(/^court\s*/i, '').trim()
     const namedCourt = !(bareCourt.length > 0 && bareCourt.length <= 3)
     // One chip says the thing worth knowing: friends still owe you, a week is waiting to be paid, it repeats, or it is paid.
-    const chip = unpaidCount > 0 ? { text: `${unpaidCount} to pay`, kind: 'owe' }
+    const chip = unfinished ? { text: 'Not paid yet', kind: 'owe' }
+      : unpaidCount > 0 ? { text: `${unpaidCount} to pay`, kind: 'owe' }
       : needsPay ? { text: splits.length > 0 ? 'Pay share' : fmtDueShort(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
       : b.regular_id ? { text: 'Weekly', kind: 'reg' }
       : b.stripe_payment_id || b.payment_method === 'gift' ? { text: 'Paid', kind: 'paid' } : null
@@ -1155,12 +1158,33 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                 ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="paid" text="Paid" testId="ticket-status" /></span>
                 : !past && b.status === 'confirmed' && b.pay_by
                   ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="owe" text={`Pay by ${fmtPayBy(b.pay_by, timezoneForVenueSlug((b.courts as any)?.venue_slug))}`} testId="ticket-status" /></span>
-                  : <span className="text-[11px] font-bold" style={{ color: '#cfe0ff' }}>{payment.label}</span>}
+                  : !past && paymentUnfinished(b)
+                    ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="owe" text="Not paid yet" testId="ticket-status" /></span>
+                    : <span className="text-[11px] font-bold" style={{ color: '#cfe0ff' }}>{payment.label}</span>}
               {b.stripe_payment_id && <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold underline" style={{ color: '#cfe0ff' }}>Receipt ↗</a>}
               {yourShare !== null && <div className="basis-full sm:basis-auto text-[11px] font-bold" style={{ color: '#cfe0ff' }} data-testid="booking-your-share">Your share of the {formatPrice(b.price_nzd, bookingCurrency)} court</div>}
             </div>
           </div>
 
+          {!past && paymentUnfinished(b) && (() => {
+            const hold = holdLeft(b, Date.now())
+            const until = hold ? new Intl.DateTimeFormat('en-NZ', { timeZone: timezoneForVenueSlug((b.courts as any)?.venue_slug), hour: 'numeric', minute: '2-digit' }).format(new Date(hold.untilMs)).replace(/\s/g, ' ').toLowerCase() : null
+            return (
+              <div className={`col-span-2 ${tile}`} style={{ ...tileStyle, borderColor: 'rgba(212,245,60,.45)' }} data-testid="booking-unfinished">
+                <div className="text-[14.5px] font-black" style={{ color: 'var(--text-primary)' }}>Your payment didn&apos;t finish</div>
+                <div className="text-[12.5px] leading-snug" style={{ color: 'var(--text-muted)' }}>
+                  {hold && hold.minutes > 0
+                    ? <>The court is held for you until <b style={{ color: 'var(--text-primary)' }}>{until}</b> ({hold.minutes} min).</>
+                    : <>Pay now to keep the court: it&apos;s about to be released.</>}
+                  {splits.length > 0 ? ' Your friends are asked to pay once you\u2019ve paid.' : ''}
+                </div>
+                <button type="button" onClick={payNow} disabled={paying} data-testid="booking-finish-pay"
+                  className="w-full rounded-full text-[14.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 48, background: '#d4f53c', color: '#17240a' }}>
+                  {paying ? 'Opening payment…' : `Finish paying · ${formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}`}
+                </button>
+              </div>
+            )
+          })()}
           {!past && hire && hire.got.rackets + hire.got.balls > 0 && <div className="col-span-2"><PickupLine gear={gearLine(hire.got)} /></div>}
           {!past && hire?.offer && (addingGear
             ? <div className="col-span-2"><HireCard bookingId={b.id} offer={hire.offer} title={hire.got.rackets + hire.got.balls > 0 ? 'Add more gear' : 'Need gear for this game?'} onSkip={() => setAddingGear(false)} /></div>
@@ -1213,7 +1237,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                     return (
                       <span key={sp.id} className="flex items-center justify-between gap-2 w-full" data-testid="split-friend">
                         <PlayerChip name={name} paid={paid} />
-                        {!paid && (
+                        {!paid && !paymentUnfinished(b) && (
                           <RemindButton name={name} amount={formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)} court={b.courts?.name ?? 'the court'} venueName={venue?.name ?? 'the club'} when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`} />
                         )}
                       </span>
@@ -1221,7 +1245,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                   })}
                 </div>
               )}
-              {sharesOn && b.status === 'confirmed' && <div className="[&>*]:!mt-0"><ShareDeadlineBox booking={b} shares={splits} /></div>}
+              {sharesOn && b.status === 'confirmed' && !paymentUnfinished(b) && <div className="[&>*]:!mt-0"><ShareDeadlineBox booking={b} shares={splits} /></div>}
             </div>
           )}
 
