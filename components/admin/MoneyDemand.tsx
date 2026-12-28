@@ -304,7 +304,7 @@ function BestSlotsCard({ venueSlug, courts, bookings, now, currency, week, onFil
 }
 
 // Fill all: one discount and one audience for several slots, sent as one message to players.
-function FillAllSheet({ venueSlug, slots, onClose, onSent }: { venueSlug: string; slots: { date: string; from: string; to: string }[]; onClose: () => void; onSent: () => void }) {
+export function FillAllSheet({ venueSlug, slots, onClose, onSent }: { venueSlug: string; slots: { date: string; from: string; to: string }[]; onClose: () => void; onSent: () => void }) {
   const [percent, setPercent] = useState<number>(20)
   const [audience, setAudience] = useState<'past_players' | 'home_club'>('past_players')
   const [busy, setBusy] = useState(false)
@@ -320,7 +320,7 @@ function FillAllSheet({ venueSlug, slots, onClose, onSent }: { venueSlug: string
     onSent()
   }
   return (
-    <Sheet label="Fill empty courts" title={`Offer ${slots.length} times at once`} action={`Send ${slots.length} offers`} onAction={send} busy={busy} onClose={onClose} testId="fill-all-sheet">
+    <Sheet label="Fill empty courts" title={slots.length === 1 ? 'Offer this time' : `Offer ${slots.length} times at once`} action={slots.length === 1 ? 'Send the offer' : `Send ${slots.length} offers`} onAction={send} busy={busy} onClose={onClose} testId="fill-all-sheet">
       <SheetLabel>The times</SheetLabel>
       <div className="flex flex-wrap gap-2">
         {slots.map(s => <span key={`${s.date}-${s.from}`} className="rounded-full px-3.5 py-2 text-[13px] font-extrabold" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>{formatDate(s.date)} · {fmtShortRange(s.from, s.to)}</span>)}

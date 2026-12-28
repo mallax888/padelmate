@@ -91,6 +91,18 @@ export async function notifyWaitlistForBookings(admin: SupabaseClient<any>, book
   }
 }
 
+// Who is waiting for a full time right now, by club and day, for the Board's Week view. People are numbered, not named:
+// the count needs to know that two waits are the same person, not who they are.
+export type WaitingNow = { slug: string; date: string; who: number }[]
+export async function loadWaitingNow(admin: SupabaseClient<any>, venueSlugs: string[] | null, nowMs: number = Date.now()): Promise<WaitingNow> {
+  let q = (admin as any).from('waitlist').select('venue_slug, date, user_id').eq('status', 'waiting').gte('date', new Date(nowMs - 24 * 3600 * 1000).toISOString().slice(0, 10)).limit(5000)
+  if (venueSlugs) q = q.in('venue_slug', venueSlugs)
+  const { data, error } = await q
+  if (error) return []
+  const ids = new Map<string, number>()
+  return ((data ?? []) as any[]).map(w => ({ slug: w.venue_slug, date: w.date, who: ids.get(w.user_id) ?? (ids.set(w.user_id, ids.size + 1), ids.size) }))
+}
+
 // Owners: per club, how many people waited in the last two weeks, how many then
 // booked, and the times people most often can't get. null = the table isn't there yet.
 export async function loadWaitlistDemand(admin: SupabaseClient<any>, venueSlugs: string[] | null, nowMs: number = Date.now()): Promise<Record<string, WaitDemand> | null> {

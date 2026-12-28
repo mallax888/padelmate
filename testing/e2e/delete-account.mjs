@@ -56,6 +56,7 @@ ok('Gone from Players', !/Deleted player|Lea/.test(await al.page.locator('[data-
 const found = await al.page.evaluate(async () => (await (await fetch('/api/players/search?q=Deleted')).json()).players?.length ?? -1)
 ok('Gone from player search', found === 0, String(found))
 await visit(al.page, `/players/${id}`)
+await al.page.getByText(/not found|couldn.t find/i).first().waitFor({ timeout: 15000 }).catch(() => {}) // the page may still be on its loading screen when the machine is busy
 ok('Their profile page is gone', /not found|couldn.t find/i.test(await al.page.locator('body').innerText()))
 
 const d = await open(b, 'desk')

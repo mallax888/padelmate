@@ -29,7 +29,7 @@ import MemberPlanDialog from '@/components/admin/MemberPlanDialog'
 import { effectivePlans, planOf, tierLabel, type PlanRow } from '@/lib/plan-rules'
 import RegularsSummaryCard from '@/components/admin/RegularsSummaryCard'
 import { ADMIN_TABS, FRONT_DESK_TABS } from '@/lib/view-mode'
-import { weekBounds, type WeekHours } from '@/lib/venue-hours'
+import { fromMinutes, weekBounds, type WeekHours } from '@/lib/venue-hours'
 import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import type { UnpaidShareRow } from '@/lib/money-demand'
 import type { WaitDemand } from '@/lib/waitlist-rules'
@@ -39,6 +39,10 @@ import MoneyBubble, { moneyVars } from '@/components/ui/MoneyBubble'
 import { bookingKind, countChange, moneyChange, weekMoney, MONEY_HEX, type MoneyKind } from '@/lib/money-colours'
 import { splitOverdueShares } from '@/lib/money-demand'
 import type { ReportRow } from '@/lib/report-rules'
+import { WeekHero, WeekTile, StillOpen, type OpenTime } from '@/components/admin/WeekFull'
+import { weekCell, weekSummary, type WeekCell } from '@/lib/week-full'
+import type { WaitingNow } from '@/lib/waitlist'
+import { MAX_ACTIVE_PER_CLUB, MAX_WINDOW_MIN, MIN_LEAD_HOURS, MIN_WINDOW_MIN } from '@/lib/offer-rules'
 import BoardRightRail from '@/components/admin/BoardRightRail'
 import BoardFooterStrip from '@/components/admin/BoardFooterStrip'
 import BookingRosterModal from '@/components/admin/BookingRosterModal'
@@ -174,6 +178,7 @@ export default function AdminDashboard({
   publicBookingIds,
   unpaidShares = [],
   waitDemand = null,
+  waitingNow = [],
   offers = null,
   plans = null,
   initialTab,
@@ -200,6 +205,7 @@ export default function AdminDashboard({
   unpaidShares?: UnpaidShareRow[]
   // Waitlist demand per club for owners; null when the waitlist isn't set up.
   waitDemand?: Record<string, WaitDemand> | null
+  waitingNow?: WaitingNow
   offers?: OfferRow[] | null
   // Membership plans for the clubs this person covers; null before the club plans database change.
   plans?: PlanRow[] | null
@@ -484,9 +490,10 @@ export default function AdminDashboard({
     regular: todayVenueBookings.filter(b => b.status !== 'blocked' && !publicBookingIdSet.has(b.id)).length,
   }
 
+  // One count of the week's games everywhere on this page: every booking that holds a court, paid yet or not. Blocked time isn't a game.
   const inRange = (b: any, r: { from: string; to: string }) => b.date >= r.from && b.date <= r.to
-  const thisWeekVenueBookings = bookingsForVenue.filter((b: any) => inRange(b, boardRange) && b.status === 'confirmed')
-  const prevWeekVenueBookings = bookingsForVenue.filter((b: any) => inRange(b, prevRange) && b.status === 'confirmed')
+  const thisWeekVenueBookings = bookingsForVenue.filter((b: any) => inRange(b, boardRange) && b.status !== 'cancelled' && b.status !== 'blocked')
+  const prevWeekVenueBookings = bookingsForVenue.filter((b: any) => inRange(b, prevRange) && b.status !== 'cancelled' && b.status !== 'blocked')
   const thisWeekTrend = pctChange(thisWeekVenueBookings.length, prevWeekVenueBookings.length)
 
   const hourCounts = new Map<string, number>()
@@ -721,7 +728,7 @@ export default function AdminDashboard({
 {/* Board tab */}
       {tab === 'board' && (
         <div className="flex flex-col gap-4">
-          <BoardView stats={statCards} canSeeMoney={canSeeMoney} today={today} setupHref={canSeeMoney && activeVenue ? `/admin/setup?venue=${encodeURIComponent(activeVenue)}` : null} week={activeWeek} bookings={bookings} venueCourts={venueCourts} boardDate={boardDate} setBoardDate={setBoardDate} viewMode={viewMode} setViewMode={setViewMode} publicBookingIds={publicBookingIds} members={members} />
+          <BoardView waiting={waitingNow.filter(w => w.slug === activeVenue)} venueSlug={activeVenue || null} liveOffers={offers ? offers.filter(o => o.venue_slug === activeVenue && o.status === 'active' && Date.parse(o.closes_at) > Date.now()).length : null} stats={statCards} canSeeMoney={canSeeMoney} today={today} setupHref={canSeeMoney && activeVenue ? `/admin/setup?venue=${encodeURIComponent(activeVenue)}` : null} week={activeWeek} bookings={bookings} venueCourts={venueCourts} boardDate={boardDate} setBoardDate={setBoardDate} viewMode={viewMode} setViewMode={setViewMode} publicBookingIds={publicBookingIds} members={members} />
           <BoardFooterStrip
             rangeLabel={boardRange.label}
             thisWeekCount={thisWeekVenueBookings.length}
@@ -1132,8 +1139,11 @@ export default function AdminDashboard({
 
 
 function BoardView({
-  week, bookings, venueCourts, viewMode, setViewMode, boardDate, setBoardDate, publicBookingIds, members, today, setupHref = null, stats = null, canSeeMoney = false,
+  week, bookings, venueCourts, viewMode, setViewMode, boardDate, setBoardDate, publicBookingIds, members, today, setupHref = null, stats = null, canSeeMoney = false, waiting = [], venueSlug = null, liveOffers = null,
 }: {
+  waiting?: WaitingNow
+  venueSlug?: string | null
+  liveOffers?: number | null // offers running now; null when offers aren't available
   stats?: React.ReactNode
   canSeeMoney?: boolean
   week: WeekHours
@@ -1163,6 +1173,9 @@ function BoardView({
   // Where the white "now" line sits on the web day grid, in pixels from the top of the grid card. Measured from the hour's own row.
   const dayCardRef = useRef<HTMLDivElement | null>(null)
   const [rosterBooking, setRosterBooking] = useState<{ id: string; title: string; subtitle: string } | null>(null)
+  // The club's own clock, read in the browser only, so today's open time is what is left of today.
+  const [clubNow, setClubNow] = useState(0)
+  useEffect(() => { if (!venueSlug) return; const tick = () => setClubNow(venueClock(venueSlug, Date.now()).minutes); tick(); const t = setInterval(tick, 60000); return () => clearInterval(t) }, [venueSlug])
   const publicBookingIdSet = new Set(publicBookingIds)
   const venueCurrency = currencyForVenueSlug(venueCourts[0]?.venue_slug)
 
@@ -1200,7 +1213,7 @@ function BoardView({
       toast.error(data.error ?? 'Could not reschedule booking')
       return
     }
-    toast.success('Booking moved')
+    toast.success(data.told > 0 ? `Moved. ${data.told} ${data.told === 1 ? 'player' : 'players'} told.` : 'Moved')
     router.refresh()
   }
 
@@ -1259,6 +1272,16 @@ function BoardView({
     ? 56 + (((nowHour * 60 + nowMin) - rowFrom * 60) / 60) * HOUR_PX + 4 : null
 
   const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' })
+  // The Week view: how full each court is on each day, and the week as a whole.
+  const cells = viewMode === 'week' ? new Map(weekDates.flatMap(d => venueCourts.map((c: any) => [`${c.id}|${d}`, weekCell(bookings, week, { courtId: c.id, date: d, today, nowMin: clubNow })] as const))) : new Map<string, WeekCell>()
+  const cellAt = (court: string, d: string) => cells.get(`${court}|${d}`)!
+  const weekSum = weekSummary(Array.from(cells.values()), { first: weekDates[0], last: weekDates[6], today })
+  const weekWaiting = new Set(waiting.filter(w => w.date >= weekDates[0] && w.date <= weekDates[6] && w.date >= today).map(w => w.who)).size
+  const openTimes: OpenTime[] = weekSum.tight ? weekDates.flatMap(d => venueCourts.map((c: any) => ({ date: d, day: formatDateCompact(d), court: c.name as string, gaps: cellAt(c.id, d).gaps })).filter(t => t.gaps.length > 0)) : []
+  // What can be offered: an hour or longer, up to four hours, far enough ahead, each time once, and only as many as the club may run at once.
+  const offerSlots = openTimes.flatMap(t => t.gaps.map(g => ({ date: t.date, from: g.from, to: Math.min(g.to, g.from + MAX_WINDOW_MIN) })))
+    .filter(g => g.to - g.from >= MIN_WINDOW_MIN && (g.date > today || g.from - clubNow >= MIN_LEAD_HOURS * 60)).map(g => ({ date: g.date, from: fromMinutes(g.from), to: fromMinutes(g.to) }))
+    .filter((g, k, all) => all.findIndex(x => x.date === g.date && x.from === g.from && x.to === g.to) === k).slice(0, Math.max(0, MAX_ACTIVE_PER_CLUB - (liveOffers ?? 0)))
   const atNow = viewMode === 'day' ? boardDate === today : viewMode === 'week' ? weekDates.includes(today) : boardDate.slice(0, 7) === today.slice(0, 7)
   const nowLabel = viewMode === 'day' ? 'Today' : viewMode === 'week' ? 'This week' : 'This month'
   const title = viewMode === 'month'
@@ -1447,7 +1470,8 @@ function BoardView({
             </div>
           </div>
         ) : viewMode === 'week' ? (
-          <div>
+          <div className="flex flex-col gap-3">
+            <WeekHero s={weekSum} waiting={weekWaiting} />
             <div className="hidden md:block bd-card" data-testid="week-grid-web" style={{ border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
               <table className="bd-table w-full table-fixed text-sm border-collapse">
                 <thead>
@@ -1473,7 +1497,7 @@ function BoardView({
                         const dayBookings = bookings.filter((b: any) => b.date === d && b.court_id === court.id && b.status !== 'cancelled')
                         const show = dayBookings.slice(0, 2)
                         const extra = dayBookings.length - show.length
-                        const busy = dayBookings.length > 2
+                        const busy = dayBookings.length > 2 || ['full', 'closed'].includes(cellAt(court.id, d).state)
                         return (
                           <td key={d} className="bd-td align-middle" data-today={d === today ? 'true' : undefined}
                             // Day and Month both let you drag a booking to a new
@@ -1495,19 +1519,13 @@ function BoardView({
                             }}
                             style={{
                             height: MONTH_CELL_HEIGHT,
-                            padding: 8,
+                            padding: busy ? 4 : 8,
                             background: dragOverCell === `${court.id}-${d}` && d >= today
                               ? 'var(--brand-primary-muted)'
                               : 'var(--board-cell)',
                             borderRadius: 14,
                           }}>
-                            {busy && (
-                              <div data-testid="week-busy" className="flex flex-col" style={{ gap: 5 }}>
-                                <span className="money-bubble self-start" style={{ ...moneyVars('wait'), fontSize: 10.5, fontWeight: 800, padding: '2px 9px', borderRadius: 99 }}>{dayBookings.length} bookings</span>
-                                <StatusDots kinds={dayBookings.map(boardKind)} max={12} />
-                                <button type="button" data-testid="week-open-day" className="bd-more self-start" onClick={() => { setBoardDate(d); setViewMode('day') }}>Open day</button>
-                              </div>
-                            )}
+                            {busy && <WeekTile c={cellAt(court.id, d)} name={`${court.name}, ${formatDate(d)}`} past={d < today} onOpen={() => { setBoardDate(d); setViewMode('day') }} />}
                             {!busy && show.map((b: any) => {
                               const appearance = cellAppearance(b)
                               return (
@@ -1553,66 +1571,34 @@ function BoardView({
                 A club has a handful of courts but seven days, so the long
                 direction goes down the page, where scrolling is natural. Tap a
                 booking to see its players; "+N more" opens that day. */}
-            <div className="md:hidden" data-testid="week-grid-phone" style={{ border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-              <table className="w-full table-fixed text-sm border-collapse">
-                <thead>
-                  <tr>
-                    <th style={{ width: 62, background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)', borderRight: '1px solid var(--border)' }} />
-                    {venueCourts.map((court: any, idx: number) => (
-                      <th key={court.id} className="px-1 py-2 text-center truncate" style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.2, color: 'var(--text-primary)', background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)', borderRight: idx === venueCourts.length - 1 ? 'none' : '1px solid var(--border)' }}>
-                        <CourtTile name={court.name} />
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {weekDates.map((d, rowIdx) => {
-                    const isToday = d === today
-                    const last = rowIdx === weekDates.length - 1
-                    return (
-                      <tr key={d}>
-                        <td className="px-2 align-top whitespace-nowrap" style={{ paddingTop: 8, fontSize: 11, fontWeight: 700, color: isToday ? 'var(--brand-primary-text)' : 'var(--text-primary)', background: isToday ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', borderBottom: last ? 'none' : '1px solid var(--border)', borderRight: '1px solid var(--border)' }}>
-                          {formatDateCompact(d)}
-                        </td>
-                        {venueCourts.map((court: any, colIdx: number) => {
-                          const dayBookings = bookings
-                            .filter((b: any) => b.date === d && b.court_id === court.id && b.status !== 'cancelled')
-                            .sort((x: any, y: any) => x.start_time.localeCompare(y.start_time))
-                          const show = dayBookings.slice(0, 3)
-                          const extra = dayBookings.length - show.length
-                          return (
-                            <td key={court.id} className="align-top" style={{ minHeight: 56, height: 56, padding: 3, background: isToday ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', borderBottom: last ? 'none' : '1px solid var(--border)', borderRight: colIdx === venueCourts.length - 1 ? 'none' : '1px solid var(--border)' }}>
-                              {show.map((b: any) => {
-                                const appearance = cellAppearance(b)
-                                return (
-                                  <div key={b.id} className="truncate"
-                                    style={{ fontSize: 10, fontWeight: 600, padding: '3px 4px', borderRadius: 4, marginBottom: 2, background: appearance.background, color: appearance.color, cursor: b.status === 'blocked' ? 'default' : 'pointer' }}
-                                    onClick={() => {
-                                      if (b.status === 'blocked') return
-                                      setRosterBooking({
-                                        id: b.id,
-                                        title: `${court.name} · ${fmtClockRange(b.start_time, b.end_time)}`,
-                                        subtitle: `${formatDate(d)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}`,
-                                      })
-                                    }}>
-                                    {fmtClock(b.start_time)} · {appearance.label}
-                                  </div>
-                                )
-                              })}
-                              {extra > 0 && (
-                                <div onClick={() => setDayDetail(d)} style={{ fontSize: 10, fontWeight: 700, color: 'var(--brand-primary-text)', padding: '0 3px', cursor: 'pointer' }}>
-                                  +{extra} more
-                                </div>
-                              )}
-                            </td>
-                          )
-                        })}
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+            <div className="md:hidden rounded-[20px] p-2.5 overflow-x-auto" data-testid="week-grid-phone" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+              <div className="grid gap-1.5 items-stretch" style={{ gridTemplateColumns: `50px repeat(${venueCourts.length}, minmax(${venueCourts.length > 4 ? '58px' : '0'}, 1fr))` }}>
+                <span />
+                {venueCourts.map((court: any) => <span key={court.id} className="flex items-center justify-center pb-1"><CourtTile name={court.name} /></span>)}
+                {weekDates.map(d => (
+                  <Fragment key={d}>
+                    <button type="button" onClick={() => { setBoardDate(d); setViewMode('day') }} aria-label={`Open ${formatDate(d)}`} className="rounded-[12px] text-[12px] font-extrabold leading-tight" style={d === today ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' } : { color: 'var(--text-primary)' }}>{formatDateCompact(d)}</button>
+                    {venueCourts.map((court: any) => {
+                      const c = cellAt(court.id, d), rows = bookings.filter((b: any) => b.date === d && b.court_id === court.id && b.status !== 'cancelled').sort((x: any, y: any) => x.start_time.localeCompare(y.start_time))
+                      // One or two bookings: their times, each opening its details. More than that: how full the day is.
+                      if (rows.length === 0 || rows.length > 2 || c.state === 'full' || c.state === 'closed') return <WeekTile key={court.id} compact c={c} name={`${court.name}, ${formatDate(d)}`} past={d < today} onOpen={() => { setBoardDate(d); setViewMode('day') }} />
+                      return (
+                        <span key={court.id} className="flex flex-col gap-1 justify-center rounded-[12px] p-1" style={{ minHeight: 46, background: 'var(--bg-base)', border: '1px solid var(--border)', opacity: d < today ? 0.55 : 1 }}>
+                          {rows.map((b: any) => {
+                            const look = cellAppearance(b)
+                            return b.status === 'blocked'
+                              ? <span key={b.id} className="text-center rounded-[7px] text-[10.5px] font-bold py-[3px]" style={{ background: look.background, color: look.color }}>Blocked</span>
+                              : <button key={b.id} type="button" data-testid="week-chip" className="rounded-[7px] text-[10.5px] max-[350px]:text-[8.5px] max-[350px]:tracking-tight font-extrabold whitespace-nowrap px-0" style={{ minHeight: rows.length === 1 ? 34 : 24, background: look.background, color: look.color }} aria-label={`${look.label}, ${fmtClockRange(b.start_time, b.end_time)}. See the booking`}
+                                  onClick={() => setRosterBooking({ id: b.id, title: `${court.name} · ${fmtClockRange(b.start_time, b.end_time)}`, subtitle: `${formatDate(d)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}` })}>{fmtClock(b.start_time)}</button>
+                          })}
+                        </span>
+                      )
+                    })}
+                  </Fragment>
+                ))}
+              </div>
             </div>
+            {weekSum.tight && <StillOpen times={openTimes} offer={canSeeMoney && venueSlug && liveOffers !== null ? { venueSlug, slots: offerSlots } : null} onDay={d => { setBoardDate(d); setViewMode('day') }} />}
             <BoardCategoryLegend />
             <BoardStatusLegend />
           </div>

@@ -1,4 +1,3 @@
-import { withLink } from '@/lib/notify-links'
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -11,6 +10,7 @@ import { rainFor, setChoice } from '@/lib/rain-server'
 import { RAIN_FREE } from '@/lib/rain'
 import { postUpdate } from '@/lib/chat-server'
 import { fmtClock } from '@/lib/clock'
+import { afterMove, outsideHours } from '@/lib/move-booking'
 
 export async function POST(request: Request) {
   const supabase = createServerClient()
@@ -61,6 +61,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Reschedule is only available more than ${hoursWord(rule.freeHours)} before your booking.` }, { status: 400 })
   }
 
+  if (typeof newDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(newDate) || typeof newStartTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(newStartTime)) return NextResponse.json({ error: 'Pick a day and a start time.' }, { status: 400 })
+  const slug = (booking.courts as any)?.venue_slug
+  const closed = await outsideHours(admin, slug, newDate, newStartTime, booking.duration_minutes)
+  if (closed) return NextResponse.json({ error: closed }, { status: 400 })
+  if (hoursUntilBooking(newDate, newStartTime, slug) <= 0) return NextResponse.json({ error: 'That time has already gone. Pick a later one.' }, { status: 400 })
+
   const [h, m] = newStartTime.split(':').map(Number)
   const startTotal = h * 60 + m
   const endTotal = startTotal + booking.duration_minutes
@@ -94,24 +100,8 @@ export async function POST(request: Request) {
     courtId: booking.court_id, date: booking.date, startTime: booking.start_time, durationMinutes: booking.duration_minutes,
   })
 
-  const { data: splits } = await admin
-    .from('booking_splits')
-    .select('user_id')
-    .eq('booking_id', bookingId)
-    .in('status', ['pending', 'paid'])
-
-  // An invite seat is a share nobody has taken yet (user_id is null), so there
-  // is no one to tell. Left in, it put a row with no recipient into the same
-  // insert as everyone else's, and a database that refuses one such row refuses
-  // the whole batch -- nobody on a real seat would have been told the court moved.
-  const notifiable = (splits ?? []).filter(s => s.user_id)
-  if (notifiable.length > 0) {
-    const court = booking.courts as any
-    const message = `Your padel booking (${court?.name ?? 'court'}) moved to ${newDate} at ${newStartTime}`
-    await admin.from('notifications').insert(
-      notifiable.map(s => ({ user_id: s.user_id, type: withLink('booking_rescheduled', `/mybookings?open=${booking.id}`), message }))
-    )
-  }
+  // The Play page follows, and everyone else in the game is told (the rain message above already says it in the chat).
+  await afterMove(admin, bookingId, { date: booking.date, start: booking.start_time, courtId: booking.court_id }, session.user.id, false, rainMove)
 
   return NextResponse.json({ success: true, newDate, newStartTime })
 }
