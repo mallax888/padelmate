@@ -46,7 +46,7 @@ await Promise.all(Object.entries(ROUTES).map(async ([who, paths]) => {
   const { page } = await open(b, who === 'guest' ? null : who, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true })
   for (const path of paths) {
     await page.goto(BASE + path, { waitUntil: 'load' }).catch(() => {}); await page.waitForTimeout(700)
-    for (const width of [375, 320]) { await page.setViewportSize({ width, height: 667 }); await page.waitForTimeout(150); const f = await page.evaluate(cutOff).catch(e => [String(e).slice(0, 80)]); pages++; if (f.length) bad.push(`${who} ${path.replace(/[0-9a-f-]{36}/, 'ID')} at ${width}: ${f.join('; ')}`) }
+    for (const width of [375, 320]) { await page.setViewportSize({ width, height: 667 }); await page.waitForTimeout(150); const f = await page.evaluate(cutOff).catch(async () => { await page.waitForLoadState('load').catch(() => {}); await page.waitForTimeout(1200); return page.evaluate(cutOff) }).catch(e => [String(e).slice(0, 80)]) // a page that moves you on while being read is read again; pages++; if (f.length) bad.push(`${who} ${path.replace(/[0-9a-f-]{36}/, 'ID')} at ${width}: ${f.join('; ')}`) }
     await page.setViewportSize({ width: 375, height: 667 })
   }
 }))

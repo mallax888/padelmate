@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { loadTeamCaller } from '@/lib/team-server'
+import { covers } from '@/lib/team'
 
 // Swapping a player who pulled out relabels their seat in place: the seat's
 // payment state (status, amount, stripe_payment_id for a split) is left
@@ -85,7 +87,9 @@ export async function POST(request: Request) {
 
   const replacedAt = new Date().toISOString()
 
-  // Every read below stays on the caller's own session client, so existing
+  // The database shows a cost share only to the people in it, so shares are read with the server's own access; the
+  // booking must then be readable by the caller AND at a club they cover (someone on a club's team can also read a
+  // game they play in at another club). Every other read stays on the caller's own session client, so existing
   // RLS decides what this staff member is allowed to see. The parent booking
   // read in particular is the venue/country gate: `bookings` carries the
   // properly scoped staff policies from 017_country_scoped_staff.sql, so a
@@ -96,9 +100,11 @@ export async function POST(request: Request) {
   // aren't in the generated types until those are regenerated against the
   // live database, hence the casts on the patch objects below.
   const admin = createAdminClient()
+  const caller = await loadTeamCaller()
+  const atTheirClub = (b: any) => !!caller && !!b?.courts?.venue_slug && covers(caller.reach, { kind: 'club', venueSlug: b.courts.venue_slug })
 
   if (type === 'split') {
-    const { data: current } = await supabase
+    const { data: current } = await admin
       .from('booking_splits')
       .select('id, user_id, booking_id')
       .eq('id', rowId)
@@ -115,10 +121,10 @@ export async function POST(request: Request) {
     // their venue or country and nothing further happens.
     const { data: booking } = await supabase
       .from('bookings')
-      .select('user_id')
+      .select('user_id, courts(venue_slug)')
       .eq('id', current.booking_id)
       .maybeSingle()
-    if (!booking) {
+    if (!booking || !atTheirClub(booking)) {
       return NextResponse.json({ error: 'That booking is outside your venue.' }, { status: 403 })
     }
     // Without this, slotting in someone who already holds a seat on this
@@ -127,7 +133,7 @@ export async function POST(request: Request) {
     if (booking.user_id === newPlayerId) {
       return NextResponse.json({ error: 'They booked this court — they already have a spot.' }, { status: 400 })
     }
-    const { data: existingSeat } = await supabase
+    const { data: existingSeat } = await admin
       .from('booking_splits')
       .select('id')
       .eq('booking_id', current.booking_id)
@@ -173,10 +179,10 @@ export async function POST(request: Request) {
   if (match.booking_id) {
     const { data: parentBooking } = await supabase
       .from('bookings')
-      .select('id')
+      .select('id, courts(venue_slug)')
       .eq('id', match.booking_id)
       .maybeSingle()
-    if (!parentBooking) {
+    if (!atTheirClub(parentBooking)) {
       return NextResponse.json({ error: 'That booking is outside your venue.' }, { status: 403 })
     }
   }

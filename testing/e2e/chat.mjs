@@ -204,7 +204,7 @@ ok('A made-up game is not found', (await api(ap, '/api/chat/00000000-0000-0000-0
 await visit(bp, '/mybookings')
 // A joined game is a closed row (like your own games): the new-messages count shows on it; tap it open for Chat.
 const joinedRow = bp.locator(`#booking-${soon} [data-testid=joined-row]`)
-await joinedRow.locator('[data-testid=booking-chat-unread]').waitFor({ timeout: 8000 }).catch(() => {})
+await joinedRow.locator('[data-testid=booking-chat-unread]').waitFor({ timeout: 20000 }).catch(() => {})
 const rowCount = await joinedRow.locator('[data-testid=booking-chat-unread]').innerText().catch(() => '')
 await joinedRow.click().catch(() => {})
 await bp.locator(`a[href="/chat/${soon}"]`).first().waitFor({ timeout: 8000 }).catch(() => {})

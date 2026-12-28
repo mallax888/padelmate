@@ -142,7 +142,7 @@ await p.evaluate(async ([c, id]) => fetch('/api/admin/price-tests', { method: 'P
 ok('Stopping happy hour from the price tests stops the idea too', sql(`select status from club_ideas where venue_slug = '${CLUB}' and kind = 'happy_hour'`) === 'stopped')
 
 // A player can't reach Ideas.
-await visit(ap, '/admin/suggestions')
+await visit(ap, '/admin/suggestions'); await ap.waitForURL(u => !String(u).includes('/admin/suggestions'), { timeout: 15000 }).catch(() => {}) // the address follows the server's no a moment later
 ok('A player is sent away from Ideas', !ap.url().includes('/admin/suggestions'))
 ok('No page errors', [d, o, a, bn].every(x => x.errors.length === 0), [...d.errors, ...o.errors, ...a.errors, ...bn.errors].join(' | '))
 clean()

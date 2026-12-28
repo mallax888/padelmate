@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server'
 import { walkInName } from '@/lib/walk-in'
 import { createServerClient } from '@/lib/supabase-server'
+import { createAdminClient } from '@/lib/supabase-admin'
+import { loadTeamCaller } from '@/lib/team-server'
+import { covers } from '@/lib/team'
 import { bookerShareCents } from '@/lib/share-rules'
 import { hoursUntilBooking } from '@/lib/timezone'
 
@@ -28,12 +31,19 @@ export async function GET(request: Request) {
   // venue/country -- same pattern as cancel-booking/reschedule-booking.
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, price_nzd, status, user_id, notes, profiles!bookings_user_id_fkey(full_name, nickname)')
+    .select('id, price_nzd, status, user_id, notes, courts(venue_slug), profiles!bookings_user_id_fkey(full_name, nickname)')
     .eq('id', bookingId)
     .maybeSingle()
-  if (!booking) {
+  // Being able to read the booking isn't enough: someone on a club's team can also read a game they play in at another
+  // club. It has to be at a club they cover.
+  const caller = await loadTeamCaller()
+  const slug = (booking as any)?.courts?.venue_slug
+  if (!booking || !caller || !slug || !covers(caller.reach, { kind: 'club', venueSlug: slug })) {
     return NextResponse.json({ error: 'Booking not found or outside your venue' }, { status: 404 })
   }
+  // The database shows a cost share only to the people in it, so the club's view of who is sharing is read with the
+  // server's own access, now that the booking is known to be theirs.
+  const admin = createAdminClient() as any
 
   const { data: openMatch } = await supabase
     .from('open_matches')
@@ -60,7 +70,7 @@ export async function GET(request: Request) {
     const empty = new Map<string, string>()
     if (rowIds.length === 0) return empty
     const column = table === 'booking_splits' ? 'replaced_user_id' : 'replaced_player_id'
-    const { data, error } = await supabase.from(table).select(`id, ${column}`).in('id', rowIds)
+    const { data, error } = await admin.from(table).select(`id, ${column}`).in('id', rowIds)
     if (error || !data) return empty
     const byProfileId = new Map<string, string[]>()
     for (const row of data as any[]) {
@@ -88,13 +98,20 @@ export async function GET(request: Request) {
 
     const replacedNames = await loadReplacedNames('open_match_players', (matchPlayers ?? []).map((p: any) => p.id))
 
+    const seated = new Set([booking.user_id, ...(matchPlayers ?? []).filter((p: any) => p.status !== 'declined').map((p: any) => p.player_id)])
+    const { data: shares } = await admin.from('booking_splits').select('id, user_id, status, profiles!booking_splits_user_id_fkey(full_name, nickname)').eq('booking_id', bookingId)
+    const sharers = (shares ?? []).filter((x: any) => x.user_id && x.status !== 'cancelled' && !seated.has(x.user_id)).map((x: any) => ({
+      id: x.user_id as string, playerId: x.user_id as string, rowId: null as string | null, name: x.profiles?.nickname ?? x.profiles?.full_name ?? '—', role: 'joined', joinStatus: 'accepted' as string | null, replacedName: null as string | null,
+    }))
+
     // Open Play has no per-player payment tracking today -- joining a match
     // doesn't create a booking_splits row or any other payment record, so
     // there's no real "paid" status to show here, only join status.
     const players = [
       { id: booking.user_id, playerId: booking.user_id, rowId: null as string | null, name: organizerName, role: 'organizer', joinStatus: null as string | null, replacedName: null as string | null },
+      // The app also seats the organizer in their own game, so they are left out here: they are the row above.
       ...(matchPlayers ?? [])
-        .filter((p: any) => p.status !== 'declined')
+        .filter((p: any) => p.status !== 'declined' && p.player_id !== booking.user_id)
         .map((p: any) => ({
           id: p.player_id,
           playerId: p.player_id,
@@ -104,12 +121,15 @@ export async function GET(request: Request) {
           joinStatus: p.status as string,
           replacedName: replacedNames.get(p.id) ?? null,
         })),
+      // Friends sharing the cost who joined without a seat on Open play (an invite link, say). No swap button: their
+      // seat is a share, which is swapped on a private booking only.
+      ...sharers,
     ]
 
     return NextResponse.json(moneyFor(seesMoney, { type: 'open_play', players, priceNzd: booking.price_nzd, noShow }))
   }
 
-  const { data: splits } = await supabase
+  const { data: splits } = await admin
     .from('booking_splits')
     .select('id, user_id, amount_nzd, status, profiles!booking_splits_user_id_fkey(full_name, nickname)')
     .eq('booking_id', bookingId)
