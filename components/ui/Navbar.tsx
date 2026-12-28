@@ -11,6 +11,7 @@ import PushNotificationToggle from '@/components/ui/PushNotificationToggle'
 import NotificationBell from '@/components/ui/NotificationBell'
 import SpecialsMenu from '@/components/ui/SpecialsMenu'
 import { SPECIALS, cadencePill } from '@/lib/specials'
+import Glyph from '@/components/ui/Glyph'
 import { useEffect, useRef, useState } from 'react'
 import ViewSwitch from '@/components/ui/ViewSwitch'
 import { homePathFor, roleLabel, ADMIN_HOME, type ViewMode, type SwitchMode } from '@/lib/view-mode'
@@ -93,6 +94,9 @@ const ICONS: Record<string, JSX.Element> = {
   ),
   '/platform': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+  ),
+  '/admin/numbers': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
   ),
   '/platform/numbers': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
@@ -237,6 +241,43 @@ function ProfileCard({ initials, name, who, onSignOut }: { initials: string; nam
   )
 }
 
+// The More menu (phone): what isn't already a tab at the bottom, as tiles with an icon and a few words on what each is
+// for; a short list (up to three) is rows instead. Lime icons for playing, blue for the club.
+const MORE_ABOUT: Record<string, string> = {
+  '/tournaments': 'Enter or start one', '/leagues': 'Weekly fixtures', '/ladders': 'Climb the ranks', '/record-match': 'Add your score',
+  '/players': 'See who plays', '/lessons': 'Book a coach', '/membership': 'Plans and perks', '/gift': 'Give a game',
+  '/admin/setup': 'Hours and rates', '/admin/team': 'Who can do what', '/admin/starter': 'Poster and more', '/admin/suggestions': 'Fill your courts',
+  '/admin/numbers': 'How the club is doing', '/admin?tab=xero': 'Your accounts', '/platform': 'Clubs and what they pay', '/platform/numbers': 'How PadelTech is doing', '/platform/launch': 'What is left to do',
+}
+const MORE_PLAY = new Set(['/tournaments', '/leagues', '/ladders', '/record-match'])
+const MORE_COMPETE = ['/tournaments', '/leagues', '/ladders', '/record-match'], MORE_CLUB = ['/players', '/lessons', '/membership', '/gift']
+type MoreItem = { href: string; label: string; tab?: string | null }
+
+function MoreSection({ label, items, tiles, isActive, onPick }: { label: string; items: MoreItem[]; tiles: boolean; isActive: (i: MoreItem) => boolean; onPick: (e: React.MouseEvent, href: string) => void }) {
+  return (
+    <div>
+      <div className="text-[11px] font-extrabold uppercase px-0.5 pt-2.5 pb-2" style={{ color: 'var(--label-blue)', letterSpacing: '0.14em' }}>{label}</div>
+      <div className={tiles ? 'grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2' : 'rounded-[18px] overflow-hidden'} style={tiles ? undefined : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+        {items.map((item, k) => {
+          const on = isActive(item), play = MORE_PLAY.has(item.href)
+          return (
+            <Link key={item.href} href={item.href} onClick={e => onPick(e, item.href)} aria-current={on ? 'page' : undefined} data-testid="more-item"
+              className={tiles ? 'flex items-center gap-2.5 rounded-[16px] px-2.5 py-2.5 min-h-[62px] min-w-0' : 'flex items-center gap-3 px-3 py-3 min-h-[62px]'}
+              style={tiles ? { background: on ? 'rgba(212,245,60,.12)' : 'var(--bg-surface)', border: `1px solid ${on ? 'var(--lime-text)' : 'var(--border)'}` } : { background: on ? 'rgba(212,245,60,.12)' : 'transparent', borderTop: k ? '1px solid var(--border)' : 'none' }}>
+              <span aria-hidden className="grid place-items-center rounded-[11px] shrink-0 [&_svg]:w-[18px] [&_svg]:h-[18px]" style={{ width: 34, height: 34, background: play ? 'rgba(212,245,60,.16)' : 'rgba(59,130,246,.16)', color: play ? 'var(--lime-text)' : 'var(--label-blue)' }}>{ICONS[item.href]}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-extrabold leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{item.label}</span>
+                {MORE_ABOUT[item.href] && <span className="block text-[11.5px] mt-0.5 leading-tight whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{MORE_ABOUT[item.href]}</span>}
+              </span>
+              {!tiles && <span aria-hidden className="text-[18px] shrink-0" style={{ color: 'var(--text-subtle)' }}>›</span>}
+            </Link>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function TabBarLink({ href, label, active, icon, onClick }: { href: string; label: string; active: boolean; icon?: JSX.Element; onClick?: (e: React.MouseEvent) => void }) {
   return (
     <Link href={href} onClick={onClick} aria-current={active ? 'page' : undefined} className="flex items-center justify-center transition-all" style={{
@@ -352,6 +393,15 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   const onTabPage = manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href))
   // Which tab to light: a game's chat is opened from a booking, so it lights Bookings (it still gets a Back button).
   const lit = (href: string) => pathname.startsWith(href) || (href === '/mybookings' && pathname.startsWith('/chat/'))
+  // More never repeats a tab that is already at the bottom of the screen.
+  const inTabs = new Set((manager ? tabItems : TAB_BAR_ITEMS).map(i => i.href))
+  const pick = (hrefs: string[]): MoreItem[] => hrefs.map(h => NAV_ITEMS.find(i => i.href === h)!)
+  const moreSections = (admin ? [{ label: 'PadelTech admin', items: adminItems as MoreItem[] }]
+    : isOwner ? [{ label: 'Your club', items: OWNER_MORE_ITEMS as MoreItem[] }]
+    : manager ? [{ label: 'Players and events', items: MANAGER_CLUB_ITEMS as MoreItem[] }, { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM] as MoreItem[] }]
+    : [{ label: 'Compete', items: pick(MORE_COMPETE) }, { label: 'Your club', items: pick(MORE_CLUB) }])
+    .map(x => ({ ...x, items: x.items.filter(i => !inTabs.has(i.href)) })).filter(x => x.items.length > 0)
+  const moreTiles = moreSections.some(x => x.items.length > 3)
   const moreLit = manager ? !onTabPage : !TAB_BAR_ITEMS.some(i => lit(i.href))
   const goBack = () => {
     setMenuOpen(false)
@@ -562,107 +612,47 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               Sign out at the very bottom) stays reachable regardless of how
               tall the content gets (nav items + Specials) or how short the
               screen is. */}
-          <div data-testid="more-menu" className="fixed top-14 left-0 right-0 z-50 md:hidden overflow-y-auto"
+          <div data-testid="more-menu" className="fixed top-14 left-0 right-0 z-50 md:hidden overflow-y-auto rounded-b-[24px]"
             style={{
-              background: 'var(--bg-surface)',
+              background: 'var(--bg-base)',
               borderBottom: '1px solid var(--border)',
+              boxShadow: '0 18px 40px rgba(0,0,0,.35)',
               maxHeight: `calc(100dvh - 56px - ${tabH}px)`,
-              paddingBottom: 'env(safe-area-inset-bottom)',
             }}>
-            <div className="px-4 py-3 space-y-1">
-              {(admin
-                ? [{ label: 'PadelTech admin' as string | null, items: adminItems }]
-                : manager
-                ? [
-                    ...(isOwner
-                      ? [{ label: null as string | null, items: OWNER_MORE_ITEMS }]
-                      : [
-                          { label: null as string | null, items: MANAGER_CLUB_ITEMS.filter(i => withMoney || i.href !== '/players').map(i => ({ ...i, tab: null as string | null })) },
-                          { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM] },
-                        ]),
-                  ]
-                : [{ label: null as string | null, items: NAV_ITEMS as { href: string; label: string; tab?: string | null }[] }]
-              ).map(section => (
-                <div key={section.label ?? 'main'}>
-                  {section.label && (
-                    <div className="px-3 pt-3 pb-1 text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-subtle)' }}>{section.label}</div>
-                  )}
-                  {section.items.map((item: { href: string; label: string; tab?: string | null }) => {
-                    const active = manager && item.tab ? pathname === '/admin' && tabParam === item.tab : pathname.startsWith(item.href)
-                    return (
-                      <Link key={item.href} href={item.href}
-                        onClick={e => { menuToGo(); if (manager) quickTab(e, item.href) }}
-                        className="flex items-center px-3 py-3 rounded-lg text-base transition-colors"
-                        style={{
-                          background: active ? 'var(--bg-raised)' : 'transparent',
-                          color: active ? 'var(--brand-primary-text)' : 'var(--text-primary)',
-                          fontWeight: active ? 500 : 400,
-                        }}>
-                        {item.label}
-                      </Link>
-                    )
-                  })}
-                </div>
+            <div className="px-3.5 pb-3">
+              {moreSections.map(section => (
+                <MoreSection key={section.label} label={section.label} items={section.items} tiles={moreTiles}
+                  isActive={item => manager && item.tab ? pathname === '/admin' && tabParam === item.tab : pathname.startsWith(item.href)}
+                  onPick={(e, href) => { menuToGo(); if (manager) quickTab(e, href) }} />
               ))}
+              {/* Club specials: one slim row each */}
+              {!manager && SPECIALS.map(s => {
+                const pill = cadencePill(s)
+                return (
+                  <div key={s.id} className="flex items-center gap-2.5 rounded-[16px] px-2.5 py-2 mt-2" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="more-special">
+                    <span aria-hidden className="grid place-items-center rounded-[11px] shrink-0" style={{ width: 34, height: 34, background: 'rgba(59,130,246,.16)', color: 'var(--label-blue)' }}><Glyph name="tag" size={18} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>{s.title}</span>
+                      <span className="block text-[11.5px] mt-0.5 leading-tight" style={{ color: 'var(--text-muted)' }}>{s.partnerName} · {pill.text}</span>
+                    </span>
+                  </div>
+                )
+              })}
               {canSwitch && (
-                <div className="pt-2">
+                <div className="pt-3">
                   <ViewSwitch mode={switchMode} modes={modes} onNavigate={() => menuToGo()} />
                 </div>
               )}
-              {!manager && SPECIALS.length > 0 && (
-                <div className="pt-3 mt-2" style={{ borderTop: '1px solid var(--border)' }}>
-                  <div className="px-3 pb-2 text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--busy-amber)' }}>
-                    Specials
+              {profile && (
+                <div className="flex items-center gap-2.5 px-1 pt-3">
+                  <Avatar name={profile.full_name ?? ''} size={34} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-bold leading-tight truncate" style={{ color: 'var(--text-primary)' }}>{profile.full_name}</div>
+                    <div className="text-[12px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{whoLabel(profile)}</div>
                   </div>
-                  {SPECIALS.map(s => {
-                    const pill = cadencePill(s)
-                    return (
-                      <div key={s.id} className="px-3 py-2 rounded-lg flex gap-3" style={{ background: 'var(--bg-raised)' }}>
-                        {s.stat && (
-                          <div className="shrink-0 w-12 h-12 rounded-[10px] flex flex-col items-center justify-center leading-none"
-                            style={{
-                              background: 'linear-gradient(155deg, var(--brand-primary-muted), transparent 70%)',
-                              border: '1px solid var(--brand-primary)',
-                            }}>
-                            <div className="text-sm font-extrabold" style={{ color: 'var(--brand-primary-text)', fontVariantNumeric: 'tabular-nums' }}>
-                              {s.stat.value}
-                            </div>
-                            <div className="text-[7px] font-bold mt-0.5" style={{ color: 'var(--brand-primary-text)', letterSpacing: '0.03em' }}>
-                              {s.stat.unit}
-                            </div>
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{s.title}</div>
-                          <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>at {s.partnerName}</div>
-                          <div className="inline-flex items-center gap-1 mt-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-                            style={{ background: 'var(--amber-muted)', color: 'var(--busy-amber)', letterSpacing: '0.02em' }}>
-                            {pill.live && <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--busy-amber)' }} />}
-                            {pill.text.toUpperCase()}
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
+                  <button type="button" onClick={handleSignOut} className="rounded-full px-4 text-[12.5px] font-bold whitespace-nowrap shrink-0" style={{ minHeight: 40, border: '1px solid var(--border-strong, var(--border))', color: 'var(--text-primary)' }}>Sign out</button>
                 </div>
               )}
-              <div className="pt-3 mt-2 pb-3" style={{ borderTop: '1px solid var(--border)' }}>
-                {profile && (
-                  <div className="flex items-center justify-between px-3 py-2">
-                    <div>
-                      <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                        {profile.full_name}
-                      </div>
-                      <div className="text-xs capitalize" style={{ color: 'var(--text-muted)' }}>
-                        {whoLabel(profile)}
-                      </div>
-                    </div>
-                    <button onClick={handleSignOut} className="btn btn-sm btn-danger whitespace-nowrap shrink-0">
-                      Sign out
-                    </button>
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         </>
