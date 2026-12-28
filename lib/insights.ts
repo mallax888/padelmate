@@ -348,6 +348,59 @@ export function enoughHistory(bookings: InBooking[], today: string): boolean {
   const first = paid.reduce<string | null>((m, b) => (!m || b.date < m ? b.date : m), null)
   return recent.length >= MIN_BOOKINGS && !!first && first <= addDays(today, -MIN_HISTORY_DAYS)
 }
+
+// First clues (Ideas, before there is enough history for price ideas): plain facts from the same paid games the
+// "13 so far" counts. Each one only shows when there is enough to say it; nothing here is an estimate.
+export type Clue = { key: 'busy' | 'empty' | 'court' | 'back'; title: string; text: string }
+export type Clues = { games: number; need: number; left: number; fourWeeks: boolean; list: Clue[] }
+const span12 = (a: number, b: number) => ((a < 720) === (b < 720 || b === 1440) || (a >= 720 && b < 1440) ? `${clock12(a).replace(/ [ap]m$/, '')}\u2013${clock12(b)}` : `${clock12(a)} \u2013 ${clock12(b)}`)
+
+export function firstClues(i: { courts: InCourt[]; bookings: InBooking[]; splits: InSplit[]; week: WeekHours | null | undefined; today: string }): Clues {
+  const since = addDays(i.today, -SUGGESTION_WEEKS * 7)
+  const paid = i.bookings.filter(b => EARNED(b.status) && b.date < i.today)
+  const games = paid.filter(b => b.date >= since)
+  const list: Clue[] = [], total = games.length, plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
+  const fourWeeks = paid.some(b => b.date <= addDays(i.today, -MIN_HISTORY_DAYS))
+  if (!total) return { games: 0, need: MIN_BOOKINGS, left: MIN_BOOKINGS, fourWeeks, list }
+  const weekend = (d: string) => [0, 6].includes(dowOf(d))
+
+  // Busiest: the three hours, on weekdays or at weekends, in which the most games started (two or more).
+  let busy: { we: boolean; a: number; n: number } | null = null
+  for (const we of [false, true]) for (let a = 0; a + 180 <= 1440; a += 60) {
+    const n = games.filter(b => weekend(b.date) === we && toMin(b.start_time) >= a && toMin(b.start_time) < a + 180).length
+    if (n >= 2 && (!busy || n > busy.n)) busy = { we, a: Math.min(...games.filter(b => weekend(b.date) === we && toMin(b.start_time) >= a && toMin(b.start_time) < a + 180).map(b => Math.floor(toMin(b.start_time) / 60) * 60)), n }
+  }
+  if (busy) list.push({ key: 'busy', title: 'Busiest so far', text: `${busy.we ? 'Weekends' : 'Weekdays'} ${span12(busy.a, Math.min(busy.a + 180, 1440))} \u00b7 ${busy.n} of your ${plural(total, 'game')}` })
+
+  // Nobody's played yet: the longest stretch of opening hours (three or more) with no weekday game on any court, looking
+  // at every past game loaded (not only the last eight weeks), so "yet" is true.
+  const wd = [1, 2, 3, 4, 5].map(d => dayHours(i.week, nextDateWithDow(i.today, d))).filter((h): h is NonNullable<typeof h> => !!h)
+  if (wd.length && i.courts.length) {
+    const open = Math.max(...wd.map(h => toMinutes(h.open))), close = Math.min(...wd.map(h => toMinutes(h.close)))
+    const used = (m: number) => paid.some(b => { const s = toMin(b.start_time), e = toMin(b.end_time) > s ? toMin(b.end_time) : 1440; return !weekend(b.date) && s < m + 60 && e > m })
+    let best: [number, number] | null = null, a: number | null = null
+    for (let m = Math.ceil(open / 60) * 60; m <= close; m += 60) {
+      if (m + 60 <= close && !used(m)) { a ??= m; continue }
+      if (a != null && m - a >= 180 && (!best || m - a > best[1] - best[0])) best = [a, m]
+      a = null
+    }
+    if (best) list.push({ key: 'empty', title: 'Nobody\u2019s played yet', text: `Weekdays ${span12(best[0], best[1])} \u00b7 ${((best[1] - best[0]) / 60 * wd.length * i.courts.length).toLocaleString('en-NZ')} free court hours a week` })
+  }
+
+  // Least used court, when one or two stand out.
+  if (i.courts.length >= 2) {
+    const per = i.courts.map(c => ({ name: c.name, n: games.filter(b => b.court_id === c.id).length })), lo = Math.min(...per.map(c => c.n)), least = per.filter(c => c.n === lo)
+    if (lo < Math.max(...per.map(c => c.n)) && least.length <= 2 && least.length < per.length) list.push({ key: 'court', title: 'Least used', text: `${least.map(c => c.name).join(' and ')} \u00b7 ${lo ? plural(lo, 'game') + (least.length > 1 ? ' each' : '') : 'no games yet'}` })
+  }
+
+  // Come back for more: people who played two or more of these games, bookers and the friends they shared with.
+  const ids = new Set(games.map(b => b.id)), seen = new Map<string, Set<string>>()
+  const add = (u: string | null, g: string) => { if (u) seen.set(u, (seen.get(u) ?? new Set()).add(g)) }
+  games.forEach((b, k) => add(b.user_id, b.id ?? String(k))); i.splits.forEach(s => { if (ids.has(s.booking_id) && s.status !== 'cancelled') add(s.user_id, s.booking_id) })
+  const again = Array.from(seen.values()).filter(g => g.size >= 2).length
+  if (seen.size >= 2) list.push({ key: 'back', title: 'Come back for more', text: again === 2 && seen.size === 2 ? 'Both your players have played again' : again ? `${again === seen.size ? 'All' : `${again} of`} your ${seen.size} players have played again` : `None of your ${seen.size} players has been back yet` })
+  return { games: total, need: MIN_BOOKINGS, left: Math.max(0, MIN_BOOKINGS - total), fourWeeks, list }
+}
 const order = (k: Suggestion['kind']) => ['quiet', 'full', 'court', 'players'].indexOf(k)
 
 // The report's "ideas": the suggestions in a line each.

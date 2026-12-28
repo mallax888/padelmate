@@ -1,4 +1,5 @@
 // No words cut off or running out of their box, on every page, on a small iPhone (375) and the smallest phones (320).
+// It also catches code showing where words should be (\u203a, undefined, NaN, [object Object]).
 // A row meant to be swiped sideways is fine; so is text that ends in "…" on purpose.
 import { chromium, open, ok, done, PEOPLE, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
@@ -25,6 +26,7 @@ const cutOff = () => {
     const text = n.textContent.trim(), e = n.parentElement; if (!text || !e || /^(SCRIPT|STYLE|OPTION|TITLE|NOSCRIPT)$/.test(e.tagName) || e.closest('svg, [aria-hidden=true], .sr-only, iframe')) continue
     const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.opacity === '0') continue
     const r = document.createRange(); r.selectNodeContents(n); const q = [...r.getClientRects()].filter(x => x.width > 1 && x.height > 1); if (!q.length) continue
+    if (/\\u[0-9a-f]{4}|\bundefined\b|\bNaN\b|\[object /.test(text) && !seen.has(text)) { seen.add(text); out.push(`"${text.slice(0, 40)}" shows code instead of words`) }
     const L = Math.min(...q.map(x => x.left)), R = Math.max(...q.map(x => x.right)); let ell = false, bad = null
     for (let p = e; p && p !== document.body; p = p.parentElement) {
       const c = getComputedStyle(p), box = p.getBoundingClientRect(); if (c.textOverflow === 'ellipsis' || c.webkitLineClamp !== 'none') { ell = true; break }

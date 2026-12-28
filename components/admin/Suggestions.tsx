@@ -8,7 +8,9 @@ import PageTitle from '@/components/ui/PageTitle'
 import ClubPicker from '@/components/ui/ClubPicker'
 import Sheet from '@/components/ui/Sheet'
 import MessageSheet from '@/components/players/MessageSheet'
-import type { Suggestion, TestProgress } from '@/lib/insights'
+import type { Clue, Clues, Suggestion, TestProgress } from '@/lib/insights'
+import Glyph, { type GlyphName } from '@/components/ui/Glyph'
+import { HERO_BG } from '@/components/ui/PageHero'
 import StarterIdeas, { type RunningIdea } from '@/components/admin/StarterIdeas'
 import type { IdeaKind } from '@/lib/ideas'
 
@@ -22,15 +24,54 @@ const TAGS: Record<Suggestion['kind'], { bg: string; fg: string }> = {
 }
 const GREEN = '#22b06c'
 
+const CLUE: Record<Clue['key'], { icon: GlyphName; bg: string; fg: string }> = {
+  busy: { icon: 'trend', bg: 'rgba(212,245,60,.16)', fg: 'var(--lime-text)' }, back: { icon: 'people', bg: 'rgba(212,245,60,.16)', fg: 'var(--lime-text)' },
+  empty: { icon: 'clock', bg: 'rgba(59,130,246,.14)', fg: 'var(--label-blue)' }, court: { icon: 'grid', bg: 'rgba(59,130,246,.14)', fg: 'var(--label-blue)' },
+}
+
+// Before there are enough games for price ideas: how far along the club is, and what its games already show.
+function FirstClues({ c }: { c: Clues }) {
+  const R = 33, C = 2 * Math.PI * R, part = Math.min(1, c.games / c.need)
+  const next = c.left > 0 ? (c.fourWeeks ? `${c.left} more and we\u2019ll suggest prices too` : `${c.left} more, over four weeks, and we\u2019ll suggest prices too`) : 'Price ideas start after four weeks of bookings'
+  return (
+    <div className="mb-4 grid lg:grid-cols-[1fr_1.4fr] gap-2.5 items-start" data-testid="suggestions-not-enough">
+      <div className="rounded-[24px] p-5 flex items-center gap-4" style={{ background: HERO_BG, boxShadow: 'var(--shadow-float)', color: '#ffffff' }}>
+        <svg width="76" height="76" viewBox="0 0 76 76" className="shrink-0" role="img" aria-label={`${c.games} of ${c.need} games`} data-testid="clues-ring">
+          <circle cx="38" cy="38" r={R} fill="none" stroke="rgba(255,255,255,.2)" strokeWidth="9" />
+          {part > 0 && <circle cx="38" cy="38" r={R} fill="none" stroke="#d4f53c" strokeWidth="9" strokeLinecap="round" strokeDasharray={C.toFixed(1)} strokeDashoffset={(C * (1 - part)).toFixed(1)} transform="rotate(-90 38 38)" />}
+          <text x="38" y="45.5" textAnchor="middle" fontSize="22" fontWeight="900" fill="#ffffff">{c.games}</text>
+        </svg>
+        <div className="min-w-0">
+          <div className="text-[19px] font-black leading-[1.12]" style={{ letterSpacing: '-0.02em' }}>
+            {c.games === 0 ? 'No games yet' : <>{c.games} {c.games === 1 ? 'game' : 'games'} in{c.list.length > 0 && <>.<br />Here&rsquo;s what we see</>}</>}<span style={{ color: '#d4f53c' }}>.</span>
+          </div>
+          <div className="text-[12.5px] mt-1.5" style={{ color: '#d6e4ff' }} data-testid="clues-next">{c.games === 0 ? 'What stands out shows here after your first few games' : next}</div>
+        </div>
+      </div>
+      {c.list.length > 0 && (
+        <ul className="rounded-[20px] px-4" style={CARD} data-testid="clues">
+          {c.list.map((x, k) => (
+            <li key={x.key} className="flex items-center gap-3 py-3" style={{ borderTop: k ? '1px solid var(--border)' : 'none' }} data-testid={`clue-${x.key}`}>
+              <span aria-hidden className="w-[38px] h-[38px] rounded-[12px] grid place-items-center shrink-0" style={{ background: CLUE[x.key].bg, color: CLUE[x.key].fg }}><Glyph name={CLUE[x.key].icon} size={19} /></span>
+              <span className="min-w-0"><span className="block text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{x.title}</span>
+                <span className="block text-[12.5px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{x.text}</span></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export type SuggestionsProps = {
   clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; ready: boolean; enough: boolean
   suggestions: Suggestion[]; tests: TestProgress[]; testsGain: number; sign: string
-  // Games counted so far towards the price ideas (about 40 unlock them), and the five starter ideas.
-  games: number
+  // Plain facts from the games so far, shown until there are enough for price ideas; and the five starter ideas.
+  clues: Clues
   starter: { price: number | null; running: RunningIdea[]; runningKinds: IdeaKind[]; waiting: { kind: IdeaKind; by: string | null }[]; ready: boolean }
 }
 
-export default function Suggestions({ clubs, venueSlug, clubName, ready, enough, suggestions, tests, testsGain, sign, games, starter }: SuggestionsProps) {
+export default function Suggestions({ clubs, venueSlug, clubName, ready, enough, suggestions, tests, testsGain, sign, clues, starter }: SuggestionsProps) {
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Suggestion | null>(null)
@@ -68,19 +109,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
       )}
 
       {!enough && (
-        <div className="rounded-[20px] p-5 mb-4" style={{ ...CARD, boxShadow: 'none', borderStyle: 'dashed' }} data-testid="suggestions-not-enough">
-          <div className="text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>Unlocks at about 40 games · {Math.min(games, 40)} so far</div>
-          <div className="h-2 rounded-full mt-2.5 overflow-hidden" style={{ background: 'var(--bg-raised)' }}><div className="h-full rounded-full" style={{ width: `${Math.max(4, Math.min(100, games / 40 * 100))}%`, background: 'var(--lime)' }} /></div>
-          <p className="text-[14px] mt-2.5" style={{ color: 'var(--text-muted)' }}>Then we&apos;ll suggest changes from how {clubName} really plays, after about four weeks of bookings:</p>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
-            {([['Quiet times', 'A lower price for empty hours'], ['Always full', "A little more when it's booked out"], ['Quiet court', 'Money off your least-used court'], ['Drifting players', 'Who to win back']] as const).map(([t, d]) => (
-              <div key={t} className="rounded-[14px] px-3 py-2.5" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
-                <div className="text-[13.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{t}</div>
-                <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{d}</div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <FirstClues c={clues} />
       )}
       {suggestions.length === 0 ? (enough && (
         <div className="rounded-[20px] p-8 text-center text-[14px]" style={{ ...CARD, color: 'var(--text-muted)' }} data-testid="suggestions-empty">
