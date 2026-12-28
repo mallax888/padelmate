@@ -65,7 +65,7 @@ Answer **no** to everything about violence, sexual content, gambling, drugs and 
   chat, which both stores require.
 - **Unrestricted web access:** no.
 
-Expected result: **Apple 13+** (because people can message each other; Apple's ratings are now 4+, 9+, 13+, 16+ and 18+),
+Expected result (a content rating, not our minimum age, which is 16): **Apple 13+** (because people can message each other; Apple's ratings are now 4+, 9+, 13+, 16+ and 18+),
 **Google: Teen / PEGI 12** for the same reason.
 
 ## Privacy answers
@@ -103,6 +103,6 @@ Google Play asks for the same demo account under **App access**.
 
 - **Feature graphic (1024 × 500):** `docs/store/feature-graphic.png`
 - **App icon (512 × 512):** `public/icons/icon-v7-512.png`
-- **Target audience:** 13 and over.
+- **Target audience:** 16 and over (tick 16–17 and 18+), the same as our terms and privacy page. Younger players are booked by a parent or guardian.
 - **Ads:** none.
 - **Content rating questionnaire:** as in "Age rating" above.
