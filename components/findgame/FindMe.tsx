@@ -256,8 +256,7 @@ function ClubSheet({ clubs, home, area, picked, onToggle, onClose }: { clubs: Cl
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', esc)
-    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', esc); document.body.style.overflow = prev }
+    return () => { window.removeEventListener('keydown', esc) }
   }, [onClose])
   const words = q.trim().toLowerCase()
   const shown = clubs.filter(c => (everywhere || c.inCountry !== false || picked.includes(c.slug)) && (!words || `${c.name} ${c.place} ${c.city ?? ''}`.toLowerCase().includes(words)))

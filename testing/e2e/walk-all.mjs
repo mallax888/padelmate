@@ -20,5 +20,8 @@ for (const [who, paths] of Object.entries(PAGES)) {
 }
 // Front desk never sees money: the money tabs send them back to Today.
 const d = await open(b, 'desk')
-for (const tab of ['analytics', 'reports']) { const v = await visit(d.page, `/admin?tab=${tab}`); ok(`front desk sent away from ${tab}`, /\/admin\/today/.test(v.url), v.url) }
+for (const tab of ['analytics', 'reports']) { 
+  const page = await d.page.goto(BASE + `/admin?tab=${tab}`, { waitUntil: 'domcontentloaded' }), sent = (await page?.text().catch(() => '')) ?? ''
+  await d.page.waitForURL(u => /\/admin\/today/.test(String(u)), { timeout: 15000 }).catch(() => {}) // the server says no at once; the address follows a moment later
+  ok(`front desk sent away from ${tab}`, /\/admin\/today/.test(d.page.url()), d.page.url()); ok(`…and no money was sent with ${tab}`, !/Revenue|Takings/.test(sent)) }
 await done(b)

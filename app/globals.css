@@ -514,6 +514,14 @@ h1, h2, h3, h4, h5, h6 {
 /* The page and the bottom tab bar never bounce or slide: no rubber-band at the end of a page, no pull-to-refresh drag.
    On html only: setting it on body as well, with body clipping sideways overflow, stopped Android Chrome scrolling at all. */
 html { overscroll-behavior-y: none; }
+/* While a menu or pop-up is open, the page behind it stays still. Every one of them has a full-screen shade
+   (fixed inset-0), so one rule covers them all, new ones too. The menu itself still scrolls when it is long, and
+   reaching its end doesn't pull the page along. Shades that only show on a phone don't hold the page on a computer. */
+html:has(.fixed.inset-0:not(.md\:hidden, .lg\:hidden)) { overflow: hidden; }
+@media (max-width: 767.98px) { html:has(.fixed.inset-0.md\:hidden, [data-testid="notif-panel"]) { overflow: hidden; } }
+@media (max-width: 1023.98px) { html:has(.fixed.inset-0.lg\:hidden) { overflow: hidden; } }
+.fixed.inset-0 { touch-action: pinch-zoom; }
+.fixed.inset-0 .overflow-y-auto, .fixed.overflow-y-auto, [data-testid="notif-panel"] .overflow-y-auto { overscroll-behavior: contain; }
 /* Room for the scrollbar is kept on every page, long or short, so a page never jumps sideways when you move between
    one that scrolls and one that doesn't (on Windows the scrollbar takes up space). */
 html { scrollbar-gutter: stable; }
