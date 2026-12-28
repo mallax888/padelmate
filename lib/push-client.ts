@@ -1,3 +1,4 @@
+import { isNativeApp, nativePushState, registerNativePush } from '@/lib/native-app'
 // Browser-side half of push notifications, shared by the navbar toggle and
 // the prompt that asks after a booking is paid for. It lived only inside
 // PushNotificationToggle, which meant the prompt would have been a second
@@ -37,6 +38,8 @@ const isInstalled = () =>
 
 export async function readPushSupport(): Promise<PushSupport> {
   if (typeof window === 'undefined') return { state: 'unsupported' }
+  // In the iPhone app alerts come through Apple, not the browser (lib/native-app.ts).
+  if (isNativeApp()) { const s = await nativePushState(); return { state: s } }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     return isApple() && !isInstalled() ? { state: 'needs-install' } : { state: 'unsupported' }
   }
@@ -55,6 +58,7 @@ export async function readPushSupport(): Promise<PushSupport> {
 export type SubscribeResult = 'subscribed' | 'denied' | 'unconfigured' | 'failed'
 
 export async function subscribeToPush(): Promise<SubscribeResult> {
+  if (isNativeApp()) return registerNativePush(true)
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
   if (!publicKey) return 'unconfigured'
   try {
