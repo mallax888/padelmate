@@ -15,11 +15,14 @@ import { loadSuggestions, moneySign } from '@/lib/insights-server'
 import { ideaLine } from '@/lib/insights'
 import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { dayHours } from '@/lib/venue-hours'
-import { MANAGER_PERIODS, OWNER_PERIODS, addDays, computeMoneyTab, rangesFor, type Period, type TabBooking } from '@/lib/money-tab'
+import { PERIODS, addDays, computeMoneyTab, rangesFor, type Period, type TabBooking } from '@/lib/money-tab'
 import { homePathFor, isManagerRole, isOwnerRole, modesFor, moneyLevel } from '@/lib/view-mode'
 import { currentMode } from '@/lib/view-mode-server'
 import { splitOn } from '@/lib/club-access'
 import MoneyTab from '@/components/admin/MoneyTab'
+import ManagerMoney from '@/components/admin/ManagerMoney'
+import { loadBudget, memberIncome } from '@/lib/numbers-server'
+import { spread } from '@/lib/numbers'
 import PlayerPageNotice from '@/components/admin/PlayerPageNotice'
 import { PLAYER_PAGES } from '@/lib/club-guard'
 import { loadStartFacts } from '@/lib/owner-start-server'
@@ -50,7 +53,7 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
   const caller = await loadTeamCaller()
   if (!caller || !isManagerRole(caller.role)) redirect('/')
   const mode = currentMode(caller.role)
-  // The whole business for an owner in Owner mode; today and this week for a manager the owner trusts with it.
+  // The whole business for an owner in Owner mode; the takings, never the profit, for a manager.
   const level = moneyLevel(caller.role, mode, caller.seesMoney)
   if (level === 'none') redirect(homePathFor(mode))
   const owner = level === 'full'
@@ -63,8 +66,7 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
   if (clubs.length === 0) redirect(isOwnerRole(caller.role) ? '/admin/welcome' : '/admin/today')
   const slug = await pickAdminClub(clubs.map(c => c.slug), { wanted: searchParams?.venue, managed: caller.reach.venueSlug, home: caller.homeVenueSlug })
 
-  const periods = owner ? OWNER_PERIODS : MANAGER_PERIODS
-  const period: Period = (periods as string[]).includes(searchParams?.p ?? '') ? (searchParams!.p as Period) : owner ? 'month' : 'today'
+  const period: Period = (PERIODS as string[]).includes(searchParams?.p ?? '') ? (searchParams!.p as Period) : 'month'
   const nowMs = Date.now()
   const today = venueClock(slug, nowMs).date
   const currency = currencyForVenueSlug(slug)
@@ -104,27 +106,35 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
     capacity[d] = h ? Math.max(0, toMin(h.close) - toMin(h.open)) * courtIds.length : 0
   }
 
-  const hire = owner ? await hireTakings(admin, slug, rangesFor(period, today).range.from, today).catch(() => null) : null
+  const range = rangesFor(period, today).range
+  const hire = await hireTakings(admin, slug, range.from, today).catch(() => null)
   // Tournament and league entries, by the day they were paid (the same sum Numbers uses).
-  const paidEntries = owner ? (await entryTakings(admin, slug, rangesFor(period, today).range.from)).filter(e => e.date <= today) : []
+  const paidEntries = (await entryTakings(admin, slug, range.from)).filter(e => e.date <= today)
   const entries = { count: paidEntries.length, amount: Math.round(paidEntries.reduce((t, e) => t + e.amount, 0) * 100) / 100 }
   const tab = computeMoneyTab({ period, today, bookings, openPlay, viaLink, capacity, monthlyCosts: owner ? (costs?.[slug]?.monthly ?? null) : null })
   const owed = summariseUnpaidShares(mapUnpaidShares(unpaidRes.data), slug, nowMs)
+  // A manager's month against the club's budget. The budget covers all the income Numbers counts (games, memberships,
+  // entries and hire), so this adds up the same way and the two pages agree.
+  const goal = !owner && period === 'month' ? (await loadBudget(admin, slug).catch(() => null))?.[today.slice(0, 7)] ?? null : null
+  const members = goal ? await memberIncome(admin, slug, nowMs) : 0
+  const budget = goal ? { goal, income: Math.round(tab.money + entries.amount + (hire?.amount ?? 0) + spread(() => members, { ...range, label: '' })) } : null
   const playerPath = searchParams?.player && PLAYER_PAGES[searchParams.player] ? searchParams.player : null
 
+  const hello = { greeting: greetingFor(venueClock(slug, nowMs).hour), name: (caller.name ?? '').split(' ')[0] || null,
+    date: new Intl.DateTimeFormat('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(today + 'T12:00:00Z')) }
+  const owedLines = { count: owed.count, total: owed.total, lines: owed.rows.slice(0, 8).map(r => ({ id: r.id, who: r.playerName, court: r.courtName, date: r.date, time: r.startTime, amount: r.amount })) }
   return (
     <>
       {playerPath && <div className="w-full max-w-[1100px] mx-auto"><PlayerPageNotice path={playerPath} name={PLAYER_PAGES[playerPath]} mode={owner ? 'Investor' : 'Manager'} /></div>}
-      <MoneyTab
-        owner={owner} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab} periods={periods}
-        owed={{ count: owed.count, total: owed.total, lines: owed.rows.slice(0, 8).map(r => ({ id: r.id, who: r.playerName, court: r.courtName, date: r.date, time: r.startTime, amount: r.amount })) }}
-        hire={hire} entries={entries} idea={idea} mode={mode} modes={modesFor(caller.role, splitOn())} today={today}
-        hello={{ greeting: greetingFor(venueClock(slug, nowMs).hour), name: (caller.name ?? '').split(' ')[0] || null,
-          date: new Intl.DateTimeFormat('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(today + 'T12:00:00Z')) }}
+      {!owner ? <ManagerMoney clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab} budget={budget} owed={owedLines}
+        people={new Set(owed.rows.map(r => r.playerName)).size} hire={hire} entries={entries} today={today} hello={hello} tagged={modesFor(caller.role, splitOn()).length > 1} />
+      : <MoneyTab
+        clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab}
+        owed={owedLines} hire={hire} entries={entries} idea={idea} modes={modesFor(caller.role, splitOn())} hello={hello}
         start={startPlan && !startPlan.allDone ? <OwnerStartCard plan={startPlan} links={{
           'run-by': `/admin/welcome?venue=${encodeURIComponent(slug)}`, bank: `/admin/setup?venue=${encodeURIComponent(slug)}#payouts`, manager: `/admin/team`, starter: `/admin/starter?venue=${encodeURIComponent(slug)}`,
         }} /> : null}
-      />
+      />}
     </>
   )
 }

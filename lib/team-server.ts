@@ -20,7 +20,7 @@ export async function loadTeamCaller(): Promise<TeamCaller | null> {
     .eq('id', session.user.id)
     .single()
   if (!p) return null
-  // "Can see today's money" (database 056). Read on its own so a database without the column still signs people in.
+  // "Sees the money" (database 056). Read on its own so a database without the column still signs people in.
   let seesMoney = false
   if ((p as any).role === 'staff') {
     // Players can't read this column (profiles' columns are granted one by one), so it is read by the server, for this person only.

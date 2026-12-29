@@ -22,8 +22,8 @@ type Club = { slug: string; name: string }
 type Found = { id: string; name: string; email: string; role: string; isMe: boolean }
 
 const ROLE_TEXT: Record<Role, { title: string; text: string; pill: string }> = {
-  admin: { title: 'Investor', text: 'Everything, including money and settings', pill: 'Investor' },
-  staff: { title: 'Manager', text: 'Runs the day: bookings, players, courts, hours, coaches. Never prices; money only if you allow it', pill: 'Manager' },
+  admin: { title: 'Investor', text: 'Everything, including profit and settings', pill: 'Investor' },
+  staff: { title: 'Manager', text: 'Runs the club: bookings, players, courts, prices, coaches and the takings. Never profit', pill: 'Manager' },
 }
 
 function Radio({ selected }: { selected: boolean }) {
@@ -48,7 +48,7 @@ function Option({ selected, onClick, title, text, children }: { selected: boolea
   )
 }
 
-// "Can see today's money": one switch per manager, saved as soon as it is flipped.
+// "Sees the money": one switch per manager, saved as soon as it is flipped.
 // Several clubs (072, C2): one switch per club the investor runs. On means this manager runs it. Saved as you tap.
 function ManagerClubs({ userId, name, clubs, initial, onSaved }: { userId: string; name: string; clubs: Club[]; initial: string[]; onSaved: () => void }) {
   const [on, setOn] = useState<string[]>(initial)
@@ -96,15 +96,15 @@ function MoneySwitch({ userId, name, initial, onChanged }: { userId: string; nam
     setBusy(false)
     if (!res.ok) { toast.error(d.error ?? 'Could not save that.'); return }
     setOn(!on); onChanged(!on)
-    toast.success(!on ? `${name} can now see today's money` : `${name} no longer sees money`)
+    toast.success(!on ? `${name} now sees the money` : `${name} no longer sees money`)
   }
   return (
     <div className="rounded-[14px] px-3.5 py-3 mt-4 flex items-center gap-3" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} data-testid="money-switch-row">
       <div className="min-w-0">
-        <div className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>Can see today's money</div>
-        <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Takings today and this week, how people paid, who still owes. Never costs, profit, payouts or prices.</div>
+        <div className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>Sees the money</div>
+        <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{on ? 'Takings, budget, who owes and busy times. Never profit, running costs, payback, bank payouts or PadelTech’s fee.' : `Off. No dollar amounts anywhere for ${name}.`}</div>
       </div>
-      <button type="button" role="switch" aria-checked={on} aria-label="Can see today's money" disabled={busy} onClick={flip} data-testid="money-switch"
+      <button type="button" role="switch" aria-checked={on} aria-label="Sees the money" disabled={busy} onClick={flip} data-testid="money-switch"
         className="ml-auto shrink-0 relative rounded-full disabled:opacity-60" style={{ width: 50, height: 30, background: on ? 'var(--brand-primary)' : 'var(--border)' }}>
         <span aria-hidden className="absolute rounded-full" style={{ top: 3, left: on ? 23 : 3, width: 24, height: 24, background: '#ffffff', transition: 'left .15s' }} />
       </button>
@@ -250,7 +250,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
             {m.name}{m.isMe && <span className="ml-1.5 text-[10.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>you</span>}
           </span>
-          <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' && m.seesMoney ? ' · Sees today\'s money' : ''}</span>
+          <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' ? (m.seesMoney ? ' · Sees the money' : ' · No money') : ''}</span>
         </span>
         <span className="ml-auto shrink-0 text-[10.5px] font-extrabold uppercase px-2.5 py-1 rounded-full whitespace-nowrap"
           style={{ letterSpacing: '0.04em', ...(m.role === 'admin'
@@ -276,7 +276,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           <div className="min-w-0">
             <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', opacity: 0.8 }}>INVESTORS</div>
             <div className="flex items-baseline gap-2 mt-1"><span className="text-[44px] font-extrabold leading-none">{owners.length}</span><span className="text-base font-bold" style={{ color: '#ffffff', opacity: 0.9 }}>{owners.length === 1 ? 'person' : 'people'}</span></div>
-            <div className="text-[13px] mt-1.5" style={{ opacity: 0.85 }}>Everything, including money and settings</div>
+            <div className="text-[13px] mt-1.5" style={{ opacity: 0.85 }}>Everything, including profit and settings</div>
           </div>
           {!asManager && <button type="button" className={addBtn} style={{ background: '#ffffff', color: '#1d3f8d' }} onClick={() => openAdd('admin')}>+ Add investor</button>}
         </div>
@@ -284,7 +284,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           <div className="min-w-0">
             <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', color: 'var(--text-muted)' }}>MANAGERS</div>
             <div className="flex items-baseline gap-2 mt-1"><span className="text-[44px] font-extrabold leading-none" style={{ color: 'var(--text-primary)' }}>{desk.length}</span><span className="text-base font-bold" style={{ color: 'var(--text-muted)' }}>{desk.length === 1 ? 'person' : 'people'}</span></div>
-            <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk' : 'Runs the club. Money only if you allow it'}</div>
+            <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk' : 'Runs the club and sees the takings'}</div>
           </div>
           <button type="button" className={addBtn} style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }} onClick={() => openAdd('staff')}>+ Add manager</button>
         </div>
@@ -299,7 +299,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
       <div className="hidden lg:flex lg:flex-col lg:flex-1 rounded-[20px] overflow-hidden" style={card} data-testid="team-everyone">
         <div className="text-[11px] font-extrabold uppercase px-5 pt-5 pb-1" style={sectionLabel}>Everyone on your team</div>
         {[...owners, ...desk].map(m => <Row key={m.id} m={m} />)}
-        {desk.length === 0 && <div className="px-5 py-4 text-sm" style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>No managers yet. They run the club, and see money only if you allow it.</div>}
+        {desk.length === 0 && <div className="px-5 py-4 text-sm" style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>No managers yet. They run the club and see the takings.</div>}
         {invites.map(i => (
           <div key={i.id} className="flex items-center gap-3 px-3.5 py-3" style={{ minHeight: 68, borderBottom: '1px solid var(--border)' }} data-testid="team-invite-row">
             <span aria-hidden className="inline-flex items-center justify-center rounded-full text-[13px] font-extrabold shrink-0" style={{ width: 40, height: 40, border: '1.5px solid var(--border)', color: 'var(--text-subtle)' }}>{getInitials(i.email)}</span>
@@ -329,7 +329,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
       <div className="rounded-[20px] overflow-hidden" style={card}>{desk.length > 0 ? desk.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No managers yet. Add someone above.</div>}</div>
 
       <p className="text-xs mt-3 px-1 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>
-        Investors see everything, including money and settings. Managers run the club, and see money only if an investor allows it. Already have a PadelTech account? Use Add team member. No account yet? Send an invite.
+        Investors see everything, including profit and settings. Managers run the club and see the takings, never the profit; an investor can turn that off for one person. Already have a PadelTech account? Use Add team member. No account yet? Send an invite.
       </p>
       </div>
       </div>
@@ -381,7 +381,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           action={asManager || (myClubs.length > 1 && editing.role === 'staff' && role === 'staff') ? undefined : busy ? 'Saving…' : 'Save'} cancelText={asManager || (myClubs.length > 1 && editing.role === 'staff' && role === 'staff') ? 'Done' : 'Cancel'}
           onAction={() => finish({ action: 'update', userId: editing.id, role, scope }, 'Saved')}>
           {asManager ? (
-            <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Manager · {editing.scopeLabel}{editing.seesMoney ? ' · Sees money' : ''}. Only the investor can change who sees money.</p>
+            <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Manager · {editing.scopeLabel}{editing.seesMoney ? ' · Sees the money' : ' · No money'}. Only the investor can change who sees money.</p>
           ) : <>
           <Label>Role</Label><RolePicker role={role} setRole={setRole} />
           {myClubs.length > 1 && editing.role === 'staff' && role === 'staff'

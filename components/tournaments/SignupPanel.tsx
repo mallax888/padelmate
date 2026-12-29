@@ -66,7 +66,7 @@ export function CancelTournament({ t, view }: { t: SignupFacts; view: SignupView
       <ActionRow icon="cross" red title="Cancel tournament" sub={view.price ? 'Everyone is told and paid back' : 'Everyone is told'} onClick={() => setOpen(true)} testId="cancel-tournament" />
       {open && (
         <Sheet label="Cancel tournament" title={`Cancel ${t.name}?`} onClose={() => setOpen(false)} cancelText="Keep it" busy={busy} action={view.price ? 'Cancel and refund everyone' : 'Cancel tournament'} onAction={go} testId="cancel-confirm">
-          <p className="text-[14px] mt-3" style={{ color: 'var(--text-muted)' }}>{view.price ? `Everyone who paid is refunded in full (${view.takenMoney}) to their card, and` : 'Everyone'} gets a message.</p>
+          <p className="text-[14px] mt-3" style={{ color: 'var(--text-muted)' }}>{view.price ? `Everyone who paid is refunded in full${view.takenMoney ? ` (${view.takenMoney})` : ''} to their card, and` : 'Everyone'} gets a message.</p>
           <input value={reason} onChange={e => setReason(e.target.value.slice(0, 140))} placeholder="Reason (sent to players), e.g. Not enough players" className="input w-full mt-4" data-testid="cancel-reason" />
         </Sheet>
       )}
@@ -116,8 +116,8 @@ export default function SignupPanel({ t, view, me, initial }: { t: SignupFacts; 
     return (
       <section className="flex flex-col gap-3" data-testid="signup-entries">
         {s.signupOpen && (
-          <div className="grid grid-cols-2 gap-2">
-            {[['WAITING', String(view.waitingCount)], ['TAKEN', view.takenMoney ?? '$0']].map(([k, v]) => (
+          <div className={`grid gap-2 ${view.takenMoney ? 'grid-cols-2' : ''}`}>
+            {[['WAITING', String(view.waitingCount)], ...(view.takenMoney ? [['TAKEN', view.takenMoney]] : [])].map(([k, v]) => (
               <div key={k} className="p-3" style={card}><div className={kicker} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>{k}</div><div className="text-[20px] font-black" style={{ color: 'var(--text-primary)' }} data-testid={`entries-${k.toLowerCase()}`}>{v}</div></div>
             ))}
           </div>

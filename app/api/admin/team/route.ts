@@ -53,8 +53,8 @@ export async function POST(request: Request) {
   // someone to a club adds it to their list.
   if (action === 'remove') await removeAllAccess(admin, body.userId)
   else await addAccess(admin, body.userId, plan.update.managed_venue_slug)
-  // A new manager never starts with money showing (database 056; quietly skipped without it).
-  if (action === 'add' || plan.update.role !== 'staff') await (admin as any).from('profiles').update({ sees_money: false }).eq('id', body.userId).then(() => {}, () => {})
+  // Every new manager sees the club's money from the start (database 085); an investor can turn it off for one person.
+  if (plan.update.role === 'staff' && target?.role !== 'staff') await (admin as any).from('profiles').update({ sees_money: true }).eq('id', body.userId).then(() => {}, () => {})
   // A manager changed the team: tell the club's owners, so nothing happens behind their back.
   if (caller.role === 'staff' && caller.reach.venueSlug) {
     const who = ((row as any)?.nickname ?? (row as any)?.full_name ?? 'someone') as string

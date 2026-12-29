@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { computeNumbers, spansFor, spread, numbersCsv, type NumbersInput, type NBooking } from '../../lib/numbers'
+import { forManager, computeNumbers, spansFor, spread, numbersCsv, type NumbersInput, type NBooking } from '../../lib/numbers'
 
 // Periods: this month so far against the same days last month; full months otherwise
 assert.deepEqual(spansFor('month', '2027-02-15').now, { from: '2027-02-01', to: '2027-02-15', days: 15, label: 'February 2027' })
@@ -70,5 +70,10 @@ import('../../lib/monthly-report-email').then(({ monthlyReportEmail }) => {
   assert.match(mail.html, /31% over budget/)
   assert.equal(mail.subject, 'February 2027 at Pacific Padel: $393')
   assert.ok(!monthlyReportEmail(r, [], { name: 'Sam', venueName: 'P', sign: '$', reportUrl: 'u', suggestionsUrl: 's', nextMonthLabel: 'M' }).html.includes('Best:'), 'without numbers: just the takings')
-  console.log('monthly investor email: all good')
+  // A manager's copy: the same revenue, nothing of the investor's, in the figures or the download
+const full = computeNumbers(input), mgr = forManager(full)
+assert.equal(mgr.revenue.total, full.revenue.total); assert.equal(mgr.profit, null); assert.equal(mgr.payback, null)
+assert.ok(/"Profit"/.test(numbersCsv(full, 'X')) && /"Running costs"/.test(numbersCsv(full, 'X')))
+assert.ok(!/Profit|Running costs|Fees|Margin|Set-up|Paid back|Return/.test(numbersCsv(mgr, 'X')), numbersCsv(mgr, 'X'))
+console.log('monthly investor email: all good')
 })

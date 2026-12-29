@@ -161,7 +161,8 @@ export type Numbers = {
   perHour: { value: number | null; before: number | null; change: number | null }
   players: { active: number; fresh: number; before: number | null; change: number | null }
   comeBack: { pct: number | null; before: number | null; change: number | null }
-  profit: { value: number | null; costs: number | null; fees: number; margin: number | null }
+  /** null: a manager, who is never sent profit, costs, fees or payback. */
+  profit: { value: number | null; costs: number | null; fees: number; margin: number | null } | null
   cohorts: Cohort[]
   memberChurn: number | null
   cancellations: number | null
@@ -320,6 +321,9 @@ export function highlights(n: Numbers, sign = '$'): Highlight {
 }
 
 // The numbers as a spreadsheet (Download).
+// What a manager is sent: the same numbers without the investor's part (profit, running costs, fees and payback).
+export const forManager = (n: Numbers): Numbers => ({ ...n, profit: null, payback: null })
+
 export function numbersCsv(n: Numbers, club: string): string {
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
   const rows: unknown[][] = [
@@ -332,7 +336,7 @@ export function numbersCsv(n: Numbers, club: string): string {
     ['Revenue per available court hour', n.perHour.value ?? '', n.perHour.before ?? '', n.perHour.change ?? ''],
     ['Active players', n.players.active, n.players.before ?? '', n.players.change != null ? `${n.players.change}%` : ''], ['New players', n.players.fresh],
     ['Came back (2+ games) %', n.comeBack.pct ?? '', n.comeBack.before ?? '', n.comeBack.change ?? ''],
-    ['Running costs', n.profit.costs ?? ''], ['Fees', n.profit.fees], ['Profit', n.profit.value ?? ''], ['Margin %', n.profit.margin ?? ''],
+    ...(n.profit ? [['Running costs', n.profit.costs ?? ''], ['Fees', n.profit.fees], ['Profit', n.profit.value ?? ''], ['Margin %', n.profit.margin ?? '']] : []),
     ['Member churn %', n.memberChurn ?? ''], ['Cancellations %', n.cancellations ?? ''],
     ...(n.payback ? [['Set-up cost', n.payback.cost], ['Paid back so far', n.payback.ready ? n.payback.back : ''], ['Paid back %', n.payback.ready ? n.payback.pct : ''],
       ['Profit a month (last 3 full months)', n.payback.monthly ?? ''], ['Return a year %', n.payback.yearly ?? ''], ['All paid back by', n.payback.monthsLeft === 0 ? 'Paid back' : n.payback.by ?? '']] : []), [],

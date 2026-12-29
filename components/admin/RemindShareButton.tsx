@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 
-// One tap: nudges the friend who owes the share and the organiser (the same reminder as on Analytics).
+// One tap: nudges the friend who owes the share and the organiser (the same reminder as on Busy times).
 export default function RemindShareButton({ id, name }: { id: string; name: string }) {
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle')
   const send = async () => {
@@ -16,7 +16,7 @@ export default function RemindShareButton({ id, name }: { id: string; name: stri
   return (
     <button type="button" onClick={send} disabled={state !== 'idle'} data-testid="money-remind"
       className="shrink-0 rounded-xl px-3.5 text-[13px] font-extrabold disabled:opacity-60"
-      style={{ minHeight: 40, background: state === 'sent' ? 'var(--bg-raised)' : '#d4f53c', color: state === 'sent' ? 'var(--text-muted)' : '#17240a' }}>
+      style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: state === 'sent' ? 'var(--text-muted)' : 'var(--text-primary)' }}>
       {state === 'sent' ? 'Sent' : state === 'busy' ? 'Sending…' : 'Remind'}
     </button>
   )

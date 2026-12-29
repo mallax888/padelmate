@@ -39,7 +39,7 @@ export default async function TournamentPage({ params }: { params: { id: string 
     : { data: [] as { id: string; full_name: string | null; nickname: string | null }[] }
 
   // Sign-ups (database 075): players join and pay here; the club team sees the entries.
-  const view = await signupView(createAdminClient() as any, params.id, caller?.id ?? null, canManage)
+  const view = await signupView(createAdminClient() as any, params.id, caller?.id ?? null, canManage, Date.now(), caller?.role === 'admin' || !!caller?.seesMoney)
   const venue = getVenue((tournament as any).venue_slug)
   const t: any = tournament
   const courtNames = (t.court_ids ?? []).map((cid: string) => venue?.courts.find((c: any) => c.id === cid)?.name).filter(Boolean)

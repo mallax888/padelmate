@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers, scopeOf } from '@/lib/team'
 
-// "Can see today's money" for one manager: owners only, for managers inside their own reach.
+// "Sees the money" for one manager: owners only, for managers inside their own reach.
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })

@@ -30,7 +30,7 @@ export default async function TeamPage() {
     .in('role', ['staff', 'admin'])
     .order('full_name')
 
-  // "Can see today's money" (database 056): read on its own, so the page still works before that change is run.
+  // "Sees the money" (database 056): read on its own, so the page still works before that change is run.
   const { data: moneyRows } = await (createAdminClient() as any).from('profiles').select('id, sees_money').eq('role', 'staff').eq('sees_money', true)
   const seesMoney = new Set(((moneyRows ?? []) as any[]).map(r => r.id as string))
   // Several clubs (072): an investor's clubs, and which of them each team member runs.

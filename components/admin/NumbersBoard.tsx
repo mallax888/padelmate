@@ -19,8 +19,9 @@ const heatFg = (v: number | null) => (v != null && v >= 55 ? '#ffffff' : 'var(--
 
 // The club investor dashboard: six headline numbers, how full the courts are, where the money comes from, revenue
 // against budget, and whether new players stick.
-export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, budgetReady, setupReady = false }: {
+export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, budgetReady, setupReady = false, investor = true }: {
   n: Numbers; clubs: { slug: string; name: string }[]; venueSlug: string; clubName: string; currency: CurrencyCode; budgetReady: boolean; setupReady?: boolean
+  /** false: a manager. No profit or payback, and no links to set a budget (that is the investor's). */ investor?: boolean
 }) {
   const sign = currency === 'zar' ? 'R' : '$'
   const money = (v: number) => `${v < 0 ? '−' : ''}${sign}${Math.abs(v) >= 10000 ? `${(Math.abs(v) / 1000).toFixed(1)}k` : Math.abs(v).toLocaleString('en-NZ', { maximumFractionDigits: 0 })}`
@@ -62,7 +63,7 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
           <p className="text-[13.5px] mt-2.5" style={{ color: '#d6e4ff' }}><b style={{ color: '#ffffff' }}>Revenue</b>{n.revenue.change == null || !n.before ? '' : n.revenue.change === 0 ? ` \u00b7 the same as ${than}` : ` \u00b7 ${Math.abs(n.revenue.change)}% ${n.revenue.change > 0 ? 'more' : 'less'} than ${than}`}</p>
           {n.revenue.vsBudget != null
             ? <p className="text-[13px] font-extrabold mt-2" style={{ color: '#d4f53c' }}>{Math.abs(n.revenue.vsBudget)}% {n.revenue.vsBudget >= 0 ? 'ahead of' : 'behind'} budget</p>
-            : budgetReady ? <Link href={`/admin/setup?${q({ open: 'budget' })}`} className="inline-flex items-center text-[13px] font-extrabold mt-1 min-h-[32px]" style={{ color: '#d4f53c' }} data-testid="numbers-set-budget">Set a budget ›</Link> : null}
+            : budgetReady && investor ? <Link href={`/admin/setup?${q({ open: 'budget' })}`} className="inline-flex items-center text-[13px] font-extrabold mt-1 min-h-[32px]" style={{ color: '#d4f53c' }} data-testid="numbers-set-budget">Set a budget ›</Link> : null}
         </div>
       </section>
       {clubs.length > 1 && <div className="mt-3"><ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/numbers?p=${n.period}&venue=`} /></div>}
@@ -74,13 +75,13 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
         ))}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-4 [&>:last-child]:col-span-2 lg:[&>:last-child]:col-span-1">
+      <div className={`grid grid-cols-2 ${n.profit ? 'lg:grid-cols-5 [&>:last-child]:col-span-2 lg:[&>:last-child]:col-span-1' : 'lg:grid-cols-4'} gap-3 mt-4`}>
         {tile('numbers-full', 'Courts full', o.pct == null ? '–' : `${o.pct}%`, <>Peak {o.peak ?? '–'}% · off-peak {o.offPeak ?? '–'}% {delta(o.change, ' pts')}</>,
           <div className="h-2 rounded-full mt-2.5 overflow-hidden" style={{ background: 'var(--bg-raised)' }}><div className="h-full rounded-full" style={{ width: `${o.pct ?? 0}%`, background: 'var(--brand-primary)' }} /></div>)}
         {tile('numbers-per-hour', 'Per court hour', n.perHour.value == null ? '–' : `${sign}${n.perHour.value.toFixed(2)}`, <>{delta(n.perHour.change, '$')} {o.openHours.toLocaleString('en-NZ')} court hours open</>)}
         {tile('numbers-players', 'Active players', String(n.players.active), <>{delta(n.players.change, '%')} {n.players.fresh} new</>)}
         {tile('numbers-back', 'Come back', n.comeBack.pct == null ? '–' : `${n.comeBack.pct}%`, <>Played 2+ times {delta(n.comeBack.change, ' pts')}</>)}
-        {tile('numbers-profit', 'Profit', n.profit.value == null ? '–' : money(n.profit.value), n.profit.value == null
+        {n.profit && tile('numbers-profit', 'Profit', n.profit.value == null ? '–' : money(n.profit.value), n.profit.value == null
           ? <Link href={`/admin/setup?${q({ open: 'running-costs' })}`} className="font-bold" style={{ color: 'var(--brand-primary-text)' }}>Add running costs</Link>
           : <>After costs {money(n.profit.costs ?? 0)} and fees {money(n.profit.fees)}{n.profit.margin != null ? <> · <span className="font-extrabold" style={{ color: n.profit.margin >= 0 ? UP : DOWN }}>{n.profit.margin}% margin</span></> : null}</>)}
       </div>
@@ -173,7 +174,7 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
             {n.series.map((s, k) => <g key={s.month}><circle cx={xs(k)} cy={ys(s.actual)} r="4.5" fill="var(--brand-primary)" stroke="var(--bg-surface)" strokeWidth="2"><title>{`${s.label}: ${money(s.actual)}${s.budget != null ? ` (budget ${money(s.budget)})` : ''}`}</title></circle>
               <text x={xs(k)} y={H - 6} fontSize="11" textAnchor="middle" fill="var(--text-subtle)">{s.label}</text></g>)}
           </svg>
-          {!n.series.some(s => s.budget != null) && <p className="text-[12.5px]" style={MUTED}>No budget yet. {budgetReady ? budgetLink : 'Budgets need the 081 database change.'}</p>}
+          {!n.series.some(s => s.budget != null) && <p className="text-[12.5px]" style={MUTED}>No budget yet. {!investor ? 'The investor can set one.' : budgetReady ? budgetLink : 'Budgets need the 081 database change.'}</p>}
         </section>
         <section className="rounded-[20px] p-5 min-w-0" style={CARD} data-testid="numbers-cohorts">
           <div className="flex items-baseline justify-between gap-2"><span className={CAP} style={capStyle}>Do new players stick?</span><span className="text-[12px]" style={MUTED}>Still playing after…</span></div>

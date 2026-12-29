@@ -36,8 +36,8 @@ export default async function AppLayout({
     redirect('/onboarding')
   }
 
-  // "Can see today's money" (database 056), for a manager's Money tab. Read on its own so the app works before that change.
-  let managerMoney = false
+  // "Sees the money" (database 056, on from the start since 085), for a manager's Money tab. Read on its own so the app works before that change.
+  let managerMoney = (profile as any)?.role === 'admin' // an investor in Manager view sees what a manager does
   if ((profile as any)?.role === 'staff') {
     const { data: m, error } = await (createAdminClient() as any).from('profiles').select('sees_money').eq('id', session!.user.id).single()
     managerMoney = !error && !!m?.sees_money

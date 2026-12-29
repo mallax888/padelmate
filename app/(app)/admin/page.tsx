@@ -10,7 +10,7 @@ import { localDateStr } from '@/lib/utils'
 import { addDays, format } from 'date-fns'
 import { VENUES, COUNTRIES } from '@/lib/venues'
 import { mapUnpaidShares, unpaidSharesQuery } from '@/lib/unpaid-shares'
-import { ADMIN_TABS, canOpenTab, homePathFor, seesMoney } from '@/lib/view-mode'
+import { ADMIN_TABS, homePathFor, moneyLevel, tabsFor } from '@/lib/view-mode'
 import { currentMode } from '@/lib/view-mode-server'
 import { loadVenueSettings } from '@/lib/venue-settings'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -39,10 +39,11 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     redirect('/')
   }
 
-  // Managers (and owners in Manager mode) can open Board, Bookings and Members; the money and settings tabs
-  // send them back to their home screen.
+  // A manager opens Board, Bookings and Members, and Busy times and Takings when they see the money; anything else
+  // sends them back to their home screen.
   const mode = currentMode((profile as any).role)
-  const isOwner = seesMoney((profile as any).role, mode)
+  const level = moneyLevel((profile as any).role, mode, !!(profile as any).sees_money)
+  const isOwner = level === 'full', takings = level !== 'none'
   const requestedTab = searchParams?.tab
   // Members now lives on Players (one list of people). Old links land there, on the same plan.
   if (requestedTab === 'members') {
@@ -53,13 +54,12 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   }
   // Courts has its own page, the same one managers use.
   if (requestedTab === 'courts') redirect(`/admin/courts${searchParams?.venue ? `?venue=${encodeURIComponent(searchParams.venue)}` : ''}`)
-  if (requestedTab && (ADMIN_TABS as readonly string[]).includes(requestedTab) && !canOpenTab(isOwner ? 'admin' : 'staff', requestedTab)) {
+  if (requestedTab && (ADMIN_TABS as readonly string[]).includes(requestedTab) && !(tabsFor(level) as readonly string[]).includes(requestedTab)) {
     redirect(homePathFor(mode))
   }
 
-  // Owner or front desk. Front desk never receives the money: the pages they
-  // can't open aren't just hidden, their data is never sent -- no revenue
-  // analytics, credit records, per-court takings, amounts owed, or booking prices.
+  // What someone may not see isn't just hidden, it is never sent: without the money, no takings, credit records or
+  // amounts owed; for a manager with it, still no running costs, offers to send or prices on the Board.
 
   // A scoped club manager (managed_venue_slug set) only ever sees their own
   // venue's data here -- RLS backs this up for writes (see
@@ -163,7 +163,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   // These four do not depend on the big read below, so they load while it does.
   const scopeSlugs = managedVenueSlug ? [managedVenueSlug] : managedCountryVenueSlugs ?? null
   const extrasP = Promise.all([
-    isOwner ? loadWaitlistDemand(createAdminClient(), scopeSlugs) : Promise.resolve(null),
+    takings ? loadWaitlistDemand(createAdminClient(), scopeSlugs) : Promise.resolve(null),
     isOwner ? loadOfferRows(createAdminClient(), scopeSlugs) : Promise.resolve(null),
     loadPlanRows(createAdminClient(), scopeSlugs),
     loadVenueSettings(supabase),
@@ -179,11 +179,11 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     allRows(creditTxQuery),
     allRows(openMatchesQuery),
     unpaidSharesQ,
-    isOwner ? allRows(reportQuery) : Promise.resolve({ data: [] as any[] }),
-    isOwner ? allRows(splitsQuery) : Promise.resolve({ data: [] as any[] }),
+    takings ? allRows(reportQuery) : Promise.resolve({ data: [] as any[] }),
+    takings ? allRows(splitsQuery) : Promise.resolve({ data: [] as any[] }),
   ])
 
-  const unpaidShares = isOwner ? mapUnpaidShares(unpaidShareRows) : []
+  const unpaidShares = takings ? mapUnpaidShares(unpaidShareRows) : []
 
   // Owners only: how many people waited for full times (null hides the card), the offers they have sent and what came of them
   // (null hides the Fill it buttons), the membership plans for the clubs this person covers (null before the club plans change),
@@ -192,7 +192,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
 
   const publicBookingIds = (openMatchRows ?? []).map((m: any) => m.booking_id as string)
 
-  const creditTransactions = (isOwner ? (creditTxRows ?? []) : []).map((t: any) => ({
+  const creditTransactions = (takings ? (creditTxRows ?? []) : []).map((t: any) => ({
     created_at: t.created_at,
     amount: t.amount,
     type: t.type,
@@ -203,6 +203,6 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   const initialVenue = pickable.length ? await pickAdminClub(pickable, { wanted: searchParams?.venue, managed: managedVenueSlug, home: (profile as any).home_venue_slug }) : undefined
 
   return (
-    <AdminDashboard waitingNow={waitingNow} bookings={withWalkInNames(isOwner ? (bookings ?? []) : (bookings ?? []).map((b: any) => ({ ...b, price_nzd: 0 })))} canSeeMoney={isOwner} members={members ?? []} courts={courts ?? []} managedVenueSlug={managedVenueSlug} managedCountry={managedCountry} creditTransactions={creditTransactions} reportBookings={isOwner ? (reportRows ?? []) : []} reportSplits={(splitRows ?? []).map((x: any) => ({ booking_id: x.booking_id, user_id: x.user_id }))} publicBookingIds={publicBookingIds} unpaidShares={unpaidShares} waitDemand={waitDemand} offers={offers} plans={plans} venueSettings={venueSettings} runningCosts={runningCosts} initialTab={(ADMIN_TABS as readonly string[]).includes(searchParams?.tab ?? '') ? (searchParams!.tab as typeof ADMIN_TABS[number]) : undefined} initialVenue={initialVenue} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} todayStr={initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()} nowMin={initialVenue ? venueClock(initialVenue, Date.now()).minutes : 0} staffName={(profile as any).nickname ?? (profile as any).full_name ?? null} />
+    <AdminDashboard waitingNow={waitingNow} bookings={withWalkInNames(isOwner ? (bookings ?? []) : (bookings ?? []).map((b: any) => ({ ...b, price_nzd: 0 })))} canSeeMoney={isOwner} level={level} members={members ?? []} courts={courts ?? []} managedVenueSlug={managedVenueSlug} managedCountry={managedCountry} creditTransactions={creditTransactions} reportBookings={takings ? (reportRows ?? []) : []} reportSplits={(splitRows ?? []).map((x: any) => ({ booking_id: x.booking_id, user_id: x.user_id }))} publicBookingIds={publicBookingIds} unpaidShares={unpaidShares} waitDemand={waitDemand} offers={offers} plans={plans} venueSettings={venueSettings} runningCosts={runningCosts} initialTab={(ADMIN_TABS as readonly string[]).includes(searchParams?.tab ?? '') ? (searchParams!.tab as typeof ADMIN_TABS[number]) : undefined} initialVenue={initialVenue} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} todayStr={initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()} nowMin={initialVenue ? venueClock(initialVenue, Date.now()).minutes : 0} staffName={(profile as any).nickname ?? (profile as any).full_name ?? null} />
   )
 }
