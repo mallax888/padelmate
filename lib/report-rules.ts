@@ -4,9 +4,9 @@
 import { addDays, format, parseISO, startOfMonth, endOfMonth, subMonths } from 'date-fns'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 
-export type PeriodKey = '7' | '30' | '90' | 'thisMonth' | 'lastMonth'
+export type PeriodKey = '7' | '30' | '60' | '90' | 'thisMonth' | 'lastMonth'
 export const PERIOD_OPTIONS: { key: PeriodKey; label: string }[] = [
-  { key: '7', label: '7 days' }, { key: '30', label: '30 days' }, { key: '90', label: '90 days' },
+  { key: '7', label: '7 days' }, { key: '30', label: '30 days' }, { key: '60', label: '60 days' }, { key: '90', label: '90 days' },
   { key: 'thisMonth', label: 'This month' }, { key: 'lastMonth', label: 'Last month' },
 ]
 // How far back the report needs bookings, to compare even the longest period with the one before.
@@ -33,6 +33,26 @@ export function previousRange(r: DateRange): DateRange {
   return { from: ymd(addDays(parseISO(to), -(r.days - 1))), to, days: r.days }
 }
 
+// "1 to 30 December", "15 November to 14 December", with the year only when it isn't this one.
+export function rangeWords(r: DateRange, todayStr: string): string {
+  const a = parseISO(r.from), b = parseISO(r.to), year = (d: Date) => (ymd(d).slice(0, 4) === todayStr.slice(0, 4) ? '' : ` ${format(d, 'yyyy')}`)
+  const sameMonth = r.from.slice(0, 7) === r.to.slice(0, 7), sameYear = r.from.slice(0, 4) === r.to.slice(0, 4)
+  return `${format(a, sameMonth ? 'd' : 'd MMMM')}${sameYear ? '' : year(a)} to ${format(b, 'd MMMM')}${year(b)}`
+}
+
+// The ways people paid, in the few words a club owner uses. The Excel file keeps every method apart.
+export const PAID_GROUPS = [
+  { key: 'card', label: 'Card in the app', methods: ['card'] }, { key: 'wallet', label: 'Wallet and gift cards', methods: ['credits', 'gift'] },
+  { key: 'member', label: 'Membership', methods: ['membership_allowance'] }, { key: 'desk', label: 'At the desk', methods: ['counter'] },
+] as const
+export type PaidGroup = { key: string; label: string; revenue: number; bookings: number }
+export function paidGroups(byMethod: Summary['byMethod']): PaidGroup[] {
+  const known = new Set<string>(PAID_GROUPS.flatMap(g => [...g.methods]))
+  const add = (key: string, label: string, rows: Summary['byMethod']): PaidGroup => ({ key, label, revenue: round2(rows.reduce((t, m) => t + m.revenue, 0)), bookings: rows.reduce((t, m) => t + m.bookings, 0) })
+  return [...PAID_GROUPS.map(g => add(g.key, g.label, byMethod.filter(m => (g.methods as readonly string[]).includes(m.method)))), add('other', 'Other', byMethod.filter(m => !known.has(m.method)))].filter(g => g.bookings > 0)
+}
+
+export type FinancialCreditTx = { created_at: string; amount: number; type: string }
 export type ReportRow = {
   id?: string
   date: string
