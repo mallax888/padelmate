@@ -51,7 +51,8 @@ try {
   } else ok('A court with nothing booked to close', false, 'none free')
   const busy = sql(`select c.name from courts c join bookings b on b.court_id = c.id where c.venue_slug = '${CLUB}' and c.is_active and b.date > current_date and b.status in ('pending','confirmed') limit 1`)
   if (busy) {
-    await row(busy).click(); await p.click('[data-testid=court-sheet] [aria-label="Open for booking"]'); await save()
+    await row(busy).click(); await p.click('[data-testid=court-sheet] [aria-label="Open for booking"]'); await p.click('[data-testid=sheet-action]')
+    await p.locator('[role=status]', { hasText: /coming up/ }).first().waitFor({ timeout: 15000 }).catch(() => {})
     ok("A court with games coming up can't be closed, and it says why", sql(`select is_active from courts where venue_slug = '${CLUB}' and name = '${busy}'`) === 't' && /game|booking/i.test(await p.locator('[role=status]').allInnerTexts().then(t => t.join(' '))))
     await p.keyboard.press('Escape')
   }
