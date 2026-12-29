@@ -12,9 +12,9 @@ const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-
 const PILL = { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 const LABEL = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
 
-// Off, Coming soon or Live for one club. The picked one is coloured: grey off, amber coming soon, green live.
+// Off, Coming soon or Live for one club. The picked one is coloured: grey off, blue coming soon, green live.
 function Segment({ state, busy, onPick, name, slug, soonReady }: { state: ClubState; busy: boolean; onPick: (s: ClubState) => void; name: string; slug: string; soonReady: boolean }) {
-  const ON: Record<ClubState, React.CSSProperties> = { off: { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' }, soon: { background: '#f59e0b', color: '#1b1300' }, live: { background: '#22b06c', color: '#fff' } }
+  const ON: Record<ClubState, React.CSSProperties> = { off: { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' }, soon: { background: 'var(--brand-primary)', color: '#fff' }, live: { background: '#22b06c', color: '#fff' } }
   return (
     <div role="radiogroup" aria-label={`${name}: off, coming soon or live`} className="inline-flex shrink-0 p-[3px] rounded-full" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid={`club-state-${slug}`}>
       {([['off', 'Off'], ['soon', 'Coming soon'], ['live', 'Live']] as const).filter(([k]) => k !== 'soon' || soonReady || state === 'soon').map(([k, t]) => (

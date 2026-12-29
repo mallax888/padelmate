@@ -99,8 +99,8 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
       )}
 
       <Section title="When people play" testId="report-heat">
-        <div className="rounded-[20px] p-5 overflow-x-auto" style={CARD}>
-          <div className="grid gap-1.5" style={{ gridTemplateColumns: '72px repeat(7, minmax(34px, 1fr))', maxWidth: 520 }}>
+        <div className="rounded-[20px] p-4 sm:p-5" style={CARD}>
+          <div className="grid gap-1.5" style={{ gridTemplateColumns: '68px repeat(7, minmax(0, 1fr))', maxWidth: 520 }}>
             <span />
             {r.heat.days.map(d => <span key={d} className="text-[12px] font-extrabold text-center" style={{ color: 'var(--text-muted)' }}>{d}</span>)}
             {r.heat.bands.map((b, bi) => (

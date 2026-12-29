@@ -3,6 +3,7 @@ import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { endedLine, loadShared } from '@/lib/share-server'
+import { RankTile } from '@/components/ui/BoardBits'
 import BackLink from '@/components/ui/BackLink'
 import ShareResultsButton from '@/components/tournaments/ShareResultsButton'
 
@@ -16,15 +17,6 @@ export async function generateMetadata({ params }: { params: { id: string } }) {
   const title = `${s.name} · ${s.club}`
   return { title: `${title} | PadelTech`, description: `${s.summary.heading}: ${s.summary.detail}`, openGraph: { title, description: `${s.summary.heading}. ${s.summary.detail}`, images: [`/t/${params.id}/card`] } }
 }
-
-const MEDAL = ['🥈', '🥉']
-// Confetti dots over the lime card: a few small repeating dots in brand colours (plain CSS, no images).
-const CONFETTI = [
-  'radial-gradient(circle at 12% 18%, rgba(11,18,32,.16) 0 2px, transparent 3px)',
-  'radial-gradient(circle at 72% 30%, rgba(36,87,197,.35) 0 2.5px, transparent 3.5px)',
-  'radial-gradient(circle at 40% 76%, rgba(255,255,255,.55) 0 2px, transparent 3px)',
-  'radial-gradient(circle at 88% 82%, rgba(229,72,77,.35) 0 2px, transparent 3px)',
-].join(',')
 
 export default async function SharedTournament({ params }: { params: { id: string } }) {
   const s = await loadShared(createAdminClient() as any, params.id)
@@ -42,7 +34,7 @@ export default async function SharedTournament({ params }: { params: { id: strin
       <div className="mx-auto w-full flex flex-col gap-4" style={{ maxWidth: 520 }}>
         <div><BackLink fallback="/tournaments" /></div>
         <section className="relative overflow-hidden rounded-[26px] px-5 py-6 text-center" data-testid="shared-board"
-          style={{ background: `${CONFETTI}, linear-gradient(160deg, #e2fb5c, #c3e52a)`, backgroundSize: '64px 64px, 88px 88px, 52px 52px, 76px 76px, auto', color: '#0b1220' }}>
+          style={{ background: 'linear-gradient(160deg, #e2fb5c, #c3e52a)', color: '#0b1220' }}>
           <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', opacity: 0.7 }} data-testid="shared-title">
             {s.name} · {s.live ? 'Live' : s.ended?.early && s.ended.scored > 0 ? endedLine(s.ended) : s.ended ? 'Ended' : finished ? 'Champion' : 'Coming up'}
           </div>
@@ -56,7 +48,7 @@ export default async function SharedTournament({ params }: { params: { id: strin
               {table.length > 1 && (
                 <div className="flex flex-wrap justify-center gap-1.5 mt-3">
                   {table.slice(1, 3).filter(r => r.points > 0).map((r, i) => (
-                    <span key={i} className="text-[12.5px] font-extrabold rounded-full px-3 py-1" style={{ background: 'rgba(11,18,32,.1)' }}>{MEDAL[i]} {r.name} {r.points}</span>
+                    <span key={i} className="inline-flex items-center gap-1.5 text-[13px] font-extrabold rounded-full pl-1 pr-3 py-1" style={{ background: 'rgba(11,18,32,.1)' }}><RankTile rank={i + 2} size={22} /> {r.name} {r.points}</span>
                   ))}
                 </div>
               )}
@@ -75,11 +67,11 @@ export default async function SharedTournament({ params }: { params: { id: strin
             {table.map((p, i) => (
               <div key={i} className="py-2.5">
                 <div className="flex items-center gap-3 text-[15px]">
-                  <span className="w-5 font-black tabular-nums" style={{ color: i === 0 || i === 2 ? 'var(--busy-amber)' : 'var(--text-muted)' }}>{i + 1}</span>
+                  <RankTile rank={i + 1} size={26} />
                   <span className="font-bold truncate">{p.name}</span>
                   <span className="ml-auto text-[16px] font-black tabular-nums">{p.points}</span>
                 </div>
-                <div className="h-1.5 rounded-full mt-1.5 ml-8 overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
+                <div className="h-1.5 rounded-full mt-1.5 ml-[38px] overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
                   <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.round((p.points / max) * 100))}%`, background: i === 0 ? 'var(--lime)' : 'var(--brand-primary)' }} />
                 </div>
               </div>

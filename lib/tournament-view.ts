@@ -15,6 +15,7 @@ export type VMatch = {
   team1_player1_id: string; team1_player2_id: string; team2_player1_id: string; team2_player2_id: string
   team1_score: number | null; team2_score: number | null
   stage?: string | null; label?: string | null; match_number?: number | null; group_label?: string | null; wave?: number | null
+  live_team1?: number | null; live_team2?: number | null // the score so far, while it's kept point by point (074)
 }
 export type VTournament = {
   id: string; format: string; status: string; court_ids: string[]; total_rounds: number; current_round: number; settings?: unknown
@@ -51,6 +52,37 @@ export function matchTeams(m: VMatch, players: VPlayer[], pairFormat: boolean): 
     return { team1: label(m.team1_player1_id, m.team1_player2_id), team2: label(m.team2_player1_id, m.team2_player2_id), pair1: no(m.team1_player1_id), pair2: no(m.team2_player1_id) }
   }
   return { team1: `${nm(m.team1_player1_id)} / ${nm(m.team1_player2_id)}`, team2: `${nm(m.team2_player1_id)} / ${nm(m.team2_player2_id)}`, pair1: null, pair2: null }
+}
+
+// First names on the tournament page ("Ben"), with an initial when two players share one ("Ben F.").
+export function shortNames(players: VPlayer[]): Map<string, string> {
+  const count = new Map<string, number>()
+  for (const p of players) { const f = first(playerName(p)); count.set(f, (count.get(f) ?? 0) + 1) }
+  return new Map(players.map(p => {
+    const words = playerName(p).trim().split(/\s+/), last = words.length > 1 ? words[words.length - 1] : ''
+    return [p.id, (count.get(words[0]) ?? 0) > 1 && last ? `${words[0]} ${last[0].toUpperCase()}.` : words[0]]
+  }))
+}
+
+// Both sides of a match in plain words ("Ben and Eve"). The person looking is "You", named first.
+export function matchSides(m: VMatch, names: Map<string, string>, mine: Set<string>): { side1: string; side2: string; mySide: 0 | 1 | 2 } {
+  const say = (a: string, b: string) => {
+    const [x, y] = mine.has(b) ? [b, a] : [a, b]
+    return `${mine.has(x) ? 'You' : names.get(x) ?? 'Player'} and ${names.get(y) ?? 'Player'}`
+  }
+  const has = (a: string, b: string) => mine.has(a) || mine.has(b)
+  return {
+    side1: say(m.team1_player1_id, m.team1_player2_id), side2: say(m.team2_player1_id, m.team2_player2_id),
+    mySide: has(m.team1_player1_id, m.team1_player2_id) ? 1 : has(m.team2_player1_id, m.team2_player2_id) ? 2 : 0,
+  }
+}
+
+// How many matches there will be in all. Americano and Mexicano draw one round at a time, so the rounds still to come count too.
+export function matchesInAll(t: VTournament, matches: VMatch[]): number {
+  if (!isRotationFormat(t.format) || t.status === 'completed' || matches.length === 0) return matches.length
+  const perRound = new Map<number, number>()
+  for (const m of matches) perRound.set(m.round_number, (perRound.get(m.round_number) ?? 0) + 1)
+  return Math.max(matches.length, Math.max(...Array.from(perRound.values())) * t.total_rounds)
 }
 
 export type TableRow = Standing & { name: string; no: number; qualifies: boolean }

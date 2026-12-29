@@ -1,5 +1,6 @@
 // Loads one club's rows for the investor numbers (lib/numbers.ts adds them up). Every read is best effort: a part that
 // can't be read (an older database, say) counts as nothing rather than stopping the page.
+import { entryTakings } from '@/lib/entry-takings'
 import { venueClock } from '@/lib/today'
 import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { loadCostsFor } from '@/lib/running-costs-server'
@@ -83,15 +84,7 @@ export async function loadNumbers(admin: any, slug: string, period: NumbersPerio
   } catch { /* leave memberships out */ }
 
   // Paid tournament and league entries
-  const entries: Dated[] = []
-  try {
-    const { data, error } = await admin.from('tournament_entries').select('amount_cents, paid_at, tournaments!inner(venue_slug)').eq('tournaments.venue_slug', slug).eq('status', 'paid').gte('paid_at', `${from}T00:00:00Z`)
-    if (!error) for (const r of (data ?? []) as any[]) if (r.paid_at) entries.push({ date: String(r.paid_at).slice(0, 10), amount: Number(r.amount_cents || 0) / 100 })
-  } catch { /* none */ }
-  try {
-    const { data, error } = await admin.from('league_teams').select('created_at, leagues!inner(venue_slug, entry_cents)').eq('leagues.venue_slug', slug).eq('status', 'paid').gte('created_at', `${from}T00:00:00Z`)
-    if (!error) for (const r of (data ?? []) as any[]) if (Number(r.leagues?.entry_cents) > 0) entries.push({ date: String(r.created_at).slice(0, 10), amount: Number(r.leagues.entry_cents) / 100 })
-  } catch { /* none */ }
+  const entries: Dated[] = await entryTakings(admin, slug, from)
 
   // Racket and ball hire, by the game's date
   const hire: Dated[] = []

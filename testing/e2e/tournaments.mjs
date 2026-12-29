@@ -15,15 +15,16 @@ await p.waitForURL(/tournaments\/[0-9a-f-]{36}/, { timeout: 20000 }); await p.wa
 const url = new URL(p.url()).pathname
 ok('Setup: tournament created with 4 players', /Friday Americano/.test(await p.content()) && /4 players/.test(await p.content()))
 await p.click('[data-testid=generate]'); await p.waitForTimeout(1500)
-ok('Round 1: one match on court 1', await p.locator('[data-testid=input-1]').count() === 1)
+ok('Round 1: one match on court 1', await p.locator('[data-testid=to-play] [data-testid=score-open]').count() === 1)
 
 // A player in the match enters the score themselves.
 const a = await open(b, 'alice')
 await visit(a.page, url)
 ok('Alice: sees her match at the top', await a.page.isVisible('[data-testid=your-match]'))
 ok("Alice: can't run the tournament", await a.page.locator('[data-testid=generate]').count() === 0)
-await a.page.locator('[data-testid=input-1]').first().fill('13'); await a.page.locator('[data-testid=input-2]').first().fill('8')
-await a.page.locator('[data-testid=confirm-score]').first().click(); await a.page.waitForTimeout(1500)
+await a.page.click('[data-testid=score-type]'); await a.page.fill('[data-testid=input-1]', '13'); await a.page.click('[data-testid=sheet-action]')
+ok('Alice: one score missing is caught before saving', /Enter both scores/.test(await a.page.innerText('[data-testid=score-sheet]')))
+await a.page.fill('[data-testid=input-2]', '8'); await a.page.click('[data-testid=sheet-action]'); await a.page.waitForTimeout(1500)
 await a.page.reload(); await a.page.waitForLoadState('networkidle')
 ok('Alice: her score is saved', /13/.test(await a.page.innerText('[data-testid=results]').catch(() => '')))
 ok('…and round 2 is drawn by itself (live scoring is on)', /round 2/i.test(await a.page.innerText('[data-testid=to-play]').catch(() => '')))
@@ -35,8 +36,8 @@ await visit(p, url)
 ok("Owner: sees Alice's score", /13/.test(await p.innerText('[data-testid=results]')))
 for (let r = 2; r <= 3; r++) {
   await visit(p, url)
-  await p.locator('[data-testid=input-1]').first().fill('12'); await p.locator('[data-testid=input-2]').first().fill('9')
-  await p.locator('[data-testid=confirm-score]').first().click(); await p.waitForTimeout(1500)
+  await p.locator('[data-testid=to-play] [data-testid=score-open]').first().click(); await p.fill('[data-testid=input-1]', '12'); await p.fill('[data-testid=input-2]', '9')
+  await p.click('[data-testid=sheet-action]'); await p.waitForTimeout(1500)
 }
 await visit(p, url)
 ok('Finished: shown as finished, 3 of 3 played', /finished/i.test(await p.innerText('[data-testid=status]')) && /3 of 3 matches played/i.test(await p.innerText('main, body')))

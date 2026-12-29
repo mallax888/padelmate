@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
+import Glyph from '@/components/ui/Glyph'
 import { copyText } from '@/lib/copy-text'
 
 // Share a tournament: a WhatsApp message, the link to the live leaderboard, or the picture to post.
@@ -20,7 +21,7 @@ export default function ShareMenu({ tournamentId, name, club, onBlue = false }: 
   return (
     <div className="relative shrink-0" ref={ref}>
       <button type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} data-testid="share-open"
-        className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center gap-1" style={onBlue ? { minHeight: 34, background: 'rgba(255,255,255,.16)', color: '#fff' } : { minHeight: 38, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>Share ▾</button>
+        className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center gap-1.5" style={onBlue ? { minHeight: 36, background: 'rgba(255,255,255,.16)', color: '#fff' } : { minHeight: 38, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}><Glyph name="share" /> Share</button>
       {open && (
         <div role="menu" className="absolute right-0 mt-2 z-30 rounded-2xl p-1.5" data-testid="share-menu" style={{ width: 250, background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
           <a role="menuitem" className={item} style={{ color: 'var(--text-primary)' }} data-testid="share-whatsapp" target="_blank" rel="noopener noreferrer"

@@ -1,6 +1,8 @@
 // Small shared pieces of the Board look used across the player pages (tournaments, ladders, a player's page,
 // Membership): the blue hero card, the white pill, section labels, medal rank tiles and a progress bar.
 import type { CSSProperties, ReactNode } from 'react'
+import Link from 'next/link'
+import Glyph from '@/components/ui/Glyph'
 
 export const HERO_BG = 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)'
 export const cardStyle: CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }
@@ -32,7 +34,9 @@ export function SectionLabel({ children, tone = 'blue', className = '' }: { chil
   )
 }
 
-const MEDALS: Record<number, string> = { 1: '#f4c430', 2: '#cfd6de', 3: '#d9905a' }
+// The winner's gold: yellow all the way across, so it never reads as the orange kept for money owed.
+export const GOLD_BG = 'linear-gradient(120deg, #ffe88a, #f3cd2f)', GOLD_INK = '#14210a'
+const MEDALS: Record<number, string> = { 1: '#f5d033', 2: '#cfd6de', 3: '#d9905a' }
 // A rank in a rounded square: gold, silver and bronze for the top three.
 export function RankTile({ rank, size = 32, medals = true }: { rank: number; size?: number; medals?: boolean }) {
   const m = medals ? MEDALS[rank] : undefined
@@ -63,5 +67,49 @@ export function NumTile({ top, big, size = 44 }: { top: string; big: ReactNode; 
       <span style={{ fontSize: Math.max(7, size * 0.17), letterSpacing: '0.08em', color: '#cfe0ff' }}>{top}</span>
       <span className="leading-none" style={{ fontSize: long ? size * 0.32 : size * 0.44 }}>{big}</span>
     </span>
+  )
+}
+
+// A heading above a list, in normal letters, with a quiet word on the right ("2 to score").
+export function ListHead({ children, note }: { children: ReactNode; note?: ReactNode }) {
+  return <div className="flex items-baseline justify-between gap-3 px-1 mb-2"><h2 className="text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>{children}</h2>{note && <span className="text-[13px] font-bold" style={{ color: 'var(--label-blue)' }}>{note}</span>}</div>
+}
+
+// One card of rows with a line between them.
+export function RowBox({ children, testId, list = false }: { children: ReactNode; testId?: string; list?: boolean }) {
+  return <div className="rounded-[18px] overflow-hidden [&>*+*]:border-t [&>*]:border-[var(--border)]" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid={testId} data-list={list ? '' : undefined}>{children}</div>
+}
+
+// Tabs under a header (Leaderboard, Matches, Info). On a computer everything shows at once, so they're for phones.
+export function PhoneTabs<K extends string>({ tabs, value, onPick }: { tabs: { key: K; label: string }[]; value: K; onPick: (k: K) => void }) {
+  return (
+    <div className="flex gap-1 rounded-[16px] p-1 lg:hidden" role="tablist" style={{ background: 'var(--bg-raised)' }} data-testid="hub-tabs">
+      {tabs.map(t => (
+        <button key={t.key} type="button" role="tab" aria-selected={value === t.key} data-on={value === t.key} onClick={() => onPick(t.key)} data-testid={`hub-tab-${t.key}`}
+          className="wh-seg flex-1 rounded-[12px] px-1 text-[13px] font-extrabold" style={{ minHeight: 44, color: 'var(--text-muted)' }}>{t.label}</button>
+      ))}
+    </div>
+  )
+}
+
+// A row that opens something: icon, title and a quiet line. A link when it has an address; red for something that ends it.
+export function ActionRow({ icon, title, sub, href, onClick, red = false, testId }: { icon: string; title: string; sub?: string; href?: string; onClick?: () => void; red?: boolean; testId?: string }) {
+  const inner = (
+    <>
+      <span aria-hidden className="shrink-0 grid place-items-center rounded-[11px] text-[17px]" style={{ width: 36, height: 36, color: red ? 'var(--brand-crimson)' : '#fff', background: red ? 'rgba(229,72,77,.16)' : 'linear-gradient(160deg,#3a73dc,#1d3f8d)' }}><Glyph name={icon as any} /></span>
+      <span className="flex-1 min-w-0"><span className="block text-[15px] font-bold" style={{ color: red ? 'var(--brand-crimson)' : 'var(--text-primary)' }}>{title}</span>{sub && <span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{sub}</span>}</span>
+      <span aria-hidden className="text-[20px] leading-none shrink-0" style={{ color: 'var(--text-subtle)' }}>›</span>
+    </>
+  )
+  const cls = 'w-full flex items-center gap-3 px-3.5 py-2.5 text-left'
+  return href ? <Link href={href} className={cls} style={{ minHeight: 58 }} data-testid={testId}>{inner}</Link> : <button type="button" onClick={onClick} className={cls} style={{ minHeight: 58 }} data-testid={testId}>{inner}</button>
+}
+
+// Plain facts, label on the left ("Prizes", "Court credit for the top 3").
+export function FactRows({ rows, testId }: { rows: { k: string; v: ReactNode; testId?: string }[]; testId?: string }) {
+  return (
+    <div className="rounded-[18px] px-4 py-0.5 [&>*+*]:border-t [&>*]:border-[var(--border)]" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid={testId}>
+      {rows.map(r => <div key={r.k} className="flex justify-between gap-4 py-2.5 text-[14px]" data-testid={r.testId}><span style={{ color: 'var(--text-muted)' }}>{r.k}</span><span className="text-right font-bold" style={{ color: 'var(--text-primary)' }}>{r.v}</span></div>)}
+    </div>
   )
 }

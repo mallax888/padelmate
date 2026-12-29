@@ -10,6 +10,7 @@ import type { InvitePreview } from '@/lib/invites'
 import PayButton from '@/components/ui/PayButton'
 import BackLink from '@/components/ui/BackLink'
 import { BallIcon, StatusDot } from '@/components/ui/Icons'
+import { Logo } from '@/components/ui/BrandMark'
 import { HOLD_MINUTES, spotsLeftLine } from '@/lib/first-come'
 import type { SpotView } from '@/lib/first-come-server'
 
@@ -174,11 +175,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
       style={{ background: 'radial-gradient(circle at 50% 0%, var(--brand-primary-muted), var(--bg-base) 60%)' }}>
       <div className="w-full max-w-sm">
         <div className="mb-4"><BackLink /></div>
-        <div className="flex items-center justify-center gap-2.5 mb-7">
-          <span className="inline-flex items-center justify-center rounded-full"
-            style={{ width: 40, height: 40, background: 'var(--brand-primary)', boxShadow: 'var(--glow-primary)', color: '#ffffff' }}><BallIcon size={22} /></span>
-          <span className="text-xl font-extrabold tracking-tight" style={{ ...display, color: 'var(--text-primary)' }}>PadelTech</span>
-        </div>
+        <div className="flex justify-center mb-6"><Logo height={64} /></div>
 
         <div className="rounded-2xl p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
           {message ? (
@@ -208,7 +205,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
             <div data-testid="fc-open">
               <SpotTicket preview={preview} spots={spots} organiser={organiser} />
               {spots.open > 0 ? (
-                <div className="mt-4" data-testid="fc-left"><StatusDot kind="owe" text={`${spotsLeftLine(spots.open)} · first come, first serve`} /></div>
+                <div className="mt-4" data-testid="fc-left"><StatusDot kind="reg" text={`${spotsLeftLine(spots.open)} · first come, first serve`} /></div>
               ) : (
                 <div className="mt-4" data-testid="fc-busy">
                   <StatusDot kind="none" text="The last spots are being paid for" />
