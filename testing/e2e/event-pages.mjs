@@ -96,7 +96,7 @@ ok('Money: a line for league and tournament entries (4 pairs at $120)', !before 
 await visit(op, '/admin/numbers')
 ok('…the same $480 Numbers counts', /\$480/.test(await op.innerText('main')))
 await visit(dp, '/admin/money').catch(() => {})
-ok('…a manager doesn’t see it', await dp.locator('[data-testid=money-entries]').count() === 0)
+ok('…and a manager sees the same', /\$480/.test(await text(dp, 'money-entries')), await text(dp, 'money-entries'))
 const st = await post(op, `/api/leagues/${lg}`, { action: 'start' })
 await visit(ap, `/leagues/${lg}`)
 ok('League on: your match, then the table, then one round at a time', st.s === 200 && await ap.locator('[data-testid=league-match]').count() === 2 && await ap.evaluate(() => { const y = t => document.querySelector(`[data-testid=${t}]`).getBoundingClientRect().top; return y('league-next') < y('league-table') && y('league-table') < y('league-round') }), JSON.stringify(st.j))

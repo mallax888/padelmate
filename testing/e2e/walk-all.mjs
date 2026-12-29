@@ -1,4 +1,5 @@
 // Every page, as each kind of person: it loads, nothing breaks, and on a phone nothing scrolls sideways.
+import { execSync } from 'node:child_process'
 import { chromium, devices, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 const b = await chromium.launch()
 const PAGES = {
@@ -18,11 +19,14 @@ for (const [who, paths] of Object.entries(PAGES)) {
     await s.ctx.close()
   }
 }
-// Front desk never sees money: the money tabs send them back to Today.
+// A manager whose investor turned the money off: the money tabs send them back to Today.
+const money = on => execSync(`psql -h /tmp -p 5434 -U postgres -d padel -tAqc "update profiles set sees_money = ${on} where email = 'desk@test.nz'"`)
+money(false)
 const d = await open(b, 'desk')
 for (const tab of ['analytics', 'reports']) { 
   const raw = await d.page.request.get(BASE + `/admin?tab=${tab}`, { maxRedirects: 0 }), sent = await raw.text() // exactly what the server sends
   await d.page.goto(BASE + `/admin?tab=${tab}`, { waitUntil: 'domcontentloaded' })
   await d.page.waitForURL(u => /\/admin\/today/.test(String(u)), { timeout: 15000 }).catch(() => {}) // the server says no at once; the address follows a moment later
   ok(`front desk sent away from ${tab}`, /\/admin\/today/.test(d.page.url()), d.page.url()); ok(`…and no money was sent with ${tab}`, (raw.status() >= 300 || sent.length > 500) && !/Revenue|Takings/.test(sent), `${raw.status()} ${sent.length}`) }
+money(true)
 await done(b)

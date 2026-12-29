@@ -1,5 +1,5 @@
-// The Money tab: one place for a club's money, for owners (Today · Week · Month, the whole business) and for managers
-// the owner trusts with it (Today · This week, what they act on). Pure: the page loads rows, this adds them up.
+// The Money tab: one place for a club's money, for owners (the whole business) and for managers
+// (takings against budget, what they act on, never profit or costs). Both by Today · Week · Month. Pure: the page loads rows, this adds them up.
 //
 // Money in   = the value of the games in the period (by the game's date), however they were paid: card, gift card,
 //              session credits, membership, or at the desk. Prepaid money (gift cards, credit packs) counts when it is
@@ -7,8 +7,7 @@
 // Money out  = the club's monthly running costs, spread over the days of the period so far (owners only).
 
 export type Period = 'today' | 'week' | 'month'
-export const OWNER_PERIODS: Period[] = ['today', 'week', 'month']
-export const MANAGER_PERIODS: Period[] = ['today', 'week']
+export const PERIODS: Period[] = ['today', 'week', 'month']
 
 export type TabBooking = {
   id: string; date: string; status: string; price_nzd: number | string | null

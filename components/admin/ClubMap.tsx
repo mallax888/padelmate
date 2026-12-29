@@ -90,7 +90,9 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
   const none = day.openNow === 0
   // Nothing more can start today: "Booked" while the last games are still on, "Courts closed" once every court is empty.
   const closedWord = playing > 0 ? 'Booked' : 'Courts closed'
-  const summary = none ? (day.finished ? closedWord : 'Sold out from now') : `${day.openNow} court-${day.openNow === 1 ? 'hour' : 'hours'} open from now${showMoney && day.openValue > 0 ? ` · ${money(day.openValue, currency)} still to win` : ''}`
+  // "38 hours free", "Book today - across 4 courts": the courts explain how one day can have 38 hours.
+  const hoursFree = `${day.openNow === 1 ? 'hour' : 'hours'} free`, withSpace = day.rows.filter(x => x.openNow > 0).length
+  const summary = none ? (day.finished ? closedWord : 'Sold out from now') : `${day.openNow} ${hoursFree} from now${showMoney && day.openValue > 0 ? ` · ${money(day.openValue, currency)} still to win` : ''}`
 
   // A ring showing how full this court is today (and, for owners, against what it could earn). On a phone it sits at the bottom of the card, where there is room.
   const ringEl = (c: CourtProp, cls: string) => {
@@ -234,9 +236,9 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
           return (
             <div className="mt-3 lg:mt-4" data-testid="map-title">
               <div data-testid="map-hot">
-                <span className="block font-black leading-none text-[52px] lg:text-[72px]" style={{ letterSpacing: '-0.05em', color: 'var(--text-primary)' }}>{hot ? money(day.openValue, currency) : takenBig ? money(takings, currency) : day.openNow}</span>
+                <span className="block font-black leading-none text-[52px] lg:text-[72px]" style={{ letterSpacing: '-0.05em', color: 'var(--text-primary)' }}>{hot ? money(day.openValue, currency) : takenBig ? money(takings, currency) : <>{day.openNow}<span className="text-[26px] lg:text-[34px] ml-2.5" style={{ letterSpacing: '-0.02em' }}>{hoursFree}</span></>}</span>
                 <span className="block text-[18px] lg:text-[20px] font-extrabold mt-1.5" data-testid="court-day-summary">
-                  {takenBig ? `taken of ${money(potential, currency)} possible` : none ? (day.finished ? closedWord : 'Sold out from now') : hot ? <>still to sell today <span className="text-[13px] lg:text-[14px] font-bold" style={{ color: soft }}>· {day.openNow} court-{day.openNow === 1 ? 'hour' : 'hours'} open</span></> : `court-${day.openNow === 1 ? 'hour' : 'hours'} open from now`}
+                  {takenBig ? `taken of ${money(potential, currency)} possible` : none ? (day.finished ? closedWord : 'Sold out from now') : hot ? <>still to sell today <span className="text-[13px] lg:text-[14px] font-bold" style={{ color: soft }}>· {day.openNow} {hoursFree}</span></> : courts.length > 1 ? `Book today - ${withSpace === 1 ? 'on 1 court' : `across ${withSpace} courts`}` : 'Book today'}
                 </span>
               </div>
               {goal && (() => {
@@ -272,7 +274,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
         )}
         <div className={`text-[13px] font-bold mt-2.5${isNow ? ' lg:hidden' : ''}`} style={{ color: soft }} data-testid="map-sub">
           {isNow
-            ? `${bookedPct !== null ? `${bookedPct}% of court-hours booked · ` : ''}${playing} ${playing === 1 ? 'court' : 'courts'} playing · ${free} free${stillToPlay > 0 ? ` · ${stillToPlay} still to play` : ''}`
+            ? `${bookedPct !== null ? `${bookedPct}% of hours booked · ` : ''}${playing} ${playing === 1 ? 'court' : 'courts'} playing · ${free} free${stillToPlay > 0 ? ` · ${stillToPlay} still to play` : ''}`
             : `${playing} of ${courts.length} courts booked at ${fmtMinutes(at)}${playing === courts.length ? ': your courts are full' : ''}`}
         </div>
         {!isNow && <div className="text-[13px] font-bold mt-3" style={{ color: day.openValue > 0 ? '#ffe566' : soft }} data-testid="court-day-summary">{summary}</div>}
@@ -284,7 +286,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
           <div className="hidden lg:grid grid-cols-3 gap-2.5" data-testid="map-tiles">
             {[
               { k: 'Bookings today', v: String(bookingsToday), b: bookingsToday > 0 || bookingsLastWeek > 0 ? <MoneyBubble kind="wait" size={11}>{comparison(bookingsToday - bookingsLastWeek, weekdayShort)}</MoneyBubble> : null },
-              { k: 'Court-hours booked', v: bookedPct !== null ? `${bookedPct}%` : '—', b: <MoneyBubble kind="wait" size={11}>{stillToPlay > 0 ? `${stillToPlay} still to play` : 'none left to play'}</MoneyBubble> },
+              { k: 'Hours booked', v: bookedPct !== null ? `${bookedPct}%` : '—', b: <MoneyBubble kind="wait" size={11}>{stillToPlay > 0 ? `${stillToPlay} still to play` : 'none left to play'}</MoneyBubble> },
               { k: 'Courts right now', v: `${playing} playing`, b: <MoneyBubble kind="none" size={11}>{free} free</MoneyBubble> },
             ].map(t => (
               <div key={t.k} className="rounded-2xl px-4 py-3.5" style={{ background: 'var(--board-cell)' }}>

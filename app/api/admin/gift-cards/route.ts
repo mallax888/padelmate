@@ -9,12 +9,12 @@ import { giftReport } from '@/lib/gift-cards'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const dayAt = (iso: string, slug: string) => venueClock(slug, new Date(iso).getTime()).date
 
-// Gift cards for the owner's Reports: sold and used in the period, and what is still owed as court time. Owners only:
-// front desk never sees money.
+// Gift cards for the owner's Reports: sold and used in the period, and what is still owed as court time. For
+// investors, and managers who see the money.
 export async function GET(request: Request) {
   const caller = await loadTeamCaller()
   if (!caller) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (caller.role !== 'admin') return NextResponse.json({ error: 'Investors only.' }, { status: 403 })
+  if (caller.role !== 'admin' && !(caller.role === 'staff' && caller.seesMoney)) return NextResponse.json({ error: 'The investor has not shared the takings with you.' }, { status: 403 })
   const url = new URL(request.url)
   const slug = url.searchParams.get('venueSlug') ?? ''
   const from = url.searchParams.get('from') ?? '', to = url.searchParams.get('to') ?? ''

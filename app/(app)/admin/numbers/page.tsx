@@ -14,12 +14,13 @@ import NumbersBoard from '@/components/admin/NumbersBoard'
 export const metadata = { title: 'Numbers' }
 export const dynamic = 'force-dynamic'
 
-// The club investor dashboard: for owners and investors only (the whole business, like Money's month view).
+// The club's numbers: everything for an investor; a manager who sees the money gets them without profit or payback.
 export default async function NumbersPage({ searchParams }: { searchParams?: { venue?: string; p?: string } }) {
   const caller = await loadTeamCaller()
   if (!caller || !isManagerRole(caller.role)) redirect('/')
   const mode = currentMode(caller.role)
-  if (moneyLevel(caller.role, mode, caller.seesMoney) !== 'full') redirect(homePathFor(mode))
+  const level = moneyLevel(caller.role, mode, caller.seesMoney)
+  if (level === 'none') redirect(homePathFor(mode))
   const admin = createAdminClient() as any
   const { data: courtRows } = await admin.from('courts').select('venue_slug').eq('is_active', true)
   const withCourts = new Set(((courtRows ?? []) as any[]).map(c => c.venue_slug as string))
@@ -27,6 +28,6 @@ export default async function NumbersPage({ searchParams }: { searchParams?: { v
   if (clubs.length === 0) redirect('/admin/welcome')
   const slug = await pickAdminClub(clubs.map(c => c.slug), { wanted: searchParams?.venue, managed: caller.reach.venueSlug, home: caller.homeVenueSlug })
   const period: NumbersPeriod = NUMBERS_PERIODS.some(p => p.key === searchParams?.p) ? (searchParams!.p as NumbersPeriod) : 'month'
-  const { numbers, budgetReady, setupReady } = await loadNumbers(admin, slug, period, Date.now())
-  return <NumbersBoard n={numbers} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currencyForVenueSlug(slug)} budgetReady={budgetReady} setupReady={setupReady} />
+  const { numbers, budgetReady, setupReady } = await loadNumbers(admin, slug, period, Date.now(), level === 'full')
+  return <NumbersBoard investor={level === 'full'} n={numbers} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currencyForVenueSlug(slug)} budgetReady={budgetReady} setupReady={setupReady} />
 }

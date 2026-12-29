@@ -1,6 +1,6 @@
 // Which "side" of the app a person is looking at, one main job each:
 //   Player  -- book, play, pay (everyone)
-//   Manager -- run the day: Today, Board, Bookings, Players. Never any money, even for an owner.
+//   Manager -- run the club: Today, Board, Bookings, Players, and the club's takings (never profit, costs or payouts).
 //   Owner   -- "is my club making money?": Your money, Reports, Prices, Team (owners only)
 // Owners switch Player · Manager · Owner, managers Player · Manager, players never see a switch.
 // Remembered in a cookie so the server sends people to the right home screen and draws
@@ -12,8 +12,8 @@ export type ViewMode = 'player' | 'manager' | 'owner'
 export const isManagerRole = (role: string | null | undefined): boolean => role === 'staff' || role === 'admin'
 
 // Two levels of manager. An Owner (role 'admin') sees everything. Front desk
-// (role 'staff') runs the day -- Today, Board, Bookings, Members, competitions --
-// but sees no money (revenue, reports, prices) and none of the club's settings.
+// (role 'staff') runs the club -- Today, Board, Bookings, Members, competitions -- and
+// sees its takings unless an investor turned that off (database 085). Never profit, costs or payouts.
 export const isOwnerRole = (role: string | null | undefined): boolean => role === 'admin'
 export const roleLabel = (role: string | null | undefined): string | null =>
   role === 'admin' ? 'Investor' : role === 'staff' ? 'Manager' : null
@@ -22,8 +22,9 @@ export const roleLabel = (role: string | null | undefined): string | null =>
 export const ADMIN_TABS = ['board', 'bookings', 'analytics', 'reports', 'members', 'courts', 'xero'] as const
 export type AdminTab = typeof ADMIN_TABS[number]
 export const FRONT_DESK_TABS: readonly AdminTab[] = ['board', 'bookings', 'members']
-export const canOpenTab = (role: string | null | undefined, tab: string): boolean =>
-  isOwnerRole(role) || (FRONT_DESK_TABS as readonly string[]).includes(tab)
+// A manager who sees the money also opens Busy times ('analytics') and Takings ('reports').
+export const MANAGER_MONEY_TABS: readonly AdminTab[] = ['board', 'bookings', 'analytics', 'reports', 'members']
+export const tabsFor = (level: MoneyLevel): readonly AdminTab[] => (level === 'full' ? ADMIN_TABS : level === 'manager' ? MANAGER_MONEY_TABS : FRONT_DESK_TABS)
 
 // An owner opens in Owner mode and a manager in Manager mode, unless they chose otherwise.
 // `locked` is the club/player split: a club account never goes to the player side.
@@ -41,13 +42,15 @@ export function modesFor(role: string | null | undefined, locked = false): ViewM
 }
 
 export const isClubMode = (mode: ViewMode | null | undefined): boolean => mode === 'manager' || mode === 'owner'
-// Money (takings, prices, payouts, amounts owed) shows only to an owner in Owner mode.
+// Everything about money (profit, costs, payouts, plans and prices to change) is an owner's, in Owner mode.
 export const seesMoney = (role: string | null | undefined, mode: ViewMode | null | undefined): boolean => isOwnerRole(role) && mode === 'owner'
-// The Money tab: 'full' for an owner in Owner mode (the whole business); 'today' for a manager the owner has let see
-// today's money (database 056: takings, how people paid, who owes; never costs, profit, payouts or prices); else none.
-export type MoneyLevel = 'full' | 'today' | 'none'
+// How much of the club's money someone is sent. 'full': an owner in Owner mode, the whole business. 'manager': takings,
+// budget, who owes, busy times and how the club is growing, never profit, running costs, payback, payouts or PadelTech's
+// fee. Every manager has it unless an investor turned it off (profiles.sees_money, on from the start since database 085),
+// and an owner in Manager mode sees just what a manager does. 'none': no amounts at all.
+export type MoneyLevel = 'full' | 'manager' | 'none'
 export const moneyLevel = (role: string | null | undefined, mode: ViewMode | null | undefined, managerMoney = false): MoneyLevel =>
-  isOwnerRole(role) && mode === 'owner' ? 'full' : role === 'staff' && mode === 'manager' && managerMoney ? 'today' : 'none'
+  isOwnerRole(role) && mode === 'owner' ? 'full' : mode === 'manager' && (isOwnerRole(role) || (role === 'staff' && managerMoney)) ? 'manager' : 'none'
 export const MODE_LABEL: Record<ViewMode, string> = { player: 'Player', manager: 'Manager', owner: 'Investor' }
 
 // What the switch offers: the three sides of the app, plus Admin for whoever runs PadelTech itself (platform admins

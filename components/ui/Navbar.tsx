@@ -148,7 +148,7 @@ const TAB_BAR_ITEMS = [
   { href: '/find-a-game', label: 'Play' },
 ]
 
-// Two club modes, one job each. Manager mode runs the day and never shows money; Owner mode answers
+// Two club modes, one job each. Manager mode runs the club, takings included; Owner mode answers
 // "is my club making money?" and holds the money and settings pages. Phone: four tabs plus More.
 // Shorter names for the bottom bar, where each tab is only as wide as a thumb.
 const BAR_NAME: Record<string, string> = { '/platform': 'Clubs', '/platform/numbers': 'Numbers', '/platform/launch': 'Launch' }
@@ -166,7 +166,7 @@ const MANAGER_TEAM_ITEM: ClubItem = { href: '/admin/team', label: 'Team', tab: n
 const STARTER_ITEM: ClubItem = { href: '/admin/starter', label: 'Starter pack', tab: null }
 // Ideas: managers see the five starter ideas and can suggest one to the owner (owners have Ideas in their tabs).
 const MANAGER_IDEAS_ITEM: ClubItem = { href: '/admin/suggestions', label: 'Ideas', tab: null }
-// A manager the owner lets see today's money gets Money in Players' place (Players moves under More).
+// A manager gets Money in Players' place (Players moves under More), unless an investor turned the money off for them.
 const MONEY_ITEM: ClubItem = { href: '/admin/money', label: 'Money', tab: null }
 const MANAGER_MONEY_TAB_ITEMS: ClubItem[] = [...MANAGER_TAB_ITEMS.slice(0, 3), MONEY_ITEM]
 // Owner mode: Money holds the reports (Reports, Analytics, Monthly report and Court earnings open from its Go deeper list).

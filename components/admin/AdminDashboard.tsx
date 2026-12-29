@@ -25,7 +25,7 @@ import type { OfferRow } from '@/lib/offers'
 import MemberPlanDialog from '@/components/admin/MemberPlanDialog'
 import { effectivePlans, planOf, tierLabel, type PlanRow } from '@/lib/plan-rules'
 import RegularsSummaryCard from '@/components/admin/RegularsSummaryCard'
-import { ADMIN_TABS, FRONT_DESK_TABS } from '@/lib/view-mode'
+import { ADMIN_TABS, tabsFor, type MoneyLevel } from '@/lib/view-mode'
 import { fromMinutes, toMinutes, weekBounds, type WeekHours } from '@/lib/venue-hours'
 import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import type { UnpaidShareRow } from '@/lib/money-demand'
@@ -103,6 +103,7 @@ export default function AdminDashboard({
   managedVenueSlug,
   managedCountry,
   canSeeMoney = true,
+  level = canSeeMoney ? 'full' : 'none',
   creditTransactions,
   reportSplits = [],
   reportBookings = [],
@@ -128,6 +129,8 @@ export default function AdminDashboard({
   managedCountry?: string | null
   // Owners see money and settings; front desk does not (see lib/view-mode.ts).
   canSeeMoney?: boolean
+  // Which tabs open: a manager who sees the money also gets Busy times and Takings.
+  level?: MoneyLevel
   creditTransactions: FinancialCreditTx[]
   reportSplits?: { booking_id: string; user_id: string | null }[]
   // About 190 days of this owner's bookings with who and what, for the Reports tab (see lib/report-rules.ts).
@@ -159,7 +162,7 @@ export default function AdminDashboard({
   const [tab, setTabState] = useState<AdminTab>(initialTab ?? 'board')
   // Keep the address in step with the tab so the manager navigation can show
   // which one is open (history.replaceState is understood by the Next.js router).
-  const allowedTabs: readonly AdminTab[] = canSeeMoney ? ADMIN_TABS : FRONT_DESK_TABS
+  const allowedTabs: readonly AdminTab[] = tabsFor(level)
   // The bottom bar on a phone links to /admin?tab=..., which changes the address but not this page's own
   // state, so the page now follows the address too. Without this the bar said Bookings while the page
   // still showed Analytics.
@@ -501,7 +504,7 @@ export default function AdminDashboard({
         </div>
       )}
 
-      {moneyPage && canSeeMoney && (
+      {moneyPage && level !== 'none' && (
         <ClubReports page={tab === 'analytics' ? 'busy' : 'takings'} onPage={p => setTab(p === 'busy' ? 'analytics' : 'reports')} today={today}
           picker={!managedVenueSlug && venuesForTab.length > 1 ? picker : null} clubName={activeVenue ? getVenue(activeVenue).name : 'Your club'}
           busy={{ venueSlug: activeVenue, week: activeWeek, courts: venueCourts as any, members: (members as any[]).filter(m => m.home_venue_slug === activeVenue), history: reportBookings.filter((b: any) => venueCourtIds.has(b.court_id)) as any, splits: reportSplits,

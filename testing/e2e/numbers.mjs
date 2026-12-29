@@ -43,10 +43,12 @@ ok('…and Numbers compares revenue with it', /(ahead of|behind) budget/.test(aw
 ok('Budget: a bad amount is refused', (await op.evaluate(async c => (await fetch('/api/admin/budget', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c, budget: { '2027-13': 5 } }) })).status, CLUB)) === 400)
 
 // Investors only
+sql(`update profiles set sees_money = false where email = 'desk@test.nz'`)
 const d = await open(b, 'desk')
 await d.page.goto(`${BASE}/admin/numbers?venue=${CLUB}`); await d.page.waitForURL(u => !/\/admin\/numbers/.test(String(u)), { timeout: 15000 }).catch(() => {})
-ok('A manager is sent away from Numbers (and sees none of it)', !/\/admin\/numbers/.test(d.page.url()) && await d.page.locator('[data-testid=numbers]').count() === 0, d.page.url())
-ok('…and the numbers API refuses a manager', (await d.page.evaluate(async c => (await fetch(`/api/admin/numbers?venue=${c}`)).status, CLUB)) === 403)
+ok('A manager with the money off is sent away from Numbers (and sees none of it)', !/\/admin\/numbers/.test(d.page.url()) && await d.page.locator('[data-testid=numbers]').count() === 0, d.page.url())
+ok('…and the numbers API refuses them', (await d.page.evaluate(async c => (await fetch(`/api/admin/numbers?venue=${c}`)).status, CLUB)) === 403)
+sql(`update profiles set sees_money = true where email = 'desk@test.nz'`)
 ok('…and a manager cannot set the budget', (await d.page.evaluate(async c => (await fetch('/api/admin/budget', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: c, budget: {} }) })).status, CLUB)) === 403)
 const a = await open(b, 'alice')
 ok('A player gets nothing', (await a.page.evaluate(async c => (await fetch(`/api/admin/numbers?venue=${c}`)).status, CLUB)) >= 401)

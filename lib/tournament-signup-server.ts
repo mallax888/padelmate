@@ -50,7 +50,7 @@ export type SignupView = {
   status: string; cancelledReason: string | null
 }
 
-export async function signupView(admin: any, tid: string, viewerId: string | null, manage: boolean, nowMs = Date.now()): Promise<SignupView | null> {
+export async function signupView(admin: any, tid: string, viewerId: string | null, manage: boolean, nowMs = Date.now(), /** false: a manager who doesn't see the money. */ money = true): Promise<SignupView | null> {
   if (!isId(tid)) return null
   const L = await load(admin, tid)
   if (!L) return null
@@ -82,10 +82,10 @@ export async function signupView(admin: any, tid: string, viewerId: string | nul
   }
   if (manage) {
     view.entries = entries.filter(e => ['paying', 'paid', 'waiting', 'offered'].includes(e.status) && (e.status !== 'paying' || nowMs - Date.parse(e.created_at) < PAY_HOLD_MINUTES * 60000))
-      .map(e => ({ id: e.id, name: ((prof.get(e.user_id)?.full_name ?? first(prof.get(e.user_id))) as string), status: e.status, amount: e.amount_cents ? formatPrice(e.amount_cents / 100, cur) : null, created: e.created_at }))
+      .map(e => ({ id: e.id, name: ((prof.get(e.user_id)?.full_name ?? first(prof.get(e.user_id))) as string), status: e.status, amount: money && e.amount_cents ? formatPrice(e.amount_cents / 100, cur) : null, created: e.created_at }))
     const paidUsers = new Set(entries.filter(e => e.status === 'paid').map(e => e.user_id))
     view.desk = L.rosterRows.filter(r => !r.player_id || !paidUsers.has(r.player_id)).map(r => (r.player_id ? (prof.get(r.player_id)?.full_name ?? nameOf(r)) : (r.guest_name ?? 'Guest')))
-    view.takenMoney = formatPrice(entries.filter(e => e.status === 'paid').reduce((s, e) => s + (e.amount_cents ?? 0), 0) / 100, cur)
+    if (money) view.takenMoney = formatPrice(entries.filter(e => e.status === 'paid').reduce((s, e) => s + (e.amount_cents ?? 0), 0) / 100, cur)
   }
   return view
 }

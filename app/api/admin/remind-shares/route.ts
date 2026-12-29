@@ -13,7 +13,7 @@ import { shareText, shortWhen } from '@/lib/sms'
 import { stopUrl, textPlayer } from '@/lib/sms-server'
 
 // "Remind both": the club nudges the friend who owes a share and the organiser who
-// booked, in one tap. Owners, and managers the owner lets see today's money (it sits next to the money). A push plus a bell
+// booked, in one tap. Owners, and managers who see the money (it sits next to the money). A push plus a bell
 // message each; it never changes the booking or the share.
 export async function POST(request: Request) {
   const caller = await loadTeamCaller()

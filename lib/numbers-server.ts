@@ -7,7 +7,7 @@ import { loadCostsFor } from '@/lib/running-costs-server'
 import { loadStatement } from '@/lib/fee-statement-server'
 import { loadPlanRows, planStats } from '@/lib/club-plans'
 import { effectivePlans } from '@/lib/plan-rules'
-import { addMonths, computeNumbers, monthOf, spansFor, type Dated, type NBooking, type NSplit, type Numbers, type NumbersPeriod } from '@/lib/numbers'
+import { addMonths, computeNumbers, forManager, monthOf, spansFor, type Dated, type NBooking, type NSplit, type Numbers, type NumbersPeriod } from '@/lib/numbers'
 import { allRows } from '@/lib/paged'
 
 const PAGE = 1000
@@ -53,16 +53,22 @@ export async function loadSetup(admin: any, slug: string): Promise<{ cost: numbe
   return cost > 0 ? { cost, before: Number(data?.profit_before) || 0 } : null
 }
 
-export async function loadNumbers(admin: any, slug: string, period: NumbersPeriod, nowMs: number): Promise<{ numbers: Numbers; hasCourts: boolean; budgetReady: boolean; setupReady: boolean }> {
+// What the club's paid memberships bring in each month now.
+export async function memberIncome(admin: any, slug: string, nowMs: number): Promise<number> {
+  try { return (await planStats(admin, slug, effectivePlans(await loadPlanRows(admin, [slug]), slug), nowMs)).income } catch { return 0 }
+}
+
+// `investor` false (a manager): the running costs, set-up cost and fees are never even read, and the answer has no profit in it.
+export async function loadNumbers(admin: any, slug: string, period: NumbersPeriod, nowMs: number, investor = true): Promise<{ numbers: Numbers; hasCourts: boolean; budgetReady: boolean; setupReady: boolean }> {
   const today = venueClock(slug, nowMs).date
   const { now } = spansFor(period, today)
-  const setup = await loadSetup(admin, slug).catch(() => undefined)
+  const setup = investor ? await loadSetup(admin, slug).catch(() => undefined) : undefined
   // Paying back the club counts every month since the club joined, so look further back when a set-up cost is set.
   const from = `${addMonths(monthOf(today), setup ? -36 : -15)}-01`
   const { data: courtRows } = await admin.from('courts').select('id, name').eq('venue_slug', slug).eq('is_active', true).order('name')
   const courts = ((courtRows ?? []) as any[]).map(c => ({ id: c.id as string, name: c.name as string }))
   const [settings, bookings, costs, budget] = await Promise.all([
-    loadVenueSettings(admin), bookingsFor(admin, courts.map(c => c.id), from, today), loadCostsFor(admin, [slug]).catch(() => null), loadBudget(admin, slug).catch(() => null),
+    loadVenueSettings(admin), bookingsFor(admin, courts.map(c => c.id), from, today), investor ? loadCostsFor(admin, [slug]).catch(() => null) : Promise.resolve(null), loadBudget(admin, slug).catch(() => null),
   ])
   const splits = await splitsFor(admin, bookings.filter(b => b.status !== 'cancelled').map(b => b.id))
 
@@ -96,7 +102,7 @@ export async function loadNumbers(admin: any, slug: string, period: NumbersPerio
   // PadelTech and card fees, month by month
   const fees: Record<string, number> = {}
   const feeMonths = new Set<string>()
-  for (let m = monthOf(now.from); m <= monthOf(now.to); m = addMonths(m, 1)) feeMonths.add(m)
+  if (investor) for (let m = monthOf(now.from); m <= monthOf(now.to); m = addMonths(m, 1)) feeMonths.add(m)
   if (setup) {
     const first = bookings.filter(b => b.status !== 'cancelled').map(b => b.date).sort()[0]
     if (first) for (let m = monthOf(first); m <= monthOf(today); m = addMonths(m, 1)) feeMonths.add(m)
@@ -109,5 +115,5 @@ export async function loadNumbers(admin: any, slug: string, period: NumbersPerio
     today, period, courts, week: weekFor(settings, slug), bookings, splits, memberIncomeMonthly, entries, hire,
     monthlyCosts: costs?.[slug]?.monthly ?? null, fees, budget: budget ?? {}, members, setup: setup ?? null,
   })
-  return { numbers, hasCourts: courts.length > 0, budgetReady: budget !== null, setupReady: setup !== undefined }
+  return { numbers: investor ? numbers : forManager(numbers), hasCourts: courts.length > 0, budgetReady: budget !== null, setupReady: setup !== undefined }
 }

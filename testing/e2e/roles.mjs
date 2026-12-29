@@ -1,5 +1,5 @@
-// Player · Manager · Owner. Owners open on "Your money" and switch between all three; in Manager mode nobody sees a
-// dollar figure, owners included; managers switch Player · Manager only and never reach Your money; players never
+// Player · Manager · Owner. Owners open on "Your money" and switch between all three; in Manager mode the
+// daily pages show no dollar figure, owners included; managers switch Player · Manager only and see the takings but never the profit; players never
 // see a switch. The answer to "Is the club making money?" follows the club's running costs.
 import { execSync } from 'node:child_process'
 import { chromium, open, visit, ok, done } from './kit.mjs'
@@ -37,7 +37,7 @@ ok('Huge costs: Not yet', await p.locator('[data-testid=money-answer]').getAttri
 sql(`delete from club_running_costs where venue_slug = '${CLUB}'`)
 sql(`delete from bookings where notes = 'roles-test'`)
 
-// Owner switches to Manager: no money anywhere they can go
+// Owner switches to Manager: the pages for running the day carry no money
 await p.locator('aside [data-testid=view-card]').click(); await p.locator('aside [data-testid=view-manager]').click(); await p.waitForURL(/\/admin\/today/)
 ok('Owner → Manager opens Today', p.url().includes('/admin/today'))
 for (const path of ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/players']) {
@@ -46,7 +46,9 @@ for (const path of ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '
   ok(`Owner in Manager mode ${path}: no dollar figures`, !r.broken && m.length === 0, m.slice(0, 5).join(', '))
 }
 await visit(p, `/admin?tab=reports&venue=${CLUB}`)
-ok('Owner in Manager mode: Reports sends them back to Today', p.url().includes('/admin/today'), p.url())
+ok('Owner in Manager mode: Takings opens, as it does for a manager', await p.locator('[data-testid=takings-tab]').count() === 1, p.url())
+await visit(p, `/admin?tab=xero&venue=${CLUB}`)
+ok('Owner in Manager mode: Xero sends them back to Today', p.url().includes('/admin/today'), p.url())
 await p.locator('aside [data-testid=view-card]').click(); await p.locator('aside [data-testid=view-owner]').click(); await p.waitForURL(/\/admin\/money/)
 ok('Manager → Owner opens Money again', p.url().includes('/admin/money'))
 
@@ -81,4 +83,5 @@ ok('Player sees no switch', await a.page.locator('[data-testid^=view-]').count()
 await visit(a.page, '/admin/money')
 ok('Player is sent away from Money', !a.page.url().includes('/admin') && await a.page.locator('[data-testid=money-tab]').count() === 0, a.page.url())
 
+sql(`update profiles set sees_money = true where email = 'desk@test.nz'`)
 await done(b)
