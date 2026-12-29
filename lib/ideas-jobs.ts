@@ -17,6 +17,7 @@ import { newGiftCode } from '@/lib/gift-cards'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import { addDays, clock, DAY_PLURAL, ideaRunning, weeklyCandidates, LAST_MINUTE_HOURS, type ClubIdea } from '@/lib/ideas'
 import { loadClubIdeas } from '@/lib/ideas-server'
+import { allRows } from '@/lib/paged'
 
 const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const MAX_TOLD = 300
@@ -78,8 +79,8 @@ async function weeklyNotes(admin: any, idea: ClubIdea, today: string): Promise<n
   const { data: courts } = await admin.from('courts').select('id').eq('venue_slug', slug)
   const ids = ((courts ?? []) as any[]).map(c => c.id as string)
   if (!ids.length) return 0
-  const { data: rows } = await admin.from('bookings').select('user_id, date, start_time, status, regular_id').in('court_id', ids)
-    .gte('date', addDays(today, -56)).lt('date', today)
+  const { data: rows } = await allRows(admin.from('bookings').select('user_id, date, start_time, status, regular_id').in('court_id', ids)
+    .gte('date', addDays(today, -56)).lt('date', today))
   const { data: regs } = await admin.from('regulars').select('user_id, start_time, start_date').eq('venue_slug', slug).eq('status', 'active')
   const has = new Set(((regs ?? []) as any[]).map(r => `${r.user_id}|${new Date(r.start_date + 'T12:00:00Z').getUTCDay()}|${String(r.start_time).slice(0, 5)}`))
   const club = getVenue(slug).name

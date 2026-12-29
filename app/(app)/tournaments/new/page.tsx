@@ -8,6 +8,7 @@ import { venueClock } from '@/lib/today'
 import { formatsReady } from '@/lib/tournament-server'
 import NewTournamentForm from '@/components/tournaments/NewTournamentForm'
 import { FLOW_FRAME } from '@/lib/flow-frame'
+import { allRows } from '@/lib/paged'
 
 export const metadata = { title: 'New tournament' }
 
@@ -19,11 +20,11 @@ export default async function NewTournamentPage({ searchParams }: { searchParams
   const venueSlugs = VENUES.filter(v => covers(caller.reach, { kind: 'club', venueSlug: v.slug })).map(v => v.slug)
 
   const supabase = createServerClient()
-  const { data: players } = await supabase
+  const { data: players } = await allRows(supabase
     .from('profiles')
     .select('id, full_name, nickname')
     .not('role', 'eq', 'staff')
-    .order('full_name', { ascending: true })
+    .order('full_name', { ascending: true }))
 
   // the club they usually work in comes pre-selected
   const myClub = [caller.reach.venueSlug, caller.homeVenueSlug].find(s => s && venueSlugs.includes(s)) ?? ''

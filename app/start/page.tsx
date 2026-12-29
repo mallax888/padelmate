@@ -13,6 +13,7 @@ import { fmtClock } from '@/lib/clock'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import { computeMoneyTab, rangesFor, type TabBooking } from '@/lib/money-tab'
 import CoverPicker from '@/components/cover/CoverPicker'
+import { allRows } from '@/lib/paged'
 
 export const metadata = { title: 'Welcome' }
 export const dynamic = 'force-dynamic'
@@ -52,9 +53,9 @@ export default async function StartPage() {
       lines.manager = `Today · ${count ?? 0} ${count === 1 ? 'game' : 'games'}`
       if (isOwnerRole(caller.role)) {
         const { range } = rangesFor('week', today)
-        const { data: rows } = await admin.from('bookings')
+        const { data: rows } = await allRows(admin.from('bookings')
           .select('id, date, status, price_nzd, payment_method, refund_cents, start_time, end_time, coach_id, regular_id, offer_id, notes, user_id')
-          .in('court_id', ids).gte('date', range.from).lte('date', today).in('status', ['confirmed', 'completed']).limit(5000)
+          .in('court_id', ids).gte('date', range.from).lte('date', today).in('status', ['confirmed', 'completed']))
         const tab = computeMoneyTab({ period: 'week', today, bookings: (rows ?? []) as TabBooking[], openPlay: new Set(), viaLink: new Set(), capacity: {}, monthlyCosts: null })
         lines.owner = `This week · ${formatPrice(tab.money, currencyForVenueSlug(club))}`
       }

@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getVenue } from '@/lib/venues'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { formatDate } from '@/lib/utils'
+import { allRows } from '@/lib/paged'
 import {
   defaultPlans, effectivePlans, isBuiltIn, monthlyIncome, slugKey, validateGrantEnd, validatePlanInput,
   type Plan, type PlanInput, type PlanRow,
@@ -149,16 +150,18 @@ export type PlanStats = { counts: Record<string, number>; granted: Record<string
 // the plans bring in each month, and what member discounts gave away in 30 days.
 export async function planStats(admin: Admin, venueSlug: string, plans: Plan[], nowMs: number = Date.now()): Promise<PlanStats> {
   const db: any = admin
-  const { data: members } = await db.from('profiles').select('id, membership_tier').eq('home_venue_slug', venueSlug).limit(5000)
+  const { data: members } = await allRows(db.from('profiles').select('id, membership_tier').eq('home_venue_slug', venueSlug))
   const counts: Record<string, number> = {}
   for (const m of (members ?? []) as any[]) counts[m.membership_tier ?? 'casual'] = (counts[m.membership_tier ?? 'casual'] ?? 0) + 1
   const ids = ((members ?? []) as any[]).map(m => m.id as string)
 
   const granted: Record<string, number> = {}
   if (ids.length > 0) {
-    const { data: subs } = await db.from('membership_subscriptions').select('user_id, tier, granted_by').eq('status', 'active').in('user_id', ids)
+    // In parts: a few hundred ids at once would make the address too long to send.
+    const subs: any[] = []
+    for (let k = 0; k < ids.length; k += 150) subs.push(...((await db.from('membership_subscriptions').select('user_id, tier, granted_by').eq('status', 'active').in('user_id', ids.slice(k, k + 150))).data ?? []))
     const seen = new Set<string>()
-    for (const s of (subs ?? []) as any[]) {
+    for (const s of subs) {
       if (!s.granted_by || seen.has(s.user_id)) continue
       seen.add(s.user_id)
       granted[s.tier] = (granted[s.tier] ?? 0) + 1
@@ -170,7 +173,7 @@ export async function planStats(admin: Admin, venueSlug: string, plans: Plan[], 
   const courtIds = ((courts ?? []) as any[]).map(c => c.id as string)
   if (courtIds.length > 0) {
     const since = new Date(nowMs - 30 * 86400000).toISOString().slice(0, 10)
-    const { data: bs } = await db.from('bookings').select('price_nzd, discount_applied, status').in('court_id', courtIds).gte('date', since).gt('discount_applied', 0).in('status', ['confirmed', 'completed'])
+    const { data: bs } = await allRows(db.from('bookings').select('price_nzd, discount_applied, status').in('court_id', courtIds).gte('date', since).gt('discount_applied', 0).in('status', ['confirmed', 'completed']))
     for (const b of (bs ?? []) as any[]) {
       const d = Number(b.discount_applied) || 0
       if (d > 0 && d < 1) givenAway += (Number(b.price_nzd) || 0) * d / (1 - d)

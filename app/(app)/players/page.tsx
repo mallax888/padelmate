@@ -19,6 +19,7 @@ import { loadPlanRows } from '@/lib/club-plans'
 import { contactsAvailable, loadContacts } from '@/lib/contacts-server'
 import { contactSummary, type Contact, type ContactSummary } from '@/lib/contact-rules'
 import { gamesPlayed } from '@/lib/games-played-server'
+import { allRows } from '@/lib/paged'
 
 export const metadata = { title: 'Players' }
 
@@ -32,10 +33,10 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
 
   let players: any[] = []
   try {
-    const { data, error } = await supabase
+    const { data, error } = await allRows(supabase
       .from('profiles')
       .select('id, full_name, nickname, member_number, skill_level, skill_rating, membership_tier, ranking_points, wins, losses, role, home_venue_slug, avatar_url')
-      .order('member_number', { ascending: true })
+      .order('member_number', { ascending: true }))
 
     if (!error && data) {
       players = (data as any[]).filter((p: any) => {

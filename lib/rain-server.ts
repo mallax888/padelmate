@@ -8,6 +8,7 @@ import { sendPushToUser } from '@/lib/push'
 import { postUpdate } from '@/lib/chat-server'
 import { fetchForecast, type WxDay } from '@/lib/weather-server'
 import { RAIN_ALERT, alertDue, dryDay, gameRain } from '@/lib/rain'
+import { allRows } from '@/lib/paged'
 
 export type RainBooking = {
   id: string; user_id: string | null; court_id: string; date: string; start_time: string; end_time?: string | null
@@ -93,11 +94,12 @@ export async function rainJobs(admin: any): Promise<number | null> {
   const today = new Date()
   const from = new Date(today.getTime() - 86400000).toISOString().slice(0, 10)
   const to = new Date(today.getTime() + 3 * 86400000).toISOString().slice(0, 10)
-  const { data: rows } = await admin.from('bookings').select(RAIN_BOOKING_COLS).eq('status', 'confirmed').not('user_id', 'is', null).gte('date', from).lte('date', to)
+  const { data: rows } = await allRows(admin.from('bookings').select(RAIN_BOOKING_COLS).eq('status', 'confirmed').not('user_id', 'is', null).gte('date', from).lte('date', to))
   const outdoor = ((rows ?? []) as RainBooking[]).filter(b => b.courts?.is_indoor === false)
   if (!outdoor.length) return 0
-  const { data: sent } = await admin.from('rain_alerts').select('booking_id, first_sent_at, second_sent_at, choice').in('booking_id', outdoor.map(b => b.id))
-  const state = new Map(((sent ?? []) as any[]).map(r => [r.booking_id, r]))
+  const sent: any[] = [] // in parts: a few hundred ids at once would make the address too long to send
+  for (let k = 0; k < outdoor.length; k += 150) sent.push(...((await admin.from('rain_alerts').select('booking_id, first_sent_at, second_sent_at, choice').in('booking_id', outdoor.slice(k, k + 150).map(b => b.id))).data ?? []))
+  const state = new Map(sent.map(r => [r.booking_id, r]))
   const forecast = forecastCache()
   let count = 0
   for (const b of outdoor) {

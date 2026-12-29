@@ -11,6 +11,7 @@ import { venueClock } from '@/lib/today'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { formatName } from '@/lib/tournament-formats'
 import { DEFAULT_SIGNUP } from '@/lib/tournament-signup'
+import { allRows } from '@/lib/paged'
 
 export const metadata = { title: 'Tournament' }
 
@@ -35,7 +36,7 @@ export default async function TournamentPage({ params }: { params: { id: string 
   // Staff can change a tournament only at the clubs they look after.
   const canManage = !!caller && canManageTournament(caller, tournament)
   const { data: allPlayers } = canManage
-    ? await supabase.from('profiles').select('id, full_name, nickname').not('role', 'eq', 'staff').order('full_name', { ascending: true })
+    ? await allRows(supabase.from('profiles').select('id, full_name, nickname').not('role', 'eq', 'staff').order('full_name', { ascending: true }))
     : { data: [] as { id: string; full_name: string | null; nickname: string | null }[] }
 
   // Sign-ups (database 075): players join and pay here; the club team sees the entries.

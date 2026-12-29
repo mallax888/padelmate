@@ -19,6 +19,7 @@ import { loadOfferRows } from '@/lib/offers'
 import { loadPlanRows } from '@/lib/club-plans'
 import { loadCostsFor } from '@/lib/running-costs-server'
 import { syncClubs } from '@/lib/clubs-sync'
+import { allRows } from '@/lib/paged'
 
 export const metadata = { title: 'Club dashboard' }
 
@@ -185,15 +186,15 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   extrasP.catch(() => {})
 
   const [{ data: bookings }, { data: members }, { data: courts }, { data: analyticsBookings }, { data: courtPerfRows }, { data: creditTxRows }, { data: openMatchRows }, { data: unpaidShareRows }, { data: reportRows }] = await Promise.all([
-    bookingsQuery,
-    membersQuery,
+    allRows(bookingsQuery), // sorted by date, so without every page a busy club's newest games would be the ones missing
+    allRows(membersQuery),
     courtsQuery,
-    analyticsBookingsQuery,
-    courtPerfQuery,
-    creditTxQuery,
-    openMatchesQuery,
+    allRows(analyticsBookingsQuery),
+    allRows(courtPerfQuery),
+    allRows(creditTxQuery),
+    allRows(openMatchesQuery),
     unpaidSharesQ,
-    isOwner ? reportQuery : Promise.resolve({ data: [] as any[] }),
+    isOwner ? allRows(reportQuery) : Promise.resolve({ data: [] as any[] }),
   ])
 
   const unpaidShares = isOwner ? mapUnpaidShares(unpaidShareRows) : []

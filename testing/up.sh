@@ -32,6 +32,7 @@ db-schemas = "public"
 db-anon-role = "anon"
 jwt-secret = "test-secret-test-secret-test-secret-123456"
 server-port = 3001
+db-max-rows = 1000
 CONF
 (setsid nohup /tmp/postgrest /tmp/padelmate-pgrst.conf > /tmp/padelmate-pgrst.log 2>&1 &)
 (setsid nohup node "$T/stub.mjs" > /tmp/padelmate-stub.log 2>&1 &)

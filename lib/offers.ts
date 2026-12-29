@@ -14,6 +14,7 @@ import { loadPriceTests } from '@/lib/price-tests-server'
 import { formatDate } from '@/lib/utils'
 import { sendPushToUser } from '@/lib/push'
 import { overlaps, toMin, hhmm } from '@/lib/waitlist-rules'
+import { allRows } from '@/lib/paged'
 import {
   estimateOffer, MAX_ACTIVE_PER_CLUB, MAX_RECIPIENTS, offerClosesAt, offersOverlap, PAST_PLAYER_DAYS, summariseOffer, validateOfferInput,
   type OfferLite, type OfferResults,
@@ -49,15 +50,15 @@ async function venueCourts(db: any, slug: string) {
 // Players who booked at this club recently (not blocks), who haven't a booking in the window.
 export async function pastPlayerIds(db: any, courtIds: string[], nowMs: number): Promise<string[]> {
   if (courtIds.length === 0) return []
-  const { data } = await db.from('bookings').select('user_id, date, status').in('court_id', courtIds).in('status', ['confirmed', 'completed'])
   const since = isoDaysAgo(nowMs, PAST_PLAYER_DAYS)
+  const { data } = await allRows(db.from('bookings').select('user_id, date, status').in('court_id', courtIds).in('status', ['confirmed', 'completed']).gte('date', since))
   return Array.from(new Set(((data ?? []) as any[]).filter(b => b.user_id && b.date >= since).map(b => b.user_id as string)))
 }
 
 export async function homeClubIds(db: any, slug: string): Promise<string[]> {
   let homeQ = db.from('profiles').select('id').eq('home_venue_slug', slug)
   if (splitOn()) homeQ = homeQ.eq('role', 'member') // club accounts do not get player offers
-  const { data } = await homeQ
+  const { data } = await allRows(homeQ)
   return ((data ?? []) as any[]).map(p => p.id as string)
 }
 
@@ -178,7 +179,7 @@ export async function loadOfferRows(admin: Admin, venueSlugs: string[] | null, n
   if (error || !data) return tableMissing(error) ? null : []
   const offers = data as any[]
   if (offers.length === 0) return []
-  const { data: made } = await db.from('bookings').select('offer_id, price_nzd, user_id, status').in('offer_id', offers.map(o => o.id)).eq('status', 'confirmed')
+  const { data: made } = await allRows(db.from('bookings').select('offer_id, price_nzd, user_id, status').in('offer_id', offers.map(o => o.id)).eq('status', 'confirmed'))
   const rows: OfferRow[] = []
   for (const o of offers) {
     const mine = ((made ?? []) as any[]).filter(b => b.offer_id === o.id)

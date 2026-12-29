@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/utils'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { sendPushToUser } from '@/lib/push'
 import { isMissingTable } from '@/lib/venue-settings'
+import { allRows } from '@/lib/paged'
 import {
   aggregateDemand, hhmm, isSlotFull, overlaps, toMin, waitsWorthChecking, DEMAND_DAYS,
   type DemandBooking, type WaitDemand, type WaitRow,
@@ -95,9 +96,9 @@ export async function notifyWaitlistForBookings(admin: SupabaseClient<any>, book
 // the count needs to know that two waits are the same person, not who they are.
 export type WaitingNow = { slug: string; date: string; who: number }[]
 export async function loadWaitingNow(admin: SupabaseClient<any>, venueSlugs: string[] | null, nowMs: number = Date.now()): Promise<WaitingNow> {
-  let q = (admin as any).from('waitlist').select('venue_slug, date, user_id').eq('status', 'waiting').gte('date', new Date(nowMs - 24 * 3600 * 1000).toISOString().slice(0, 10)).limit(5000)
+  let q = (admin as any).from('waitlist').select('venue_slug, date, user_id').eq('status', 'waiting').gte('date', new Date(nowMs - 24 * 3600 * 1000).toISOString().slice(0, 10))
   if (venueSlugs) q = q.in('venue_slug', venueSlugs)
-  const { data, error } = await q
+  const { data, error } = await allRows(q)
   if (error) return []
   const ids = new Map<string, number>()
   return ((data ?? []) as any[]).map(w => ({ slug: w.venue_slug, date: w.date, who: ids.get(w.user_id) ?? (ids.set(w.user_id, ids.size + 1), ids.size) }))
@@ -108,9 +109,9 @@ export async function loadWaitingNow(admin: SupabaseClient<any>, venueSlugs: str
 export async function loadWaitlistDemand(admin: SupabaseClient<any>, venueSlugs: string[] | null, nowMs: number = Date.now()): Promise<Record<string, WaitDemand> | null> {
   const db: any = admin
   const since = new Date(nowMs - DEMAND_DAYS * 24 * 3600 * 1000).toISOString()
-  let q = db.from('waitlist').select('*').gte('created_at', since).limit(5000)
+  let q = db.from('waitlist').select('*').gte('created_at', since)
   if (venueSlugs) q = q.in('venue_slug', venueSlugs)
-  const { data, error } = await q
+  const { data, error } = await allRows(q)
   if (isMissingTable(error) || error?.code === '42P01' || error?.code === 'PGRST205' || /waitlist/.test(String(error?.message ?? ''))) return null
   if (error) return null
   const waits = (data ?? []) as WaitRow[]

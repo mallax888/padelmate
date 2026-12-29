@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { playerGameList } from '@/lib/games-played-server'
 import { isDeleted } from '@/lib/deleted'
 import { formatDate } from '@/lib/utils'
+import { allRows } from '@/lib/paged'
 
 export const metadata = { title: 'Record a match' }
 
@@ -19,11 +20,11 @@ export default async function RecordMatchPage({
   const { data: { session } } = await supabase.auth.getSession()
   const userId = session!.user.id
 
-  const { data: players } = await supabase
+  const { data: players } = await allRows(supabase
     .from('profiles')
     .select('id, full_name, nickname, avatar_url')
     .not('role', 'eq', 'staff')
-    .order('full_name', { ascending: true })
+    .order('full_name', { ascending: true }))
 
   // Arriving from "Record the result" on a past booking. Who played is already
   // known -- the organiser plus whoever took a seat -- so there is no reason to
