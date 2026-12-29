@@ -3,8 +3,8 @@ import { cookies } from 'next/headers'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
-import { splitOn } from '@/lib/club-access'
-import { VIEW_COOKIE, homePathFor, isOwnerRole, modesFor, resolveViewMode, type ViewMode } from '@/lib/view-mode'
+import { isPlatformAdmin, splitOn } from '@/lib/club-access'
+import { ADMIN_HOME, VIEW_COOKIE, homePathFor, isAdminView, isOwnerRole, modesFor, resolveViewMode, type ViewMode } from '@/lib/view-mode'
 import { COVER_SKIP_COOKIE } from '@/lib/cover'
 import { VENUES } from '@/lib/venues'
 import { covers } from '@/lib/team'
@@ -61,6 +61,9 @@ export default async function StartPage() {
       }
     }
   }
-  const name = (caller.name ?? '').split(' ')[0] || null
-  return <CoverPicker modes={modes} lines={lines} name={name} skip={cookies().get(COVER_SKIP_COOKIE)?.value === '1'} />
+  // Back goes to the side they were last on (or their own side, the first time), so this page is never a dead end.
+  const remembered = cookies().get(VIEW_COOKIE)?.value
+  const was = resolveViewMode(caller.role, remembered, splitOn())
+  const back = isAdminView(remembered, isPlatformAdmin(caller)) ? ADMIN_HOME : homePathFor(was)
+  return <CoverPicker modes={modes} lines={lines} me={{ id: caller.id, name: caller.name }} back={back} last={remembered === was ? was : null} skip={cookies().get(COVER_SKIP_COOKIE)?.value === '1'} />
 }
