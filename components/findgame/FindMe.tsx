@@ -221,7 +221,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
           <span className="min-w-0">
             <span className="block text-[16px] font-black leading-tight">{busy ? 'One moment\u2026' : editing ? 'Save my times' : 'Find me a game'}</span>
             <span className="block text-[12.5px] font-extrabold truncate" style={{ opacity: ready ? 0.75 : 1 }} data-testid="fmg-summary">
-              {count ? `${count} ${count === 1 ? 'time' : 'times'}` : 'Tap a time above'} · {venues.length} {venues.length === 1 ? 'club' : 'clubs'} · {kind === 'friendly' ? 'Friendly' : 'Competitive'}
+              {count ? `${count} ${count === 1 ? 'time' : 'times'}` : <>Tap a time<span className="lg:hidden"> above</span></>} · {venues.length} {venues.length === 1 ? 'club' : 'clubs'} · {kind === 'friendly' ? 'Friendly' : 'Competitive'}
             </span>
           </span>
           <span aria-hidden className="grid place-items-center rounded-full shrink-0" style={{ width: 44, height: 44, background: ready ? '#14181d' : 'var(--bg-surface)', color: ready ? '#d4f53c' : 'var(--text-muted)' }}>

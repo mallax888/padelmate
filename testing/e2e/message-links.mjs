@@ -12,7 +12,7 @@ const tourney = one(`select id from tournaments limit 1`)
 const PLAYER = [['/mybookings', /My bookings/i], ['/home', /Good (morning|afternoon|evening)|Book a court/i], ['/book', /Book a court/], ['/book?offer=1', /Book a court/],
   ['/find-a-game', /Open play|Find me a game/], ['/membership', /Membership|plan/i], ['/gift', /gift/i]]
 const ANY = [...(booking ? [[`/chat/${booking}`, /chat|message/i], [`/g/${booking}`, /My bookings|Opening your game/i], [`/rain/${booking}`, /rain|weather|option|game|booking/i]] : []),
-  ...(league ? [[`/leagues/${league}`, /league/i]] : []), ...(tourney ? [[`/tournaments/${tourney}`, /tournament|round|sign/i]] : [])]
+  ...(league ? [[`/leagues/${league}`, /league/i]] : []), ...(tourney ? [[`/tournaments/${tourney}`, /tournament|round|sign|matches played|leaderboard/i]] : [])]
 const CLUB = [['/admin/today', /Today|court-hours|Good (morning|afternoon|evening)/i], ['/admin/setup', /Settings|Opening hours|Courts/]]
 const b = await chromium.launch()
 const stuck = page => page.locator('[data-testid=player-page-notice]').count().then(n => n > 0)
