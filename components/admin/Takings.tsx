@@ -84,8 +84,8 @@ export default function Takings({ rows, creditTransactions, venueSlug, clubName,
   )
   const Empty = ({ children }: { children: ReactNode }) => <p className="text-[14px] px-4 py-5" style={muted}>{children}</p>
   return (
-    <div className="grid gap-x-6 lg:grid-cols-[1.15fr_1fr] items-start">
-      <section>
+    <div className="grid gap-x-6 lg:grid-cols-[1.15fr_1fr]">
+      <section className="flex flex-col">
         <div className="rounded-[20px] px-4 pt-3.5 pb-3 text-white" style={{ background: 'linear-gradient(140deg,#2f6fd6,#1c418f)' }} data-testid="report-kpi-revenue">
           <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#dbe7ff' }}>Taken</div>
           <div className="text-[36px] font-black leading-tight" style={{ letterSpacing: '-0.03em' }} data-testid="taken-total">{whole(s.revenue)}</div>
@@ -107,7 +107,7 @@ export default function Takings({ rows, creditTransactions, venueSlug, clubName,
         </div>
         {s.cancelled > 0 && <p className="text-[12px] mt-2 px-1 leading-snug" style={muted} data-testid="cancelled-note">Cancelled is an estimate: card bookings cancelled in these dates, at full price, whatever was given back.</p>}
         <Head>How people paid</Head>
-        <div className="rounded-[18px] px-4 py-3.5" style={CARD} data-testid="report-by-method">
+        <div className="rounded-[18px] px-4 py-3.5 lg:flex-1" style={CARD} data-testid="report-by-method">
           {paid.length === 0 ? <p className="text-[14px] py-1" style={muted}>Nothing in these dates yet.</p> : <>
             <div className="flex mb-2" style={{ height: 14, gap: 2 }} aria-hidden>{paid.filter(g => g.revenue > 0).map(g => <span key={g.key} className="rounded-[4px]" style={{ flex: `${g.revenue} 0 4px`, background: PAID[g.key] }} />)}</div>
             {paid.map(g => <div key={g.key} className="flex items-center justify-between gap-3 py-1 text-[14px]" data-testid="report-by-method-row"><span className="inline-flex items-center gap-2" style={main}><i aria-hidden className="rounded-full" style={{ width: 9, height: 9, background: PAID[g.key] }} />{g.label}</span><b style={main}>{g.revenue === 0 ? `${g.bookings} ${g.bookings === 1 ? 'booking' : 'bookings'}` : whole(g.revenue)}</b></div>)}
@@ -115,9 +115,9 @@ export default function Takings({ rows, creditTransactions, venueSlug, clubName,
         </div>
       </section>
 
-      <section className="lg:-mt-5">
+      <section className="lg:-mt-5 flex flex-col">
         <Head>By court</Head>
-        <Box testId="report-by-court">
+        <Box testId="report-by-court" grow>
           {s.byCourt.length === 0 ? <Empty>Nothing in these dates yet.</Empty> : s.byCourt.map(c => {
             const n = c.name.match(/\d+/)?.[0]
             return (
@@ -131,7 +131,7 @@ export default function Takings({ rows, creditTransactions, venueSlug, clubName,
           })}
         </Box>
         <Head right={s.topMembers.length > 3 && <More onClick={() => setOpen('players')} testId="see-all-players">See all {s.topMembers.length}</More>}>Top players</Head>
-        <Box testId="report-top-members">{s.topMembers.length === 0 ? <Empty>Nobody in these dates yet.</Empty> : s.topMembers.slice(0, 3).map(player)}</Box>
+        <Box testId="report-top-members" grow>{s.topMembers.length === 0 ? <Empty>Nobody in these dates yet.</Empty> : s.topMembers.slice(0, 3).map(player)}</Box>
         <div className="mt-3">
           <Box>
             <OpenRow testId="row-gift" icon={<WalletIcon size={17} />} title="Wallet and gift cards" value={gift ? `${whole(gift.soldCents / 100)} sold` : ''} onClick={() => setOpen('gift')} />
