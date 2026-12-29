@@ -66,7 +66,7 @@ export default function ManagerMoney({ clubs, venueSlug, clubName, currency, tab
             {Math.round(t.money) !== budget.income && <div className="text-[12px] mt-1.5" style={{ color: '#dbe6ff' }}>Counts memberships, entries and hire as well as games.</div>}
           </div>
         )}
-        <div role="group" aria-label="Period" className="grid grid-cols-3 gap-2 mt-4" data-testid="money-periods">
+        <div role="group" aria-label="Period" className="grid grid-cols-3 gap-2 mt-4 lg:max-w-[420px]" data-testid="money-periods">
           {PERIODS.map(pd => (
             <Link key={pd} href={`/admin/money?${q({ p: pd })}`} aria-current={pd === t.period ? 'true' : undefined} data-testid={`period-${pd}`}
               className="rounded-full text-center text-[13px] font-extrabold inline-flex items-center justify-center" style={pd === t.period

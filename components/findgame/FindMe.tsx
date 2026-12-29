@@ -121,10 +121,13 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
   const count = picked.size
   const ready = !busy && count > 0 && venues.length > 0
   return (
-    <div className="max-w-[480px] mx-auto pb-28 md:pb-6" data-testid="fmg-form">
+    <div className="max-w-[480px] mx-auto pb-28 md:pb-6 lg:max-w-none" data-testid="fmg-form">
       <h1 className="page-title">Find me a game</h1>
       <p className="text-[14px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Tap when you&apos;re free. We&apos;ll find three players at your level.</p>
 
+      {/* A computer: when on the left, where and what kind of game on the right, with the button under them. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-10 lg:items-start">
+      <div>
       <div className="flex items-center justify-between mt-5 mb-2.5">
         <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>When are you free?</span>
         <div className="flex rounded-full p-[3px]" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} role="tablist">
@@ -134,13 +137,13 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
           ))}
         </div>
       </div>
-      <div className="grid gap-1.5 items-center" style={{ gridTemplateColumns: '50px repeat(3, 1fr)' }} data-testid="fmg-grid">
+      <div className="grid gap-1.5 lg:gap-2 items-center lg:[--fmg-h:52px]" style={{ gridTemplateColumns: '50px repeat(3, 1fr)' }} data-testid="fmg-grid">
         <span />
         {PARTS.map(p => <span key={p} className="text-center text-[11.5px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{PART_LABEL[p]}</span>)}
         {days.map(d => {
           const isToday = d === today
           return [
-            <div key={d} className="flex flex-col items-center justify-center rounded-[11px] leading-none" style={{ height: 40, background: isToday ? 'var(--lime)' : 'var(--bg-surface)', border: `1px solid ${isToday ? 'var(--lime)' : 'var(--border)'}`, color: isToday ? '#14181d' : 'var(--text-primary)' }}>
+            <div key={d} className="flex flex-col items-center justify-center rounded-[11px] leading-none" style={{ height: 'var(--fmg-h, 40px)', background: isToday ? 'var(--lime)' : 'var(--bg-surface)', border: `1px solid ${isToday ? 'var(--lime)' : 'var(--border)'}`, color: isToday ? '#14181d' : 'var(--text-primary)' }}>
               <span className="text-[9.5px] font-black" style={{ letterSpacing: '0.06em', color: isToday ? '#3b4a00' : 'var(--text-muted)' }}>{isToday ? 'TODAY' : dayShort(d)}</span>
               <span className="text-[15px] font-black mt-0.5">{dayNum(d)}</span>
             </div>,
@@ -148,7 +151,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
               const on = picked.has(key(d, p)), ok = usable(d, p)
               return (
                 <button key={key(d, p)} type="button" {...whyNot(!ok && 'That time has already passed', () => toggle(d, p))} aria-pressed={on} aria-label={`${d} ${PART_LABEL[p]}`} data-testid="fmg-cell"
-                  className="rounded-[11px] flex items-center justify-center transition-colors aria-disabled:!opacity-30" style={{ height: 40, background: on ? 'var(--brand-primary)' : 'var(--bg-raised)', border: `1px solid ${on ? 'var(--brand-primary)' : 'var(--border)'}`, color: '#fff' }}>
+                  className="rounded-[11px] flex items-center justify-center transition-colors aria-disabled:!opacity-30" style={{ height: 'var(--fmg-h, 40px)', background: on ? 'var(--brand-primary)' : 'var(--bg-raised)', border: `1px solid ${on ? 'var(--brand-primary)' : 'var(--border)'}`, color: '#fff' }}>
                   {on && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
                 </button>
               )
@@ -157,8 +160,10 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
         })}
       </div>
 
+      </div>
+      <div>
       {/* Where: your nearby clubs as chips (home club picked). Everything else is behind "More clubs", a search sheet. */}
-      <div className="flex items-baseline justify-between mt-6 mb-2.5">
+      <div className="flex items-baseline justify-between mt-6 lg:mt-7 mb-2.5">
         <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Where</span>
         {homeClub && <span className="text-[12px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>Near {shortName(homeClub.name)}</span>}
       </div>
@@ -225,6 +230,8 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
         </button>
       </div>
       {editing && <button type="button" onClick={() => setEditing(false)} className="block mx-auto mt-3 text-[13.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Cancel</button>}
+      </div>
+      </div>
       {sheet && <ClubSheet clubs={clubs} home={home} area={area} picked={venues} onToggle={toggleClub} onClose={() => setSheet(false)} />}
     </div>
   )

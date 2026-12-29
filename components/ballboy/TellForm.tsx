@@ -35,8 +35,10 @@ export default function TellForm({ kind, places, games, team }: { kind: Kind; pl
     } catch { toast.error('No connection. Try again.'); setBusy(false) }
   }
   const words = kind !== 'fix' || what === 'other' || elsewhere
+  // A computer: what to pick on the left, the message and Send beside it. With nothing to pick, one column as on a phone.
+  const picks = places.length > 1 || kind === 'fix' || !!WHATS[kind] || (kind === 'money' && here.length > 0) || (kind === 'else' && team)
   return (
-    <div className="max-w-[640px] mx-auto pb-4" data-testid="bb-tell">
+    <div className={picks ? 'w-full pb-4' : 'max-w-[640px] pb-4'} data-testid="bb-tell">
       <div className="flex items-center gap-2.5">
         <Tile kind={kind} size={58} />
         <div>
@@ -45,6 +47,8 @@ export default function TellForm({ kind, places, games, team }: { kind: Kind; pl
         </div>
       </div>
 
+      <div className={picks ? 'lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start' : ''}>
+      <div>
       {kind === 'else' && team && (
         <><SheetLabel>Who for</SheetLabel><div className="flex flex-wrap gap-2">
           <Choice lime on={padel} onClick={() => setPadel(true)} testId="bb-to-padeltech">PadelTech (the app)</Choice><Choice lime on={!padel} onClick={() => setPadel(false)} testId="bb-to-club">The club</Choice>
@@ -79,6 +83,8 @@ export default function TellForm({ kind, places, games, team }: { kind: Kind; pl
         </div></>
       )}
 
+      </div>
+      <div>
       <SheetLabel hint={words ? undefined : 'if you like'}>{kind === 'fix' ? 'Anything to add' : 'Tell us more'}</SheetLabel>
       <textarea value={text} onChange={e => setText(e.target.value)} maxLength={NOTE_MAX} rows={kind === 'fix' ? 3 : 5} placeholder={HINT[kind]} aria-label={HINT[kind]} data-testid="bb-text"
         className="w-full rounded-[16px] px-4 py-3 text-[16px] leading-snug" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)', resize: 'vertical' }} />
@@ -88,6 +94,8 @@ export default function TellForm({ kind, places, games, team }: { kind: Kind; pl
       <div className="grid grid-cols-[1fr_2fr] gap-3 mt-4">
         <button type="button" onClick={() => router.push('/ball-boy')} className="btn-main" style={{ borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }}>Back</button>
         <button type="button" {...whyNot(!busy && why, send)} disabled={busy} className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="bb-send">{busy ? 'Sending…' : 'Send it'}</button>
+      </div>
+      </div>
       </div>
     </div>
   )

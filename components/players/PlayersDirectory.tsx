@@ -27,7 +27,7 @@ export default function PlayersDirectory({ players, meId = null }: { players: an
   }, [players, query, by])
 
   return (
-    <div className="w-full max-w-[720px]" data-testid="players-list">
+    <div className="w-full" data-testid="players-list">
       <PageHero kicker="At your clubs" title={['Players']} lead="Stats and rankings for everyone on PadelTech.">
         <div className="relative">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
@@ -47,7 +47,7 @@ export default function PlayersDirectory({ players, meId = null }: { players: an
         ))}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className={`flex flex-col gap-2 ${shown.length > 1 ? 'lg:grid lg:grid-cols-2 lg:gap-3' : ''}`}>
         {shown.map((p, i) => {
           const games = p.games ?? 0, lvl = levelFor(games)
           const name = p.nickname ?? p.full_name?.split(' ')[0] ?? 'Player'

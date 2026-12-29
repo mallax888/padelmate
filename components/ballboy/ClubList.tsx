@@ -49,7 +49,7 @@ export default function ClubList({ lines, open, club, base }: { lines: ListLine[
   )
   const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const, closed = job?.status === 'sorted'
   return (
-    <div className="max-w-[760px] mx-auto" data-testid="bb-list">
+    <div className="w-full" data-testid="bb-list">
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Ball Boy</div>
@@ -65,9 +65,14 @@ export default function ClubList({ lines, open, club, base }: { lines: ListLine[
           {kinds.length > 1 && kinds.map(k => <Choice lime key={k} on={tab === k} onClick={() => setTab(k)}>{CHIP[k]} {todo.filter(l => l.kind === k).length}</Choice>)}
         </div>
       )}
+      {/* A computer: to sort on the left, sorted lately beside it. */}
+      <div className={done.length ? 'lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-6 lg:items-start' : ''}>
+      <div>
       {todo.length > 0 ? <div className="rounded-[20px] overflow-hidden mt-4" style={card}>{(shown.length ? shown : todo).map(row)}</div>
         : <p className="rounded-[20px] px-5 py-6 mt-4 text-[15px]" style={{ ...card, color: 'var(--text-muted)' }}>Nothing waiting. When {base.startsWith('/platform') ? 'a club asks PadelTech' : 'a player tells the club'} something, it shows here and you get an alert.</p>}
-      {done.length > 0 && (<><h2 className="text-[11.5px] font-black uppercase mt-6 mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)', fontFamily: 'inherit' }}>Sorted lately</h2><div className="rounded-[20px] overflow-hidden" style={card} data-testid="bb-done">{done.map(row)}</div></>)}
+      </div>
+      {done.length > 0 && (<div><h2 className="text-[11.5px] font-black uppercase mt-6 lg:mt-1 mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)', fontFamily: 'inherit' }}>Sorted lately</h2><div className="rounded-[20px] overflow-hidden" style={card} data-testid="bb-done">{done.map(row)}</div></div>)}
+      </div>
 
       {job && (
         <Sheet label={kindLabel(job.kind)} title={job.title} sub={job.scope === 'padeltech' ? job.club : job.urgent && !closed ? 'People can’t play' : undefined} onClose={close} testId="bb-sheet" cancelText="Close"

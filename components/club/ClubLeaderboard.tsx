@@ -22,7 +22,7 @@ export default function ClubLeaderboard({ ranked, totals, pending }: { ranked: R
     router.push('/admin/money'); router.refresh()
   }
   return (
-    <div className="max-w-[720px]" data-testid="all-clubs">
+    <div className="w-full" data-testid="all-clubs">
       <div className="text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}>All clubs · this week</div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-1 mt-0.5" data-testid="all-clubs-total">
         {totals.map(t => (

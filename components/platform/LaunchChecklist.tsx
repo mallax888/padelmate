@@ -48,10 +48,12 @@ export default function LaunchChecklist({ sections: start, ready, days, month }:
         </div>
       </div>
       {!ready && <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>Hand ticks need the database update 077. The Auto steps below already work.</p>}
+      {/* Two columns on a computer. */}
+      <div className="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-4">
       {sections.map(s => {
         const n = s.items.filter(done).length
         return (
-          <section key={s.title} className="rounded-[20px] p-4 sm:p-5" data-testid="launch-section" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+          <section key={s.title} className="rounded-[20px] p-4 sm:p-5 lg:mb-4 lg:break-inside-avoid" data-testid="launch-section" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
             <div className="flex items-center justify-between gap-2 mb-2">
               <h2 className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{s.title}</h2>
               <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" style={{ background: n === s.items.length ? 'rgba(34,176,108,.15)' : 'var(--bg-raised)', color: n === s.items.length ? '#16a34a' : 'var(--text-muted)' }}>{n} of {s.items.length}</span>
@@ -62,6 +64,7 @@ export default function LaunchChecklist({ sections: start, ready, days, month }:
           </section>
         )
       })}
+      </div>
     </div>
   )
 }

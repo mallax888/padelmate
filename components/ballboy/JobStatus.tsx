@@ -34,13 +34,14 @@ export default function JobStatus({ job: j }: { job: JobView }) {
     } catch { toast.error('No connection. Try again.') } finally { setBusy(false) }
   }
   return (
-    <div className="max-w-[640px] mx-auto pb-4" data-testid="bb-job" data-status={j.status}>
+    <div className="w-full pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-6 lg:items-start" data-testid="bb-job" data-status={j.status}>
       <section className="rounded-[24px] px-5 pt-3 pb-5 text-white" style={{ background: HERO_BG, boxShadow: 'var(--shadow-float)' }}>
         <div className="flex justify-center"><Boy mood={moodFor(j.status)} size={136} /></div>
         <h1 className="text-[30px] font-black leading-tight mt-1" style={{ color: '#fff', border: 'none', padding: 0, letterSpacing: '-0.03em' }} data-testid="bb-big">{big}<span style={{ color: LIME }}>.</span></h1>
         <p className="text-[14.5px] mt-1 break-words" style={{ color: '#dbe7ff' }}>{j.title}{j.scope === 'club' ? ` · ${j.club}` : ''}</p>
       </section>
-      <ol className="mt-5" data-testid="bb-steps">
+      <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:rounded-[20px] lg:p-5 lg:[background:var(--bg-surface)] lg:[border:1px_solid_var(--border)]">
+      <ol className="mt-5 lg:mt-0" data-testid="bb-steps">
         {steps.map((s, i) => (
           <li key={s.text} className="flex gap-3.5">
             <span className="flex flex-col items-center" aria-hidden>
@@ -55,10 +56,13 @@ export default function JobStatus({ job: j }: { job: JobView }) {
         ))}
       </ol>
       {others && <p className="rounded-[16px] px-4 py-3 mt-4 text-[14px]" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }} data-testid="bb-others">{others} Thanks for the heads up.</p>}
+      </div>
+      <div className="lg:col-start-1">
       <Notes notes={j.notes} />
       <div className="grid grid-cols-2 gap-3 mt-5">
         <Link href="/ball-boy" className="btn-main" style={{ borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }}>Done</Link>
         <button type="button" onClick={() => setOpen(true)} className="btn-main" style={{ borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }} data-testid="bb-more">{done ? 'It’s not sorted' : 'Add something'}</button>
+      </div>
       </div>
       {open && (
         <Sheet label="Ball Boy" title={done ? 'What’s still wrong?' : 'Add something'} onClose={() => setOpen(false)} action={busy ? 'Sending…' : 'Send it'} onAction={send} busy={busy} why={!photo && text.trim().length < 2 ? 'Write a few words or add a photo' : undefined} testId="bb-more-sheet">
