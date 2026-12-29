@@ -17,7 +17,7 @@ export default async function NewLadderPage() {
   return (
     <div>
       <div className={`mb-6 ${FLOW_FRAME}`}>
-        <h1 className="text-2xl font-semibold">New ladder</h1>
+        <h1 className="page-title">New ladder</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Players join, challenge their way up, and climb the ranking</p>
       </div>
       <NewLadderForm organizerId={session!.user.id} />

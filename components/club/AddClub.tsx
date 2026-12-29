@@ -40,7 +40,7 @@ export default function AddClub({ ready, clubs, current }: { ready: boolean; clu
         <div className="mx-auto grid place-items-center rounded-full" style={{ width: 72, height: 72, background: 'rgba(212,245,60,.16)', color: 'var(--lime-tag)' }}>
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </div>
-        <h1 className="text-[26px] font-black mt-4" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', border: 0, padding: 0 }}>Sent for approval</h1>
+        <h1 className="page-title mt-4">Sent for approval</h1>
         <p className="text-[14.5px] mt-2" style={{ color: 'var(--text-muted)' }}>{sent} shows as Pending in your club row. Once PadelTech approves it, it&apos;s yours to set up{copyFrom ? ', with your set-up already copied' : ''}.</p>
         <Link href="/admin/clubs" className="btn-main btn-main-lime mt-6" style={{ borderRadius: 999 }}>See all my clubs</Link>
       </div>
@@ -52,7 +52,7 @@ export default function AddClub({ ready, clubs, current }: { ready: boolean; clu
   return (
     <form onSubmit={send} className="max-w-[480px] mx-auto pb-10" data-testid="add-club">
       <span className="hidden md:inline"><BackLink fallback="/admin/clubs" /></span>
-      <h1 className="text-[28px] font-black mt-3" style={{ color: 'var(--text-primary)', letterSpacing: '-0.03em', border: 0, padding: 0 }}>New club</h1>
+      <h1 className="page-title mt-3">New club</h1>
       <p className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }}>It joins your account, with its own courts, prices and money.</p>
       {!ready && <p className="text-[13px] mt-3 rounded-2xl p-3" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Adding clubs isn&apos;t switched on yet. Run the 072 database change first.</p>}
 

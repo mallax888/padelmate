@@ -8,7 +8,7 @@ export const LIME = '#d4f53c'
 
 export default function PageHero({ kicker, title, end = '.', lead, children, aside, tight = false, corner, testId = 'page-hero', className = 'mb-5' }: {
   kicker?: ReactNode
-  /** One string per line, e.g. ['Give', 'padel']. Shown in capitals. */
+  /** One string per line, e.g. ['Give', 'padel'].  */
   title: string[]
   end?: string
   lead?: ReactNode
@@ -33,7 +33,7 @@ export default function PageHero({ kicker, title, end = '.', lead, children, asi
           {corner && <div className="md:hidden text-[12.5px] font-extrabold whitespace-nowrap">{corner}</div>}
         </div>
       )}
-      <h1 className={`font-black uppercase mt-1.5 ${tight ? 'text-[clamp(20px,6.7vw,42px)] md:text-[42px]' : ''}`} style={{ ...(tight ? {} : { fontSize: 'clamp(30px, 9vw, 42px)' }), lineHeight: tight ? 1.02 : 0.95, letterSpacing: '-0.03em', color: '#ffffff', border: 'none', padding: 0 }}>
+      <h1 className={`font-bold mt-1.5 ${tight ? 'text-[clamp(20px,6.7vw,42px)] md:text-[42px]' : ''}`} style={{ ...(tight ? {} : { fontSize: 'clamp(30px, 9vw, 42px)' }), lineHeight: 1.06, letterSpacing: '-0.025em', color: '#ffffff', border: 'none', padding: 0 }}>
         {title.map((l, k) => <span key={k} className={tight ? 'md:block' : 'block'}>{l}{k === title.length - 1 ? <span style={{ color: LIME }}>{end}</span> : tight ? ' ' : null}</span>)}
       </h1>
       {lead && <p className={`text-[14px] mt-2.5 max-w-[560px] ${tight ? 'hidden md:block' : ''}`} style={{ color: '#d6e4ff' }}>{lead}</p>}

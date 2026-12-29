@@ -47,7 +47,7 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
       {/* The same top as every home screen: greeting, date and the mode tag; the club picker under it. */}
       {hello
         ? <PageHello greeting={hello.greeting} name={hello.name} date={hello.date} role={modes.length > 1 ? (mode === 'owner' ? 'Investor' : 'Manager') : null} />
-        : <h1 className="text-[26px] font-extrabold" style={{ ...display, ...TEXT }}>Money</h1>}
+        : <h1 className="page-title">Money</h1>}
       <div className="mt-4">{clubs.length > 1 ? <ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/money?p=${t.period}&venue=`} /> : <p className="text-[13px] font-bold mb-4" style={MUTED}>{clubName}</p>}</div>
 
       {/* The money for the period, in the same blue card as a player's game ticket; the period switch sits on it. */}

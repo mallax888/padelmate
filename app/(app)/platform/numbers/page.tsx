@@ -44,7 +44,7 @@ export default async function PlatformNumbersPage({ searchParams }: { searchPara
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link href="/platform" className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Platform admin ›</Link>
-          <h1 className="text-2xl font-black mt-0.5" style={{ color: 'var(--text-primary)' }}>PadelTech numbers</h1>
+          <h1 className="page-title mt-0.5">PadelTech numbers</h1>
         </div>
         <div className="flex flex-wrap gap-2" data-testid="pn-periods">
           {PERIODS.map(p => (

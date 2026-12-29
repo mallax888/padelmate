@@ -1,6 +1,6 @@
 // The eight pop-ups that used to be hand-made now share the app's one pop-up: each opens on an iPhone SE with a label, a
 // heading, a Close button and its buttons on the screen, and each still does its job. PICS=1 also prints a picture of each.
-import { chromium, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
+import { chromium, open, visit, ok, done, PEOPLE, BASE, showDate } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-q', '-c', q]).toString().trim()
 const CLUB = 'auckland-takapuna', V = `venue=${CLUB}`, T = `(now() at time zone 'Pacific/Auckland')::date`, { alice, ben, cara } = PEOPLE, R = 'set session_replication_role = replica;'
@@ -71,7 +71,7 @@ try {
       ok('…only the picked week is skipped', weeks.map(i => sql(`select status from bookings where id = '${i}'`)).join() === 'confirmed,cancelled,confirmed,confirmed', weeks.map(i => sql(`select status from bookings where id = '${i}'`)).join())
     })(),
     (async () => { // 4 Waiting list
-      const p = await who('alice'); await visit(p, `/book?${V}`); const tile = p.locator(`[data-testid=date-tile][data-date="${day(5)}"]`); await tile.click(); await p.waitForTimeout(500)
+      const p = await who('alice'); await visit(p, `/book?${V}`); const tile = await showDate(p, day(5)); await tile.click(); await p.waitForTimeout(500)
       await p.locator('main button:visible', { hasText: '60 min' }).first().click(); await p.waitForTimeout(700)
       const full = p.locator('button[aria-label^="3:00 pm is full"]'); if (!await full.count()) console.log('SEEN ' + (await p.locator('main').innerText()).replace(/\n+/g, ' / ').slice(0, 900))
       await full.click({ timeout: 6000 })

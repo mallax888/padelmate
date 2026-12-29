@@ -1,7 +1,7 @@
 // Book a court on a phone: the days on screen come with their taken times, so the Quiet/Busy labels are in the page
 // the server sends, and a tapped day's times show with no wait (even with no signal at that moment). Times are still
 // checked again after: a court taken since the page opened shows as taken, and a failed check never shows "all free".
-import { chromium, devices, open, visit, ok, done, BASE, PEOPLE } from './kit.mjs'
+import { chromium, devices, open, visit, ok, done, BASE, PEOPLE, pickDate } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
 const SLUG = 'auckland-takapuna'
@@ -22,13 +22,15 @@ const { page, errors } = await open(b, 'alice', { ...devices['Pixel 7'] })
 // The page as the server sends it, before any script runs.
 const html = await (await page.request.get(BASE + '/book')).text()
 const labels = (html.match(/aria-label="[^"]*, (quiet|filling up|nearly full)"/g) ?? []).length
-ok('Book: how full each day is comes with the page', labels >= 7, `${labels} labels`)
+// The page shows one month, so late in the month only a few days can be picked: every one of them must say.
+const days = (html.match(/data-testid="date-tile"/g) ?? []).length
+ok('Book: how full each day is comes with the page', days > 0 && labels === days, `${labels} labels for ${days} days`)
 
 await visit(page, '/book'); await page.waitForTimeout(800)
 const full = t => page.locator(`[aria-label^="${t} is full"], button:disabled:has-text("${t}")`).count()
 const free = t => page.getByRole('button', { name: new RegExp(`^${t.replace(':', '\\:')}`) }).first().isEnabled().catch(() => false)
 const openDay = async d => {
-  await page.locator(`[data-testid=date-tile][data-date="${d}"]`).click()
+  await pickDate(page, d)
   await page.locator('[data-testid=length-dial]').nth(1).click()
 }
 

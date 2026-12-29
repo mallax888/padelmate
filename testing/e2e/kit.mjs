@@ -32,3 +32,16 @@ export async function visit(page, path) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
   return { status: r?.status() ?? 0, broken: /Something went wrong/.test(html), wide, html, url: page.url() }
 }
+
+// Book a court, "When?": pick the day `n` days after the first one on offer, turning to its month if it isn't showing.
+export async function pickDay(page, n) {
+  const tiles = page.locator('[data-testid=date-tile]'); await tiles.first().waitFor({ timeout: 15000 })
+  const first = await page.locator('[data-testid=date-tile][aria-label*=", today"]').first().getAttribute('data-date').catch(() => null) ?? await tiles.first().getAttribute('data-date')
+  return pickDate(page, new Date(Date.parse(`${first}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10))
+}
+export async function showDate(page, date) {
+  const tile = page.locator(`[data-testid=date-tile][data-date="${date}"]`)
+  for (let i = 0; i < 3 && !await tile.count(); i++) { const m = await page.locator('[data-testid=month-name]').getAttribute('data-month'); await page.locator(`[data-testid=month-${date.slice(0, 7) > m ? 'next' : 'back'}]`).click() }
+  return tile
+}
+export const pickDate = async (page, date) => (await showDate(page, date)).click()

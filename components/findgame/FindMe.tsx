@@ -122,7 +122,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
   const ready = !busy && count > 0 && venues.length > 0
   return (
     <div className="max-w-[480px] mx-auto pb-28 md:pb-6" data-testid="fmg-form">
-      <h1 className="text-[24px] font-black" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', borderLeft: 0, paddingLeft: 0 }}>Find me a game</h1>
+      <h1 className="page-title">Find me a game</h1>
       <p className="text-[14px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Tap when you&apos;re free. We&apos;ll find three players at your level.</p>
 
       <div className="flex items-center justify-between mt-5 mb-2.5">

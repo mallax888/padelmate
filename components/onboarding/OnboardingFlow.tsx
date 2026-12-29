@@ -141,7 +141,7 @@ export default function OnboardingFlow({
   // so joining feels like the app from the first second. White writing on the gradient in light and dark mode alike.
   const kicker = (t: string) => <div className="text-[11px] font-black" style={{ letterSpacing: '0.16em', color: '#cfe0ff' }}>{t}</div>
   const big = (lines: string[], end = '.') => (
-    <h1 className="font-black mt-2" style={{ fontSize: 'clamp(30px, 10vw, 40px)', lineHeight: 0.92, letterSpacing: '-0.03em', color: '#ffffff', border: 'none', padding: 0 }}>
+    <h1 className="font-bold mt-2" style={{ fontSize: 'clamp(30px, 10vw, 40px)', lineHeight: 1.04, letterSpacing: '-0.025em', color: '#ffffff', border: 'none', padding: 0 }}>
       {lines.map((l, k) => <span key={k} className="block">{l}{k === lines.length - 1 && <span style={{ color: '#d4f53c' }}>{end}</span>}</span>)}
     </h1>
   )
@@ -164,7 +164,7 @@ export default function OnboardingFlow({
           {step === 'nickname' && (
             <>
               {kicker('WELCOME TO PADELTECH')}
-              {big(['WHAT DO', 'WE CALL', 'YOU'], '?')}
+              {big(['What do', 'we call you'], '?')}
               {lead('Your name as other players will see it.')}
               <input type="text" value={nickname} onChange={e => setNickname(e.target.value)} placeholder="Nickname" autoFocus
                 className="w-full mt-6 rounded-2xl px-4 text-[16px] font-bold outline-none" style={{ minHeight: 54, background: 'rgba(255,255,255,.1)', border: '1.5px solid rgba(255,255,255,.2)', color: '#fff' }} />
@@ -174,7 +174,7 @@ export default function OnboardingFlow({
           {step === 'photo' && (
             <div className="flex flex-col flex-1" data-testid="onboarding-photo">
               {kicker(nickname ? `HI ${nickname.toUpperCase()}` : 'WELCOME')}
-              {big(['SHOW', 'YOUR', 'FACE'])}
+              {big(['Show', 'your face'])}
               <p className="sr-only">{nickname ? `Hi ${nickname}, add a photo?` : 'Add a photo'}</p>
               {lead('So players can spot you at the court. You can change it any time.')}
               <div className="flex-1 flex flex-col items-center justify-center py-6">
@@ -192,7 +192,7 @@ export default function OnboardingFlow({
           {step === 'skill' && (
             <>
               {kicker(`STEP ${stepIndex + 1} OF ${steps.length}`)}
-              {big(['HOW DO', 'YOU PLAY'], '?')}
+              {big(['How do', 'you play'], '?')}
               <p className="sr-only">What&apos;s your skill level?</p>
               <div className="flex flex-col gap-2 mt-5">
                 {SKILL_LEVELS.map((level, k) => {
@@ -216,7 +216,7 @@ export default function OnboardingFlow({
           {step === 'venue' && (
             <>
               {kicker(stepIndex === steps.length - 1 ? 'LAST ONE' : `STEP ${stepIndex + 1} OF ${steps.length}`)}
-              {big(['WHERE DO', 'YOU PLAY'], '?')}
+              {big(['Where do', 'you play'], '?')}
               <p className="sr-only">Pick your home venue</p>
               {lead(cityFirst ? `Clubs in ${area!.city} first. Optional if you play at different courts.` : 'We\u2019ll open bookings here first. Optional if you play at different courts.')}
               <div className="flex flex-col gap-4 mt-5 max-h-[46vh] overflow-y-auto pr-1">
@@ -250,7 +250,7 @@ export default function OnboardingFlow({
           {step === 'mobile' && (
             <>
               {kicker('LAST ONE')}
-              {big(['YOUR', 'MOBILE'])}
+              {big(['Your', 'mobile'])}
               <p className="sr-only">Your mobile number</p>
               {lead('We text you if you still owe your share of a game. Only your club sees your number, never other players.')}
               <input type="tel" inputMode="tel" autoComplete="tel" value={mobile} onChange={e => setMobile(e.target.value)} placeholder={mobileExample(country)} autoFocus

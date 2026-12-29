@@ -12,7 +12,7 @@ export function LegalPage({ title, updated = BUSINESS.lastUpdated, children }: {
         <Link href="/" className="text-[13px] font-bold py-3 -my-3" style={{ color: 'var(--brand-primary-text)' }}>‹ Back to PadelTech</Link>
       </header>
       <main className="px-5 sm:px-8 pb-16 max-w-3xl mx-auto">
-        <h1 className="text-3xl font-semibold" style={{ borderLeft: '3px solid var(--brand-primary)', paddingLeft: 12 }}>{title}</h1>
+        <h1 className="page-title">{title}</h1>
         <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>{BUSINESS.legalName}, trading as {BUSINESS.tradingName} · Last updated {updated}</p>
         <div className="mt-8 flex flex-col gap-5 text-[15px] leading-relaxed" style={{ color: 'var(--text-primary)' }}>{children}</div>
       </main>

@@ -415,7 +415,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   return (
     <div className="w-full flex flex-col">
       <Header />
-      <h1 className="order-first text-2xl font-semibold leading-tight">
+      <h1 className="order-first page-title">
         {liveDone ? `${venue.name} is open for booking` : `Get ${venue.name} ready for bookings`}
       </h1>
       <p className="order-first text-sm mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>

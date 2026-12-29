@@ -33,7 +33,7 @@ export default function StartClubForm() {
           <div className="w-12 h-12 rounded-full grid place-items-center mb-4" style={{ background: '#d4f53c', color: '#17240a' }} aria-hidden>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
           </div>
-          <h1 className="text-xl font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Thanks, we have your request</h1>
+          <h1 className="text-[23px] font-bold leading-tight mb-2" style={{ color: 'var(--text-primary)' }}>Thanks, we have your request</h1>
           <p className="text-sm" style={{ color: 'var(--text-muted)' }}>We will check <b>{f.clubName}</b> and email {done} within one working day with a link to set your password.</p>
           <p className="text-sm mt-5" style={{ color: 'var(--text-subtle)' }}>Not a club? <Link href="/auth/signup" className="font-semibold" style={{ color: 'var(--brand-primary-text)' }}>Sign up as a player</Link></p>
         </div>

@@ -80,7 +80,7 @@ export default async function TeamPage() {
     // On a computer the team list takes the width and the invite panel sits beside it; on a phone
     // they stack as before (invite first).
     <div className="w-full">
-      <h1 className="text-2xl font-semibold">Team</h1>
+      <h1 className="page-title">Team</h1>
       <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk. The investor gets a note when the team changes.' : 'Who can run your clubs in the app'}</p>
       <div className="mt-6">
         <TeamView members={members} myClubs={myClubs.length > 1 ? myClubs.map(s => ({ slug: s, name: getVenue(s).name })) : []} clubs={clubs} countries={countries} canGrantAll={canGrantAll} defaultClub={defaultClub || (clubs[0]?.slug ?? '')} invites={invites} asManager={asManager}

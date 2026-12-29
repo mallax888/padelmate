@@ -3,7 +3,7 @@
 // no card payment, and cancelling gives the credit back. Credit held for a booking nobody paid for comes back when the
 // court is released. A card for a later day waits for that day. Owners see Sold, Used and Still owed in Reports; front
 // desk and players can't read those figures.
-import { chromium, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
+import { chromium, open, visit, ok, done, PEOPLE, BASE, pickDay } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-F', '|', '-c', q]).toString().trim()
 const waitFor = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { const v = fn(); if (v) return v; await new Promise(r => setTimeout(r, 300)) } return fn() }
@@ -20,7 +20,7 @@ const pay = async page => { await page.waitForURL(/localhost:12111\/pay\//, { ti
 // Books 60 minutes at the given time on the 4th day shown, and stops on Check and pay.
 async function toCheckout(page, time) {
   await visit(page, `/book?club=${CLUB}`)
-  await page.locator('[data-testid=date-tile]').nth(3).click()
+  await pickDay(page, 3)
   await page.locator('[data-testid=length-dial]').nth(1).click()
   await page.getByRole('button', { name: new RegExp(`^${time}`) }).first().click()
   await page.click('[data-testid=court-continue]')
