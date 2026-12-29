@@ -857,7 +857,7 @@ function BoardView({
       </div>
 
       {viewMode === 'day' && venueCourts.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(230px,280px)]">
+        <div className="grid gap-3 md:min-h-[72px] md:grid-cols-[minmax(0,1fr)_minmax(230px,280px)]">{/* tall enough for three lines of summary, so the hours below never move when the day changes */}
           <DayStrip days={weekDates} picked={boardDate} today={today} full={d => dayFull(dayCells(d))} onPick={setBoardDate} />
           <DaySummary cells={dayCells(boardDate)} games={dayGames} over={boardDate < today} money={canSeeMoney ? dayMoney : undefined} />
         </div>
