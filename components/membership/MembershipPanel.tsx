@@ -11,7 +11,7 @@ import { cn, formatDateWithYear } from '@/lib/utils'
 // be the same number.
 import { formatPrice, currencyForVenueSlug, localPriceFromNzd } from '@/lib/currency'
 import type { Profile, CreditTransaction } from '@/types/database'
-import { bookAhead, planLines, planOf, type Plan } from '@/lib/plan-rules'
+import { BOOK_AHEAD_WEEKS, planLines, planOf, type Plan } from '@/lib/plan-rules'
 import { CREDIT_PACKS, PACKS_ON_SALE } from '@/lib/creditPacks'
 import type { SavingsLine } from '@/lib/plan-savings'
 import { NumTile, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
@@ -121,11 +121,11 @@ export default function MembershipPanel({
     <div style={{ userSelect: 'none' }}>
       {/* Current plan in the big blue header, with credits and booking window as two tiles */}
       <PageHero testId="plan-hero" kicker="Your plan" title={[currentMem.name]}
-        lead={`${currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book ${bookAhead(currentMem.windowDays)} days ahead`}>
+        lead={`${currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book ${BOOK_AHEAD_WEEKS} weeks ahead`}>
         <span className="sr-only" data-testid="current-plan-name">{currentMem.name}</span>
         {showCredits && (
           <div className="grid grid-cols-2 gap-2.5">
-            {([[String(profile?.credits ?? 0), 'session credits', 'credits'], [String(bookAhead(currentMem.windowDays)), 'days ahead', 'days-ahead']] as const).map(([big, small, id]) => (
+            {([[String(profile?.credits ?? 0), 'session credits', 'credits'], [String(BOOK_AHEAD_WEEKS), 'weeks ahead', 'days-ahead']] as const).map(([big, small, id]) => (
               <div key={id} className="rounded-[16px] px-3.5 py-3" style={{ background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.18)' }}>
                 <div className="text-[26px] font-black leading-none" data-testid={id}>{big}</div>
                 <div className="text-[12px] font-semibold mt-1" style={{ color: '#d6e4ff' }}>{small}</div>

@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
-import { DISCOUNT_CHOICES, MAX_PERKS, MAX_PLANS, bookAhead, type Plan } from '@/lib/plan-rules'
+import { DISCOUNT_CHOICES, MAX_PERKS, MAX_PLANS, BOOK_AHEAD_WEEKS, type Plan } from '@/lib/plan-rules'
 import type { PlanStats } from '@/lib/club-plans'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
@@ -127,7 +127,7 @@ export default function MembershipPlans({ venueSlug, currency, plans, stats, exa
                   {p.price === 0 ? 'Free' : <>{formatPrice(p.price, currency)}<span className="text-[13px] font-bold"> / month</span></>}
                 </span>
                 <span className="block text-[11.5px] mt-1" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  {p.discountPercent > 0 ? `${p.discountPercent}% off` : 'No discount'} · book {bookAhead(p.windowDays)} days ahead
+                  {p.discountPercent > 0 ? `${p.discountPercent}% off` : 'No discount'} · book {BOOK_AHEAD_WEEKS} weeks ahead
                 </span>
               </button>
               <div className="mt-3">
@@ -155,16 +155,11 @@ export default function MembershipPlans({ venueSlug, currency, plans, stats, exa
         <label htmlFor="plan-name" className="block text-[11px] font-extrabold uppercase mt-3 mb-1.5" style={label}>Plan name</label>
         <input id="plan-name" value={name} onChange={e => setName(e.target.value.slice(0, 40))} className="w-full rounded-xl px-3 text-sm font-semibold" style={field} />
 
-        <div className="grid grid-cols-2 gap-3">
+        <div>
           <div>
             <label htmlFor="plan-price" className="block text-[11px] font-extrabold uppercase mt-3 mb-1.5" style={label}>Price a month</label>
             <input id="plan-price" inputMode="numeric" value={isCasual ? '0' : price} disabled={isCasual} onChange={e => setPrice(e.target.value.replace(/[^0-9]/g, '').slice(0, 5))}
               className="w-full rounded-xl px-3 text-sm font-semibold disabled:opacity-60" style={field} />
-          </div>
-          <div>
-            <label htmlFor="plan-window" className="block text-[11px] font-extrabold uppercase mt-3 mb-1.5" style={label}>Book up to (days)</label>
-            <input id="plan-window" inputMode="numeric" value={windowDays} onChange={e => setWindowDays(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
-              className="w-full rounded-xl px-3 text-sm font-semibold" style={field} />
           </div>
         </div>
 

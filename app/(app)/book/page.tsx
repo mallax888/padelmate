@@ -17,7 +17,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadPriceTests } from '@/lib/price-tests-server'
 import { loadClubIdeas } from '@/lib/ideas-server'
 import { readBusyDays, type BusyDays } from '@/lib/court-busy'
-import { memberWindowDays } from '@/lib/plan-rules'
+import { BOOK_AHEAD_DAYS } from '@/lib/plan-rules'
 
 export const metadata = { title: 'Book a court' }
 
@@ -96,7 +96,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
     if (!opensOn) return null
     const ids = (courts ?? []).filter((c: any) => c.venue_slug === opensOn.slug).map((c: any) => c.id)
     const first = venueClock(opensOn.slug, nowMs).date
-    const n = memberWindowDays(plans, { tier: (profile as any)?.membership_tier ?? 'casual', homeSlug, venueSlug: opensOn.slug })
+    const n = BOOK_AHEAD_DAYS
     const dates = Array.from({ length: n }, (_, i) => { const t = new Date(first + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + i); return t.toISOString().slice(0, 10) })
     try { return { venue: opensOn.slug, dates, rows: await readBusyDays(supabase, ids, dates) } } catch { return null }
   }

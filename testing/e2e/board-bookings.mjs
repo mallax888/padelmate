@@ -53,11 +53,10 @@ try {
   ok('Computer: Cancel this booking asks first', at(other).endsWith('confirmed') && await w.locator(Q('ask')).evaluate(e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return e.contains(t) || t.contains(e) }))
   await w.locator(`${Q('ask')} ${Q('sheet-action')}, ${Q('ask')} + * ${Q('sheet-action')}`).first().click().catch(() => w.locator(Q('sheet-action')).last().click()); for (let i = 0; i < 20 && !at(other).endsWith('cancelled'); i++) await w.waitForTimeout(250)
   await w.waitForTimeout(600); ok('…then cancels it and closes', at(other).endsWith('cancelled') && await w.locator(`${Q('booking-details')}:visible`).count() === 0, at(other))
-  // ── Book a court, late in the month
-  await visit(book.page, `/book?club=${C}`); await book.page.locator(Q('date-tile')).first().waitFor(); const y = await book.page.locator(`[data-date="${day(0)}"]`).evaluate(e => e.getBoundingClientRect().bottom), folded = await book.page.locator(`${Q('show-early')}:visible`).count()
-  const d = new Date(day(0) + 'T12:00:00Z'), first = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)), gone = Math.floor(((first.getUTCDay() + 6) % 7 + d.getUTCDate() - 1) / 7)
-  ok('Book a court on a phone: today is on the screen, however late in the month', y <= 667 - 62, `today ends at ${Math.round(y)}`); ok('…two weeks or more that have gone fold into one button', folded === (gone >= 2 ? 1 : 0), `${gone} weeks gone`)
-  if (folded) { await book.page.click(Q('show-early')); ok('…and one tap shows the whole month', await book.page.locator(`[data-date="${day(0).slice(0, 7)}-01"]`).isVisible() && await book.page.locator(Q('show-early')).count() === 0) }
+  // ── Book a court: all three weeks on the first screen
+  await visit(book.page, `/book?club=${C}`); await book.page.locator(Q('date-tile')).first().waitFor()
+  const y = await book.page.locator(`[data-date="${day(20)}"]`).evaluate(e => e.getBoundingClientRect().top)
+  ok('Book a court on a phone: the third week is on the first screen, whatever the date', y <= 667 - 62, `last day starts at ${Math.round(y)}`)
   ok('No page errors', [phone, wide, owner, book].every(s => s.errors.length === 0), [phone, wide, owner, book].flatMap(s => s.errors).join(' | '))
 } finally { wipe() }
 await done(b)
