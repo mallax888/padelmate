@@ -10,7 +10,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        base:    '#18181B',
+        // (No colour called "base": text-base is a size, and the clash turned words near-black.)
         surface: '#27272A',
         raised:  '#3F3F46',
         cyan: {

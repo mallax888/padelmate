@@ -10,13 +10,13 @@ const b = await chromium.launch()
 
 // Book: Auckland lists Takapuna to book, Albany and Merton Road as coming soon.
 const c = await open(b, 'cara')
-await visit(c.page, '/book'); await c.page.getByRole('button', { name: /Change$/ }).first().click(); await c.page.click('[data-testid="city-Auckland"]'); await c.page.waitForTimeout(600)
+await visit(c.page, '/book'); await c.page.getByRole('button', { name: /Change$/ }).first().click(); await c.page.waitForTimeout(600)
 ok('Book: Takapuna can be booked', await c.page.isVisible('[data-testid=venue-auckland-takapuna]'))
 ok('Book: Albany and Merton Road shown as coming soon, not bookable', await c.page.isVisible('[data-testid=soon-club-auckland-albany]') && await c.page.isVisible('[data-testid=soon-club-auckland-merton]') && await c.page.locator('[data-testid=venue-auckland-albany]').count() === 0)
 ok('Book: clubs that are off are not shown', !/Indoor Padel Browns Bay/.test(await c.page.content()))
 await c.page.click('[data-testid=soon-tell-auckland-albany]'); await c.page.waitForTimeout(800)
 ok('Tell me: Cara is on the Albany list', await c.page.isVisible('[data-testid=soon-waiting-auckland-albany]') && sql(`select count(*) from club_waitlist where venue_slug = 'auckland-albany' and user_id = '${PEOPLE.cara.id}'`) === '1')
-await visit(c.page, '/book'); await c.page.getByRole('button', { name: /Change$/ }).first().click(); await c.page.click('[data-testid="city-Auckland"]'); await c.page.waitForTimeout(600)
+await visit(c.page, '/book'); await c.page.getByRole('button', { name: /Change$/ }).first().click(); await c.page.waitForTimeout(600)
 ok('Tell me: still shows "We\'ll tell you" next time', await c.page.isVisible('[data-testid=soon-waiting-auckland-albany]'))
 
 // A coming-soon club's link page, signed out: email, then nearby live clubs.

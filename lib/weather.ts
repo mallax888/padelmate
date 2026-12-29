@@ -47,12 +47,14 @@ export function forecastLink(country: string | null, region: string): { href: st
 
 export const FORECAST_DAYS = 7
 
-export function rainWord(pct: number): string {
-  return pct >= 50 ? 'Likely' : pct >= 30 ? 'Possible' : 'Unlikely'
+// Rain, drizzle, snow or storms in the forecast's own code. Even with a low percentage, that's not "unlikely".
+export const wetCode = (code: number): boolean => code >= 51
+export function rainWord(pct: number, code = 0): string {
+  return pct >= 50 ? 'Likely' : pct >= 30 || wetCode(code) ? 'Possible' : 'Unlikely'
 }
 
 // The one-line verdict on top of the card. Looks at the game hour and the hours after it (not the hour before).
-export type Verdict = { tone: 'good' | 'warn'; text: string }
+export type Verdict = { tone: 'good' | 'maybe' | 'warn'; text: string }
 export function padelVerdict(hours: WxHour[], at: number, clock: (t: string) => string): Verdict {
   const ahead = hours.slice(at)
   const storm = ahead.find(h => h.code >= 95)
@@ -60,5 +62,7 @@ export function padelVerdict(hours: WxHour[], at: number, clock: (t: string) => 
   const wet = ahead.find(h => h.rain >= 50)
   if (wet) return { tone: 'warn', text: `Rain likely at ${clock(wet.time)}` }
   if ((hours[at]?.wind ?? 0) >= 30) return { tone: 'warn', text: 'Windy for padel' }
+  const damp = ahead.find(h => h.rain >= 30 || wetCode(h.code))
+  if (damp) return { tone: 'maybe', text: `Might be a shower at ${clock(damp.time)}` }
   return { tone: 'good', text: 'Great padel weather' }
 }

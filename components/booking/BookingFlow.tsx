@@ -1072,7 +1072,12 @@ export default function BookingFlow({
       <button type="button" onClick={onChange} className="text-[13px] font-bold shrink-0" style={{ color: 'var(--link-change)' }} aria-label={`Change ${label}`}>Change</button>
     </div>
   )
-  const changeWhere = () => { setDate(null); setTime(null); setStep(whereStart()); playBackSound() }
+  // Change opens the clubs in the city they're already in; another city is one tap from there.
+  const changeWhere = () => {
+    setDate(null); setTime(null); playBackSound()
+    if (!venue || !STEPS.includes('venue')) { setStep(whereStart()); return }
+    setCountry(COUNTRIES.find(c => c.regions.includes(venue.region))?.name ?? country); setRegion(venue.region); setStep('venue')
+  }
   const answeredRows: React.ReactNode[] = []
   if (!venuePickerSkipped && venue && done('where') && step !== 'confirm') answeredRows.push(doneRow('where', 'Where', <>{venue.name} · {venue.region}</>, changeWhere, flagImg(venueCountry?.name) ?? undefined))
   if (step !== 'confirm' && date && done('date')) answeredRows.push(doneRow('date', 'When', formatDate(date), () => { setStep('date'); playBackSound() }))
@@ -1312,6 +1317,10 @@ export default function BookingFlow({
         </div>
       )}
       {step === 'venue' && <ComingSoonClubs clubs={soonFor(region)} waits={myClubWaits} />}
+      {step === 'venue' && (
+        <button type="button" onClick={() => { setStep('region'); playBackSound() }} data-testid="other-city"
+          className="w-full text-center text-[13.5px] font-extrabold mt-3 min-h-[40px]" style={{ color: 'var(--brand-primary-text)' }}>Playing in another city? Change</button>
+      )}
 
       {/* Find a club near me: once, at the bottom of the city screen. By then the country is known and it is only the area they are unsure of. Members with a home club skip these screens and get the Travelling card on the date step instead. */}
       {step === 'region' && (
@@ -1344,7 +1353,7 @@ export default function BookingFlow({
           {/* The club is already shown in the Where row above; only when that row is skipped (a member opening on their home club) does it need its own line here. */}
           {venuePickerSkipped && (
             <button
-              onClick={() => { setDate(null); setTime(null); setStep(whereStart()); playBackSound() }}
+              onClick={changeWhere}
               className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 mb-5 text-left"
               style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--brand-primary-text)', flexShrink: 0 }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
