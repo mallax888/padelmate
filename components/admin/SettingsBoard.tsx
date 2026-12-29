@@ -1,10 +1,12 @@
 'use client'
 
-// Club settings, layout A: every setting is a tile showing what it is set to now, grouped under four headings, so the
-// whole page fits on about one screen. Tapping a tile opens just that setting in a drawer (on the right on a computer,
-// a sheet from the bottom on a phone). Things still to do are flagged amber.
+// Club settings: every setting, and what it is set to now, under four headings. On a computer each is a tile, so the
+// whole page fits about one screen; on a phone each is a row in a short list. Tapping one opens just that setting in a
+// drawer (on the right on a computer, a sheet from the bottom on a phone). Things still to do are flagged in lime.
 
 import { useEffect, useRef } from 'react'
+import Glyph from '@/components/ui/Glyph'
+import { CardIcon, WalletIcon } from '@/components/ui/Icons'
 
 export type TileFlag = { text: string; tone: 'todo' | 'on' | 'add' }
 export type SettingTile = {
@@ -18,29 +20,29 @@ export type SettingTile = {
 }
 export type TileGroup = { title: string; tiles: SettingTile[] }
 
-const FLAG: Record<TileFlag['tone'], { bg: string; fg: string }> = {
-  todo: { bg: 'var(--brand-yellow-muted)', fg: 'var(--busy-amber)' },
-  add: { bg: 'var(--brand-yellow-muted)', fg: 'var(--busy-amber)' },
-  on: { bg: 'var(--brand-green-muted)', fg: 'var(--brand-green)' },
-}
+const ICON: Record<string, React.ComponentProps<typeof Glyph>['name']> = { hours: 'clock', courts: 'grid', coaches: 'people', hire: 'racket', cancellation: 'cross', regulars: 'repeat', gifts: 'gift', plans: 'medal', budget: 'trend', 'running-costs': 'tag', 'booking-link': 'link', briefing: 'sun', 'club-tv': 'screen', starter: 'bag' }
 
-function Tile({ t, active, onOpen }: { t: SettingTile; active: boolean; onOpen: (key: string) => void }) {
+// One button that is a row on a phone and a tile from 640px up.
+function Tile({ t, active, first, onOpen }: { t: SettingTile; active: boolean; first: boolean; onOpen: (key: string) => void }) {
+  const todo = !!t.flag && t.flag.tone !== 'on', must = t.flag?.tone === 'todo'
   const body = (
     <>
-      <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>{t.label}</span>
-      <span className="flex items-center gap-2 mt-1.5 min-w-0">
-        <span className="text-[20px] font-extrabold leading-tight truncate" style={{ letterSpacing: '-0.01em', color: 'var(--text-primary)' }} data-testid="setting-value">{t.value}</span>
-        {t.flag && <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: FLAG[t.flag.tone].bg, color: FLAG[t.flag.tone].fg }} data-testid="setting-flag">{t.flag.text}</span>}
+      <span aria-hidden className="sm:hidden shrink-0 grid place-items-center rounded-[11px] text-white text-[17px]" style={{ width: 36, height: 36, background: 'linear-gradient(160deg,#3a73dc,#1d3f8d)' }}>{t.key === 'payouts' ? <CardIcon size={17} /> : t.key === 'packs' ? <WalletIcon size={17} /> : <Glyph name={ICON[t.key] ?? 'tool'} />}</span>
+      <span className="flex-1 sm:flex-none min-w-0 text-[15px] font-bold sm:text-[11px] sm:font-extrabold sm:uppercase sm:tracking-[0.12em] text-[var(--text-primary)] sm:text-[var(--text-subtle)]">{t.label}</span>
+      <span className="flex items-center gap-2 sm:mt-1.5 min-w-0 max-w-[48%] sm:max-w-full">
+        {must && <span className="sm:hidden inline-flex items-center gap-2 text-[13.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--lime-text)' }}><span aria-hidden className="rounded-full" style={{ width: 8, height: 8, background: 'var(--lime-text)' }} />To do</span>}
+        <span className={`${must ? 'hidden sm:block ' : ''}truncate leading-tight text-[13.5px] font-bold sm:text-[20px] sm:font-extrabold text-[var(--text-muted)] sm:text-[var(--text-primary)]`} data-testid="setting-value">{t.value}</span>
+        {t.flag && <span className="hidden sm:inline shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={todo ? { background: 'color-mix(in srgb, var(--lime-text) 16%, transparent)', color: 'var(--lime-text)' } : { background: 'var(--brand-green-muted)', color: 'var(--brand-green)' }} data-testid="setting-flag">{t.flag.text}</span>}
       </span>
-      <span className="block text-[12.5px] mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>{t.sub}</span>
-      <span className="block text-[13px] font-bold mt-auto pt-2" style={{ color: 'var(--link-change)' }}>{t.action} ›</span>
+      <span aria-hidden className="sm:hidden shrink-0 text-[20px] leading-none" style={{ color: 'var(--text-subtle)' }}>›</span>
+      <span className="hidden sm:block text-[12.5px] mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>{t.sub}</span>
+      <span className="hidden sm:block text-[13px] font-bold mt-auto pt-2" style={{ color: 'var(--link-change)' }}>{t.action} ›</span>
     </>
   )
-  const cls = 'flex flex-col text-left rounded-[18px] p-4 min-w-0 h-full transition-colors'
-  const style = { minHeight: 132, background: 'var(--bg-surface)', border: active ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)', boxShadow: active ? '0 0 0 3px var(--brand-primary-muted)' : undefined }
+  const cls = `setting-tile flex items-center sm:items-start gap-3 sm:gap-0 sm:flex-col text-left px-3.5 py-2 sm:p-4 min-w-0 w-full sm:h-full min-h-[54px] sm:min-h-[132px] sm:rounded-[18px] ${first ? '' : 'border-t'} sm:border border-[var(--border)] sm:bg-[var(--bg-surface)] ${active ? 'sm:border-[var(--brand-primary)] sm:shadow-[0_0_0_3px_var(--brand-primary-muted)]' : ''}`
   return t.href
-    ? <a href={t.href} className={cls} style={style} data-testid={`setting-${t.key}`}>{body}</a>
-    : <button type="button" onClick={() => onOpen(t.key)} className={cls} style={style} data-testid={`setting-${t.key}`} aria-haspopup="dialog">{body}</button>
+    ? <a href={t.href} className={cls} data-testid={`setting-${t.key}`}>{body}</a>
+    : <button type="button" onClick={() => onOpen(t.key)} className={cls} data-testid={`setting-${t.key}`} aria-haspopup="dialog">{body}</button>
 }
 
 export function SettingsTiles({ groups, open, onOpen }: { groups: TileGroup[]; open: string | null; onOpen: (key: string) => void }) {
@@ -48,9 +50,9 @@ export function SettingsTiles({ groups, open, onOpen }: { groups: TileGroup[]; o
     <div className="flex flex-col gap-5" data-testid="settings-board">
       {groups.filter(g => g.tiles.length > 0).map(g => (
         <section key={g.title}>
-          <h2 className="text-[11.5px] font-extrabold uppercase mb-2 px-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>{g.title}</h2>
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {g.tiles.map(t => <Tile key={t.key} t={t} active={open === t.key} onOpen={onOpen} />)}
+          <h2 className="text-[16px] font-black mb-2 px-1" style={{ color: 'var(--text-primary)' }}>{g.title}</h2>
+          <div className="grid sm:gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 rounded-[18px] sm:rounded-none overflow-hidden sm:overflow-visible border sm:border-0 border-[var(--border)] bg-[var(--bg-surface)] sm:bg-transparent">
+            {g.tiles.map((t, i) => <Tile key={t.key} t={t} active={open === t.key} first={i === 0} onOpen={onOpen} />)}
           </div>
         </section>
       ))}

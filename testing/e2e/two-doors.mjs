@@ -99,7 +99,9 @@ try {
 
   // 5. A manager sets prices; the owner gets a note.
   await visit(d.page, `/admin/setup?venue=${V}`)
-  ok('the manager screen has price boxes', await d.page.locator('[data-testid=mgr-court-price]').count() > 0)
+  await d.page.locator('[data-testid=court-row]').first().click()
+  ok('a court opens with price boxes for a manager', await d.page.locator('[data-testid=court-price]').count() === 1)
+  await d.page.keyboard.press('Escape')
   const pr = await post(d.page, '/api/admin/courts/edit', { courtId: court[0], pricePerHour: 75, pricePerHourPeak: 90 })
   ok('a manager can change a court price', pr.status === 200 && sql(`select price_per_hour || '|' || price_per_hour_peak from courts where id = '${court[0]}'`) === '75.00|90.00', JSON.stringify(pr))
   ok('…and the owner gets a note with the new price', notes('price_change') === 1 && /\$75\.00/.test(sql(`select message from notifications where user_id = '${PEOPLE.ben.id}' and type = 'price_change'`)))

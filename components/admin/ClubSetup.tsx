@@ -24,6 +24,8 @@ import type { BriefingSettings as BriefingSettingsValue } from '@/lib/briefing'
 import type { Plan } from '@/lib/plan-rules'
 import type { PlanStats } from '@/lib/club-plans'
 import ClubPicker from '@/components/ui/ClubPicker'
+import HoursSheet from '@/components/admin/HoursSheet'
+import Toggle from '@/components/ui/Toggle'
 import { SettingsDrawer, SettingsTiles, type TileGroup } from '@/components/admin/SettingsBoard'
 import ClubTvSettings from '@/components/admin/ClubTvSettings'
 import BudgetSettings from '@/components/admin/BudgetSettings'
@@ -68,16 +70,6 @@ const Primary = ({ children, onClick, disabled, why }: { children: React.ReactNo
 const Ghost = ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => (
   <button type="button" onClick={onClick} className="btn-main btn-main-quiet mt-4">{children}</button>
 )
-
-function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => void; label: string; disabled?: boolean }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick} disabled={disabled}
-      className="shrink-0 relative rounded-full disabled:opacity-60"
-      style={{ width: 46, height: 26, background: on ? 'var(--today-block-bg)' : 'var(--bg-raised)', border: on ? 'none' : '1px solid var(--border)', boxShadow: on ? 'var(--today-block-shadow)' : 'none' }}>
-      <span style={{ position: 'absolute', top: 3, left: on ? 23 : 3, width: 20, height: 20, borderRadius: '50%', background: on ? 'var(--today-block-fg)' : 'var(--text-subtle)', transition: 'left 120ms' }} />
-    </button>
-  )
-}
 
 export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, rainRefund = null, runningCosts, packs = null, budget, setupCost, thisMonth = null, briefing = null, giftCards = null, coaches = null, hire = null, payouts = null, listing = null }: {
   clubs: SetupClub[]
@@ -130,7 +122,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   useEffect(() => {
     const read = () => {
       const asked = new URLSearchParams(window.location.search).get('open') ?? window.location.hash.replace('#', '')
-      if (asked) setPanel(asked)
+      if (asked === 'courts') window.location.replace(`/admin/courts?venue=${encodeURIComponent(venue.slug)}`)
+      else if (asked) setPanel(asked)
     }
     read()
     window.addEventListener('hashchange', read)
@@ -204,7 +197,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
       <div className="flex flex-wrap items-center justify-between gap-3 mt-5">
         {clubs.length > 1
           ? <ClubPicker choices={clubs.map(c => ({ slug: c.slug, name: `${c.name} · ${STATUS_TEXT[c.status]}` }))} current={venue.slug} hrefPrefix="/admin/setup?venue=" className="w-full lg:w-auto" />
-          : <span className="inline-flex items-center rounded-full px-3.5 text-[12.5px] font-bold" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{venue.name}</span>}
+          : bento ? null : <span className="inline-flex items-center rounded-full px-3.5 text-[12.5px] font-bold" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{venue.name}</span>}
         {back && <button type="button" onClick={() => setStep('home')} className="inline-flex items-center text-[13px] font-bold" style={{ minHeight: 40, color: 'var(--brand-primary-text)' }}>‹ Setup</button>}
       </div>
       {/* The three setup steps; once the club is open and showing its settings tiles, they're done and not shown. */}
@@ -266,14 +259,14 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
                       </select>
                     </>
                   ) : <span className="text-[12.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>Closed</span>}
-                  <span className="ml-auto"><Switch on={!!h} label={`${DAY_NAMES[d]} open`} onClick={() => setDay(d, h ? null : { open: '07:00', close: '22:00' })} /></span>
+                  <span className="ml-auto"><Toggle on={!!h} label={`${DAY_NAMES[d]} open`} onClick={() => setDay(d, h ? null : { open: '07:00', close: '22:00' })} /></span>
                 </div>
               )
             })}
           </div>
           {week.mon && <Ghost onClick={copyMonday}>Copy Monday to all weekdays</Ghost>}
-          <Primary disabled={busy} onClick={async () => { if (await run('/api/admin/venue-settings', { venueSlug: venue.slug, hours: week }, 'Opening hours saved')) { if (bento) setPanel(null); else setStep('courts') } }}>
-            {busy ? 'Saving…' : bento ? 'Save' : 'Save and continue'}
+          <Primary disabled={busy} onClick={async () => { if (await run('/api/admin/venue-settings', { venueSlug: venue.slug, hours: week }, 'Opening hours saved')) setStep('courts') }}>
+            {busy ? 'Saving…' : 'Save and continue'}
           </Primary>
 </>
   const courtsBody = <>        <div className="flex gap-2.5 mt-4">
@@ -299,7 +292,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
             <div className="text-[11px] font-extrabold uppercase mt-5 mb-2 px-0.5" style={sectionLabel}>Courts added</div>
             <div className="rounded-[20px] overflow-hidden" style={card}>
               {courts.map(c => (
-                <Link key={c.id} href={`/admin?tab=courts&venue=${encodeURIComponent(venue.slug)}`} className="flex items-center gap-3 px-3.5 py-3" style={{ minHeight: 64, borderBottom: '1px solid var(--border)' }}>
+                <Link key={c.id} href={`/admin/courts?venue=${encodeURIComponent(venue.slug)}`} className="flex items-center gap-3 px-3.5 py-3" style={{ minHeight: 64, borderBottom: '1px solid var(--border)' }}>
                   <span className="min-w-0"><span className="block text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{c.name}</span><span className="block text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{c.type}</span></span>
                   <span className="ml-auto text-right text-[13px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{formatPrice(c.pricePerHour, currency)}/hr
                     {c.pricePerHourPeak != null && <span className="block text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>{formatPrice(c.pricePerHourPeak, currency)} peak</span>}</span>
@@ -311,7 +304,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
           </>
         )}
         <Ghost onClick={() => { void addAnother() }}>+ Add another court</Ghost>
-        {!bento && <Primary why={courts.length === 0 && 'Add at least one court first'} onClick={() => setStep('home')}>Continue</Primary>}
+        <Primary why={courts.length === 0 && 'Add at least one court first'} onClick={() => setStep('home')}>Continue</Primary>
 </>
   const regularsCard = regulars ? (
 <div className="rounded-[20px] p-5" style={card} data-testid="regulars-rules">
@@ -322,7 +315,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
               <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{regulars.enabled ? 'Players can book the same time every week' : 'Players can only book one court at a time'}</span>
             </span>
             <span className="ml-auto">
-              <Switch on={regulars.enabled} label="Weekly regulars" disabled={busy}
+              <Toggle on={regulars.enabled} label="Weekly regulars" disabled={busy}
                 onClick={() => { void run('/api/admin/regulars-settings', { venueSlug: venue.slug, enabled: !regulars.enabled }, !regulars.enabled ? 'Regulars are on' : 'Regulars are off') }} />
             </span>
           </div>
@@ -352,7 +345,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
           <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{giftCards ? `Players can buy gift cards for ${venue.name}. At Christmas its players see a card on Home.` : `Nobody can buy a gift card for ${venue.name}. Cards already sold still work.`} Each club has its own switch.</span>
         </span>
         <span className="ml-auto">
-          <Switch on={giftCards} label="Gift cards" disabled={busy}
+          <Toggle on={giftCards} label="Gift cards" disabled={busy}
             onClick={() => { void run('/api/admin/venue-settings', { venueSlug: venue.slug, giftCards: !giftCards }, !giftCards ? 'Gift cards are on' : 'Gift cards are off') }} />
         </span>
       </div>
@@ -370,10 +363,10 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   const activePlans = memberships ? memberships.plans.filter(pl => pl.active) : []
   const tileGroups: TileGroup[] = [
     { title: 'The club', tiles: [
+      { key: 'courts', href: `/admin/courts?venue=${encodeURIComponent(venue.slug)}`, label: 'Courts and prices', value: plural(courts.length, 'court', 'courts'), sub: courtsText.replace(/^\d+ courts? · /, '') || 'Add your courts', action: 'Change' },
       { key: 'hours', label: 'Opening hours', ...hoursTile, action: 'Change' },
-      { key: 'courts', label: 'Courts & prices', value: plural(courts.length, 'court', 'courts'), sub: courtsText.replace(/^\d+ courts? · /, '') || 'Add your courts', action: 'Change' },
       ...(coaches ? [{ key: 'coaches', label: 'Coaches', value: coaches.length === 0 ? 'None yet' : plural(coaches.length, 'coach', 'coaches'), sub: coaches.length === 0 ? 'Players book lessons with them' : coaches.slice(0, 3).map(c => c.name).join(' · '), action: coaches.length === 0 ? 'Add a coach' : 'Change', flag: coaches.length === 0 ? { text: 'Add', tone: 'add' as const } : null }] : []),
-      ...(hire ? [{ key: 'hire', label: 'Racket & ball hire', ...settingsSummary(hire, n => formatPrice(n, currency)), action: 'Change' }] : []),
+      ...(hire ? [{ key: 'hire', label: 'Racket and ball hire', ...settingsSummary(hire, n => formatPrice(n, currency)), action: 'Change' }] : []),
     ] },
     { title: 'Booking rules', tiles: [
       ...(cancellation ? [{ key: 'cancellation', label: 'Cancellations', value: `${cancellation.freeHours} hours`, sub: cancellation.after === 'half' ? 'Then half back as credit' : 'Then no refund', action: 'Change' }] : []),
@@ -388,17 +381,15 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
       ...(runningCosts ? [{ key: 'running-costs', label: 'Running costs', value: runningCosts.monthly > 0 ? `${formatPrice(runningCosts.monthly, currency)}/month` : 'Not set', sub: runningCosts.monthly > 0 ? 'For "making money?" on Money' : 'So Money can say if you\'re making money', action: runningCosts.monthly > 0 ? 'Change' : 'Set', flag: runningCosts.monthly > 0 ? null : { text: 'To do', tone: 'todo' as const } }] : []),
     ] },
     { title: 'Getting players in', tiles: [
-      ...(bookingLink ? [{ key: 'booking-link', label: 'Booking link & QR', value: bookingLink.summary ? `${bookingLink.summary.joined30} joined` : 'Share it', sub: bookingLink.summary ? 'Last 30 days' : 'Your club\'s own link', action: 'Share' }] : []),
+      ...(bookingLink ? [{ key: 'booking-link', label: 'Booking link and QR', value: bookingLink.summary ? `${bookingLink.summary.joined30} joined` : 'Share it', sub: bookingLink.summary ? 'Last 30 days' : 'Your club\'s own link', action: 'Share' }] : []),
       ...(briefing ? [{ key: 'briefing', label: 'Morning briefing', value: briefing.enabled ? fmtClock(`${String(briefing.hour).padStart(2, '0')}:00`) : 'Off', sub: briefing.enabled ? [briefing.push && 'By phone', briefing.email && 'email'].filter(Boolean).join(' and ').replace(/^email$/, 'By email') || 'Nowhere yet' : 'No morning summary', action: 'Change' }] : []),
       { key: 'club-tv', label: 'Club TV', value: 'Set up once', sub: 'Shows tournaments by itself', action: 'Open' },
       { key: 'starter', label: 'Starter pack', value: 'Open it', sub: 'Poster, launch message, first week', action: 'Open', href: `/admin/starter?venue=${encodeURIComponent(venue.slug)}` },
     ] },
   ]
   const PANELS: Record<string, { title: string; body: React.ReactNode }> = {
-    hours: { title: 'Opening hours', body: <><p className="text-xs" style={{ color: 'var(--text-muted)' }}>The hours players can book. Times outside them aren&apos;t offered.</p>{hoursBody}</> },
-    courts: { title: 'Courts & prices', body: courtsBody },
     ...(coaches ? { coaches: { title: 'Coaches', body: <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} /> } } : {}),
-    ...(hire ? { hire: { title: 'Racket & ball hire', body: <HireSettingsPanel venueSlug={venue.slug} settings={hire} currency={currency} /> } } : {}),
+    ...(hire ? { hire: { title: 'Racket and ball hire', body: <HireSettingsPanel venueSlug={venue.slug} settings={hire} currency={currency} /> } } : {}),
     cancellation: { title: 'Cancellations', body: <CancellationSettings venueSlug={venue.slug} rule={cancellation} rainRefund={rainRefund} /> },
     ...(regularsCard ? { regulars: { title: 'Weekly regulars', body: regularsCard } } : {}),
     ...(giftCard ? { gifts: { title: 'Gift cards', body: giftCard } } : {}),
@@ -407,7 +398,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     ...(packs ? { packs: { title: 'Packs', body: <PacksSettings venueSlug={venue.slug} packs={packs.packs} stats={packs.stats} currency={currency} /> } } : {}),
     ...(budget !== undefined ? { budget: { title: 'Budget', body: <BudgetSettings venueSlug={venue.slug} budget={budget} thisMonth={thisMonth ?? ''} sign={currency === 'zar' ? 'R' : '$'} setupCost={setupCost} /> } } : {}),
     'running-costs': { title: 'Running costs', body: <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} /> },
-    ...(bookingLink ? { 'booking-link': { title: 'Booking link & QR', body: <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} /> } } : {}),
+    ...(bookingLink ? { 'booking-link': { title: 'Booking link and QR', body: <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} /> } } : {}),
     briefing: { title: 'Morning briefing', body: <BriefingSettings venueSlug={venue.slug} settings={briefing} /> },
     'club-tv': { title: 'Club TV', body: <ClubTvSettings venueSlug={venue.slug} /> },
   }
@@ -416,15 +407,13 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     <div className="w-full flex flex-col">
       <Header />
       <h1 className="order-first page-title">
-        {liveDone ? `${venue.name} is open for booking` : `Get ${venue.name} ready for bookings`}
+        {bento ? 'Club settings' : `Get ${venue.name} ready for bookings`}
       </h1>
-      <p className="order-first text-sm mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-        {liveDone ? 'Change any of it below, any time.' : "A few quick questions and players can book courts. You can change any of it later."}
+      <p className="order-first text-sm mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }} data-testid={bento ? 'answered-club' : undefined}>
+        {bento ? (clubs.length > 1 ? venue.address : `${venue.name}, ${venue.address}`) : "A few quick questions and players can book courts. You can change any of it later."}
       </p>
       <div className={`${stack} mt-4`}>
-        {bento
-          ? <p data-testid="answered-club" className="text-sm -mt-2" style={{ color: 'var(--text-muted)' }}>{venue.name} · {venue.address}</p>
-          : answered('club', 'Your club', <>{venue.name} · {venue.address}</>)}
+        {!bento && answered('club', 'Your club', <>{venue.name} · {venue.address}</>)}
         {!bento && hoursDone && eff !== 'hours' && answered('hours', 'Opening hours', hoursText, () => setStep('hours'))}
         {!bento && courtsDone && eff !== 'courts' && answered('courts', 'Courts and prices', courtsText, () => setStep('courts'))}
 
@@ -435,16 +424,17 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         {bento && (
           <div className="flex flex-col gap-5">
               {/* Open for booking: the big blue card */}
-              <section className="rounded-[20px] p-5 lg:p-6 flex items-center gap-4" data-testid="open-hero" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff' }}>
+              <section className="rounded-[20px] px-4 py-3.5 lg:p-6 flex items-center gap-4" data-testid="open-hero" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff' }}>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>Open for booking</div>
-                  <div className="font-black leading-tight mt-1.5 text-[30px]" style={{ letterSpacing: '-0.03em' }}>{isOpen ? "You're open" : 'Not open yet'}</div>
+                  <div className="font-black leading-tight mt-1 text-[22px] lg:text-[30px]" style={{ letterSpacing: '-0.03em' }}>{isOpen ? "You're open" : 'Not open yet'}</div>
                   <div className="text-[13px] mt-1" style={{ color: '#cfe0ff' }}>{isOpen ? 'Players can see and book your courts' : 'Players see "Not taking bookings right now" until you switch this on'}</div>
                 </div>
-                <Switch on={isOpen} label="Open for booking" disabled={busy || courts.length === 0}
+                <Toggle on={isOpen} label="Open for booking" disabled={busy || courts.length === 0}
                   onClick={() => { void openOrClose() }} />
               </section>
             <SettingsTiles groups={tileGroups} open={panel} onOpen={setPanel} />
+            {panel === 'hours' && <HoursSheet venueSlug={venue.slug} hours={savedHours} onClose={() => setPanel(null)} />}
             {panel && PANELS[panel] && (
               <SettingsDrawer title={PANELS[panel].title} onClose={() => setPanel(null)}>
                 {PANELS[panel].body}
@@ -475,7 +465,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
           <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{isOpen ? 'Players can see and book your courts' : 'Players see "Not taking bookings right now" until you switch this on'}</span>
         </span>
         <span className="ml-auto">
-          <Switch on={isOpen} label="Open for booking" disabled={busy || courts.length === 0}
+          <Toggle on={isOpen} label="Open for booking" disabled={busy || courts.length === 0}
             onClick={() => { void openOrClose() }} />
         </span>
       </div>

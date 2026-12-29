@@ -3,7 +3,7 @@ import { chromium, devices, open, visit, ok, done, PEOPLE, BASE } from './kit.mj
 const b = await chromium.launch()
 const PAGES = {
   cara: ['/home', '/book', '/book?club=auckland-takapuna', '/mybookings', '/find-a-game', '/players', `/players/${PEOPLE.alice.id}`, '/tournaments', '/ladders', '/membership', '/record-match'],
-  owner: ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin?tab=analytics', '/admin?tab=reports', '/admin?tab=courts', '/admin/setup', '/admin/team', '/players?seg=members', '/tournaments/new', '/ladders/new', '/platform'],
+  owner: ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin?tab=analytics', '/admin?tab=reports', '/admin/courts', '/admin/setup', '/admin/team', '/players?seg=members', '/tournaments/new', '/ladders/new', '/platform'],
   desk: ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/players'],
   null: ['/', '/c/auckland-takapuna', '/auth/login', '/auth/signup', '/auth/forgot-password', '/terms', '/privacy', '/refunds', '/contact', '/club-terms'],
 }

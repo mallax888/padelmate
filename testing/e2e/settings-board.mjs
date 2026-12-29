@@ -1,5 +1,5 @@
-// Club settings, layout A: every setting is a tile showing what it's set to; a tap opens just that setting in a
-// drawer (right side on a computer, a sheet on a phone). The page fits on about one screen.
+// Club settings: every setting and what it's set to, as tiles on a computer and one short list on a phone; a tap opens
+// just that setting (a drawer on the right on a computer, a sheet on a phone).
 import { chromium, open, visit, ok, done } from './kit.mjs'
 const CLUB = 'auckland-takapuna'
 const b = await chromium.launch()
@@ -23,18 +23,24 @@ await p.keyboard.press('Escape')
 ok('Esc closes it', await p.locator('[data-testid=settings-drawer]').count() === 0)
 
 await p.click('[data-testid=setting-hours]')
-ok('Opening hours opens in the drawer too, with Save', await p.locator('[data-testid=settings-drawer] select').count() > 0 && await p.locator('[data-testid=settings-drawer] button', { hasText: /^Save$/ }).count() === 1)
-await p.click('[data-testid=settings-drawer-close]')
+ok('Opening hours opens in its own pop-up, with Save hours', await p.locator('[data-testid=hours-sheet] select').count() > 0 && await p.innerText('[data-testid=sheet-action]') === 'Save hours')
+await p.keyboard.press('Escape')
+await p.click('[data-testid=setting-regulars]'); await p.click('[data-testid=settings-drawer-close]')
 ok('The ✕ closes it', await p.locator('[data-testid=settings-drawer]').count() === 0)
 
 await visit(p, `/admin/setup?venue=${CLUB}#running-costs`)
 await p.waitForSelector('[data-testid=settings-drawer]', { timeout: 5000 }).catch(() => {})
 ok('A link to #running-costs (from Money) opens that setting', await p.locator('[data-testid=settings-drawer] [data-testid=running-costs-settings]').count() === 1)
+ok('Courts and prices goes to the Courts page', (await p.locator('[data-testid=setting-courts]').getAttribute('href')) === `/admin/courts?venue=${CLUB}`)
 ok('Starter pack is a tile that goes to its page', /\/admin\/starter/.test(await p.locator('[data-testid=setting-starter]').getAttribute('href') ?? ''))
 
-// On a phone: tiles in one column, the setting opens as a sheet from the bottom.
+// On a phone: one short list, a row for each setting; the setting opens as a sheet from the bottom.
 const m = await open(b, 'owner', { viewport: { width: 390, height: 844 } })
 await visit(m.page, `/admin/setup?venue=${CLUB}`)
+const rows = await m.page.evaluate(() => [...document.querySelectorAll('.setting-tile')].map(e => Math.round(e.getBoundingClientRect().height)))
+ok('On a phone each setting is one short row, none under 44px', rows.length >= 9 && rows.every(h => h >= 44 && h <= 64), rows.join(' '))
+const cut = await m.page.evaluate(() => [...document.querySelectorAll('.setting-tile span')].filter(e => e.offsetWidth && e.children.length === 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden').map(e => e.textContent))
+ok('…with no words cut off', cut.length === 0, cut.join(' | '))
 await m.page.click('[data-testid=setting-regulars]').catch(() => {})
 await m.page.waitForSelector('[data-testid=settings-drawer]', { timeout: 5000 }).catch(() => {})
 const mb = await m.page.locator('[data-testid=settings-drawer] > div').boundingBox()

@@ -5,7 +5,7 @@ import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { firstName, noteOwners } from '@/lib/owner-notes-server'
 
-// Rename a court, say whether it is indoor, change its prices, or close / reopen it. Owners and managers, inside their
+// Rename a court, say what kind it is, change its prices (or every court's at once), or close / reopen it. Owners and managers, inside their
 // reach; when a manager changes a price, the club's owners get a note. A court can't be closed while it has games
 // coming up.
 export async function POST(request: Request) {
@@ -32,6 +32,17 @@ export async function POST(request: Request) {
     if (typeof b.isIndoor !== 'boolean') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     update.is_indoor = b.isIndoor
   }
+  if (b.type !== undefined) {
+    const type = typeof b.type === 'string' ? b.type.trim() : ''
+    if (!type || type.length > 40) return NextResponse.json({ error: 'Choose the kind of court.' }, { status: 400 })
+    update.type = type
+  }
+  if (b.description !== undefined) {
+    const about = typeof b.description === 'string' ? b.description.trim() : ''
+    if (about.length > 120) return NextResponse.json({ error: 'Keep the line about it under 120 letters.' }, { status: 400 })
+    update.description = about || null
+  }
+  if (b.everyCourt !== undefined && (b.everyCourt !== true || b.pricePerHour === undefined || b.pricePerHourPeak === undefined)) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
   if (b.pricePerHour !== undefined) {
     const p = Number(b.pricePerHour)
     if (!Number.isFinite(p) || p <= 0 || p > 10000) return NextResponse.json({ error: 'Enter a price per hour.' }, { status: 400 })
@@ -56,11 +67,24 @@ export async function POST(request: Request) {
   if (!Object.keys(update).length) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 })
   const { error } = await admin.from('courts').update(update).eq('id', court.id)
   if (error) { console.error('Could not change court', court.id, error); return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 }) }
-  const priceMoved = ('price_per_hour' in update && Number(update.price_per_hour) !== Number(court.price_per_hour))
+  // The same prices for every court at this club.
+  let others = 0
+  if (b.everyCourt) {
+    const prices = { price_per_hour: update.price_per_hour, price_per_hour_peak: update.price_per_hour_peak }
+    const { data: rest } = await admin.from('courts').select('id, price_per_hour, price_per_hour_peak').eq('venue_slug', court.venue_slug).neq('id', court.id)
+    const moved = ((rest ?? []) as any[]).filter(c => Number(c.price_per_hour) !== prices.price_per_hour || (c.price_per_hour_peak == null ? null : Number(c.price_per_hour_peak)) !== prices.price_per_hour_peak)
+    if (moved.length) {
+      const { error: e } = await admin.from('courts').update(prices).in('id', moved.map(c => c.id))
+      if (e) { console.error('Could not price every court', court.venue_slug, e); return NextResponse.json({ error: `${court.name} is saved, but the other courts are not. Please try again.` }, { status: 500 }) }
+      others = moved.length
+    }
+  }
+  const priceMoved = others > 0
+    || ('price_per_hour' in update && Number(update.price_per_hour) !== Number(court.price_per_hour))
     || ('price_per_hour_peak' in update && (update.price_per_hour_peak == null ? null : Number(update.price_per_hour_peak)) !== (court.price_per_hour_peak == null ? null : Number(court.price_per_hour_peak)))
   if (caller.role === 'staff' && priceMoved) {
     const off = Number(update.price_per_hour ?? court.price_per_hour), peak = 'price_per_hour_peak' in update ? update.price_per_hour_peak : court.price_per_hour_peak
-    await noteOwners(admin, court.venue_slug, `${firstName(caller.name)} changed ${court.name}'s price to $${off.toFixed(2)}/hr${peak != null ? `, $${Number(peak).toFixed(2)} at peak` : ''}.`, { type: 'price_change', byId: caller.id })
+    await noteOwners(admin, court.venue_slug, `${firstName(caller.name)} changed ${b.everyCourt ? "every court's" : `${court.name}'s`} price to $${off.toFixed(2)}/hr${peak != null ? `, $${Number(peak).toFixed(2)} at peak` : ''}.`, { type: 'price_change', byId: caller.id })
   }
   return NextResponse.json({ ok: true })
 }

@@ -51,6 +51,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     if (searchParams?.plan) qs.set('plan', searchParams.plan)
     redirect(`/players?${qs.toString()}`)
   }
+  // Courts has its own page, the same one managers use.
+  if (requestedTab === 'courts') redirect(`/admin/courts${searchParams?.venue ? `?venue=${encodeURIComponent(searchParams.venue)}` : ''}`)
   if (requestedTab && (ADMIN_TABS as readonly string[]).includes(requestedTab) && !canOpenTab(isOwner ? 'admin' : 'staff', requestedTab)) {
     redirect(homePathFor(mode))
   }
