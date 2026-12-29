@@ -4,6 +4,7 @@
 // Run on the test database only: taps really happen (bookings may be cancelled, settings changed).
 import { chromium, devices, open, BASE } from './kit.mjs'
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null
+const PATHS = process.env.PATHS ? process.env.PATHS.split(',') : null // just these pages
 const PAGES = {
   alice: ['/home', '/book', '/mybookings', '/find-a-game', '/find-a-game/me', '/membership', '/gift', '/lessons', '/players', '/record-match', '/tournaments', '/leagues', '/ladders'],
   desk: ['/home', '/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin/setup', '/admin/team', '/tournaments', '/tournaments/new', '/leagues/new', '/ladders/new', '/players'],
@@ -21,10 +22,10 @@ const label = el => el.evaluate(e => (e.getAttribute('aria-label') || e.innerTex
 for (const [who, paths] of Object.entries(PAGES)) {
   if (ONLY && !ONLY.includes(who)) continue
   const s = await open(b, who, devices['iPhone SE']); const p = s.page
-  for (const path of paths) {
+  for (const path of paths.filter(x => !PATHS || PATHS.includes(x))) {
     await p.goto(BASE + path, { waitUntil: 'networkidle' }).catch(() => {})
     // Options already chosen (aria-pressed / aria-selected / aria-current) rightly do nothing when tapped again.
-    const sel = ':is(main button, main [role=button], main a:not([href]), main a[href="#"], dialog button):visible:not([aria-pressed=true]):not([aria-selected=true]):not([aria-current]):not([aria-current=page])'
+    const sel = ':is(main button, main [role=button], main a:not([href]), main a[href="#"], dialog button):visible:not([aria-pressed=true]):not([aria-selected=true]):not([aria-checked=true][role=radio]):not([aria-current]):not([aria-current=page])'
     const n = Math.min(await p.locator(sel).count(), 30)
     // greyed-out buttons: is there a reason nearby (a title, or text in the same card)?
     for (let i = 0; i < n; i++) {

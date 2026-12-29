@@ -38,13 +38,13 @@ export function AnsweredRow({ id, label, value, onChange }: { id: string; label:
 }
 
 // `bare`: the question is already in the big blue header above (PageHero), so the card only holds the answers.
-export function AskCard({ n, total, title, subtitle, children, bare = false }: { n: number; total: number; title: string; subtitle?: string; children: ReactNode; bare?: boolean }) {
+export function AskCard({ n, total, title, subtitle, children, bare = false, loose = false }: { n: number; total: number; title: string; subtitle?: string; children: ReactNode; bare?: boolean; /** On a phone, no card around the answers: they have the full width. */ loose?: boolean }) {
   return (
-    <div className="rounded-[20px] p-5 sm:p-6 animate-fade-in" data-testid="open-question" style={bare ? { ...card, boxShadow: 'var(--shadow-float)' } : { ...card, border: '1.5px solid var(--brand-primary)', boxShadow: '0 0 0 4px var(--brand-primary-muted)' }}>
+    <div className={`rounded-[20px] animate-fade-in ${loose ? 'loose-card sm:p-6' : 'p-5 sm:p-6'}`} data-testid="open-question" style={bare ? { ...card, boxShadow: 'var(--shadow-float)' } : { ...card, border: '1.5px solid var(--brand-primary)', boxShadow: '0 0 0 4px var(--brand-primary-muted)' }}>
       <div className={bare ? 'sr-only' : 'text-[11px] font-extrabold uppercase'} style={bare ? undefined : { letterSpacing: '0.1em', color: 'var(--brand-primary-text)' }}>Question {n} of {total}</div>
       <h2 className={bare ? 'sr-only' : 'text-xl font-extrabold mt-0.5'} style={bare ? undefined : { color: 'var(--text-primary)' }}>{title}</h2>
       {subtitle && !bare && <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>}
-      <div className={`flex flex-col gap-4 ${bare ? '' : 'mt-4'}`}>{children}</div>
+      <div className={`flex flex-col ${loose ? 'gap-2.5 sm:gap-4' : 'gap-4'} ${bare ? '' : 'mt-4'}`}>{children}</div>
     </div>
   )
 }

@@ -301,7 +301,7 @@ export async function leagueJobs(admin: any, nowMs = Date.now()): Promise<{ draw
 
 // ---- Reading ---------------------------------------------------------------------------------------------------
 
-export type LeagueCard = { id: string; name: string; club: string; when: string; status: string; entry: string | null; pairs: number; mine: boolean }
+export type LeagueCard = { /** 'Wed' */ day: string; startsOn: string; id: string; name: string; club: string; when: string; status: string; entry: string | null; pairs: number; mine: boolean }
 
 export async function listLeagues(admin: any, viewerId: string): Promise<{ ok: true; leagues: LeagueCard[] } | Fail> {
   const { data, error } = await admin.from('leagues').select('id, name, venue_slug, night, start_time, starts_on, status, entry_cents').neq('status', 'cancelled').order('starts_on', { ascending: false }).limit(60)
@@ -313,7 +313,7 @@ export async function listLeagues(admin: any, viewerId: string): Promise<{ ok: t
     leagues: ((data ?? []) as any[]).map(l => {
       const ts = ((teams ?? []) as any[]).filter(t => t.league_id === l.id)
       return {
-        id: l.id, name: l.name, club: getVenue(l.venue_slug).name, when: `${DAYS[l.night]}s · ${fmtClock(l.start_time)} · from ${dayLabel(l.starts_on)}`,
+        id: l.id, name: l.name, club: getVenue(l.venue_slug).name, day: DAYS[l.night].slice(0, 3), startsOn: l.starts_on, when: `${DAYS[l.night]}s · ${fmtClock(l.start_time)} · from ${dayLabel(l.starts_on)}`,
         status: l.status, entry: l.entry_cents ? formatPrice(l.entry_cents / 100, currencyForVenueSlug(l.venue_slug)) : null,
         pairs: ts.filter(t => t.status === 'paid').length, mine: ts.some(t => t.player1 === viewerId || t.player2 === viewerId),
       }

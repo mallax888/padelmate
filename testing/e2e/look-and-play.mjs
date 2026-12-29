@@ -88,9 +88,7 @@ try {
   hidden = sql(`select id from open_matches where status = 'open'`).split('\n').filter(Boolean)
   if (hidden.length) sql(`update open_matches set status = 'cancelled' where id in (${hidden.map(i => `'${i}'`).join(',')})`)
   await visit(p.page, '/find-a-game')
-  const empty = p.page.locator('[data-testid=open-play-empty]')
-  ok('no games: one "Start an open game" button, opening booking with Open play on', await p.page.locator('a[href="/book?open=1"]').count() === 1 && await empty.locator('[data-testid=start-open-game]').getAttribute('href') === '/book?open=1')
-  ok('the panel has no second Book a court', await p.page.locator('[data-testid=side-panel] >> text=/Book a court/').count() === 0)
+  ok('no games: it says so, with one Start my own button that opens booking with Open play on', await p.page.locator('a[href="/book?open=1"]').count() === 1 && await p.page.locator('[data-testid=open-play-empty]').count() === 1 && await p.page.locator('[data-testid=start-open-game]').getAttribute('href') === '/book?open=1')
   await p.page.click('[data-testid=open-play-alerts]'); await p.page.waitForTimeout(800)
   ok('the alerts switch saves', sql(`select open_play_alerts from profiles where id = '${PEOPLE.alice.id}'`) === 't')
 

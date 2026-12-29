@@ -1,19 +1,11 @@
-import Link from 'next/link'
-import Glyph from '@/components/ui/Glyph'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { isManagerRole } from '@/lib/view-mode'
 import { listLeagues } from '@/lib/leagues-server'
-import { SectionLabel } from '@/components/ui/BoardBits'
+import { CompeteEmpty, CompeteHead, CompeteLabel, NextCard, RowCard, short } from '@/components/compete/Compete'
 
 export const metadata = { title: 'Leagues' }
 export const dynamic = 'force-dynamic'
-
-const STATUS: Record<string, { label: string; bg: string; fg: string }> = {
-  signup: { label: 'Sign-ups open', bg: 'rgba(212,245,60,.18)', fg: 'var(--lime-tag)' },
-  running: { label: 'On now', bg: 'var(--brand-green-muted)', fg: 'var(--go-text)' },
-  finished: { label: 'Finished', bg: 'var(--bg-raised)', fg: 'var(--text-muted)' },
-}
 
 // Leagues at the clubs: sign up with a partner, then the fixtures, courts and table take care of themselves.
 export default async function LeaguesPage() {
@@ -21,51 +13,33 @@ export default async function LeaguesPage() {
   const staff = isManagerRole(caller?.role)
   const r = await listLeagues(createAdminClient() as any, caller!.id)
   const all = r.ok ? r.leagues : []
+  // The soonest one still taking pairs is the big card (one you're already in isn't something to enter).
+  const signup = all.filter(l => l.status === 'signup').sort((a, b) => a.startsOn.localeCompare(b.startsOn))
+  const first = signup.find(l => !l.mine) ?? signup[0]
+  const pairs = (n: number) => `${n} ${n === 1 ? 'pair' : 'pairs'} in`
+  const tile = (l: (typeof all)[number]) => ({ top: 'Every', big: <span style={{ fontSize: 15 }}>{l.day}</span> })
+  const row = (l: (typeof all)[number]) => (
+    <RowCard key={l.id} href={`/leagues/${l.id}`} testId="league-row" tile={tile(l)} faded={l.status === 'finished'} title={l.name} line={`${l.club} · ${l.when}`}
+      status={l.mine ? 'You’re in' : l.status === 'signup' ? 'Sign-ups open' : l.status === 'running' ? 'On now' : 'Finished'} tone={l.status === 'finished' ? 'off' : 'good'} right={pairs(l.pairs)} />
+  )
   const groups = [
-    { key: 'signup', label: 'Sign-ups open', rows: all.filter(l => l.status === 'signup') },
+    { key: 'signup', label: 'After that', rows: signup.filter(l => l.id !== first?.id) },
     { key: 'running', label: 'On now', rows: all.filter(l => l.status === 'running') },
     { key: 'finished', label: 'Finished', rows: all.filter(l => l.status === 'finished') },
   ]
   return (
-    <div className="max-w-[760px]">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-semibold">Leagues</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Enter with a partner. Your matches, courts and the table are sorted for you.</p>
-        </div>
-        {staff && <Link href="/leagues/new" className="btn-main btn-main-lime shrink-0 sm:w-auto sm:px-5" style={{ minHeight: 46 }} data-testid="new-league">+ New league</Link>}
-      </div>
+    <div>
+      <CompeteHead at="/leagues" action={staff ? { href: '/leagues/new', label: '+ New', testId: 'new-league' } : undefined} />
       {'error' in r && <p className="text-sm rounded-2xl px-4 py-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }} data-testid="leagues-off">{r.error}</p>}
-      {r.ok && all.length === 0 && (
-        <div className="rounded-[20px] text-center px-5 py-7" data-testid="leagues-empty" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-          <div className="text-[30px] leading-none" aria-hidden><Glyph name="medal" /></div>
-          <div className="text-[17px] font-extrabold mt-2.5" style={{ color: 'var(--text-primary)' }}>No leagues yet</div>
-          <p className="text-[13.5px] mt-1.5 mx-auto max-w-[420px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            {staff ? 'Set one up once: pick the night and the courts. Pairs enter from their phones, and every match is fixed and booked for you.' : 'When your club runs a league, it shows here and you can enter with a partner.'}
-          </p>
-        </div>
-      )}
+      {r.ok && all.length === 0 && (staff
+        ? <CompeteEmpty icon="medal" title="No leagues yet" testId="leagues-empty">Set one up once: pick the night and the courts. Pairs enter from their phones, and every match is fixed and booked for you.</CompeteEmpty>
+        : <CompeteEmpty icon="medal" title="No leagues yet" testId="leagues-empty" action={{ href: '/find-a-game', label: 'Find a game' }}>When your club starts one, it shows here and you can enter with a partner. Until then, join an open game.</CompeteEmpty>)}
       <div className="space-y-6">
+        {first && <NextCard href={`/leagues/${first.id}`} testId="league-row" kicker={first.mine ? 'You’re in' : 'Sign-ups open'} tile={tile(first)} title={first.name} line={`${first.when} · ${first.club}`} count={pairs(first.pairs)} cta={first.mine ? 'See your league' : `Enter · ${first.entry ? `${short(first.entry)} a pair` : 'free'}`} />}
         {groups.filter(g => g.rows.length).map(g => (
           <section key={g.key}>
-            <SectionLabel>{g.label}</SectionLabel>
-            <div className="space-y-2.5">
-              {g.rows.map(l => {
-                const s = STATUS[l.status] ?? STATUS.finished
-                return (
-                  <Link key={l.id} href={`/leagues/${l.id}`} data-testid="league-row" className="flex items-center gap-3 rounded-[20px] p-4"
-                    style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-                    <span className="w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0 text-[22px]" style={{ background: 'var(--brand-primary)' }} aria-hidden><Glyph name="medal" /></span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[16px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{l.name}{l.mine && <span className="text-[11px] font-extrabold ml-2" style={{ color: 'var(--label-blue)' }}>· You're in</span>}</div>
-                      <div className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{l.club} · {l.when}</div>
-                      <div className="text-[12px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{l.pairs} {l.pairs === 1 ? 'pair' : 'pairs'}{l.entry ? ` · ${l.entry} a pair` : ' · Free'}</div>
-                    </div>
-                    <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-full shrink-0" style={{ background: s.bg, color: s.fg }}>{s.label}</span>
-                  </Link>
-                )
-              })}
-            </div>
+            <CompeteLabel>{g.label}</CompeteLabel>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">{g.rows.map(row)}</div>
           </section>
         ))}
       </div>

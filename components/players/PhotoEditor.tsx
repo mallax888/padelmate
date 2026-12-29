@@ -2,6 +2,7 @@
 // Your profile photo: pick one from the phone, it's cut to a square and shrunk to 400 × 400 here, then saved.
 import { useRef, useState } from 'react'
 import Glyph from '@/components/ui/Glyph'
+import Sheet from '@/components/ui/Sheet'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
@@ -25,7 +26,9 @@ export function squareJpeg(file: File): Promise<string> {
   })
 }
 
+// The lime camera on your own picture. No photo yet: it opens your photos. With one: change it or take it off.
 export default function PhotoEditor({ hasPhoto }: { hasPhoto: boolean }) {
+  const [open, setOpen] = useState(false)
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -39,7 +42,7 @@ export default function PhotoEditor({ hasPhoto }: { hasPhoto: boolean }) {
       const res = await fetch('/api/profile/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) toast.error(d.error ?? 'Could not save your photo.')
-      else { toast.success('Photo saved.'); router.refresh() }
+      else { toast.success('Photo saved.'); setOpen(false); router.refresh() }
     } catch { toast.error("That photo couldn't be read. Try another one.") }
     setBusy(false)
     if (input.current) input.current.value = ''
@@ -48,18 +51,23 @@ export default function PhotoEditor({ hasPhoto }: { hasPhoto: boolean }) {
     setBusy(true)
     const res = await fetch('/api/profile/photo', { method: 'DELETE' }).catch(() => null)
     setBusy(false)
-    if (res?.ok) { toast.success('Photo removed.'); router.refresh() } else toast.error('Could not remove it. Please try again.')
+    if (res?.ok) { toast.success('Photo removed.'); setOpen(false); router.refresh() } else toast.error('Could not remove it. Please try again.')
   }
 
+  const choose = () => input.current?.click()
   return (
-    <div className="flex items-center gap-2" data-testid="photo-editor">
+    <span data-testid="photo-editor">
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => pick(e.target.files?.[0])} data-testid="photo-input" />
-      <button type="button" disabled={busy} onClick={() => input.current?.click()} className="btn-main disabled:opacity-50 flex-1"
-        style={{ borderRadius: 999, minHeight: 44, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }} data-testid="photo-pick">
-        <Glyph name="camera" /> {busy ? 'Saving…' : hasPhoto ? 'Change photo' : 'Add a photo'}
+      <button type="button" disabled={busy} onClick={hasPhoto ? () => setOpen(true) : choose} aria-label={hasPhoto ? 'Change photo' : 'Add a photo'} data-testid="photo-pick"
+        className="absolute grid place-items-center rounded-full disabled:opacity-60" style={{ right: -8, bottom: -6, width: 44, height: 44 }}>
+        <span className="grid place-items-center rounded-full" style={{ width: 34, height: 34, background: '#d4f53c', color: '#17240a', border: '3px solid #2557ab' }}><Glyph name="camera" size={16} /></span>
       </button>
-      {hasPhoto && <button type="button" disabled={busy} onClick={remove} className="text-[13.5px] font-extrabold px-3 min-h-[44px] disabled:opacity-50" style={{ color: 'var(--text-muted)' }} data-testid="photo-remove">Remove</button>}
-    </div>
+      {open && (
+        <Sheet label="Your profile" title="Your photo" onClose={() => setOpen(false)} action="Choose a new photo" onAction={choose} busy={busy} testId="photo-sheet">
+          <button type="button" disabled={busy} onClick={remove} data-testid="photo-remove" className="mt-4 text-[14.5px] font-extrabold disabled:opacity-50" style={{ minHeight: 44, color: 'var(--brand-crimson)' }}>Take my photo off</button>
+        </Sheet>
+      )}
+    </span>
   )
 }
 

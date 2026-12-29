@@ -7,15 +7,16 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { AnsweredRow, AskCard, FlowButton, FLOW_FRAME } from '@/components/ui/PromptFlow'
 import PageHero from '@/components/ui/PageHero'
+import PickPlayers from '@/components/matches/PickPlayers'
 
-type Player = { id: string; full_name: string | null; nickname: string | null; ranking_points: number | null }
+type Player = { id: string; full_name: string | null; nickname: string | null; avatar_url?: string | null }
 type SetScore = { t1: number; t2: number }
 type Step = 'who' | 'score' | 'check'
 
 const POINTS = { win: 10, loss: 2, win_bonus: 5 }
 const STEPS: Step[] = ['who', 'score', 'check']
 const LABEL: Record<Step, string> = { who: 'Who played?', score: 'What was the score?', check: 'Check it over' }
-const HERO: Record<Step, string[]> = { who: ['Who', 'played'], score: ['The', 'score'], check: ['Check it', 'over'] }
+const HERO: Record<Step, string[]> = { who: ['Who played'], score: ['The score'], check: ['Check it over'] }
 
 function isValidSet(t1: number, t2: number): boolean {
   if (t1 === t2) return false
@@ -57,12 +58,12 @@ function RacketBody() {
   )
 }
 function Racket() {
-  return <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden><RacketBody /></svg>
+  return <svg className="w-[34px] sm:w-[46px] h-auto" viewBox="0 0 48 48" aria-hidden><RacketBody /></svg>
 }
 // Two of them fanned out from the grips, for doubles.
 function RacketPair() {
   return (
-    <svg width="70" height="46" viewBox="-6 0 60 48" aria-hidden>
+    <svg className="w-[44px] sm:w-[70px] h-auto" viewBox="-6 0 60 48" aria-hidden>
       <g transform="rotate(-16 24 40) translate(-7 0)"><RacketBody /></g>
       <g transform="rotate(16 24 40) translate(7 0)"><RacketBody /></g>
     </svg>
@@ -76,7 +77,7 @@ function ScoreStepper({ value, onChange, color, label }: { value: number; onChan
   const dec = () => { if (value > 0) onChange(value - 1) }
   const inc = () => { if (value < 7) onChange(value + 1) }
   return (
-    <div className="flex items-center justify-center gap-2" style={{ flex: 1, height: 84, borderRadius: 12, background: 'var(--bg-surface)', border: `1.5px solid ${color}` }}>
+    <div className="flex items-center justify-center gap-1 sm:gap-2 min-w-0" style={{ flex: 1, height: 84, borderRadius: 12, background: 'var(--bg-surface)', border: `1.5px solid ${color}` }}>
       <button
         type="button" onClick={dec} disabled={value <= 0} aria-label={`${label} minus one`}
         className="flex items-center justify-center rounded-lg"
@@ -84,7 +85,7 @@ function ScoreStepper({ value, onChange, color, label }: { value: number; onChan
       >
         −
       </button>
-      <div style={{ width: 52, textAlign: 'center', fontSize: 40, fontWeight: 900, fontVariantNumeric: 'tabular-nums', color }} aria-label={`${label} score`}>{value}</div>
+      <div className="w-[34px] sm:w-[52px]" style={{ textAlign: 'center', fontSize: 40, fontWeight: 900, fontVariantNumeric: 'tabular-nums', color }} aria-label={`${label} score`}>{value}</div>
       <button
         type="button" onClick={inc} disabled={value >= 7} aria-label={`${label} plus one`}
         className="flex items-center justify-center rounded-lg"
@@ -96,31 +97,17 @@ function ScoreStepper({ value, onChange, color, label }: { value: number; onChan
   )
 }
 
-function PlayerSelect({ players, value, onChange, exclude, label }: {
-  players: Player[]
-  value: string
-  onChange: (v: string) => void
-  exclude: string[]
-  label: string
-}) {
-  return (
-    <select className="input text-sm" value={value} onChange={e => onChange(e.target.value)} aria-label={label}>
-      <option value="">— select —</option>
-      {players.filter(p => !exclude.filter(Boolean).includes(p.id) || p.id === value).map(p => (
-        <option key={p.id} value={p.id}>{p.nickname ?? p.full_name}</option>
-      ))}
-    </select>
-  )
-}
-
 export default function RecordMatchForm({
   players,
   currentUserId,
   prefill = null,
+  lately = [],
 }: {
   players: Player[]
   currentUserId: string
   prefill?: { label: string; playerIds: string[] } | null
+  /** People they've played with, most games first. */
+  lately?: string[]
 }) {
   const supabase = createClient()
   const router = useRouter()
@@ -135,7 +122,7 @@ export default function RecordMatchForm({
   // pair they played in. Organiser and the next seat form Team 1 because the
   // organiser is usually one of them -- and all four are editable.
   const singlesPrefill = prefill?.playerIds.length === 2
-  const [team1p1, setTeam1p1] = useState(prefill?.playerIds[0] ?? '')
+  const [team1p1, setTeam1p1] = useState(prefill?.playerIds[0] ?? (players.some(p => p.id === currentUserId) ? currentUserId : ''))
   const [team1p2, setTeam1p2] = useState(singlesPrefill ? '' : prefill?.playerIds[1] ?? '')
   const [team2p1, setTeam2p1] = useState(singlesPrefill ? prefill?.playerIds[1] ?? '' : prefill?.playerIds[2] ?? '')
   const [team2p2, setTeam2p2] = useState(prefill?.playerIds[3] ?? '')
@@ -150,8 +137,9 @@ export default function RecordMatchForm({
   const changeFormat = (f: 'doubles' | 'singles') => {
     setFormat(f)
     if (f === 'singles') {
-      setTeam1p2('')
-      setTeam2p2('')
+      // One a side: whoever is on that side stays, from either spot.
+      setTeam1p1(team1p1 || team1p2); setTeam1p2('')
+      setTeam2p1(team2p1 || team2p2); setTeam2p2('')
     }
   }
   const [sets, setSets] = useState<SetScore[]>([])
@@ -227,14 +215,15 @@ export default function RecordMatchForm({
   }
 
   const handleSubmit = async () => {
-    if (!team1p1 || !team2p1) { toast.error('Please select at least one player per team'); return }
+    if (!whoReady) { toast.error('Pick at least one player for each side'); return }
     if (!matchWinner) { toast.error('Match is not complete yet'); return }
     setSubmitting(true)
 
     const res = await fetch('/api/record-match', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ team1p1, team1p2, team2p1, team2p2, sets, matchWinner, notes, idempotencyKey }),
+      // Someone alone on a side is always that side's first player.
+      body: JSON.stringify({ team1p1: team1p1 || team1p2, team1p2: team1p1 ? team1p2 : '', team2p1: team2p1 || team2p2, team2p2: team2p1 ? team2p2 : '', sets, matchWinner, notes, idempotencyKey }),
     })
     await res.json().catch(() => ({}))
 
@@ -251,33 +240,16 @@ export default function RecordMatchForm({
   }
 
   const draftValid = isValidSet(draftT1, draftT2)
-  const whoReady = !!team1p1 && !!team2p1
+  const whoReady = !!(team1p1 || team1p2) && !!(team2p1 || team2p2)
   const whoValue = `${format === 'doubles' ? 'Doubles' : 'Singles'} · ${team1Name} vs ${team2Name}`
   const scoreText = sets.map(s => `${s.t1}–${s.t2}`).join(', ')
   const winnerName = matchWinner === 1 ? team1Name : matchWinner === 2 ? team2Name : ''
   const promptNo = STEPS.indexOf(step) + 1
   const goScore = () => setStep(matchWinner ? 'check' : 'score')
 
-  const teamBlock = (n: 1 | 2) => {
-    const p1 = n === 1 ? team1p1 : team2p1
-    const p2 = n === 1 ? team1p2 : team2p2
-    const setP1 = n === 1 ? setTeam1p1 : setTeam2p1
-    const setP2 = n === 1 ? setTeam1p2 : setTeam2p2
-    const others = n === 1 ? [team2p1, team2p2] : [team1p1, team1p2]
-    return (
-      <div data-testid={`team-${n}`}>
-        <div className="text-xs font-extrabold uppercase tracking-wide mb-2" style={{ color: n === 1 ? 'var(--brand-primary-text)' : 'var(--team2)' }}>Team {n}</div>
-        <div className={`grid gap-3 ${format === 'doubles' ? 'sm:grid-cols-2' : ''}`}>
-          <PlayerSelect players={players} value={p1} onChange={setP1} exclude={[p2, ...others]} label={`Team ${n} player 1`} />
-          {format === 'doubles' && <PlayerSelect players={players} value={p2} onChange={setP2} exclude={[p1, ...others]} label={`Team ${n} player 2`} />}
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className={FLOW_FRAME}>
-      <PageHero kicker={`Question ${promptNo} of ${STEPS.length}`} title={HERO[step]} end={step === 'check' ? '.' : '?'} lead={step === 'who' ? (prefill ? 'Filled in from your booking. Change any of them.' : 'Pick the players on each side.') : step === 'score' ? 'Set by set. The match ends when one side wins two sets.' : 'This updates the leaderboard straight away.'}>
+      <PageHero tight className="mb-2.5 md:mb-5" kicker={<span className="hidden md:inline">Question {promptNo} of {STEPS.length}</span>} title={HERO[step]} end={step === 'who' ? '?' : '.'} lead={step === 'who' ? (prefill ? 'Filled in from your booking. Change any of them.' : 'Tap the people who played.') : step === 'score' ? 'Set by set. The match ends when one side wins two sets.' : 'This updates the leaderboard straight away.'}>
         <div className="flex gap-1.5" data-testid="flow-progress" aria-hidden>
           {STEPS.map((x, i) => <div key={x} className="h-[5px] flex-1 rounded-full" style={{ background: i < promptNo ? '#d4f53c' : 'rgba(255,255,255,.22)' }} />)}
         </div>
@@ -298,14 +270,14 @@ export default function RecordMatchForm({
         {step === 'check' && <AnsweredRow id="score" label="Score" value={`${winnerName} win ${scoreText}`} onChange={() => setStep('score')} />}
 
         {step === 'who' && (
-          <AskCard bare n={promptNo} total={STEPS.length} title={LABEL.who} subtitle={prefill ? 'Filled in from your booking. Change any of them.' : 'Pick the players on each side.'}>
+          <AskCard bare loose n={promptNo} total={STEPS.length} title={LABEL.who} subtitle={prefill ? 'Filled in from your booking. Change any of them.' : 'Tap the people who played.'}>
             <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Format" data-testid="format">
               {([
                 { value: 'doubles' as const, label: 'Doubles', desc: '2 vs 2', icon: <RacketPair /> },
                 { value: 'singles' as const, label: 'Singles', desc: '1 vs 1', icon: <Racket /> },
               ]).map(f => (
                 <button key={f.value} type="button" role="radio" aria-checked={format === f.value} onClick={() => changeFormat(f.value)}
-                  className="flex flex-col items-center justify-center text-center px-3 py-3.5 rounded-[18px] transition-all"
+                  className="flex sm:flex-col items-center justify-center gap-1.5 sm:gap-0 text-center px-2 sm:px-3 min-h-[48px] py-1 sm:py-3 rounded-[16px] transition-all"
                   style={{
                     // Picked gets a lime edge (option A); the rackets stay as they are.
                     background: 'var(--bg-raised)',
@@ -313,15 +285,15 @@ export default function RecordMatchForm({
                     border: format === f.value ? '1.5px solid var(--lime-text)' : '1.5px solid var(--border)',
                     color: 'var(--text-primary)',
                   }}>
-                  <div className="leading-none mb-1.5 flex items-end justify-center" style={{ height: 48 }}>{f.icon}</div>
-                  <div className="text-base font-extrabold" style={{ color: 'var(--text-primary)' }}>{f.label}</div>
-                  <div className="text-xs mt-0.5 font-semibold" style={{ color: 'var(--text-muted)' }}>{f.desc}</div>
+                  <div className="leading-none sm:mb-1.5 flex items-center justify-center shrink-0" >{f.icon}</div>
+                  <div className="text-[14.5px] sm:text-base font-extrabold" style={{ color: 'var(--text-primary)' }}>{f.label}</div>
+                  <div className="hidden sm:block text-xs mt-0.5 font-semibold" style={{ color: 'var(--text-muted)' }}>{f.desc}</div>
                 </button>
               ))}
             </div>
-            {teamBlock(1)}
-            {teamBlock(2)}
-            <FlowButton onClick={goScore} why={!whoReady && 'Pick a player for each team first'} testId="flow-continue">Continue</FlowButton>
+            <PickPlayers players={players} me={currentUserId} lately={lately} singles={format === 'singles'}
+              seats={[team1p1, team1p2, team2p1, team2p2]} onSeat={(i, id) => [setTeam1p1, setTeam1p2, setTeam2p1, setTeam2p2][i](id)} />
+            <FlowButton onClick={goScore} why={!whoReady && 'Pick a player for each side first'} testId="flow-continue">Next: the score</FlowButton>
           </AskCard>
         )}
 
@@ -347,7 +319,7 @@ export default function RecordMatchForm({
                   <span className="w-8" />
                   <span className="flex-1 text-center truncate" style={{ color: 'var(--team2)' }}>{team2Name}</span>
                 </div>
-                <div className="flex items-center justify-center gap-4 mb-3">
+                <div className="flex items-center justify-center gap-1.5 sm:gap-4 mb-3">
                   <ScoreStepper value={draftT1} onChange={setDraftT1} color="var(--brand-primary-text)" label="Team 1" />
                   <span style={{ fontSize: 22, fontWeight: 200, color: 'var(--text-muted)' }}>–</span>
                   <ScoreStepper value={draftT2} onChange={setDraftT2} color="var(--team2)" label="Team 2" />
@@ -383,7 +355,7 @@ export default function RecordMatchForm({
               <label className="label">Notes (optional)</label>
               <textarea className="input text-sm" rows={2} placeholder="Any notes about the match..." value={notes} onChange={e => setNotes(e.target.value)} maxLength={200} />
             </div>
-            <FlowButton onClick={handleSubmit} disabled={submitting} why={!team1p1 || !team2p1 ? 'Pick a player for each team first' : !matchWinner && 'Enter the scores so we know who won'} testId="record-match">
+            <FlowButton onClick={handleSubmit} disabled={submitting} why={!whoReady ? 'Pick a player for each side first' : !matchWinner && 'Enter the scores so we know who won'} testId="record-match">
               {submitting ? 'Recording...' : 'Record match & update leaderboard'}
             </FlowButton>
           </AskCard>

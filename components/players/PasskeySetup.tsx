@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Glyph from '@/components/ui/Glyph'
+import Sheet from '@/components/ui/Sheet'
+import DetailRow from '@/components/players/DetailRow'
 import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
 
@@ -30,6 +31,7 @@ export default function PasskeySetup() {
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([])
   const [loading, setLoading] = useState(true)
   const [registering, setRegistering] = useState(false)
+  const [open, setOpen] = useState(false)
   // Read after mount: the server has no window, so deciding this while rendering draws the card in the browser
   // but not in the server's HTML (a hydration mismatch).
   const [supported, setSupported] = useState(false)
@@ -56,7 +58,7 @@ export default function PasskeySetup() {
       const { data, error } = await supabase.auth.registerPasskey()
       if (error) {
         if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
-          toast.error(error.message || 'Could not set up fingerprint sign-in')
+          toast.error(error.message || 'Could not set it up. Please try again.')
         }
         return
       }
@@ -64,7 +66,7 @@ export default function PasskeySetup() {
         await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName: deviceLabel() })
       }
       try { localStorage.setItem('pt-passkey-here', '1') } catch { /* private window */ } // the log in page offers Face ID on this phone from now on
-      toast.success('Fingerprint sign-in is set up!')
+      toast.success('All set. Use it next time you log in.')
       refresh()
     } catch (e: any) {
       // registerPasskey() can throw instead of returning `error` for some
@@ -72,7 +74,7 @@ export default function PasskeySetup() {
       // etc.) -- without this the button would stay stuck on "Follow the
       // prompt..." forever instead of resetting.
       if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') {
-        toast.error(e?.message || 'Could not set up fingerprint sign-in')
+        toast.error(e?.message || 'Could not set it up. Please try again.')
       }
     } finally {
       setRegistering(false)
@@ -82,56 +84,34 @@ export default function PasskeySetup() {
   const handleDelete = async (passkeyId: string) => {
     const { error } = await supabase.auth.passkey.delete({ passkeyId })
     if (error) {
-      toast.error('Could not remove passkey')
+      toast.error('Could not remove it. Please try again.')
       return
     }
-    toast.success('Passkey removed')
+    toast.success('Removed')
     setPasskeys(prev => prev.filter(p => p.id !== passkeyId))
   }
 
   return (
-    <div className="mt-3">
-      <div className="text-xs font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--text-subtle)' }}>
-        Fingerprint sign-in
-      </div>
-
-      {!loading && passkeys.length > 0 && (
-        <div className="space-y-1.5 mb-2">
-          {passkeys.map(p => (
-            <div key={p.id} className="flex items-center justify-between px-3 py-2 rounded-lg"
-              style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
-              <div>
-                <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                  {p.friendly_name || 'Passkey'}
+    <>
+      <DetailRow icon="lock" name="Face or fingerprint" value={loading ? '…' : passkeys.length ? 'On' : 'Off'} onClick={() => setOpen(true)} testId="edit-passkey" />
+      {open && (
+        <Sheet label="Your details" title="Face or fingerprint" sub="Log in with your face or fingerprint instead of a password. Set it up on each phone or computer you use." onClose={() => setOpen(false)} cancelText="Close"
+          action={registering ? 'Follow the prompt…' : passkeys.length > 0 ? 'Add this device' : 'Set it up'} onAction={handleRegister} why={registering && 'Follow the prompt on your screen'} testId="passkey-sheet">
+          {passkeys.length > 0 && (
+            <div className="mt-4 rounded-[16px] px-4" style={{ background: 'var(--bg-raised)' }}>
+              {passkeys.map((p, i) => (
+                <div key={p.id} className="flex items-center justify-between gap-3 py-2.5" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
+                  <div>
+                    <div className="text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{p.friendly_name || 'This device'}</div>
+                    <div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>Added {formatPasskeyDate(p.created_at)}</div>
+                  </div>
+                  <button type="button" onClick={() => handleDelete(p.id)} className="text-[13.5px] font-extrabold px-2" style={{ minHeight: 44, color: 'var(--brand-crimson)' }}>Remove</button>
                 </div>
-                <div className="text-[10px]" style={{ color: 'var(--text-subtle)' }}>
-                  Added {formatPasskeyDate(p.created_at)}
-                </div>
-              </div>
-              <button
-                onClick={() => handleDelete(p.id)}
-                className="text-xs px-2 py-1 rounded-md"
-                style={{ color: 'var(--brand-accent)' }}
-              >
-                Remove
-              </button>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </Sheet>
       )}
-
-      <button
-        onClick={handleRegister}
-        disabled={registering}
-        className="text-xs px-3 py-1.5 rounded-lg transition-all"
-        style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}
-      >
-        {registering
-          ? 'Follow the prompt…'
-          : passkeys.length > 0
-          ? <><Glyph name="lock" /> Add another device</>
-          : <><Glyph name="lock" /> Add fingerprint sign-in for this device</>}
-      </button>
-    </div>
+    </>
   )
 }

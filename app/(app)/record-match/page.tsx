@@ -2,7 +2,9 @@
 import { keepClubAccountsOut } from '@/lib/club-guard'
 import { createServerClient } from '@/lib/supabase-server'
 import RecordMatchForm from '@/components/matches/RecordMatchForm'
-import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
+import { createAdminClient } from '@/lib/supabase-admin'
+import { playerGameList } from '@/lib/games-played-server'
+import { isDeleted } from '@/lib/deleted'
 import { formatDate } from '@/lib/utils'
 
 export const metadata = { title: 'Record a match' }
@@ -17,10 +19,9 @@ export default async function RecordMatchPage({
   const { data: { session } } = await supabase.auth.getSession()
   const userId = session!.user.id
 
-  const { data: me } = await supabase.from('profiles').select('ranking_points, wins, losses').eq('id', userId).maybeSingle()
   const { data: players } = await supabase
     .from('profiles')
-    .select('id, full_name, nickname, ranking_points')
+    .select('id, full_name, nickname, avatar_url')
     .not('role', 'eq', 'staff')
     .order('full_name', { ascending: true })
 
@@ -69,20 +70,10 @@ export default async function RecordMatchPage({
     }
   }
 
-  return (
-    <div>
-      <SidePanelLayout anchor="[data-testid=open-question], [data-testid=format]" panel={<>
-        <PanelCard title="Your record" testId="my-record">
-          <PanelRow label="Ranking points" value={me?.ranking_points ?? 0} strong="var(--brand-primary-text)" />
-          <PanelRow label="Wins" value={me?.wins ?? 0} />
-          <PanelRow label="Losses" value={me?.losses ?? 0} />
-        </PanelCard>
-        <PanelCard title="How scoring works">
-          <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Enter who played and the score. Everyone&apos;s points and the leaderboard update straight away.</p>
-        </PanelCard>
-      </>}>
-        <RecordMatchForm players={players ?? []} currentUserId={userId} prefill={prefill} />
-      </SidePanelLayout>
-    </div>
-  )
+  // The people they've shared a court with, most games first, so the usual four are a tap away.
+  const together = new Map<string, number>()
+  for (const g of await playerGameList(createAdminClient() as any, userId).catch(() => [])) for (const id of g.others) together.set(id, (together.get(id) ?? 0) + 1)
+  const lately = Array.from(together.entries()).sort((a, b) => b[1] - a[1]).map(([id]) => id)
+
+  return <RecordMatchForm players={((players ?? []) as any[]).filter(p => !isDeleted(p))} currentUserId={userId} prefill={prefill} lately={lately} />
 }

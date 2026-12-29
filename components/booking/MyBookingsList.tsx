@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import HireCard, { PickupLine } from '@/components/hire/HireCard'
 import { BallIcon, WalletIcon, PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
-import Sheet from '@/components/ui/Sheet'
+import Sheet, { LIME_PICKED } from '@/components/ui/Sheet'
 import MoneyBack, { type MoneyTo } from '@/components/wallet/MoneyBack'
 import { venueClock } from '@/lib/today'
 import { spotsLeftLine } from '@/lib/first-come'
@@ -29,7 +29,9 @@ const RulesCtx = createContext<Record<string, CancellationRule>>({})
 const useRule = (slug?: string | null): CancellationRule => useContext(RulesCtx)[slug ?? ''] ?? DEFAULT_RULE
 import type { Profile } from '@/types/database'
 import Link from 'next/link'
-import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
+import SidePanelLayout from '@/components/ui/SidePanelLayout'
+import { HERO_BG } from '@/components/ui/PageHero'
+import MonthOfGames from '@/components/booking/MonthOfGames'
 import { VENUES } from '@/lib/venues'
 import { DirectionsButton as SharedDirections, CalendarButton as SharedCalendar } from '@/components/booking/GameButtons'
 import ChatButton, { ChatUnread } from '@/components/chat/ChatButton'
@@ -735,6 +737,18 @@ function MyBookingsListInner({
   const pastRefundedShares: PastShare[] = pastRefunded.filter(s => s.bookings?.date).map(s => ({ id: s.id, date: s.bookings!.date, startTime: s.bookings!.start_time, court: s.bookings!.courts?.name ?? 'Court', venueSlug: s.bookings!.courts?.venue_slug ?? null, amount: Number(s.amount_nzd) || 0, from: nameOf(s.profiles) }))
   const pastCount = buildPastHistory({ own: pastOwn, joinedPaid: pastJoinedPaid, unpaid: pastUnpaidShares, refunded: pastRefundedShares, year: todayStr.slice(0, 4) }).reduce((t, m) => t + m.items.length, 0)
   const hasUpcoming = upcoming.length > 0 || upcomingJoined.length > 0
+  // Every day with a game on it, for the month beside the list. A cancelled booking was never a game.
+  const gameDays = [...upcoming, ...past.filter(b => b.status !== 'cancelled')].map(b => b.date).concat([...upcomingJoined, ...pastJoined].map(j => j.bookings!.date))
+  // A tap on one of those days: a game still to come is shown in the list and lit up for a moment; a past one is under Past.
+  const goToDay = (day: string) => {
+    const b = upcoming.find(x => x.date === day)?.id ?? upcomingJoined.find(x => x.bookings!.date === day)?.booking_id
+    setShowHistory(!b)
+    setTimeout(() => {
+      const el = b ? document.getElementById(`booking-${b}`) : document.querySelector('[data-testid=mine-tabs]')
+      el?.scrollIntoView({ block: b ? 'center' : 'start', behavior: 'smooth' })
+      if (b && el) { el.classList.add('lit-game'); setTimeout(() => el.classList.remove('lit-game'), 1800) }
+    }, 60)
+  }
   // "You're booked!" after paying for a booking: the booking just made is the newest upcoming one.
   const paidBooking = searchParams?.get('payment') === 'success'
     ? [...upcoming].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0] ?? null
@@ -950,31 +964,27 @@ function MyBookingsListInner({
 
       {hasUpcoming && justPaid && <PushRemindersPrompt highlight />}
 
-      <SidePanelLayout panelFirstOnPhone anchor="[data-testid=regular-series], [data-testid=booking-row], [data-testid=joined-row], [data-testid=past-row]" panel={<>
-        <div className="hidden lg:block">
-          <PanelCard title="Your account" testId="my-account">
-            <PanelRow label="Padel Wallet" value={formatPrice(walletCents / 100, homeCurrency)} strong={walletCents > 0 ? 'var(--brand-green)' : undefined} />
-            <PanelRow label="Membership" value={mem.name ? (/casual/i.test(String(mem.name)) ? 'Casual' : String(mem.name)) : 'Casual'} />
-            <PanelRow label="Coming up" value={`${upcoming.length + upcomingJoined.length} ${upcoming.length + upcomingJoined.length === 1 ? 'game' : 'games'}`} />
-            <PanelRow label="Played" value={`${pastCount} ${pastCount === 1 ? 'game' : 'games'}`} />
-          </PanelCard>
+      <SidePanelLayout anchor="[data-testid=mine-tabs]" panel={<>
+        <div className="hidden lg:block rounded-[24px] p-5" data-testid="my-account" style={{ background: HERO_BG, color: '#fff', boxShadow: 'var(--shadow-float)' }}>
+          <div className="flex justify-between gap-4">
+            <div><div className="text-[11px] font-black uppercase" style={{ letterSpacing: '0.13em', color: '#cfe0ff' }}>Your wallet</div><div className="text-[32px] font-black leading-none mt-2">{formatPrice(walletCents / 100, homeCurrency)}</div></div>
+            <div className="text-right"><div className="text-[11px] font-black uppercase" style={{ letterSpacing: '0.13em', color: '#cfe0ff' }}>Your plan</div><div className="text-[20px] font-black leading-none mt-3.5">{!mem.name || /casual/i.test(String(mem.name)) ? 'Casual' : String(mem.name)}</div></div>
+          </div>
+          <div className="flex gap-2.5 mt-4">
+            {[['/wallet', 'Open wallet'], ['/membership', 'See the plans']].map(([href, t]) => <Link key={href} href={href} className="flex-1 rounded-[14px] inline-flex items-center justify-center text-[13.5px] font-black" style={{ minHeight: 44, background: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.34)', color: '#fff' }}>{t}</Link>)}
+          </div>
         </div>
+        {gameDays.length > 0 && <MonthOfGames days={gameDays} today={todayStr} onPick={goToDay} />}
       </>}>
       {/* One tab bar that actually switches. "Upcoming" used to appear twice
           on this screen: as the heading of a list that never hid, and again
           on a pill below it that only revealed past bookings — so tapping
           "Upcoming" did nothing visible. */}
-      <div className="inline-flex gap-1 p-1 rounded-full mb-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-        <button onClick={() => setShowHistory(false)} data-on={showHistory ? undefined : 'true'} className="wh-seg text-xs font-bold px-3.5 py-1.5 rounded-full transition-colors"
-          style={showHistory ? { color: 'var(--text-subtle)' } : { background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>
-          Upcoming · {upcoming.length + upcomingJoined.length}
-        </button>
-        <button onClick={() => setShowHistory(true)} data-on={showHistory ? 'true' : undefined} className="wh-seg text-xs font-bold px-3.5 py-1.5 rounded-full transition-colors"
-          style={showHistory ? { background: 'var(--bg-raised)', color: 'var(--text-primary)' } : { color: 'var(--text-subtle)' }}>
-          Past · {pastCount}
-        </button>
+      <div className="flex gap-2 mb-5" data-testid="mine-tabs">
+        {([[false, 'Coming up', upcoming.length + upcomingJoined.length], [true, 'Past', pastCount]] as const).map(([past, name, n]) => (
+          <button key={name} type="button" onClick={() => setShowHistory(past)} aria-pressed={showHistory === past} className="rounded-full px-4 text-[13.5px] font-extrabold" style={{ minHeight: 42, ...(showHistory === past ? LIME_PICKED : { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' }) }}>{name} {n}</button>
+        ))}
       </div>
-
 
       {/* Weekly games: in the list with everything else (not off to the side), each with its weeks paid and a small Pay. */}
       {!showHistory && regulars.length > 0 && (

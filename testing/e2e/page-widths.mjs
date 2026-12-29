@@ -33,15 +33,14 @@ for (const [who, paths] of Object.entries(PAGES)) {
 }
 // The side panel starts level with the first card of each page.
 const a = await open(b, 'alice', { viewport: { width: 1440, height: 900 } })
-for (const [path, first] of [['/mybookings', '[data-testid=booking-row]'], ['/book', '[data-testid=open-question]'], ['/record-match', '[data-testid=open-question]'],
-  ['/find-a-game', '[data-testid=your-level]'], ['/gift', '[data-testid=gift-buy-card]'], ['/tournaments', '[data-testid=tournament-row]']]) {
+for (const [path, first] of [['/mybookings', '[data-testid=mine-tabs]'], ['/book', '[data-testid=open-question]'],
+  ['/gift', '[data-testid=gift-buy-card]']]) {
   await visit(a.page, path); await a.page.waitForTimeout(900)
   const tops = await a.page.evaluate(sel => {
     const card = document.querySelector(sel)
     const side = [...document.querySelectorAll('[data-testid=side-panel] *')].find(e => e.offsetParent && e.getBoundingClientRect().height > 20)
     return card && side ? [Math.round(card.getBoundingClientRect().top), Math.round(side.getBoundingClientRect().top)] : null
   }, first)
-  if (tops === null && path === '/tournaments') { ok(`${path}: (no tournaments in this data)`, true); continue }
   ok(`${path}: side panel lines up with the first card`, !!tops && Math.abs(tops[0] - tops[1]) <= 2, JSON.stringify(tops))
 }
 await done(b)

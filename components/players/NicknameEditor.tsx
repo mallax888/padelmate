@@ -1,6 +1,7 @@
 ﻿'use client'
 
-import { PencilIcon } from '@/components/ui/Icons'
+import Sheet from '@/components/ui/Sheet'
+import DetailRow from '@/components/players/DetailRow'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -40,47 +41,14 @@ export default function NicknameEditor({
     setSaving(false)
   }
 
-  if (!editing) {
-    return (
-      <button
-        onClick={() => setEditing(true)}
-        className="text-xs px-3 py-1.5 rounded-lg transition-all mt-2"
-        style={{
-          background: 'var(--bg-raised)',
-          border: '1px solid var(--border)',
-          color: 'var(--text-muted)',
-        }}
-      >
-        {currentNickname ? <span className="inline-flex items-center gap-1.5"><PencilIcon size={13} />Edit nickname</span> : '+ Set a nickname'}
-      </button>
-    )
-  }
-
   return (
-    <div className="mt-3 flex items-center gap-2">
-      <input
-        type="text"
-        className="input text-sm"
-        placeholder="e.g. The Ace, Smash King..."
-        value={nickname}
-        onChange={e => setNickname(e.target.value)}
-        maxLength={20}
-        autoFocus
-        style={{ maxWidth: 220 }}
-      />
-      <button
-        className="btn btn-primary btn-sm"
-        disabled={saving}
-        onClick={handleSave}
-      >
-        {saving ? 'Saving…' : 'Save'}
-      </button>
-      <button
-        className="btn btn-sm"
-        onClick={() => { setEditing(false); setNickname(currentNickname ?? '') }}
-      >
-        Cancel
-      </button>
-    </div>
+    <>
+      <DetailRow icon="chat" name="Nickname" value={currentNickname ?? 'Add one'} onClick={() => setEditing(true)} testId="edit-nickname" />
+      {editing && (
+        <Sheet label="Your details" title="Nickname" sub="What other players see. Leave it empty to use your name." onClose={() => { setEditing(false); setNickname(currentNickname ?? '') }} action="Save" onAction={handleSave} busy={saving} testId="nickname-sheet">
+          <input type="text" className="input mt-4" placeholder="Your nickname" aria-label="Nickname" value={nickname} onChange={e => setNickname(e.target.value)} maxLength={20} autoFocus data-testid="nickname-input" />
+        </Sheet>
+      )}
+    </>
   )
 }
