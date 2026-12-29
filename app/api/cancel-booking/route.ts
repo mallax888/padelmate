@@ -12,7 +12,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
   }
 
-  const { bookingId } = await request.json()
+  // moneyTo: when it all comes back, the player says whether to their card or to their Padel Wallet.
+  const { bookingId, moneyTo } = await request.json()
   const admin = createAdminClient()
 
   // .neq('status','cancelled') is the guard against double-processing: a
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Booking already cancelled or not found' }, { status: 400 })
   }
 
-  const result = await applyCancellationRefund(admin, booking)
+  const result = await applyCancellationRefund(admin, booking, { toWallet: moneyTo === 'wallet' })
   // The court is free again: tell anyone waiting for that time. Best effort.
   await notifyWaitlistForBookings(admin, [booking.id])
   await postUpdate(admin, booking.id, 'This game was cancelled')

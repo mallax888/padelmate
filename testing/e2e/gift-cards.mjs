@@ -80,7 +80,7 @@ try {
   // ── 3. Ben books: the gift credit comes off, he pays the rest ──
   await toCheckout(bp, '2:00 pm')
   const box = bp.locator('[data-testid=gift-at-checkout]')
-  ok('Check and pay: "Use gift credit", on by itself, $50.00 left', await box.isVisible() && (await bp.getAttribute('[data-testid=gift-toggle]', 'aria-checked')) === 'true' && /\$50\.00 left/.test(await box.innerText()))
+  ok('Check and pay: "Use my Padel Wallet", on by itself, $50.00 to spend', await box.isVisible() && (await bp.getAttribute('[data-testid=gift-toggle]', 'aria-checked')) === 'true' && /\$50\.00 to spend/.test(await box.innerText()))
   const toPay = money(await bp.textContent('[data-testid=to-pay-line]'))
   ok('…Gift credit −$50.00, and the rest to pay', /−\$50\.00/.test(await bp.textContent('[data-testid=gift-line]')) && toPay > 0)
   ok('…the PAY button is the rest', money(await bp.locator('[data-testid=booking-pay-now]').innerText()) === toPay)
@@ -103,7 +103,7 @@ try {
   ok('Membership & credits: gift credit at Takapuna, $200.00', /\$200\.00/.test(await bp.locator('[data-testid=gift-balances]').innerText()))
   await toCheckout(bp, '3:00 pm')
   const lime = bp.locator('[data-testid=booking-gift-pay]')
-  ok('Check and pay: the lime "Book it, paid with gift credit"', await lime.isVisible() && (await lime.innerText()).trim() === 'Book it, paid with gift credit' && await bp.locator('[data-testid=booking-pay-now]').count() === 0)
+  ok('Check and pay: the lime "Book it, paid from my wallet"', await lime.isVisible() && (await lime.innerText()).trim() === 'Book it, paid from my wallet' && await bp.locator('[data-testid=booking-pay-now]').count() === 0)
   await lime.click()
   await bp.waitForURL(/\/mybookings\?payment=success/, { timeout: 20000 })
   const bk2 = sql(`select id || '|' || payment_method || '|' || coalesce(gift_cents, 0) || '|' || round(price_nzd * 100) from bookings where user_id = '${PEOPLE.ben.id}' and status = 'confirmed' order by created_at desc limit 1`).split('|')

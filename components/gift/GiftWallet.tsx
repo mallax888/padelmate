@@ -18,7 +18,7 @@ export function GiftBalances({ lines }: { lines: WalletLine[] }) {
         <div key={l.venueSlug} className="rounded-[16px] p-4 flex items-center justify-between gap-3" data-testid="gift-balance"
           style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
           <div className="min-w-0">
-            <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Gift credit</div>
+            <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Padel Wallet</div>
             <div className="text-[15px] font-bold mt-0.5 truncate" style={{ color: 'var(--text-primary)' }}>{l.venueName}</div>
             {l.expiresOn && <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Valid until {niceDate(l.expiresOn)}</div>}
           </div>

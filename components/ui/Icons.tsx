@@ -51,6 +51,22 @@ export const GridIcon = ({ size = 14, className }: P) => (
 export const BellIcon = ({ size = 14, className }: P) => (
   <svg {...base(size)} className={className}><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
 )
+// Padel Wallet
+export const WalletIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H17v3" /><path d="M3 7.5V17a2.5 2.5 0 0 0 2.5 2.5H20V8H5.5" /><circle cx="16.2" cy="13.7" r="0.9" fill="currentColor" /></svg>
+)
+export const SendIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z" /></svg>
+)
+export const CardIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h4" /></svg>
+)
+export const GiftIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C10 3 6 4 7.5 7.5M12 7.5c2-4.5 6-3.5 4.5 0" /></svg>
+)
+export const SwapIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" /></svg>
+)
 export type DotKind = 'owe' | 'paid' | 'reg' | 'none' | 'late'
 // none: grey, for a week skipped or still to come. late: red, past the time to pay.
 export const DOT_COLOUR: Record<DotKind, string> = { owe: '#F28C38', paid: '#22b06c', reg: '#c4e62a', none: '#8a94a6', late: '#e5484d' }

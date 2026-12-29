@@ -8,6 +8,8 @@ import { REFUND_APPLICATION_FEE } from '@/lib/connect-rules'
 import { isFree } from '@/lib/cancellation-rules'
 import { loadRule } from '@/lib/cancellation-server'
 import { returnGift } from '@/lib/gift-cards-server'
+import { addCredit } from '@/lib/wallet-server'
+import { cardMoney, refundMoney } from '@/lib/booker-money'
 import { withLink } from '@/lib/notify-links'
 import { refundHiresFor } from '@/lib/hire-server'
 import { sendPushToUser } from '@/lib/push'
@@ -29,12 +31,13 @@ export type CancellableBooking = {
 export type CancellationResult = {
   isPaid: boolean
   hoursUntil: number
-  creditAmount: number      // dollars added to profiles.credits (card, <24h notice)
+  creditAmount: number      // dollars added to their wallet (card, <24h notice)
   creditsRefunded: number   // session credits added to profiles.credits (credits payment, >=24h notice)
   refundFailed: boolean
   splitsRefunded: number    // co-players refunded to their card
   splitsWithdrawn: number   // unpaid split requests withdrawn
   giftBackCents: number     // gift credit put back on the player's gift card
+  walletCents: number       // a full refund the player chose to keep as wallet credit
 }
 
 // Refunds one payment intent, tolerating the one failure that isn't a
@@ -84,7 +87,7 @@ export async function refundPartial(paymentIntentId: string, cents: number | nul
 // the split stood at checkout, so a split added afterwards would make the
 // recomputed figure smaller than the real charge and quietly under-credit
 // them. Falls back to the recomputation only if Stripe can't be reached.
-async function amountPaidCents(
+export async function amountPaidCents(
   paymentIntentId: string,
   fallbackDollars: number,
 ): Promise<number> {
@@ -131,7 +134,8 @@ export async function applyCancellationRefund(
   booking: CancellableBooking,
   // rain: an outdoor game cancelled because rain is likely, at a club that refunds those in full (lib/rain-server.ts).
   // unpaid: the release job letting go of a court the booker never paid for (the wording says so).
-  options: { byStaff?: boolean; rain?: boolean; unpaid?: boolean } = {},
+  // toWallet: the player chose credit over a card refund (only their own money, and only when it all comes back).
+  options: { byStaff?: boolean; rain?: boolean; unpaid?: boolean; toWallet?: boolean } = {},
 ): Promise<CancellationResult> {
   const isPaid = !!booking.stripe_payment_id || booking.payment_method === 'credits' || booking.payment_method === 'gift'
   // Measured against the court's own clock. Reading the booking's wall time
@@ -203,50 +207,36 @@ export async function applyCancellationRefund(
   await (admin as any).from('booking_splits').update({ status: 'cancelled' }).eq('booking_id', booking.id).eq('status', 'paid').eq('amount_nzd', 0).is('stripe_payment_id', null)
   const paidShares = ((paidSplits ?? []) as any[]).filter(sp => Number(sp.amount_nzd) > 0).length
 
-  // A week paid for as part of one payment covering several weeks (a regular paid
-  // up front) carries its own slice of that payment. Refund only that slice, never
-  // the whole payment, or skipping one week would hand back all of them. The column
-  // only exists once the regular-payments database change has been run.
-  let paidSlice: number | null = null
-  if (booking.stripe_payment_id) {
-    const { data: sliceRow, error: sliceError } = await (admin as any).from('bookings').select('paid_cents').eq('id', booking.id).maybeSingle()
-    if (!sliceError && sliceRow?.paid_cents) paidSlice = Number(sliceRow.paid_cents)
-  }
-
-  // The booker's own money.
-  if (booking.stripe_payment_id && paidSlice) {
+  // The booker's own card money: what the booking was paid with (or its own slice, for a week paid as part of several),
+  // less anything given back since, plus anything paid to move it (lib/booker-money.ts).
+  let walletCents = 0
+  if (booking.stripe_payment_id || booking.payment_method === 'gift') {
+    const shareCount = paidShares + splitsWithdrawn + 1
+    const money = await cardMoney(admin, booking, booking.price_nzd / shareCount)
+    const total = money.reduce((t, m) => t + m.cents, 0)
     if (fullRefund) {
-      if (await refundPartial(booking.stripe_payment_id, paidSlice, `slice-refund-${booking.id}`)) refund = { cents: paidSlice, kind: 'card' }
-      else refundFailed = true
+      if (options.toWallet && booking.user_id && court?.venue_slug && total > 0
+        && await addCredit(admin, { userId: booking.user_id, venueSlug: court.venue_slug, cents: total, source: 'cancel', bookingId: booking.id })) {
+        walletCents = total
+        refund = { cents: total, kind: 'credit' }
+      } else {
+        let back = 0
+        for (const m of money) if (await refundMoney(m, m.cents, `cancel-${booking.id}`)) back += m.cents; else refundFailed = true
+        if (back > 0) refund = { cents: back, kind: 'card' }
+      }
     } else if (booking.user_id && lateCredit) {
-      creditAmount = Math.round((paidSlice * 0.5) / 100)
-      await admin.rpc('increment_credits', { p_user_id: booking.user_id, p_amount: creditAmount })
-      if (creditAmount > 0) refund = { cents: creditAmount * 100, kind: 'credit' }
-    }
-  } else if (booking.stripe_payment_id) {
-    if (fullRefund) {
-      // What their card was charged, read before refunding so it can be shown afterwards.
-      const shareCountFull = paidShares + splitsWithdrawn + 1
-      const chargedCents = await amountPaidCents(booking.stripe_payment_id, booking.price_nzd / shareCountFull)
-      if (await refundIntent(booking.stripe_payment_id, booking.id)) refund = { cents: chargedCents, kind: 'card' }
-      else refundFailed = true
-    } else if (booking.user_id && lateCredit) {
-      // Half of what this person actually paid -- not half the court fee.
-      // On a $120 court split four ways the booker is charged $30, and
-      // crediting half the fee handed them $60 for a $30 booking.
-      const shareCount = paidShares + splitsWithdrawn + 1
-      const paidCents = await amountPaidCents(
-        booking.stripe_payment_id,
-        booking.price_nzd / shareCount,
-      )
-      // Rounded to whole dollars because increment_credits takes an int
-      // (005_data_integrity_fixes.sql) -- account credit has always been
-      // counted in whole dollars. Passing cents here would have Postgres
-      // round it anyway, and the figure reported back to the member would
-      // then disagree with what actually landed in their balance.
-      creditAmount = Math.round((paidCents * 0.5) / 100)
-      await admin.rpc('increment_credits', { p_user_id: booking.user_id, p_amount: creditAmount })
-      if (creditAmount > 0) refund = { cents: creditAmount * 100, kind: 'credit' }
+      // Half of what this person actually paid -- not half the court fee. On a $120 court split four ways the booker is
+      // charged $30, and crediting half the fee handed them $60 for a $30 booking.
+      const half = Math.round(total / 2)
+      if (half > 0 && court?.venue_slug && await addCredit(admin, { userId: booking.user_id, venueSlug: court.venue_slug, cents: half, source: 'cancel', bookingId: booking.id })) {
+        creditAmount = half / 100
+        refund = { cents: half, kind: 'credit' }
+      } else if (half > 0) {
+        // A database without the wallet (change 083): whole dollars on the profile, as before.
+        creditAmount = Math.round(half / 100)
+        await admin.rpc('increment_credits', { p_user_id: booking.user_id, p_amount: creditAmount })
+        if (creditAmount > 0) refund = { cents: creditAmount * 100, kind: 'credit' }
+      }
     }
   } else if (booking.payment_method === 'credits' && booking.user_id && fullRefund) {
     creditsRefunded = 1
@@ -277,7 +267,7 @@ export async function applyCancellationRefund(
   await tellSharePlayers(admin, booking, told, options).catch(() => {})
   // Gear hired for the game comes back in full: it was never used.
   await refundHiresFor(admin, booking.id).catch(err => reportMoneyIssue('Could not refund gear hire for a cancelled game', { bookingId: booking.id, error: String(err) }))
-  return { isPaid, hoursUntil, creditAmount, creditsRefunded, refundFailed, splitsRefunded, splitsWithdrawn, giftBackCents }
+  return { isPaid, hoursUntil, creditAmount, creditsRefunded, refundFailed, splitsRefunded, splitsWithdrawn, giftBackCents, walletCents }
 }
 
 // The other players on a cancelled game hear about it (bell + phone alert), not just the game's chat: who cancelled,

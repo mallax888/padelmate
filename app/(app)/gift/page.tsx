@@ -53,7 +53,7 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
     <div>
       <PageHero kicker="Gift cards" title={['Give', 'padel']} lead="A gift card to play at a club. Lasts 3 years." />
       <SidePanelLayout anchor="[data-testid=gift-buy-card]" panel={<>
-        <PanelCard title="Your gift credit" testId="gift-wallet">
+        <PanelCard title="Your Padel Wallet" testId="gift-wallet">
           {balances.length
             ? <GiftBalances lines={balances} />
             : <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>None yet. When someone gives you padel, it shows here and comes off your bookings at that club.</p>}

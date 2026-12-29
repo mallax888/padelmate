@@ -22,11 +22,11 @@ export function buildPastHistory(input: { own: PastOwn[]; joinedPaid: PastShare[
     if (b.status === 'cancelled') {
       const back = Number(b.refundCents) || 0
       if (back > 0 && b.refundKind === 'session') items.push({ ...base, note: 'Cancelled · session credit returned', chip: { tone: 'refunded', label: '1 credit back' }, paid: 0 })
-      else if (back > 0) items.push({ ...base, note: b.refundKind === 'credit' ? 'Cancelled · returned as account credit' : b.refundKind === 'gift' ? 'Cancelled · back as gift credit' : 'Cancelled · back on your card', chip: { tone: 'refunded', label: 'Refunded', amount: Math.round(back) / 100 }, paid: 0 })
+      else if (back > 0) items.push({ ...base, note: b.refundKind === 'credit' ? 'Cancelled · in your Padel Wallet' : b.refundKind === 'gift' ? 'Cancelled · back in your Padel Wallet' : 'Cancelled · back on your card', chip: { tone: 'refunded', label: 'Refunded', amount: Math.round(back) / 100 }, paid: 0 })
       else items.push({ ...base, note: 'Cancelled · you booked this', chip: { tone: 'cancelled', label: 'Cancelled' }, paid: 0 })
     }
     else if (b.method === 'card' && b.stripeId) items.push({ ...base, note: 'You booked this', chip: { tone: 'paid', label: 'Paid', amount: b.price }, paid: b.price })
-    else if (b.method === 'gift') items.push({ ...base, note: 'You booked this', chip: { tone: 'paid', label: 'Paid with gift credit' }, paid: 0 })
+    else if (b.method === 'gift') items.push({ ...base, note: 'You booked this', chip: { tone: 'paid', label: 'Paid from Padel Wallet' }, paid: 0 })
     else if (b.method === 'credits') items.push({ ...base, note: 'You booked this', chip: { tone: 'paid', label: 'Paid with credits' }, paid: 0 })
     else if (b.method === 'membership_allowance') items.push({ ...base, note: 'You booked this', chip: { tone: 'paid', label: 'Membership' }, paid: 0 })
     else items.push({ ...base, note: 'You booked this', chip: { tone: 'nothing', label: 'Nothing owed' }, paid: 0 })

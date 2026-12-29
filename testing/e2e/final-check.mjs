@@ -18,8 +18,9 @@ const openCancel = async (p, time) => {
   await visit(p, '/mybookings')
   await p.locator('[data-testid=booking-row]', { hasText: time }).first().click(); await p.waitForTimeout(800)
   await p.locator('button:text-is("Cancel") >> visible=true').first().click()
-  await p.waitForSelector('[data-testid=ask]', { timeout: 8000 }).catch(() => {})
-  return (await p.locator('[data-testid=ask]').textContent().catch(() => '')) ?? ''
+  // A paid game asks where the money goes; an unpaid one just asks if you're sure.
+  const box = p.locator('[data-testid=ask], [data-testid=cancel-money]'); await box.waitFor({ timeout: 8000 }).catch(() => {})
+  return (await box.textContent().catch(() => '')) ?? ''
 }
 
 const b = await chromium.launch()
@@ -43,9 +44,9 @@ try {
   let dialogs = 0; p.on('dialog', d => { dialogs++; d.dismiss() })
   const paidText = await openCancel(p, '8:00 am')
   ok('Player: Cancel opens the app\'s own sheet', /Cancel this booking\?/.test(paidText) && dialogs === 0)
-  ok('…saying what comes back, in plain words', /full refund to your card/.test(paidText) && !/FULL REFUND/.test(paidText), paidText.slice(0, 200))
+  ok('…saying what comes back, in plain words', /you get all of it back/.test(paidText) && /Padel Wallet/.test(paidText) && /Back to my card/.test(paidText) && !/FULL REFUND/.test(paidText), paidText.slice(0, 200))
   await p.click('[data-testid=sheet-cancel]'); await p.waitForTimeout(800)
-  ok('Keep it: nothing happens', status(paid) === 'confirmed' && await p.locator('[data-testid=ask]').count() === 0)
+  ok('Keep it: nothing happens', status(paid) === 'confirmed' && await p.locator('[data-testid=ask], [data-testid=cancel-money]').count() === 0)
   // Cancel booking really cancels (an unpaid one: the test copy's card stand-in can't refund).
   const unpaidText = await openCancel(p, '9:00 am')
   ok('Unpaid: says nothing is charged', /No payment has been charged/.test(unpaidText), unpaidText.slice(0, 160))

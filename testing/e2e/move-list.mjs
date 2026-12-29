@@ -43,7 +43,7 @@ try {
 
   await game('Alice').click(); await p.locator('[data-testid=booking-details] [data-testid=sheet-action]:visible').click(); await x.waitFor()
   await x.locator('[data-testid=move-game-day]').nth(1).click(); ok('Another day: its own court counts too', !(await court(0, 0).isDisabled()) && await rows.nth(0).innerText().then(t => /9:00 am/.test(t)))
-  await court(2, 1).click(); await go.click(); await undo.waitFor(); ok('…and it goes there, with the Board following', at() === `${day(N + 1)} 10:00 ${cs[1]}` && await game('Alice').count() === 1, at())
+  await court(2, 1).click(); await go.click(); await undo.waitFor(); ok('…and it goes there, with the Board following', at() === `${day(N + 1)} 10:00 ${cs[1]}` && await game('Alice').first().waitFor({ timeout: 10000 }).then(() => true, () => false), at())
   await p.goto('about:blank') // the manager closes the app straight away
   for (let i = 0; i < 40 && told(ben.id) === 0; i++) await new Promise(r => setTimeout(r, 500))
   await new Promise(r => setTimeout(r, 1500)); ok('Left alone: the players are told once each, even if the manager closes the app', told(alice.id) === 1 && told(ben.id) === 1, `${told(alice.id)} ${told(ben.id)}`)

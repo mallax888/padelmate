@@ -9,6 +9,8 @@ const post = (page, path, body) => page.evaluate(async ([p, b]) => { const r = a
 const payOnStripe = async page => { await page.waitForURL(/12111\/pay/, { timeout: 20000 }); await page.getByTestId('pay').click(); await page.waitForURL(/mybookings/, { timeout: 20000 }); await page.waitForTimeout(1200) }
 const b = await chromium.launch()
 
+// An empty wallet: credit from an earlier test's cancelled game could pay for all of this one.
+sql(`delete from gift_card_uses where gift_card_id in (select id from gift_cards where redeemed_by = '${PEOPLE.cara.id}'); delete from gift_cards where redeemed_by = '${PEOPLE.cara.id}'`)
 // 1. Cara books with "First come, first serve", 3 spots, and pays only her own spot.
 const c = await open(b, 'cara', { ...devices['iPhone SE'] }); const cp = c.page
 await visit(cp, '/book?club=auckland-takapuna')

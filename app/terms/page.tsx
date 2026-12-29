@@ -38,7 +38,7 @@ export default function TermsPage() {
       <P>Our <Link href="/refunds" style={{ color: 'var(--brand-primary-text)' }}>Refunds and cancellations</Link> page sets out exactly what you get back and when. Nothing there limits your rights under New Zealand consumer law.</P>
 
       <H2>6. Memberships and credit</H2>
-      <P>Clubs can offer membership plans that give discounts and longer booking windows for a set period. Plans, prices and what they include are shown before you buy. Account credit may be issued when a booking is cancelled late; it is applied to your future bookings as shown in your account.</P>
+      <P>Clubs can offer membership plans that give discounts and longer booking windows for a set period. Plans, prices and what they include are shown before you buy. Credit in your Padel Wallet (from gift cards, packs, cancelled or changed bookings, or other players) is spent at the club it came from; how long it lasts and what comes back is on our Refunds and cancellations page.</P>
 
       <H2>7. Playing and using the platform fairly</H2>
       <UL>

@@ -29,7 +29,7 @@ export async function giftClubsOff(admin: any): Promise<Set<string>> {
 export const makeGiftCode = () => newGiftCode(n => randomBytes(n))
 
 const usedOf = (uses: any[], cardId: string) =>
-  uses.filter(u => u.gift_card_id === cardId && (u.status === 'held' || u.status === 'used')).reduce((s, u) => s + Number(u.amount_cents), 0)
+  uses.filter(u => u.gift_card_id === cardId && ['held', 'used', 'sent'].includes(u.status)).reduce((s, u) => s + Number(u.amount_cents), 0)
 
 export type GiftBalance = { venueSlug: string; cents: number; cards: number; expiresOn: string | null }
 
@@ -95,6 +95,25 @@ export async function returnGift(admin: any, bookingId: string, outcome: 'full' 
     const { error: e } = await admin.from('gift_card_uses').update(left > 0 ? { amount_cents: left } : { status: 'released' }).eq('id', u.id).eq('status', 'used').eq('amount_cents', u.amount_cents)
     if (e) reportMoneyIssue('Gift credit could not be returned', { bookingId, useId: u.id, error: e.message })
     else back += cents
+  }
+  return back
+}
+
+// Part of what credit paid for a booking comes back (it moved to a cheaper time): onto the card it came from, so it keeps
+// the date it runs out. Returns the cents given back.
+export async function returnGiftPart(admin: any, bookingId: string, cents: number): Promise<number> {
+  const { data: uses } = await admin.from('gift_card_uses').select('id, amount_cents').eq('booking_id', bookingId).eq('status', 'used').order('created_at', { ascending: false })
+  let rest = cents
+  for (const u of (uses ?? []) as any[]) {
+    if (rest <= 0) break
+    const part = Math.min(rest, Number(u.amount_cents)), left = Number(u.amount_cents) - part
+    const { data } = await admin.from('gift_card_uses').update(left > 0 ? { amount_cents: left } : { status: 'released' }).eq('id', u.id).eq('status', 'used').eq('amount_cents', u.amount_cents).select('id').maybeSingle()
+    if (data) rest -= part
+  }
+  const back = cents - rest
+  if (back > 0) {
+    const { data: now } = await admin.from('gift_card_uses').select('amount_cents').eq('booking_id', bookingId).eq('status', 'used')
+    await admin.from('bookings').update({ gift_cents: ((now ?? []) as any[]).reduce((s, u) => s + Number(u.amount_cents), 0) }).eq('id', bookingId)
   }
   return back
 }
