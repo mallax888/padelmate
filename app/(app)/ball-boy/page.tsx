@@ -28,7 +28,7 @@ export default async function BallBoyPage() {
           <h1 className="text-[28px] font-black leading-tight mt-1" style={{ border: 'none', padding: 0, letterSpacing: '-0.02em' }} data-testid="bb-title">What’s up?</h1>
           <p className="text-[14px] mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>Tell us anything. We’ll get it to the right person.</p>
         </div>
-        <Boy size={92} />
+        <Boy size={116} />
       </div>
       {slug && (
         <Link href={`/admin/ball-boy?venue=${slug}`} data-testid="bb-to-list" className="flex items-center gap-3 rounded-[18px] px-4 py-3 mt-4" style={{ background: 'rgba(212,245,60,.1)', border: '1.5px solid var(--lime-text)' }}>

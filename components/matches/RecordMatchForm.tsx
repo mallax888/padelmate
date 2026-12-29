@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import { TrophyIcon } from '@/components/ui/Icons'
-import { useState, useEffect, useId } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -31,44 +31,11 @@ function isValidSet(t1: number, t2: number): boolean {
 function setWinner(s: SetScore): 1 | 2 { return s.t1 > s.t2 ? 1 : 2 }
 function setsWon(sets: SetScore[], team: 1 | 2) { return sets.filter(s => setWinner(s) === team).length }
 
-// A padel racket, not a tennis one (option H): a wide rounded face with nine holes and the open
-// triangle throat, a dark grip with a lime tip. Blue gradient face with a soft shine, like the
-// court and date tiles. Ids come from useId so two rackets on one page never share a gradient.
-const RACKET_FACE = 'M24 2.5 C33.5 2.5 39.5 9 39.5 17.5 C39.5 25.5 34 30.5 28.2 32.4 L26.8 36 L21.2 36 L19.8 32.4 C14 30.5 8.5 25.5 8.5 17.5 C8.5 9 14.5 2.5 24 2.5 Z'
-const RACKET_HOLES = [-5, 0, 5].flatMap(y => [-5, 0, 5].map(x => [24 + x, 16 + y] as const))
-function RacketBody() {
-  const id = useId().replace(/:/g, '')
-  return (
-    <>
-      <defs>
-        <linearGradient id={`${id}f`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5b8ff0" /><stop offset=".55" stopColor="#2c5fc4" /><stop offset="1" stopColor="#173678" />
-        </linearGradient>
-        <filter id={`${id}s`} x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" floodColor="#000" floodOpacity=".35" /></filter>
-        <mask id={`${id}m`}><rect width="48" height="48" fill="#fff" /><path d="M24 27.2 L26.6 33 L21.4 33 Z" fill="#000" /></mask>
-      </defs>
-      <g filter={`url(#${id}s)`} mask={`url(#${id}m)`}>
-        <path d={RACKET_FACE} fill={`url(#${id}f)`} />
-        {RACKET_HOLES.map(([cx, cy]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.6" fill="#0f2a66" />)}
-        <ellipse cx="19" cy="9" rx="8" ry="4.2" fill="#ffffff" opacity=".28" transform="rotate(-25 19 9)" />
-        <rect x="20.6" y="35" width="6.8" height="11.5" rx="3.4" fill="#141a22" />
-        <rect x="20.6" y="42.5" width="6.8" height="4" rx="2" fill="#d4f53c" />
-      </g>
-    </>
-  )
-}
-function Racket() {
-  return <svg className="w-[34px] sm:w-[46px] h-auto" viewBox="0 0 48 48" aria-hidden><RacketBody /></svg>
-}
-// Two of them fanned out from the grips, for doubles.
-function RacketPair() {
-  return (
-    <svg className="w-[44px] sm:w-[70px] h-auto" viewBox="-6 0 60 48" aria-hidden>
-      <g transform="rotate(-16 24 40) translate(-7 0)"><RacketBody /></g>
-      <g transform="rotate(16 24 40) translate(7 0)"><RacketBody /></g>
-    </svg>
-  )
-}
+// Ball Boy's racket: one for singles, two crossed at the grips for doubles.
+/* eslint-disable @next/next/no-img-element */
+const racket = (deg: number) => <img src="/rackets/racket.webp" alt="" width={240} height={440} className="block w-auto h-[40px] sm:h-[72px]" style={{ maxWidth: 'none', transform: `rotate(${deg}deg)`, transformOrigin: '50% 90%' }} />
+const Racket = () => <span className="flex px-1">{racket(12)}</span>
+const RacketPair = () => <span className="flex px-1.5"><span className="-mr-[9px] sm:-mr-4">{racket(-16)}</span>{racket(16)}</span>
 
 // Declared at module level, not inside RecordMatchForm: a component defined during render
 // gets a fresh identity on every render, so React tears the old one down and mounts a new

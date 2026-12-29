@@ -1,7 +1,7 @@
 // First come, first serve: the booker pays their own spot and shares one link; paying (not tapping) takes a spot, and
 // each spot is held for 10 minutes while someone pays. Later arrivals see who's in and how many are left; when it's
 // full they're told; a payment that lands after the game filled is refunded. Free claiming of a paid spot is refused.
-import { chromium, devices, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
+import { chromium, devices, open, visit, ok, done, PEOPLE, BASE, pickDay } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-q', '-c', q]).toString().trim()
 const refunds = async () => (await (await fetch('http://localhost:12111/test/refunds')).json()).length
@@ -14,7 +14,7 @@ sql(`delete from gift_card_uses where gift_card_id in (select id from gift_cards
 // 1. Cara books with "First come, first serve", 3 spots, and pays only her own spot.
 const c = await open(b, 'cara', { ...devices['iPhone SE'] }); const cp = c.page
 await visit(cp, '/book?club=auckland-takapuna')
-await cp.locator('[data-testid=date-tile]').nth(5).click()
+await pickDay(cp, 5)
 await cp.locator('[data-testid=length-dial]').nth(1).click()
 await cp.getByRole('button', { name: /^8:00 am/ }).first().click()
 await cp.click('[data-testid=court-continue]')

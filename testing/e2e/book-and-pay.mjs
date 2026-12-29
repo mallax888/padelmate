@@ -2,7 +2,7 @@
 // half with the test card, Ben pays his half from My bookings, and the booking and both shares end up paid.
 // Payments go through the Stripe Checkout stand-in (testing/stripe-stub.mjs), which sends the app the same signed
 // message Stripe does.
-import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
+import { chromium, open, visit, ok, done, PEOPLE, pickDay } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-F', '|', '-c', q]).toString().trim()
 const waitFor = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { const v = fn(); if (v) return v; await new Promise(r => setTimeout(r, 300)) } return fn() }
@@ -12,7 +12,7 @@ const b = await chromium.launch()
 const day = sql(`select to_char(current_date + 2, 'FMDy FMDD Mon')`).split(' ').slice(1, 2)[0]
 const c = await open(b, 'cara'); const p = c.page
 await visit(p, `/book?club=auckland-takapuna&with=${PEOPLE.ben.id}`)
-await p.locator('[data-testid=date-tile]').nth(2).click()
+await pickDay(p, 2)
 await p.locator('[data-testid=length-dial]').nth(1).click()
 await p.getByRole('button', { name: /^10:00 am/ }).click()
 await p.click('[data-testid=court-continue]')

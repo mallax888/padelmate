@@ -56,7 +56,7 @@ export default function ClubList({ lines, open, club, base }: { lines: ListLine[
           <h1 className="text-[28px] font-black leading-tight mt-1" style={{ border: 'none', padding: 0, letterSpacing: '-0.02em' }}>{todo.length ? 'To sort' : 'All sorted'}</h1>
           <p className="text-[14px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{club}</p>
         </div>
-        <Boy mood={todo.length ? (now.length ? 'on' : 'hi') : 'ok'} size={84} />
+        <Boy mood={todo.length ? (now.length ? 'on' : 'hi') : 'ok'} size={104} />
       </div>
       {todo.length > 0 && (kinds.length > 1 || now.length > 0) && (
         <div className="flex flex-wrap gap-2 mt-4">

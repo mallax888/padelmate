@@ -1,7 +1,7 @@
 // Privacy: no other player's email or phone number ever reaches a player's (or a visitor's) browser, booking screens
 // read only court_busy (no names or prices), a player invited to a game still sees it, and the database itself
 // refuses the reads the app no longer makes.
-import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
+import { chromium, open, visit, ok, done, PEOPLE, pickDay } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const leaks = (bodies, me) => Object.entries(PEOPLE).filter(([k]) => k !== me).flatMap(([, p]) => [p.email, p.phone]).filter(x => bodies.some(b => b.t.includes(x)))
 const b = await chromium.launch()
@@ -12,7 +12,7 @@ ok('Cara: Find a game shows who is playing', /Alice/.test((await visit(c.page, '
 // Taken times come with the Book page now (the server reads court_busy); tapping a day checks them again from the phone.
 await visit(c.page, '/book?club=auckland-takapuna')
 const readAgain = c.page.waitForResponse(r => r.url().includes('/rest/v1/court_busy'), { timeout: 20000 }).then(() => true, () => false)
-await c.page.locator('[data-testid=date-tile]').nth(1).click(); const read = await readAgain; await c.page.waitForTimeout(500)
+await pickDay(c.page, 1); const read = await readAgain; await c.page.waitForTimeout(500)
 const busy = c.bodies.filter(x => x.u.includes('/rest/v1/court_busy')), bad = /user_id|price|full_name|nickname|email|phone/
 ok('Cara: tapping a day checks the taken times again', read && busy.length > 0, `${busy.length} reads`)
 ok('…with no names or prices in them', busy.every(x => !bad.test(x.t)), busy.find(x => bad.test(x.t))?.t.slice(0, 200))

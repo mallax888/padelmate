@@ -1,7 +1,7 @@
 // Makes the App Store (1290 x 2796) and Google Play (1080 x 1920) screenshots in docs/store/screenshots from the real
 // app, with made-up players and a made-up club. Run it with:
 //   CMD="node testing/store-shots.mjs" testing/run-parallel.sh 1
-import { chromium, open, PEOPLE, BASE } from './e2e/kit.mjs'
+import { chromium, open, pickDay, PEOPLE, BASE } from './e2e/kit.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
@@ -57,7 +57,7 @@ const shoot = async (key, path, before) => {
   catch (e) { console.log('MISSED', key, String(e).slice(0, 200)) }
 }
 await shoot('home', '/play')
-await shoot('book', '/book?club=' + CLUB, async () => { await p.locator('[data-testid=date-tile]').nth(3).click(); await p.locator('[data-testid=length-dial]').nth(1).click(); await p.waitForTimeout(900) })
+await shoot('book', '/book?club=' + CLUB, async () => { await pickDay(p, 3); await p.locator('[data-testid=length-dial]').nth(1).click(); await p.waitForTimeout(900) })
 await shoot('booking', '/mybookings?open=' + game)
 await shoot('find-a-game', '/find-a-game/me', async () => { const cells = p.locator('[data-testid=fmg-cell]:not([disabled])'); for (const i of [5, 8, 11, 14]) await cells.nth(i).click().catch(() => {}); await p.evaluate(() => scrollTo(0, 0)) })
 await shoot('live-tournament', '/tournaments/' + t.id + '/live')

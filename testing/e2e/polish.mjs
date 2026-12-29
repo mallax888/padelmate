@@ -1,7 +1,7 @@
 // The polish pass: a Back button on phone pages opened from More; every club page opens on the same club (the one last
 // picked, else your own); court tiles never cut a name off; utilisation never reads 0% beside real bookings; and Best
 // slots to fill has its blue card with how full the week is, and Fill all sends one message for every time.
-import { chromium, open, visit, ok, done, BASE, PEOPLE } from './kit.mjs'
+import { chromium, open, visit, ok, done, BASE, PEOPLE, pickDay } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
 const CLUB = 'auckland-takapuna'
@@ -45,7 +45,7 @@ try {
   // ── Court tiles on a small phone ──
   const s = await open(b, 'alice', { viewport: { width: 375, height: 667 } }); const sp = s.page
   await visit(sp, '/book')
-  await sp.locator('[data-testid=date-tile]').nth(2).click(); await sp.locator('[data-testid=length-dial]').nth(1).click()
+  await pickDay(sp, 2); await sp.locator('[data-testid=length-dial]').nth(1).click()
   await sp.getByRole('button', { name: /^10:00 am/ }).click(); await sp.waitForSelector('[data-testid=court-picker]')
   const tiles = await sp.locator('[data-testid^=court-tile-]').evaluateAll(els => els.map(e => ({ t: e.innerText.replace(/\s+/g, ' '), cut: [...e.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).textOverflow === 'ellipsis') })))
   ok('Court tiles: nothing cut off', tiles.length > 0 && tiles.every(x => !x.cut && !/…/.test(x.t)), JSON.stringify(tiles))
