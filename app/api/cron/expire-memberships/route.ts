@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { clearOldPhotos } from '@/lib/ball-boy-server'
 
 // Paying for a membership only ever set profiles.membership_tier with no
 // expiry -- membership_subscriptions (started_at/ends_at) was defined in
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
   }
 
   const supabase = createAdminClient()
+  await clearOldPhotos(supabase).catch(e => console.error('Could not clear old Ball Boy photos', e)) // this job runs once a day
   const now = new Date().toISOString()
 
   const { data: expired, error: findError } = await supabase

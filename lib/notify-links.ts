@@ -28,6 +28,7 @@ export function destinationFor(type: string): string {
   if (base.startsWith('tournament_')) return '/tournaments'
   if (base.startsWith('league_')) return '/leagues'
   switch (base) {
+    case 'ball_boy': return '/ball-boy'
     case 'chat_report': return '/admin/today'
     case 'club_open': return '/book'
     case 'waitlist_open': return '/book?wl=1'

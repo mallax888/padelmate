@@ -11,6 +11,7 @@ import { switcherView } from '@/lib/multi-club-server'
 import ClubSwitcher from '@/components/club/ClubSwitcher'
 import { safeNext } from '@/lib/return-to'
 import ViewSwitchedNote from '@/components/ui/ViewSwitchedNote'
+import BallBoyButton from '@/components/ballboy/BallBoyButton'
 
 export default async function AppLayout({
   children,
@@ -67,6 +68,7 @@ export default async function AppLayout({
           {children}
         </div>
       </main>
+      <BallBoyButton />
     </div>
   )
 }
