@@ -25,7 +25,11 @@ try {
   for (const [n, vp] of [['iPhone SE', { width: 375, height: 667 }], ['smallest phone', { width: 320, height: 568 }]]) {
     const m = await open(b, 'alice', { viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark', timezoneId: 'Pacific/Auckland' }); await visit(m.page, `/book?club=${C}`); await m.page.locator(Q('date-tile')).first().waitFor()
     const z = await m.page.evaluate(() => { const t = [...document.querySelectorAll('[data-testid=date-tile]')].map(x => x.getBoundingClientRect()); return { wide: document.documentElement.scrollWidth > innerWidth + 1, w: Math.min(...t.map(x => x.width)), h: Math.min(...t.map(x => x.height)), tall: t.at(-1).bottom - t[0].top } })
-    ok(`${n}: the whole month fits between the bars, nothing off the side`, !z.wide && z.h >= 44 && z.tall < vp.height - 130, JSON.stringify(z))
+    const rows = await m.page.evaluate(() => { const t = [...document.querySelectorAll('[data-testid=date-tile], [data-testid=date-off]')].map(x => x.getBoundingClientRect()), u = k => new Set(t.map(x => Math.round(x[k]))).size; return { n: t.length, sizes: u('height') + u('width'), cols: u('left'), rows: u('top') } })
+    ok(`${n}: a full grid, seven across, every box the same size`, rows.n % 7 === 0 && rows.cols === 7 && rows.rows === rows.n / 7 && rows.sizes <= 3, JSON.stringify(rows)) // a width can round either way by a pixel
+    // A month that touches six weeks is a row taller; only the very smallest phone scrolls a little for it.
+    ok(`${n}: the whole month fits between the bars, nothing off the side`, !z.wide && z.h >= 44 && z.tall < vp.height - (rows.rows > 5 && vp.width < 375 ? 40 : 130), JSON.stringify(z))
+    if (vp.width === 375 && await m.page.locator(Q('date-off')).count()) { await m.page.locator(Q('date-off')).last().click({ force: true }); await m.page.waitForTimeout(300); ok('…a grey day says why it can’t be picked', /You can book up to|been and gone/.test((await m.page.locator('[role=status]').allInnerTexts()).join())) }
     if (vp.width === 375) { ok('…and each day is wide enough to tap', z.w >= 42, String(z.w)); await m.page.locator(Q('date-grid')).evaluate(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 130)); await pic(m.page, 'date-phone') }
     ok(`${n}: no page errors`, m.errors.length === 0, m.errors.join())
   }

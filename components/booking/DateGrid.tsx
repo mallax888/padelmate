@@ -2,8 +2,8 @@
 // "When?": every day that can be booked, in view at once, as a calendar (weeks run Monday to Sunday). The bar under a
 // date is how full that day is.
 import { fullWord } from '@/lib/court-busy'
+import { whyNot } from '@/lib/why'
 
-const HEAD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const at = (d: string) => new Date(d + 'T12:00:00Z')
 const add = (d: string, n: number) => new Date(at(d).getTime() + n * 86400000).toISOString().slice(0, 10)
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', ...o }).format(at(d))
@@ -18,6 +18,19 @@ function Bar({ full, on = false, width = 34 }: { full: number; on?: boolean; wid
   )
 }
 
+// Every box is the same size: the day, the date on its square, the month, and the bar.
+const TILE = 'rounded-[13px] sm:rounded-[15px] flex flex-col items-center justify-center gap-[5px] sm:gap-[7px] h-[82px] sm:h-[100px] min-w-0'
+function Face({ d, on = false, today = false, off = false }: { d: string; on?: boolean; today?: boolean; off?: boolean }) {
+  return (
+    <>
+      <span className="text-[10.5px] sm:text-[12.5px] font-extrabold leading-none" style={{ color: on || off ? 'inherit' : today ? 'var(--lime-text)' : 'var(--text-primary)' }}>{today ? 'Today' : fmt(d, { weekday: 'short' })}</span>
+      <span className="grid place-items-center w-8 h-7 sm:w-10 sm:h-[34px] rounded-[10px] text-[16px] sm:text-[19px] font-black leading-none" style={off ? { background: 'var(--bg-raised)' } : on ? { background: LIME, color: '#17240a' } : { background: 'linear-gradient(160deg, #3a73dc, #1d3f8d)', color: '#fff' }}>{fmt(d, { day: 'numeric' })}</span>
+      <span className="text-[10.5px] sm:text-[12.5px] font-extrabold leading-none" style={{ color: on || off ? 'inherit' : 'var(--text-muted)' }}>{fmt(d, { month: 'short' })}</span>
+      {off && <span aria-hidden style={{ height: 4 }} />}
+    </>
+  )
+}
+
 export default function DateGrid({ dates, picked, full, onPick, onLook }: {
   dates: string[]; picked: string | null
   /** How full each day is, 0 to 1. Missing until it's known. */ full: Record<string, number>
@@ -27,26 +40,29 @@ export default function DateGrid({ dates, picked, full, onPick, onLook }: {
   if (!dates.length) return null
   const first = dates[0], last = dates[dates.length - 1]
   const before = (at(first).getUTCDay() + 6) % 7, after = (7 - ((before + dates.length) % 7)) % 7
-  const faint = (d: string) => <span key={d} aria-hidden className="grid place-items-center text-[15px] lg:text-[17px] font-bold" style={{ color: 'var(--text-subtle)', opacity: 0.55 }}>{fmt(d, { day: 'numeric' })}</span>
+  // The days either side of the ones on offer, in grey, so every week is a full row. A tap says why it can't be picked.
+  const off = (d: string) => (
+    <button key={d} type="button" tabIndex={-1} aria-hidden data-testid="date-off" data-date={d} {...whyNot(d < first ? 'That day has been and gone' : `You can book up to ${short(last)}`)} className={TILE} style={{ border: '1px solid var(--border)', color: 'var(--text-subtle)', opacity: 0.6 }}>
+      <Face d={d} off />
+    </button>
+  )
   const known = dates.some(d => full[d] !== undefined)
   return (
     <div className="-mx-2.5 sm:mx-0">
       <div className="grid grid-cols-7 gap-1 sm:gap-2" data-testid="date-grid" onMouseLeave={() => onLook?.(null)}>
-        {HEAD.map(h => <span key={h} aria-hidden className="text-center text-[11px] font-extrabold pb-0.5" style={{ color: 'var(--text-muted)' }}>{h}</span>)}
-        {Array.from({ length: before }, (_, i) => faint(add(first, i - before)))}
+        {Array.from({ length: before }, (_, i) => off(add(first, i - before)))}
         {dates.map((d, i) => {
-          const on = d === picked, n = fmt(d, { day: 'numeric' }), f = full[d], tag = i === 0 ? 'Today' : n === '1' ? fmt(d, { month: 'short' }) : null
+          const on = d === picked, f = full[d]
           return (
             <button key={d} type="button" onClick={() => onPick(d)} onMouseEnter={() => onLook?.(d)} onFocus={() => onLook?.(d)} data-testid="date-tile" data-date={d} data-picked={on ? 'yes' : undefined} aria-pressed={on}
               aria-label={`${fmt(d, { weekday: 'long' })} ${fmt(d, { day: 'numeric' })} ${fmt(d, { month: 'long' })}${i === 0 ? ', today' : ''}${f === undefined ? '' : `, ${fullWord(f)}`}`}
-              className="date-day relative rounded-[13px] sm:rounded-[15px] flex flex-col items-center justify-center gap-1.5 h-[52px] sm:h-[62px]" style={on ? { background: 'linear-gradient(165deg, #2f6fd6, #1d3f8d)', border: `2px solid ${LIME}`, color: '#fff' } : undefined}>
-              {tag && <span className="absolute top-[4px] left-0 right-0 text-center text-[8.5px] sm:text-[9.5px] font-black uppercase leading-none" style={{ letterSpacing: '0.06em', color: on ? '#fff' : i === 0 ? 'var(--label-blue)' : 'var(--lime-text)' }}>{tag}</span>}
-              <span className={`text-[17px] sm:text-[20px] font-black leading-none ${tag ? 'mt-2.5' : ''}`}>{n}</span>
-              {f !== undefined && <Bar full={f} on={on} />}
+              className={`date-day ${TILE}`} style={on ? { background: 'linear-gradient(165deg, #2f6fd6, #1d3f8d)', border: `2px solid ${LIME}`, color: '#fff' } : undefined}>
+              <Face d={d} on={on} today={i === 0} />
+              {f !== undefined ? <Bar full={f} on={on} /> : <span aria-hidden style={{ height: 4 }} />}
             </button>
           )
         })}
-        {Array.from({ length: after }, (_, i) => faint(add(last, i + 1)))}
+        {Array.from({ length: after }, (_, i) => off(add(last, i + 1)))}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3.5 px-1 text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>
         {known && [['Quiet', 0.2], ['Filling up', 0.55], ['Nearly full', 0.92]].map(([w, f]) => <span key={w} className="inline-flex items-center gap-1.5"><Bar full={f as number} width={26} />{w}</span>)}
