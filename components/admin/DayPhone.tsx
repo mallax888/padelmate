@@ -13,7 +13,7 @@ export default function DayPhone({ courts, rows, fromHour, hours, nowMin, look, 
   return (
     <div className="rounded-[18px] p-2 overflow-x-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="day-phone">
       <div className="grid gap-x-1.5" style={{ gridTemplateColumns: `34px repeat(${courts.length}, minmax(${courts.length > 4 ? '66px' : '0'}, 1fr))` }}>
-        <span />{courts.map(c => <span key={c.id} className="flex justify-center pb-2">{head(c.name)}</span>)}
+        <span />{courts.map(c => <span key={c.id} className="block min-w-0 pb-2">{head(c.name)}</span>)}
         <div className="relative" style={{ height: hours * HOUR }}>
           {Array.from({ length: hours }, (_, k) => <span key={k} className="absolute text-[10.5px] font-bold leading-none" style={{ top: k * HOUR - 1, color: 'var(--text-muted)' }}>{hour(start + k * 60)}{start + k * 60 < 720 ? 'am' : 'pm'}</span>)}
         </div>
@@ -23,7 +23,7 @@ export default function DayPhone({ courts, rows, fromHour, hours, nowMin, look, 
             {nowMin !== null && nowMin >= start && nowMin <= start + hours * 60 && <span aria-hidden className="absolute left-0 right-0" style={{ top: y(nowMin), borderTop: '2px solid var(--lime-text)', zIndex: 2 }} />}
             {rows.filter(b => b.court_id === c.id).map(b => {
               const s = toMinutes(b.start_time), e0 = toMinutes(b.end_time), e = e0 > s ? e0 : 1440, l = look(b), h = Math.max(16, y(e) - y(s) - 2), blocked = b.status === 'blocked'
-              const inside = <Fragment><span className="block w-full truncate text-[11.5px] font-extrabold leading-tight px-0.5">{l.label}</span>{h >= 30 && <span className="block text-[9.5px] font-semibold leading-tight whitespace-nowrap" style={{ opacity: 0.85 }}>{tight(s)}–{tight(e)}</span>}{b.status === 'pending' && <span aria-hidden className="absolute rounded-full" style={{ right: 4, top: 4, width: 7, height: 7, background: '#F28C38' }} />}</Fragment>
+              const inside = <Fragment><span className="block w-full truncate text-[11.5px] font-extrabold leading-tight px-0.5">{l.label}</span>{h >= 30 && <span className="block text-[9.5px] font-semibold leading-tight whitespace-nowrap" style={{ opacity: 0.85 }}>{tight(s)}–{tight(e)}</span>}{b.status === 'pending' && <span aria-hidden className="absolute rounded-full" style={{ right: 4, top: 4, width: 7, height: 7, background: '#F28C38', boxShadow: '0 0 0 1.5px #1c418f' }} />}</Fragment>
               const box = { position: 'absolute' as const, left: 0, right: 0, top: y(s) + 1, height: h, background: l.background, color: l.color, borderRadius: 9, zIndex: 1 }
               return blocked ? <span key={b.id} className="flex flex-col items-center justify-center text-center overflow-hidden" style={box}>{inside}</span>
                 : <button key={b.id} type="button" onClick={() => onOpen(b, c.name)} data-testid="day-phone-game" aria-label={`${l.label}, ${c.name}, ${tight(s)} to ${tight(e)}${b.status === 'pending' ? ', to pay' : ''}. Open the booking`} className="flex flex-col items-center justify-center text-center overflow-hidden" style={box}>{inside}</button>

@@ -44,6 +44,7 @@ export default function DateGrid({ dates, picked, full, onPick, onLook }: {
   onPick: (d: string) => void
   /** The mouse (or keyboard) is on this day: the panel beside it shows that day. */ onLook?: (d: string | null) => void
 }) {
+  const [early, setEarly] = useState(false) // the weeks that have gone are folded away on a phone until asked for
   const [turned, setTurned] = useState<string | null>(null) // the month they turned to; otherwise the picked day's, or this one
   if (!dates.length) return null
   const first = dates[0], last = dates[dates.length - 1], can = new Set(dates)
@@ -51,6 +52,8 @@ export default function DateGrid({ dates, picked, full, onPick, onLook }: {
   // The whole month, made up to full weeks (Monday to Sunday) with the days either side of it.
   const one = `${month}-01`, before = (at(one).getUTCDay() + 6) % 7, length = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate()
   const days = Array.from({ length: Math.ceil((before + length) / 7) * 7 }, (_, i) => add(one, i - before))
+  // Late in the month a phone would open on days that have gone: two weeks or more of them fold into one button.
+  const gone = Math.floor(days.filter(d => d < first).length / 7) * 7, fold = !early && gone >= 14 ? gone : 0
   const back = month > monthOf(first), on = month < monthOf(last)
   const name = (m: string, o: 'long' | 'short' = 'long') => fmt(`${m}-01`, { month: o })
   const turn = 'rounded-[13px] px-3.5 text-[14px] font-black inline-flex items-center justify-center min-w-[44px]'
@@ -63,12 +66,13 @@ export default function DateGrid({ dates, picked, full, onPick, onLook }: {
           <button type="button" aria-label={on ? `On to ${name(step(month, 1))}` : 'Later'} data-testid="month-next" {...whyNot(!on && `You can book up to ${short(last)}`, () => { setTurned(step(month, 1)); onLook?.(null) })} className={turn} style={{ minHeight: 44, ...(on ? { background: LIME, border: `1px solid ${LIME}`, color: '#17240a' } : { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }) }}>{on ? `${name(step(month, 1))} ` : ''}›</button>
         </div>
       </div>
+      {fold > 0 && <button type="button" onClick={() => setEarly(true)} data-testid="show-early" className="sm:hidden w-full rounded-[13px] mb-1.5 text-[13.5px] font-extrabold" style={{ minHeight: 44, background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>Show {fmt(days.find(d => monthOf(d) === month)!, { day: 'numeric' })}–{fmt(days[fold - 1], { day: 'numeric' })} {name(month)} ⌄</button>}
       <div className="grid grid-cols-7 gap-1 sm:gap-2" data-testid="date-grid" onMouseLeave={() => onLook?.(null)}>
-        {days.map(d => {
+        {days.map((d, k) => {
           const mine = monthOf(d) === month
           // Gone, or not open yet: this month's stay dark, the other months' are grey. A tap says why.
           if (!can.has(d)) return (
-            <button key={d} type="button" tabIndex={-1} aria-hidden data-testid="date-off" data-date={d} {...whyNot(d < first ? 'That day has been and gone' : `You can book up to ${short(last)}`)} className={`${TILE} day-off`} style={mine ? { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' } : GREY}>
+            <button key={d} type="button" tabIndex={-1} aria-hidden data-testid="date-off" data-date={d} {...whyNot(d < first ? 'That day has been and gone' : `You can book up to ${short(last)}`)} className={`${k < fold ? TILE.replace('flex ', 'hidden sm:flex ') : TILE} day-off`} style={mine ? { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' } : GREY}>
               <Face d={d} look={mine ? 'shut' : 'grey'} />
               {!mine && <span aria-hidden style={{ height: 4 }} />}
             </button>

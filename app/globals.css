@@ -536,20 +536,11 @@ html { scrollbar-gutter: stable; }
   .bd-card { background: var(--board-card) !important; border: 1px solid var(--border) !important; border-radius: 20px !important; padding: 20px; box-shadow: var(--shadow-float); }
   .bd-table { border-collapse: separate !important; border-spacing: 8px !important; }
   .bd-th { background: transparent !important; border: 0 !important; }
-  .bd-th.bd-sticky { background: var(--board-card-top) !important; }
   .bd-td { background-color: var(--board-cell) !important; border: 0 !important; border-radius: 14px; }
   .bd-td[data-over="true"] { background: var(--brand-primary-muted) !important; }
-  .bd-td.bd-half { border: 1.5px solid var(--border) !important; border-radius: 12px; }
-  /* Day view: the court headings stick to the very top of the card (over its padding), so no hour peeks out above them. */
-  .bd-daytop { top: -20px !important; }
-  /* Dark mode's see-through booking colour sits on the card colour, so the half-hour boxes behind don't show through. */
-  .dark .bd-block.bd-dayblock { background: linear-gradient(var(--mb-soft), var(--mb-soft)), var(--board-card) !important; }
   .bd-td[data-today="true"], .bd-mcell[data-today="true"] { background: var(--today-grad) !important; box-shadow: inset 0 0 0 1px var(--today-edge) !important; }
-  .bd-time { background: transparent !important; border: 0 !important; }
-  .bd-time[data-now="true"] { background: var(--today-block-bg) !important; color: var(--today-block-fg) !important; border-radius: 12px; box-shadow: var(--today-block-shadow); }
   .bd-chip { background: var(--mb-hex) !important; border: 1px solid var(--mb-hex) !important; color: #ffffff !important; border-radius: 99px !important; font-weight: 800 !important; text-decoration: none; }
-  .dark .bd-chip, .dark .bd-block { background: var(--mb-soft) !important; }
-  .bd-block { background: var(--mb-hex) !important; border: 1px solid var(--mb-hex) !important; color: #ffffff !important; border-radius: 16px !important; font-weight: 800 !important; }
+  .dark .bd-chip { background: var(--mb-soft) !important; }
   .bd-mgrid { gap: 8px; padding: 20px; background: var(--board-card); border: 1px solid var(--border) !important; border-radius: 20px !important; box-shadow: var(--shadow-float); overflow: visible !important; }
   .bd-mhead { background: transparent !important; border: 0 !important; color: var(--text-muted) !important; letter-spacing: 0.12em !important; text-transform: uppercase; font-size: 10px !important; }
   .bd-mcell { background: var(--board-cell) !important; border: 0 !important; border-radius: 14px; }
