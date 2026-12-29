@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import ClubShell, { clubCard } from '@/components/club/ClubShell'
+import AuthShell, { AuthTitle } from '@/components/auth/AuthShell'
 import JoinForm from '@/components/club/JoinForm'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { lookupInvite } from '@/lib/club-server'
@@ -20,14 +20,10 @@ export default async function Page({ params }: { params: { token: string } }) {
   const { state, invite } = await lookupInvite(createAdminClient(), params.token)
   if (state !== 'ok') {
     return (
-      <ClubShell>
-        <div className="rounded-2xl p-6" style={clubCard} data-testid="invite-problem">
-          <h1 className="text-[23px] font-bold leading-tight mb-2" style={{ color: 'var(--text-primary)' }}>We can&apos;t use this link</h1>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{WHY[state]}</p>
-          <p className="text-sm mt-5"><Link href="/club/login" className="font-semibold" style={{ color: 'var(--brand-primary-text)' }}>Club log in</Link></p>
-        </div>
-      </ClubShell>
+      <AuthShell forClubs title="We can't use this link" heading={<AuthTitle sub={WHY[state]}>We can&apos;t use this link</AuthTitle>}>
+        <Link href="/club/login" data-testid="invite-problem" className="w-full rounded-full flex items-center justify-center text-[16px] font-black" style={{ minHeight: 56, background: 'var(--lime)', color: '#14181d' }}>Club log in</Link>
+      </AuthShell>
     )
   }
-  return <JoinForm token={params.token} email={invite.email} role={roleLabel(invite.role) ?? 'Team'} where={scopeLabel(scopeOf(invite))} />
+  return <JoinForm token={params.token} email={invite.email} role={roleLabel(invite.role) ?? 'Team'} where={scopeLabel(scopeOf(invite)).replace(/ only$/, '')} />
 }

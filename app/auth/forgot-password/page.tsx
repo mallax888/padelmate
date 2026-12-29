@@ -1,5 +1,5 @@
 ﻿'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
 import AuthShell, { AuthCard, authLink, useArrivingClub } from '@/components/auth/AuthShell'
@@ -10,6 +10,9 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  // Opened from the club log in: go back there, not to the players' one. Read after mount (the server has no address bar).
+  const [fromClub, setFromClub] = useState(false)
+  useEffect(() => { setFromClub(new URLSearchParams(window.location.search).get('from') === 'club') }, [])
 
   const send = async () => {
     setLoading(true)
@@ -23,8 +26,8 @@ export default function ForgotPasswordPage() {
   const handleReset = (e: React.FormEvent) => { e.preventDefault(); send() }
 
   return (
-    <AuthShell title="Forgot your password?" subtitle="We'll email you a link to set a new one." club={club}
-      back={{ href: '/auth/login', label: 'Back to log in' }}>
+    <AuthShell title="Forgot your password?" subtitle="We'll email you a link to set a new one." club={club} forClubs={fromClub}
+      back={fromClub ? { href: '/club/login', label: 'Back to club log in' } : { href: '/auth/login', label: 'Back to log in' }}>
       {sent ? (
         <div className="rounded-[20px] p-5 text-center" data-testid="reset-sent"
           style={{ background: 'linear-gradient(180deg, rgba(31,154,95,.14), rgba(31,154,95,.04))', border: '1px solid rgba(31,154,95,.45)' }}>

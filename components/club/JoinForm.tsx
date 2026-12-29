@@ -1,45 +1,44 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import AuthShell, { AuthProblem, AuthTitle, PillField, PillSubmit } from '@/components/auth/AuthShell'
+import Glyph from '@/components/ui/Glyph'
 import { createClient } from '@/lib/supabase-browser'
-import ClubShell, { clubCard } from '@/components/club/ClubShell'
 
+// What a new manager or investor sees when they open their invite: their club, then a name and a password.
 export default function JoinForm({ token, email, role, where }: { token: string; email: string; role: string; where: string }) {
   const router = useRouter()
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(null)
     if (password.length < 8) { setError('Choose a password of at least 8 characters.'); return }
-    if (password !== confirm) { setError('The two passwords do not match.'); return }
     setBusy(true)
-    const res = await fetch('/api/club/accept-invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password, fullName: name }) })
-    const d = await res.json().catch(() => ({}))
-    if (!res.ok) { setError(d.error ?? 'Something went wrong. Please try again.'); setBusy(false); return }
+    const res = await fetch('/api/club/accept-invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password, fullName: name }) }).catch(() => null)
+    const d = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok) { setError(d.error ?? 'Something went wrong. Please try again.'); setBusy(false); return }
     const { error: signInError } = await createClient().auth.signInWithPassword({ email, password })
     if (signInError) { router.push('/club/login'); return }
     router.push('/'); router.refresh()
   }
 
   return (
-    <ClubShell>
-      <div className="rounded-2xl p-6" style={clubCard}>
-        <h1 className="text-[23px] font-bold leading-tight mb-1" style={{ color: 'var(--text-primary)' }}>Welcome to PadelTech</h1>
-        <p className="text-sm mb-5" style={{ color: 'var(--text-muted)' }}>You are joining as <b style={{ color: 'var(--text-primary)' }} data-testid="join-role">{role}</b> ({where}).</p>
-        <form onSubmit={submit} className="space-y-4">
-          <div><label className="label">Email</label><input className="input" value={email} disabled readOnly /></div>
-          <div><label className="label" htmlFor="join-name">Your name</label><input id="join-name" className="input" value={name} onChange={e => setName(e.target.value)} autoComplete="name" /></div>
-          <div><label className="label" htmlFor="join-pw">Choose a password</label><input id="join-pw" type="password" className="input" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" required /></div>
-          <div><label className="label" htmlFor="join-pw2">Confirm password</label><input id="join-pw2" type="password" className="input" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" required /></div>
-          {error && <p role="alert" className="text-sm" style={{ color: 'var(--brand-crimson)' }} data-testid="join-error">{error}</p>}
-          <button type="submit" disabled={busy} className="btn-main">{busy ? 'Setting up…' : 'Open the club dashboard'}</button>
-          <p className="text-xs" style={{ color: 'var(--text-subtle)' }}>This is a club login. It does not show player screens.</p>
-        </form>
+    <AuthShell forClubs title="Welcome to PadelTech" heading={<AuthTitle sub="Add your name and a password, and your club opens.">Welcome to PadelTech</AuthTitle>}>
+      <div className="flex items-center gap-3 rounded-[18px] px-3.5 py-3 mb-3.5 text-white" style={{ background: 'linear-gradient(140deg,#2f6fd6,#1c418f)' }}>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-[12px] text-[18px]" style={{ width: 40, height: 40, background: 'rgba(255,255,255,.15)' }}><Glyph name="house" /></span>
+        <span className="min-w-0"><b className="block text-[15.5px] leading-snug" data-testid="join-where">{where}</b><span className="block text-[13px]" style={{ color: '#dbe7fb' }}>You&apos;re joining as <b data-testid="join-role">{role}</b></span></span>
       </div>
-    </ClubShell>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <PillField fixed mark="mail" label="Email" id="join-email" type="email" value={email} autoComplete="username" />
+        <PillField mark="person" label="Your name" id="join-name" value={name} onChange={setName} autoComplete="name" />
+        <PillField mark="lock" label="Choose a password" id="join-pw" type="password" value={password} onChange={setPassword} autoComplete="new-password" />
+        <p className="text-[12.5px] -mt-1 px-5" style={{ color: 'var(--text-muted)' }}>At least 8 characters. Tap the eye to check it.</p>
+        {error && <AuthProblem testId="join-error">{error}</AuthProblem>}
+        <PillSubmit busy={busy} busyText="Opening your club…">Open my club</PillSubmit>
+      </form>
+    </AuthShell>
   )
 }

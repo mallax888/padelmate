@@ -43,8 +43,8 @@ try {
   const link = mail?.html.match(/href="([^"]*\/club\/join\/[^"]+)"/)?.[1]
   const o = await open(b, null, { ...devices['Pixel 7'] })
   await o.page.goto(link.replace(/^https?:\/\/[^/]+/, BASE))
-  ok('Join: "Owner (Harbour Padel Club only)"', new RegExp(`${CLUB} only`).test(await o.page.locator('body').innerText()))
-  await o.page.fill('#join-name', 'Hana Reid'); await o.page.fill('#join-pw', 'pw12345678'); await o.page.fill('#join-pw2', 'pw12345678')
+  ok('Join: their club by name, as an investor', await o.page.innerText('[data-testid=join-where]') === CLUB && /Investor/.test(await o.page.innerText('[data-testid=join-role]')))
+  await o.page.fill('#join-name', 'Hana Reid'); await o.page.fill('#join-pw', 'pw12345678')
   await o.page.click('button[type=submit]'); await o.page.waitForURL(u => !u.pathname.startsWith('/club/join'), { timeout: 20000 }).catch(() => {})
   await visit(o.page, `/admin/setup?venue=${SLUG}`)
   ok('Set-up: her club, by name', (await o.page.locator('main').innerText()).includes(CLUB))
