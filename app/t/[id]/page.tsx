@@ -3,7 +3,7 @@ import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { endedLine, loadShared } from '@/lib/share-server'
-import { RankTile } from '@/components/ui/BoardBits'
+import { GOLD_BG, RankTile } from '@/components/ui/BoardBits'
 import BackLink from '@/components/ui/BackLink'
 import ShareResultsButton from '@/components/tournaments/ShareResultsButton'
 
@@ -18,6 +18,9 @@ export async function generateMetadata({ params }: { params: { id: string } }) {
   return { title: `${title} | PadelTech`, description: `${s.summary.heading}: ${s.summary.detail}`, openGraph: { title, description: `${s.summary.heading}. ${s.summary.detail}`, images: [`/t/${params.id}/card`] } }
 }
 
+// Each line of points in its medal's colour (silver a shade darker in light mode, so it shows); blue from fourth down.
+const LINE = ['bg-[#f5d033]', 'bg-[#a3aebd] dark:bg-[#cfd6de]', 'bg-[#d9905a]']
+
 export default async function SharedTournament({ params }: { params: { id: string } }) {
   const s = await loadShared(createAdminClient() as any, params.id)
   if (!s) notFound()
@@ -28,22 +31,23 @@ export default async function SharedTournament({ params }: { params: { id: strin
   const scored = table.some(r => r.points > 0)
   const champ = scored ? table[0] : null
   const max = Math.max(1, ...table.map(r => r.points))
-  const finished = s.summary.finished && !s.live
+  const early = !!s.ended?.early && s.ended.scored > 0
   return (
     <main className="min-h-screen px-4 py-6" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
       <div className="mx-auto w-full flex flex-col gap-4" style={{ maxWidth: 520 }}>
         <div><BackLink fallback="/tournaments" /></div>
         <section className="relative overflow-hidden rounded-[26px] px-5 py-6 text-center" data-testid="shared-board"
-          style={{ background: 'linear-gradient(160deg, #e2fb5c, #c3e52a)', color: '#0b1220' }}>
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', opacity: 0.7 }} data-testid="shared-title">
-            {s.name} · {s.live ? 'Live' : s.ended?.early && s.ended.scored > 0 ? endedLine(s.ended) : s.ended ? 'Ended' : finished ? 'Champion' : 'Coming up'}
+          style={{ background: champ ? GOLD_BG : 'linear-gradient(160deg, #e2fb5c, #c3e52a)', color: '#0b1220' }}>
+          <div className="text-[13.5px] font-bold" style={{ opacity: 0.75 }} data-testid="shared-title">
+            {champ && !s.live && !early ? s.name : `${s.name} · ${s.live ? 'Live' : early ? endedLine(s.ended!) : s.ended ? 'Ended' : 'Coming up'}`}
           </div>
           {champ ? (
             <div data-testid="shared-podium">
-              <div className="text-[44px] leading-none mt-3" aria-hidden><Glyph name={finished ? 'trophy' : 'medal'} /></div>
-              <div role="heading" aria-level={1} className="text-[38px] font-black leading-tight mt-1 break-words" style={{ color: '#0b1220' }}>{champ.name}</div>
+              {/* The word that matters most, beside its trophy; whoever leads while it's still on. */}
+              <div className="mt-3 flex items-center justify-center gap-2.5 text-[31px] font-black leading-none" style={{ letterSpacing: '-0.02em' }} data-testid="shared-badge"><Glyph name={s.live ? 'medal' : 'trophy'} /> {s.live ? 'Leading' : s.rotation ? 'Champion' : 'Champions'}</div>
+              <div role="heading" aria-level={1} className="text-[44px] font-black leading-tight mt-1 break-words" style={{ color: '#0b1220' }}>{champ.name}</div>
               <div className="text-[15px] font-extrabold mt-0.5">
-                {champ.points} points{champ.played > 0 ? ` · ${champ.won} ${champ.won === 1 ? 'win' : 'wins'} from ${champ.played}` : ''}{s.live ? ' · leading' : ''}
+                {champ.points} points{champ.played > 0 ? ` · ${champ.won} ${champ.won === 1 ? 'win' : 'wins'} from ${champ.played}` : ''}
               </div>
               {table.length > 1 && (
                 <div className="flex flex-wrap justify-center gap-1.5 mt-3">
@@ -72,7 +76,7 @@ export default async function SharedTournament({ params }: { params: { id: strin
                   <span className="ml-auto text-[16px] font-black tabular-nums">{p.points}</span>
                 </div>
                 <div className="h-1.5 rounded-full mt-1.5 ml-[38px] overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
-                  <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.round((p.points / max) * 100))}%`, background: i === 0 ? 'var(--lime)' : 'var(--brand-primary)' }} />
+                  <div className={`h-full rounded-full ${LINE[i] ?? 'bg-[var(--brand-primary)]'}`} style={{ width: `${Math.max(2, Math.round((p.points / max) * 100))}%` }} data-testid="points-line" />
                 </div>
               </div>
             ))}

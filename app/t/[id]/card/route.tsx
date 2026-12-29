@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
         <div style={{ display: 'flex', flexDirection: 'column', marginTop: 22 }}>
           {rows.length === 0 && <div style={{ display: 'flex', fontSize: 40, opacity: 0.85 }}>No scores yet</div>}
           {rows.map(r => (
-            <div key={r.rank} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderRadius: 28, padding: '26px 36px', marginBottom: 18, fontSize: r.rank === 1 ? 56 : 46, fontWeight: r.rank === 1 ? 800 : 700, background: r.rank === 1 ? '#d4f53c' : 'rgba(255,255,255,0.16)', color: r.rank === 1 ? '#17240a' : '#fff' }}>
+            <div key={r.rank} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderRadius: 28, padding: '26px 36px', marginBottom: 18, fontSize: r.rank === 1 ? 56 : 46, fontWeight: r.rank === 1 ? 800 : 700, background: r.rank === 1 ? '#f5d033' : 'rgba(255,255,255,0.16)', color: r.rank === 1 ? '#17240a' : '#fff' }}>
               <div style={{ display: 'flex' }}>{r.rank}  {r.name}</div>
               <div style={{ display: 'flex' }}>{r.score !== null ? r.score : ''}</div>
             </div>
