@@ -24,10 +24,9 @@ try {
 
   const o = await open(b, 'owner', london)
   await visit(o.page, `/admin?tab=board&venue=${CLUB}`); await o.page.waitForTimeout(800)
-  const board = await o.page.locator('main').innerText()
-  const todays = Number((board.match(/Today.s bookings\s*(\d+)/) ?? [])[1] ?? -1)
-  const expect = Number(sql(`select count(*) from bookings b join courts c on c.id = b.court_id where c.venue_slug = '${CLUB}' and b.date = '${nz}' and b.status <> 'cancelled'`))
-  ok("Board: Today's bookings counts the club's today", todays === expect && expect > 0, `${todays} vs ${expect}`)
+  const todays = Number(((await o.page.locator('[data-testid=day-count]').textContent()).match(/(\d+) games?/) ?? [])[1] ?? -1)
+  const expect = Number(sql(`select count(*) from bookings b join courts c on c.id = b.court_id where c.venue_slug = '${CLUB}' and b.date = '${nz}' and b.status not in ('cancelled', 'blocked')`))
+  ok("Board: opens on the club's today, with today's games", todays === expect && expect > 0, `${todays} vs ${expect}`)
   await visit(o.page, `/admin?tab=reports&venue=${CLUB}`); await o.page.waitForTimeout(800)
   const range = (await o.page.locator('main').innerText()).match(/to (\d+ \w+ \d{4})/)?.[1] ?? ''
   const nzLong = new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())

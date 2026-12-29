@@ -39,9 +39,12 @@ export default function BookingRosterModal({
   currency,
   onClose,
   onMove,
+  onCancel,
   inline = false,
+  everywhere = false,
 }: {
   onMove?: () => void // left out for a game that is over
+  onCancel?: () => void // asks first, then gives the money back
   bookingId: string
   title: string
   subtitle: string
@@ -51,6 +54,7 @@ export default function BookingRosterModal({
   // overlay on top of it. No backdrop and no fixed positioning, so the
   // dashboard can make room for it instead of being covered by it.
   inline?: boolean
+  /** The pop-up on a computer too, for a page with nowhere to dock it. */ everywhere?: boolean
 }) {
   const [data, setData] = useState<RosterResponse | null>(null)
   const [noShowBusy, setNoShowBusy] = useState(false)
@@ -138,7 +142,7 @@ export default function BookingRosterModal({
 
   return (
     // Beside the board on a wide screen; on a phone, the app's usual pop-up from the bottom.
-    <Shell inline={inline} onClose={onClose} onMove={onMove} title={title} sub={subtitle}>
+    <Shell inline={inline} everywhere={everywhere} onClose={onClose} onMove={onMove} title={title} sub={subtitle}>
         <div className={`rounded-[18px] ${inline ? 'px-3' : 'px-3.5'} mt-4`} style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid="roster-list">
           {error ? (
             <div className="px-3 py-6 text-sm text-center" style={{ color: 'var(--text-subtle)' }}>{error}</div>
@@ -235,13 +239,14 @@ export default function BookingRosterModal({
             </span>
           </div>
         )}
+        {onCancel && <button type="button" onClick={onCancel} data-testid="roster-cancel" className="w-full mt-4 rounded-[14px] text-[14px] font-extrabold" style={{ minHeight: 44, border: '1px solid var(--border)', color: 'var(--brand-crimson)' }}>Cancel this booking</button>}
     </Shell>
   )
 }
 
 // Docked beside the board it is a card in the page, with its own heading; otherwise the app's pop-up.
-function Shell({ inline, onClose, onMove, title, sub, children }: { inline: boolean; onClose: () => void; onMove?: () => void; title: string; sub: string; children: React.ReactNode }) {
-  if (!inline) return <PopUp label="Booking details" title={title} sub={sub} onClose={onClose} cancelText="Done" action={onMove ? 'Move this game' : undefined} onAction={onMove} phoneOnly testId="booking-details">{children}</PopUp>
+function Shell({ inline, everywhere, onClose, onMove, title, sub, children }: { inline: boolean; everywhere: boolean; onClose: () => void; onMove?: () => void; title: string; sub: string; children: React.ReactNode }) {
+  if (!inline) return <PopUp label="Booking details" title={title} sub={sub} onClose={onClose} cancelText="Done" action={onMove ? 'Move this game' : undefined} onAction={onMove} phoneOnly={!everywhere} testId="booking-details">{children}</PopUp>
   return (
     <div className="rounded-[22px] w-full p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="booking-details">
       <div className="flex items-start justify-between gap-3">

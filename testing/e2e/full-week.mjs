@@ -18,14 +18,14 @@ sql(`${R} insert into waitlist (user_id, venue_slug, date, start_time, duration_
 const total = Number(sql(`select count(*) from bookings where notes = 'full-week'`)), courts = Number(sql(`select count(*) from courts where venue_slug = '${C}' and is_active`))
 const b = await chromium.launch(), TZ = { timezoneId: 'Pacific/Auckland' }, dpr = process.env.PICS ? 2 : 1
 const pc = { ...TZ, viewport: { width: 1440, height: 900 } }, ph = { ...TZ, viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, colorScheme: 'dark', deviceScaleFactor: dpr }
-const go = async (who, o) => { const s = await open(b, who, o), p = s.page; await visit(p, `/admin?tab=board&${V}`); await p.getByRole('button', { name: /next week/i }).first().click().catch(() => {}); await p.waitForTimeout(700); return s }
+const go = async (who, o) => { const s = await open(b, who, o), p = s.page; await visit(p, `/admin?tab=board&${V}`); await p.getByRole('button', { name: 'week', exact: true }).click(); await p.getByRole('button', { name: /next week/i }).first().click().catch(() => {}); await p.waitForTimeout(700); return s }
 const pic = async (p, n) => { if (!process.env.PICS) return; await p.locator('[data-testid=week-hero]').evaluate(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(300); console.log('PIC|' + n + '|' + (await p.screenshot()).toString('base64')) }
 const tiles = (p, st) => p.locator(`[data-testid=week-tile]:visible${st ? `[data-state=${st}]` : ''}`).count(), hero = p => p.locator('[data-testid=week-hero]').innerText()
 const fits = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('[data-testid=week-tile], [data-testid=week-chip]')].filter(e => e.offsetParent).every(e => e.scrollWidth <= e.clientWidth + 1))
 try {
   const all = await Promise.all([go('owner', pc), go('owner', ph), go('desk', ph)]), [w, f, d] = all.map(s => s.page)
   ok('Computer, full week: Full house, 100%, every court and day Full', /Full house/.test(await hero(w)) && /100%/.test(await hero(w)) && await tiles(w, 'full') === courts * 7, `${(await hero(w)).replace(/\n/g, ' ')} · ${await tiles(w, 'full')}`)
-  ok('…it counts the games, and the same total shows everywhere on the page', (await hero(w)).includes(`${total} games`) && (await w.locator('main').innerText()).includes(`${total} bookings`) && await w.locator('main svg text', { hasText: new RegExp(`^${total}$`) }).count() === 1)
+  ok('…it counts the games, once', (await hero(w)).includes(`${total} games`) && (await w.locator('main').innerText()).split(`${total} `).length === 2)
   ok('…two people waiting, each counted once', /^2\s/.test((await w.locator('[data-testid=week-waiting]').innerText()).replace(/\n/g, ' ')))
   ok('…an unpaid game still shows on its court', await w.getByText('1 to pay').count() === courts)
   ok('Phone, full week: the same, and it fits the screen', /Full house/.test(await hero(f)) && await tiles(f, 'full') === courts * 7 && await fits(f))

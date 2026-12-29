@@ -5,18 +5,17 @@ import Glyph from '@/components/ui/Glyph'
 import PageTitle from '@/components/ui/PageTitle'
 import { ask } from '@/components/ui/AskHost'
 import { fmtClock, fmtClockRange, fmtHour } from '@/lib/clock'
-import CardHeading from '@/components/ui/CardHeading'
-import { useState, useEffect, useRef, Fragment } from 'react'
+import { useState, useEffect, Fragment } from 'react'
 import { NumTile } from '@/components/ui/BoardBits'
 import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { cn, formatDate, formatDateCompact, formatDateWithYear, generateTimeSlots, getNextNDates, localDateStr } from '@/lib/utils'
+import { formatDate, formatDateCompact, formatDateWithYear, generateTimeSlots, getNextNDates, localDateStr } from '@/lib/utils'
 import type { Court, Profile } from '@/types/database'
 import { VENUES, COUNTRIES, getVenue } from '@/lib/venues'
 import ClubPicker from '@/components/ui/ClubPicker'
-import { currencyForRegion, formatPrice, sumByCurrency, formatMultiCurrency } from '@/lib/currency'
+import { currencyForRegion, formatPrice } from '@/lib/currency'
 
 const currencyForVenueSlug = (venueSlug: string | null | undefined) =>
   currencyForRegion(venueSlug ? getVenue(venueSlug).region : undefined)
@@ -36,50 +35,22 @@ import type { WaitDemand } from '@/lib/waitlist-rules'
 import FinancialReports from '@/components/admin/FinancialReports'
 import type { RunningCosts } from '@/lib/running-costs'
 import MoneyBubble, { moneyVars } from '@/components/ui/MoneyBubble'
-import { bookingKind, countChange, moneyChange, weekMoney, MONEY_HEX, type MoneyKind } from '@/lib/money-colours'
+import { weekMoney, type MoneyKind } from '@/lib/money-colours'
 import { splitOverdueShares } from '@/lib/money-demand'
 import type { ReportRow } from '@/lib/report-rules'
-import { walkInName } from '@/lib/walk-in'
-import MoveSheet from '@/components/admin/MoveSheet'
+import { useClubNow, useMoveGame } from '@/components/admin/useMoveGame'
 import DayPhone from '@/components/admin/DayPhone'
-import { TELL_AFTER_MS, UNDO_MS, sameSpot, type Spot } from '@/lib/spot'
 import { WeekHero, WeekTile, StillOpen, type OpenTime } from '@/components/admin/WeekFull'
 import { weekCell, weekSummary, type WeekCell } from '@/lib/week-full'
 import type { WaitingNow } from '@/lib/waitlist'
 import { MAX_ACTIVE_PER_CLUB, MAX_WINDOW_MIN, MIN_LEAD_HOURS, MIN_WINDOW_MIN } from '@/lib/offer-rules'
-import BoardRightRail from '@/components/admin/BoardRightRail'
+import { BOARD_DOT, BOARD_LOOK, BoardKey, CourtHead, DayStrip, DaySummary, Dot, dayFull } from '@/components/admin/BoardParts'
 import BoardFooterStrip from '@/components/admin/BoardFooterStrip'
 import BookingRosterModal from '@/components/admin/BookingRosterModal'
-import BookingCards from '@/components/admin/BookingCards'
+import BookingsList from '@/components/admin/BookingsList'
 import type { ClubAnalytics as ClubAnalyticsData, CourtPerformanceBooking, FinancialCreditTx } from '@/lib/analytics'
 
 
-// Trailing-7-day mini trend line for a stat card -- no charting library
-// needed for a single series this small.
-function Sparkline({ data, color }: { data: number[]; color: string }) {
-  const w = 64
-  const h = 24
-  const max = Math.max(...data, 1)
-  const min = Math.min(...data, 0)
-  const range = max - min || 1
-  const points = data.map((v, i) => {
-    const x = data.length > 1 ? (i / (data.length - 1)) * w : w / 2
-    const y = h - ((v - min) / range) * h
-    return [x, y] as const
-  })
-  const last = points[points.length - 1]
-  return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="shrink-0">
-      <polyline points={points.map(p => p.join(',')).join(' ')} fill="none" stroke={color} strokeWidth="1.5"
-        strokeLinejoin="round" strokeLinecap="round" opacity="0.85" />
-      {last && <circle cx={last[0]} cy={last[1]} r="2" fill={color} />}
-    </svg>
-  )
-}
-
-// Day and Week colour a booking by what it is, so their key names those
-// categories. Month colours by court instead and carries its own key listing
-// the courts -- each view's key describes that view's own colouring.
 // A small blue tile for a court, like the court tile on a booking: COURT / 3. A court with a name
 // that is not "Court N" keeps its name, in the same tile shape.
 function CourtTile({ name, plain = false }: { name: string; plain?: boolean }) {
@@ -95,49 +66,11 @@ function CourtTile({ name, plain = false }: { name: string; plain?: boolean }) {
   )
 }
 
-// The web Board's legend: the colours of the status bubbles.
-function BoardStatusLegend() {
-  const items = [
-    { label: 'Paid', color: '#1f9a5f' },
-    { label: 'Pending', color: '#2f6fd6' },
-    { label: 'Open play', color: '#8a94a0' },
-    { label: 'Blocked', color: '#c4343a' },
-  ]
-  return (
-    <div data-testid="board-status-legend" className="hidden md:flex" style={{ gap: 16, marginTop: 12, flexWrap: 'wrap', padding: '0 4px' }}>
-      {items.map(item => (
-        <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)' }}>
-          <div style={{ width: 9, height: 9, borderRadius: 99, background: item.color }} />
-          {item.label}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// One dot per booking, in its status colour.
-function StatusDots({ kinds, max = 14 }: { kinds: MoneyKind[]; max?: number }) {
+// One dot per booking, in its colour on the Board.
+function StatusDots({ colors, max = 14 }: { colors: string[]; max?: number }) {
   return (
     <div data-testid="board-dots" style={{ display: 'flex', flexWrap: 'wrap', gap: 3, lineHeight: 1 }}>
-      {kinds.slice(0, max).map((k, i) => <span key={i} style={{ width: 8, height: 8, borderRadius: 99, background: MONEY_HEX[k], display: 'inline-block' }} />)}
-    </div>
-  )
-}
-
-function BoardCategoryLegend() {
-  const items = [
-    { label: 'Booking', color: 'var(--brand-primary)' },
-    { label: 'Open play', color: '#10B981' },
-    { label: 'Blocked', color: 'var(--brand-crimson)' },
-  ]
-  return (
-    <div className="flex md:hidden" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-      {items.map(item => (
-        <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: 'var(--text-primary)', background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 99, padding: '4px 11px' }}>
-          <div style={{ width: 9, height: 9, borderRadius: 99, background: item.color }} />
-          {item.label}
-        </div>
-      ))}
+      {colors.slice(0, max).map((c, i) => <Dot key={i} color={c} size={8} />)}
     </div>
   )
 }
@@ -192,6 +125,7 @@ export default function AdminDashboard({
   runningCosts = null,
   staffName,
   todayStr,
+  nowMin = 0,
 }: {
   bookings: AdminBooking[]
   members: Profile[]
@@ -226,6 +160,7 @@ export default function AdminDashboard({
   // "Today" as the server saw it. The first render uses this so the page matches the HTML the server sent; it is
   // then replaced by the viewer's own date (the server and a viewer in another time zone can be on different days).
   todayStr?: string
+  /** The club's own time when the page was drawn, in minutes. */ nowMin?: number
 }) {
   const router = useRouter()
   const [tab, setTabState] = useState<AdminTab>(initialTab ?? 'board')
@@ -270,7 +205,7 @@ export default function AdminDashboard({
   const [selectedVenueSlug, setSelectedVenueSlug] = useState<string>(initialVenue ?? '')
   const [selectedCountry, setSelectedCountry] = useState<string>(initialRegion ? COUNTRIES.find(c => c.regions.includes(initialRegion))?.name ?? '' : '')
   const [selectedCity, setSelectedCity] = useState<string>(initialRegion)
-  const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week')
+  const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('day')
   const [boardDate, setBoardDate] = useState(todayStr ?? localDateStr())
   const [showBlock, setShowBlock] = useState(false)
   const [courtFilter, setCourtFilter] = useState<'all' | 'on' | 'off'>('all')
@@ -367,70 +302,20 @@ export default function AdminDashboard({
   const venueCourtIds = new Set(venueCourts.map(c => c.id))
 
   const bookingsForVenue = bookings.filter((b: any) => venueCourtIds.has(b.court_id))
-  // The four stat cards describe the club on screen, not every club this owner can see.
-  const membersForVenue = members.filter((m: any) => m.home_venue_slug === activeVenue)
-  const todayBookings = bookingsForVenue.filter(b => b.date === today && b.status !== 'cancelled')
-  const memberCount = membersForVenue.filter(m => (m as any).membership_tier !== 'casual').length
 
-  // Trend comparisons for the stat cards -- same day last week for
-  // day-scoped figures, 7 days ago for the member count (which has no
-  // "today" of its own, just a running total). null means "not enough
-  // history to compare" (the prior period was zero) rather than a
-  // misleading divide-by-zero infinity.
-  const sevenDaysAgo = (() => { const d = new Date(today + 'T00:00:00'); d.setDate(d.getDate() - 7); return localDateStr(d) })()
+  // Null when there is nothing before to compare with.
   const pctChange = (curr: number, prev: number): number | null => {
     if (prev === 0) return curr > 0 ? null : 0
     return Math.round(((curr - prev) / prev) * 100)
   }
 
-  const lastWeekBookings = bookingsForVenue.filter(b => b.date === sevenDaysAgo && b.status !== 'cancelled')
-  const bookingsTrend = pctChange(todayBookings.length, lastWeekBookings.length)
-
-  const todayConfirmed = todayBookings.filter(b => b.status === 'confirmed')
-  const lastWeekConfirmed = lastWeekBookings.filter(b => b.status === 'confirmed')
-  const playersTrend = pctChange(
-    new Set(todayConfirmed.map((b: any) => b.user_id).filter(Boolean)).size,
-    new Set(lastWeekConfirmed.map((b: any) => b.user_id).filter(Boolean)).size
-  )
-  const playersToday = new Set(todayConfirmed.map((b: any) => b.user_id).filter(Boolean)).size
-
-  const revenueTodayByCurrency = sumByCurrency(todayConfirmed, b => currencyForVenueSlug(b.courts?.venue_slug), b => b.price_nzd)
-  const revenueTodayTotal = revenueTodayByCurrency.reduce((s, r) => s + r.amount, 0)
-  const revenueLastWeekTotal = sumByCurrency(lastWeekConfirmed, b => currencyForVenueSlug(b.courts?.venue_slug), b => b.price_nzd)
-    .reduce((s, r) => s + r.amount, 0)
-  const revenueTrend = pctChange(revenueTodayTotal, revenueLastWeekTotal)
-
-  // Proxy for "how has the paying-member count moved" -- there's no
-  // historical snapshot of the count itself, so this compares today's
-  // count against what it would have been 7 days ago based on join dates
-  // alone (downgrades/upgrades since then aren't reflected, only growth).
-  const memberCountAsOf7DaysAgo = membersForVenue.filter(m => (m as any).membership_tier !== 'casual' && (m as any).created_at?.slice(0, 10) <= sevenDaysAgo).length
-  const membersTrend = pctChange(memberCount, memberCountAsOf7DaysAgo)
-
-  // Sparkline series for the stat cards -- same underlying figures as the
-  // trend badges above, just spread across the trailing 7 days instead of
-  // collapsed to a single day-over-day comparison.
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today + 'T00:00:00')
-    d.setDate(d.getDate() - (6 - i))
-    return localDateStr(d)
-  })
-  const bookingsSpark = last7Days.map(d => bookingsForVenue.filter(b => b.date === d && b.status !== 'cancelled').length)
-  const playersSpark = last7Days.map(d => {
-    const confirmed = bookingsForVenue.filter(b => b.date === d && b.status === 'confirmed')
-    return new Set(confirmed.map((b: any) => b.user_id).filter(Boolean)).size
-  })
-  const revenueSpark = last7Days.map(d => {
-    const confirmed = bookingsForVenue.filter(b => b.date === d && b.status === 'confirmed')
-    return sumByCurrency(confirmed, b => currencyForVenueSlug(b.courts?.venue_slug), b => b.price_nzd).reduce((s, r) => s + r.amount, 0)
-  })
-  const membersSpark = last7Days.map(d => membersForVenue.filter(m => (m as any).membership_tier !== 'casual' && (m as any).created_at?.slice(0, 10) <= d).length)
+  // Upcoming is what is still to come: a game that finished this morning has moved to Past.
+  const clubNow = useClubNow(activeVenue || null, nowMin)
+  const isOver = (b: any) => b.date < today || (b.date === today && b.end_time > b.start_time && toMinutes(b.end_time) <= clubNow)
   const visibleBookings = bookingsForVenue
-    .filter(b => bookingsView === 'cancelled' ? b.status === 'cancelled' : b.status !== 'cancelled' && (bookingsView === 'past' ? b.date < today : b.date >= today))
+    .filter(b => bookingsView === 'cancelled' ? b.status === 'cancelled' : b.status !== 'cancelled' && (bookingsView === 'past') === isOver(b))
     // Upcoming runs oldest to newest; Past and Cancelled show the latest first, with each day still in time order.
     .sort((a, b) => (a.date === b.date ? a.start_time.localeCompare(b.start_time) : bookingsView === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)))
-  const bookingDays: { date: string; rows: typeof visibleBookings }[] = []
-  for (const b of visibleBookings) { const last = bookingDays[bookingDays.length - 1]; if (last && last.date === b.date) last.rows.push(b); else bookingDays.push({ date: b.date, rows: [b] }) }
 
   // Every venue in lib/venues.ts names its courts generically ("Court 1",
   // "Court 2"...), so leaving this unscoped mixes different venues' courts
@@ -487,13 +372,6 @@ export default function AdminDashboard({
   })()
 
   const publicBookingIdSet = new Set(publicBookingIds)
-  const todayVenueBookings = bookingsForVenue.filter((b: any) => b.date >= boardRange.from && b.date <= boardRange.to && b.status !== 'cancelled')
-  const todayCounts = {
-    blocked: todayVenueBookings.filter(b => b.status === 'blocked').length,
-    openPlay: todayVenueBookings.filter(b => b.status !== 'blocked' && publicBookingIdSet.has(b.id)).length,
-    regular: todayVenueBookings.filter(b => b.status !== 'blocked' && !publicBookingIdSet.has(b.id)).length,
-  }
-
   // One count of the week's games everywhere on this page: every booking that holds a court, paid yet or not. Blocked time isn't a game.
   const inRange = (b: any, r: { from: string; to: string }) => b.date >= r.from && b.date <= r.to
   const thisWeekVenueBookings = bookingsForVenue.filter((b: any) => inRange(b, boardRange) && b.status !== 'cancelled' && b.status !== 'blocked')
@@ -546,8 +424,8 @@ export default function AdminDashboard({
     return haystack.includes(memberSearchTerm)
   })
 
-  const cancelBooking = async (id: string) => {
-    if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: 'If it was paid, the player is refunded in full, because the club is cancelling.', action: 'Cancel booking', keep: 'Keep it' }))) return
+  const cancelBooking = async (id: string): Promise<boolean> => {
+    if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: 'If it was paid, the player is refunded in full, because the club is cancelling.', action: 'Cancel booking', keep: 'Keep it' }))) return false
     const res = await fetch('/api/admin/cancel-booking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -556,7 +434,7 @@ export default function AdminDashboard({
     const data = await res.json()
     if (!res.ok) {
       toast.error(data.error ?? 'Could not cancel booking')
-      return
+      return false
     }
     const currency = currencyForVenueSlug(bookings.find(b => b.id === id)?.courts?.venue_slug)
     // A staff cancel refunds everyone in full, so say how many cards were
@@ -576,6 +454,7 @@ export default function AdminDashboard({
     if (data.refundFailed) toast.error(message, { duration: 8000 })
     else toast.success(message)
     router.refresh()
+    return true
   }
 
   const blockCourt = async () => {
@@ -659,49 +538,21 @@ export default function AdminDashboard({
 
   const heroVenue = activeVenue ? getVenue(activeVenue) : null
 
-  // Today's numbers for the club on screen, on the two tabs about today. They sit under the page heading, like everything else.
-  const statCards = (tab === 'board' || tab === 'bookings') ? <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-    {[
-      { label: "Today's bookings", value: todayBookings.length, color: 'var(--brand-primary-text)', trend: bookingsTrend, trendLabel: 'vs same day last week', spark: bookingsSpark },
-      { label: 'Players today',    value: playersToday, color: 'var(--text-primary)', trend: playersTrend, trendLabel: 'vs same day last week', spark: playersSpark },
-      { label: 'Revenue today',    value: formatMultiCurrency(revenueTodayByCurrency), color: 'var(--brand-primary-text)', trend: revenueTrend, trendLabel: 'vs same day last week', spark: revenueSpark },
-      { label: 'Paying members',   value: memberCount, color: 'var(--brand-accent)', trend: membersTrend, trendLabel: 'vs 7 days ago', spark: membersSpark },
-    ].filter(c => canSeeMoney || c.label !== 'Revenue today').map(({ label, value, trend, trendLabel, spark }) => {
-      // The four numbers wear the plan-tile colours: blue, green, gold, and a quiet grey for members.
-      const fill = label === "Today's bookings" ? 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' : label === 'Players today' ? 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' : null
-      const ink = fill ? '#ffffff' : 'var(--text-primary)'
-      const sub = fill ? 'rgba(255,255,255,0.85)' : 'var(--text-subtle)'
-      return (
-        <div key={label} className="rounded-[20px] p-4 flex items-center justify-between gap-3"
-          style={fill ? { background: fill, color: '#ffffff' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-          <div className="min-w-0">
-            <div className="text-xs font-bold mb-1.5" style={{ color: sub }}>{label}</div>
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <div className="text-[26px] sm:text-[28px] leading-none price-figure" style={{ color: ink }}>{value}</div>
-              {trend !== null && (() => {
-                // Revenue is money: more is a green up arrow, less a red down arrow. The other three are counts, so they stay blue.
-                const ch = label === 'Revenue today' ? moneyChange(trend) : countChange(trend)
-                return ch
-                  ? <MoneyBubble kind={ch.kind} size={11} testId={`stat-trend-${label === 'Revenue today' ? 'revenue' : 'count'}`}>{ch.arrow} {ch.text}</MoneyBubble>
-                  : <span className="text-[11px] font-extrabold" style={{ color: sub }}>no change</span>
-              })()}
-            </div>
-            <div className="text-[10.5px] mt-1.5" style={{ color: sub }}>{trendLabel}</div>
-          </div>
-          <span className="hidden sm:contents"><Sparkline data={spark} color={fill ? '#ffffff' : 'var(--label-blue)'} /></span>
-        </div>
-      )
-    })}
-  </div> : null
+  // Board and Bookings: the club's name under the title when there is only one, and Block a court at the end of the line.
+  const daily = tab === 'board' || tab === 'bookings'
+  const oneClub = managedVenueSlug ? getVenue(managedVenueSlug).name : venuesForTab.length > 1 ? null : venuesInCity[0]?.name ?? null
 
   return (
     <div className="flex gap-6">
       <div className="flex-1 min-w-0">
       {/* Every tab opens the same way: its title, then the club, then the page. The tabs are in the left menu. */}
-      <PageTitle sub={TAB_TITLES[tab]?.[1]}>{TAB_TITLES[tab]?.[0] ?? 'Dashboard'}</PageTitle>
+      <div className={`flex items-start justify-between gap-3 ${daily ? 'mb-3.5' : 'mb-5'}`}>
+        <PageTitle className="min-w-0" sub={daily ? oneClub ?? undefined : TAB_TITLES[tab]?.[1]}>{TAB_TITLES[tab]?.[0] ?? 'Dashboard'}</PageTitle>
+        {daily && venueCourts.length > 0 && <button type="button" onClick={() => setShowBlock(true)} data-testid="block-a-court" className="btn-main btn-main-lime shrink-0 whitespace-nowrap" style={{ width: 'auto', minHeight: 44, padding: '0 16px', borderRadius: 14, fontSize: 14 }}><Glyph name="lock" /> Block a court</button>}
+      </div>
       {/* No tab row on a phone: the bottom bar (and its More menu) opens every tab, so a second row only repeated it. md+ uses the sidebar. */}
       {/* Venue selector - shared across Board / Bookings / Courts */}
-      {((tab === 'board' || tab === 'bookings' || tab === 'analytics' || tab === 'reports') && venuesWithCourts.length > 0) || (tab === 'courts' && courtTabVenues.length > 0) ? (
+      {(daily && !managedVenueSlug && venuesForTab.length > 1) || ((tab === 'analytics' || tab === 'reports') && venuesWithCourts.length > 0) || (tab === 'courts' && courtTabVenues.length > 0) ? (
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4 min-h-[37px]">
           {managedVenueSlug ? (
             <div className="text-sm font-medium px-1" style={{ color: 'var(--text-primary)' }}>
@@ -732,22 +583,8 @@ export default function AdminDashboard({
 {/* Board tab */}
       {tab === 'board' && (
         <div className="flex flex-col gap-4">
-          <BoardView waiting={waitingNow.filter(w => w.slug === activeVenue)} venueSlug={activeVenue || null} liveOffers={offers ? offers.filter(o => o.venue_slug === activeVenue && o.status === 'active' && Date.parse(o.closes_at) > Date.now()).length : null} stats={statCards} canSeeMoney={canSeeMoney} today={today} setupHref={canSeeMoney && activeVenue ? `/admin/setup?venue=${encodeURIComponent(activeVenue)}` : null} week={activeWeek} bookings={bookings} venueCourts={venueCourts} boardDate={boardDate} setBoardDate={setBoardDate} viewMode={viewMode} setViewMode={setViewMode} publicBookingIds={publicBookingIds} members={members} />
-          <BoardFooterStrip
-            rangeLabel={boardRange.label}
-            thisWeekCount={thisWeekVenueBookings.length}
-            thisWeekTrend={thisWeekTrend}
-            peakTime={peakTime}
-            mostPopularCourtName={mostPopularCourtName}
-            avgDurationLabel={avgDurationLabel}
-          />
-          <BoardRightRail
-            overviewLabel={viewMode === 'day' ? "Today's bookings" : viewMode === 'week' ? "This week\u2019s bookings" : "This month\u2019s bookings"}
-            todayCounts={todayCounts}
-            upcomingBookings={upcomingBookings}
-            onBlockCourt={() => setShowBlock(true)}
-            onAddCourt={openAddCourt}
-          />
+          <BoardView waiting={waitingNow.filter(w => w.slug === activeVenue)} venueSlug={activeVenue || null} liveOffers={offers ? offers.filter(o => o.venue_slug === activeVenue && o.status === 'active' && Date.parse(o.closes_at) > Date.now()).length : null} canSeeMoney={canSeeMoney} today={today} setupHref={canSeeMoney && activeVenue ? `/admin/setup?venue=${encodeURIComponent(activeVenue)}` : null} week={activeWeek} bookings={bookings} venueCourts={venueCourts} boardDate={boardDate} setBoardDate={setBoardDate} viewMode={viewMode} setViewMode={setViewMode} publicBookingIds={publicBookingIds} members={members} nowMin={nowMin} onCancel={cancelBooking} />
+          {viewMode !== 'day' && <BoardFooterStrip rangeLabel={boardRange.label} trend={thisWeekTrend} peakTime={peakTime} mostPopularCourtName={mostPopularCourtName} avgDurationLabel={avgDurationLabel} />}
           {activeVenue && <RegularsSummaryCard venueSlug={activeVenue} bookings={bookingsForVenue as any} courtCount={venueCourts.length} />}
         </div>
       )}
@@ -775,11 +612,6 @@ export default function AdminDashboard({
 
       {/* Bookings tab */}
       {tab === 'bookings' && (<>
-        <div className="flex items-start justify-end gap-3 mb-4 md:hidden">
-          <button className="btn btn-primary btn-sm shrink-0" onClick={() => setShowBlock(true)}><Glyph name="lock" /> Block a court</button>
-        </div>
-        {/* The four big tiles are for the PC; a phone goes straight to the bookings. */}
-        {statCards && <div className="mb-6 hidden md:block">{statCards}</div>}
         {canSeeMoney && (() => {
           // This week at a glance (owners only): what was taken, what went back, and what is overdue.
           const w = weekMoney(bookingsForVenue as any, today)
@@ -799,86 +631,8 @@ export default function AdminDashboard({
             </div>
           )
         })()}
-        {/* Upcoming, Past or Cancelled: a white switch (the "Show past bookings" tick box is gone). */}
-        <div className="flex w-full md:w-auto md:ml-auto md:justify-end mb-3" data-testid="bookings-view">
-          <div className="flex w-full md:w-auto gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="radiogroup" aria-label="Which bookings">
-            {(['upcoming', 'past', 'cancelled'] as const).map(v => (
-              <button key={v} type="button" role="radio" aria-checked={bookingsView === v} data-testid={`bookings-view-${v}`} data-on={bookingsView === v ? 'true' : undefined} onClick={() => setBookingsView(v)}
-                className="wh-seg flex-1 min-w-0 md:flex-none px-2.5 sm:px-5 py-2.5 rounded-full text-[13px] font-bold capitalize transition-all"
-                style={{ color: bookingsView === v ? undefined : 'var(--text-primary)', opacity: bookingsView === v ? 1 : 0.8 }}>{v}</button>
-            ))}
-          </div>
-        </div>
-        {/* Phones: a roomy card per booking under its day, swipe left to cancel. md and up has the grouped list below. */}
-        <div className="md:hidden">
-          <BookingCards rows={visibleBookings as any} showMoney={canSeeMoney} currencyFor={currencyForVenueSlug} onCancel={cancelBooking} today={today}
-            emptyText={`No ${bookingsView === 'upcoming' ? 'upcoming ' : bookingsView === 'cancelled' ? 'cancelled ' : 'past '}bookings for this venue.`} />
-        </div>
-        <div className="hidden md:block bd-card" data-testid="bookings-web">
-          <table className="bk-table w-full text-sm">
-            <thead className="sr-only"><tr>{['Court', 'Member', 'Time', 'Amount', 'Status', ''].map(h => <th key={h}>{h}</th>)}</tr></thead>
-            <tbody>
-              {bookingDays.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm" style={{ color: 'var(--text-primary)' }}>
-                    No {bookingsView === 'upcoming' ? 'upcoming ' : bookingsView === 'cancelled' ? 'cancelled ' : 'past '}bookings for this venue.
-                  </td>
-                </tr>
-              ) : bookingDays.map(g => (
-                <Fragment key={g.date}>
-                  <tr data-testid="booking-day" data-date={g.date}>
-                    <td colSpan={6} className="bk-ghead">
-                      <div className="flex items-center gap-3">
-                        {g.date === today
-                          ? <span data-testid="booking-day-today" className="inline-block text-sm font-extrabold rounded-xl px-4 py-1.5" style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }}>Today</span>
-                          : <span className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>{formatDate(g.date)}</span>}
-                        {g.date === today && <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{formatDate(g.date)}</span>}
-                        <span className="flex-1" />
-                        <StatusDots kinds={g.rows.map(b => (b.status === 'confirmed' || b.status === 'completed' ? 'gain' : b.status === 'pending' ? 'wait' : b.status === 'cancelled' ? 'loss' : 'none') as MoneyKind)} max={12} />
-                        <button type="button" data-testid="booking-day-board" className="bd-more" onClick={() => { setBoardDate(g.date); setViewMode('day'); setTab('board') }}>View on Board</button>
-                        <MoneyBubble kind="wait" size={11.5} testId="booking-day-count">{g.rows.length} {g.rows.length === 1 ? 'booking' : 'bookings'}</MoneyBubble>
-                      </div>
-                    </td>
-                  </tr>
-                  {g.rows.map(b => {
-                    const initials = String(b.profiles?.full_name ?? '?').split(' ').filter(Boolean).slice(0, 2).map((x: string) => x[0]).join('').toUpperCase()
-                    const dot = b.status === 'confirmed' || b.status === 'completed' ? MONEY_HEX.gain : b.status === 'pending' ? MONEY_HEX.wait : b.status === 'cancelled' ? MONEY_HEX.loss : MONEY_HEX.none
-                    return (
-                      <tr key={b.id} className="bk-row" data-testid="booking-row" data-row-id={b.id} data-today={g.date === today ? 'true' : undefined}>
-                        <td style={{ width: 70 }}><CourtTile name={b.courts?.name ?? ''} plain /></td>
-                        <td>
-                          <span className="flex items-center gap-3 min-w-0">
-                            <span className="w-[34px] h-[34px] rounded-full inline-flex items-center justify-center text-[13px] font-extrabold text-white shrink-0" style={{ background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}>{initials}</span>
-                            <span className="text-[15.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{b.profiles?.full_name ?? '—'}</span>
-                          </span>
-                        </td>
-                        <td className="text-[15px] font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{fmtClock(b.start_time)}</td>
-                        <td>
-                          {canSeeMoney && b.price_nzd > 0
-                            ? <MoneyBubble kind={bookingKind(b.status)} size={13} testId="booking-amount" strike={b.status === 'cancelled'}>{formatPrice(b.price_nzd, currencyForVenueSlug(b.courts?.venue_slug))}</MoneyBubble>
-                            : <span style={{ color: 'var(--text-muted)', fontWeight: 800 }}>—</span>}
-                        </td>
-                        <td>
-                          <span className="inline-flex items-center gap-2 text-[13px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                            <i style={{ width: 9, height: 9, borderRadius: 99, background: dot, display: 'inline-block' }} />
-                            <span className="capitalize" data-testid="booking-status">{b.status}</span>
-                          </span>
-                        </td>
-                        <td className="text-right">
-                          {b.status !== 'cancelled' && b.status !== 'blocked' && (
-                            <button className="btn btn-danger btn-sm" onClick={() => cancelBooking(b.id)}>
-                              Cancel
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <BookingsList rows={visibleBookings as any} view={bookingsView} onView={setBookingsView} bookings={bookingsForVenue as any} courts={venueCourts} today={today} clubNow={clubNow} week={activeWeek} showMoney={canSeeMoney} currency={currencyForVenueSlug(activeVenue)}
+          openPlay={publicBookingIds} onCancel={cancelBooking} onBoard={date => { setBoardDate(date); setViewMode('day'); setTab('board') }} />
       </>)}
 
       {/* Members tab */}
@@ -1143,12 +897,13 @@ export default function AdminDashboard({
 
 
 function BoardView({
-  week, bookings, venueCourts, viewMode, setViewMode, boardDate, setBoardDate, publicBookingIds, members, today, setupHref = null, stats = null, canSeeMoney = false, waiting = [], venueSlug = null, liveOffers = null,
+  week, bookings, venueCourts, viewMode, setViewMode, boardDate, setBoardDate, publicBookingIds, members, today, setupHref = null, canSeeMoney = false, waiting = [], venueSlug = null, liveOffers = null, nowMin: startMin = 0, onCancel,
 }: {
+  nowMin?: number
+  onCancel: (id: string) => Promise<boolean>
   waiting?: WaitingNow
   venueSlug?: string | null
   liveOffers?: number | null // offers running now; null when offers aren't available
-  stats?: React.ReactNode
   canSeeMoney?: boolean
   week: WeekHours
   bookings: any[]
@@ -1163,23 +918,17 @@ function BoardView({
   // Where an owner finishes setting the club up (null for front desk).
   setupHref?: string | null
 }) {
-  const router = useRouter()
   const [dayDetail, setDayDetail] = useState<string | null>(null)
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [dragOverDate, setDragOverDate] = useState<string | null>(null)
   const [dragOverCell, setDragOverCell] = useState<string | null>(null)
-  const [moving, setMoving] = useState(false)
-  const [dayLayout, setDayLayout] = useState<'grid' | 'list'>('grid')
   // The hour it is now, for the lime marker on today's grid. Set in the browser only, so the server and the page agree on first paint.
   const [nowHour, setNowHour] = useState<number | null>(null)
   const [nowMin, setNowMin] = useState(0)
   useEffect(() => { const tick = () => { const d = new Date(); setNowHour(d.getHours()); setNowMin(d.getMinutes()) }; tick(); const t = setInterval(tick, 60000); return () => clearInterval(t) }, [])
-  // Where the white "now" line sits on the web day grid, in pixels from the top of the grid card. Measured from the hour's own row.
-  const dayCardRef = useRef<HTMLDivElement | null>(null)
   const [rosterBooking, setRosterBooking] = useState<{ id: string; title: string; subtitle: string } | null>(null)
   // The club's own clock, read in the browser only, so today's open time is what is left of today.
-  const [clubNow, setClubNow] = useState(0)
-  useEffect(() => { if (!venueSlug) return; const tick = () => setClubNow(venueClock(venueSlug, Date.now()).minutes); tick(); const t = setInterval(tick, 60000); return () => clearInterval(t) }, [venueSlug])
+  const clubNow = useClubNow(venueSlug, startMin)
   const publicBookingIdSet = new Set(publicBookingIds)
   const venueCurrency = currencyForVenueSlug(venueCourts[0]?.venue_slug)
 
@@ -1193,65 +942,21 @@ function BoardView({
   const regularMark = (b: any) => (b.regular_id ? '↻ ' : '')
   const cellAppearance = (b: any): { background: string; color: string; label: string } => {
     if (b.status === 'blocked') {
-      return { background: 'var(--brand-crimson-muted)', color: 'var(--brand-crimson)', label: 'Blocked' }
+      return { background: BOARD_LOOK.blocked, color: '#ffffff', label: 'Blocked' }
     }
     if (publicBookingIdSet.has(b.id)) {
-      return { background: 'linear-gradient(160deg,#1f9a5f,#0f5c38)', color: '#ffffff', label: regularMark(b) + (b.profiles?.full_name?.split(' ')[0] ?? 'Open play') }
+      return { background: BOARD_LOOK.open, color: '#ffffff', label: regularMark(b) + (b.profiles?.full_name?.split(' ')[0] ?? 'Open play') }
     }
-    return { background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)', color: '#ffffff', label: regularMark(b) + (b.profiles?.full_name?.split(' ')[0] ?? '—') }
+    return { background: BOARD_LOOK.booked, color: '#ffffff', label: regularMark(b) + (b.profiles?.full_name?.split(' ')[0] ?? '—') }
   }
 
-  // The web Board shows every booking as a status bubble: paid green, pending blue, open play grey, blocked red.
-  const boardKind = (b: any): MoneyKind => b.status === 'blocked' ? 'loss' : publicBookingIdSet.has(b.id) ? 'none' : bookingKind(b.status)
+  // The same colours on every view (see BOARD_LOOK); a game that isn't paid also has an orange dot.
+  const boardKind = (b: any): MoneyKind => b.status === 'blocked' ? 'loss' : publicBookingIdSet.has(b.id) ? 'gain' : 'wait'
+  const boardDot = (b: any) => b.status === 'blocked' ? BOARD_DOT.blocked : b.status === 'pending' ? BOARD_DOT.owe : publicBookingIdSet.has(b.id) ? BOARD_DOT.open : BOARD_DOT.booked
 
-  // Every move from the Board (dragged on a computer, or picked from the list) can be undone for a few seconds; only then
-  // are the players told. Moving the same game again inside that time still counts from where it first was.
-  const [movingGame, setMovingGame] = useState<string | null>(null)
-  const lastMove = useRef<{ id: string; was: Spot; at: number } | null>(null)
-  const spotOf = (b: any): Spot => ({ date: b.date, start: b.start_time.slice(0, 5), courtId: b.court_id })
-  const putAt = async (bookingId: string, to: Spot): Promise<boolean> => {
-    setMoving(true)
-    const res = await fetch('/api/admin/reschedule-booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookingId, newDate: to.date, newCourtId: to.courtId, newStartTime: to.start, quiet: true }) }).catch(() => null)
-    const data = res ? await res.json().catch(() => ({})) : {}
-    setMoving(false)
-    if (!res?.ok) { toast.error(data.error ?? 'Could not move that game. Check your connection and try again.'); return false }
-    router.refresh()
-    return true
-  }
-  const announceMove = async (bookingId: string, from: Spot, to: Spot, players: boolean): Promise<boolean> => {
-    if (!await putAt(bookingId, to)) return false
-    const prev = lastMove.current, at = Date.now(), was = prev && prev.id === bookingId && at - prev.at < TELL_AFTER_MS ? prev.was : from
-    lastMove.current = { id: bookingId, was, at }
-    const id = `moved-${bookingId}`, court = venueCourts.find((c: any) => c.id === to.courtId)?.name ?? 'the new court'
-    // Put back where it started before anyone heard: there is nothing to tell.
-    const tell = !sameSpot(was, to)
-    const undo = async () => {
-      toast.dismiss(id)
-      // The message can stay up longer than the time to undo (resting on it holds it open). After that it is a new move.
-      if (tell && Date.now() - at > UNDO_MS + 1000) { await announceMove(bookingId, to, was, players); return }
-      if (await putAt(bookingId, was)) { lastMove.current = null; toast.success(tell && players ? 'Put back. Nobody was told.' : 'Put back') }
-    }
-    toast(<span className="flex items-center gap-3" data-testid="moved-toast">
-      <span><b className="block text-[14px] font-extrabold">Moved to {court}, {to.date === from.date ? '' : `${formatDateCompact(to.date)}, `}{fmtClock(to.start)}</b>{tell && players && <span className="block text-[12px]" style={{ color: 'var(--text-muted)' }}>We tell the players in a few seconds</span>}</span>
-      <button type="button" data-testid="undo-move" onClick={undo} className="text-[13.5px] font-extrabold px-2 shrink-0" style={{ minHeight: 44, color: 'var(--label-blue)' }}>Undo</button>
-    </span>, { id, duration: UNDO_MS })
-    if (!tell) return true
-    // Also tells anyone waiting for the time it left. Sent straight away and finished by the server, so closing the app doesn't stop the players being told.
-    fetch('/api/admin/reschedule-booking/tell', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookingId, was, to }) })
-      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error); if (d.told > 0) toast.success(`${d.told} ${d.told === 1 ? 'player' : 'players'} told`) })
-      .catch(() => { if (players && lastMove.current?.at === at) toast.error('The game moved, but we could not tell the players. Please let them know.') })
-    return true
-  }
-  const moveBooking = async (bookingId: string, changes: { newDate?: string; newCourtId?: string; newStartTime?: string }): Promise<boolean> => {
-    const b = bookings.find((x: any) => x.id === bookingId)
-    if (!b) return false
-    const here = spotOf(b), to: Spot = { date: changes.newDate ?? here.date, start: (changes.newStartTime ?? here.start).slice(0, 5), courtId: changes.newCourtId ?? here.courtId }
-    return sameSpot(here, to) ? false : announceMove(bookingId, here, to, b.status !== 'blocked' && !walkInName(b.notes))
-  }
-  const gameToMove = movingGame ? bookings.find((b: any) => b.id === movingGame) : null
-  // A game that is over stays where it was.
-  const canMove = (id: string) => { const b = bookings.find((x: any) => x.id === id); return !!b && b.status !== 'cancelled' && (b.date > today || (b.date === today && (b.end_time <= b.start_time || toMinutes(b.end_time) > clubNow))) }
-  const startMove = (id: string) => canMove(id) ? () => { setMovingGame(id); setRosterBooking(null) } : undefined
+  const move = useMoveGame({ bookings, courts: venueCourts, today, clubNow, week, onMoved: to => { if (viewMode === 'day') setBoardDate(to.date) } })
+  const { moving, moveBooking } = move
+  const startMove = (id: string) => move.canMove(id) ? () => { move.start(id); setRosterBooking(null) } : undefined
 
   // Was a local reimplementation of formatDate, character for character.
   const dayLabel = formatDate
@@ -1286,7 +991,7 @@ function BoardView({
     rowFrom = Math.min(rowFrom, parseInt(b.start_time.slice(0, 2), 10))
     rowTo = Math.max(rowTo, Math.ceil((parseInt(b.end_time.slice(0, 2), 10) * 60 + parseInt(b.end_time.slice(3, 5), 10)) / 60))
   }
-  const TIME_ROWS = Array.from({ length: Math.min(rowTo, 24) - rowFrom + 1 }, (_, i) => String(rowFrom + i).padStart(2, '0') + ':00')
+  const TIME_ROWS = Array.from({ length: Math.max(1, Math.min(rowTo, 24) - rowFrom) }, (_, i) => String(rowFrom + i).padStart(2, '0') + ':00')
   const weekDates = getWeekDates()
   const courtColors = ['var(--brand-primary)', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4', '#10B981']
   const colorMap: Record<string, string> = {}
@@ -1297,20 +1002,19 @@ function BoardView({
   // growing just because one of its slots filled up, which would shift every
   // row below it as you page through dates.
   const MONTH_CELL_HEIGHT = 76
-  // Day view runs the other way round -- courts across, hours down -- and scrolls down the day inside its card.
-  // Every half hour is its own bordered box, SLOT_PX tall with an 8px gap below it, so an hour is two of them.
-  // A booking's block is exactly as long as the booking: a 3:00 to 4:30 booking ends at the bottom of the 4 pm box,
-  // and one that starts at :30 starts on the :30 box.
-  const SLOT_PX = 44
-  const HOUR_PX = (SLOT_PX + 8) * 2
+  // Day view runs the other way round: courts across, hours down, the whole day on one screen. An hour is HOUR_PX tall
+  // whatever is booked, and a booking is exactly as long as it lasts. A drop lands on the half hour.
+  const HOUR_PX = 40
+  const HEAD_PX = 52
   // The day timeline's now line: header height plus the minutes since the first hour shown.
   const dayNowTop = viewMode === 'day' && boardDate === today && nowHour != null && nowHour >= rowFrom && nowHour < rowFrom + TIME_ROWS.length
-    ? 56 + (((nowHour * 60 + nowMin) - rowFrom * 60) / 60) * HOUR_PX + 4 : null
+    ? HEAD_PX + (((nowHour * 60 + nowMin) - rowFrom * 60) / 60) * HOUR_PX : null
 
   const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' })
   // The Week view: how full each court is on each day, and the week as a whole.
-  const cells = viewMode === 'week' ? new Map(weekDates.flatMap(d => venueCourts.map((c: any) => [`${c.id}|${d}`, weekCell(bookings, week, { courtId: c.id, date: d, today, nowMin: clubNow })] as const))) : new Map<string, WeekCell>()
+  const cells = viewMode !== 'month' ? new Map(weekDates.flatMap(d => venueCourts.map((c: any) => [`${c.id}|${d}`, weekCell(bookings, week, { courtId: c.id, date: d, today, nowMin: clubNow })] as const))) : new Map<string, WeekCell>()
   const cellAt = (court: string, d: string) => cells.get(`${court}|${d}`)!
+  const dayCells = (d: string) => venueCourts.map((c: any) => cellAt(c.id, d))
   const weekSum = weekSummary(Array.from(cells.values()), { first: weekDates[0], last: weekDates[6], today })
   const weekWaiting = new Set(waiting.filter(w => w.date >= weekDates[0] && w.date <= weekDates[6] && w.date >= today).map(w => w.who)).size
   const openTimes: OpenTime[] = weekSum.tight ? weekDates.flatMap(d => venueCourts.map((c: any) => ({ date: d, day: formatDateCompact(d), court: c.name as string, gaps: cellAt(c.id, d).gaps })).filter(t => t.gaps.length > 0)) : []
@@ -1328,78 +1032,38 @@ function BoardView({
 
   const dayGames = bookings.filter((b: any) => b.date === boardDate && b.status !== 'cancelled' && b.status !== 'blocked' && venueCourts.some((c: any) => c.id === b.court_id)).length
 
+  // What the day on screen has brought in, for the investor's line beside the days.
+  const daySum = (paid: boolean) => bookings.filter((b: any) => b.date === boardDate && venueCourts.some((c: any) => c.id === b.court_id) && (paid ? b.status === 'confirmed' || b.status === 'completed' : b.status === 'pending')).reduce((t: number, b: any) => t + (b.price_nzd || 0), 0)
+  const dayMoney = `${formatPrice(daySum(true), venueCurrency)} paid${daySum(false) > 0 ? `, ${formatPrice(daySum(false), venueCurrency)} to pay` : ''}`
+  const arrow = { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
   return (
-    <div className="flex flex-col gap-4">
-      {/* Said "Today's Bookings" over a month of October 2026. It now names
-          whatever the view is actually showing. */}
-      {/* On a phone the day itself comes first, with the club's numbers under it. */}
-      {stats && <div className={`pb-2 ${viewMode === 'day' ? 'order-last md:order-none' : ''}`}>{stats}</div>}
-      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{viewMode === 'day' ? <>{boardDate === today ? "Today's bookings" : 'Bookings that day'}<span className="md:hidden" data-testid="day-count"> · {dayGames} {dayGames === 1 ? 'game' : 'games'}</span></> : viewMode === 'week' ? 'This week\u2019s bookings' : 'This month\u2019s bookings'}</p>
-      {/* One date control for Day, Week and Month, in the same place in all three: both arrows
-          together on the left, stepping by whatever is on screen (a day, a week, a month), with
-          the date beside them and a way back to now. Grid / List only applies to Day, so it sits
-          beside the day strip rather than up here. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto" data-testid="board-date-control">
-          {(['prev', 'next'] as const).map(k => (
-            <button key={k} type="button" onClick={() => shiftDate(k === 'prev' ? -1 : 1)} data-testid={`board-${k}`}
-              aria-label={`${k === 'prev' ? 'Previous' : 'Next'} ${unitName}`} title={`${k === 'prev' ? 'Previous' : 'Next'} ${unitName}`}
-              className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-base"
-              style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-              {k === 'prev' ? '‹' : '›'}
-            </button>
-          ))}
-          <span className="text-base font-semibold ml-1 min-w-0 flex-1 sm:flex-none sm:truncate" data-testid="board-title" style={{ color: 'var(--text-primary)' }}>
-            {viewMode === 'week' ? (<><span className="sm:hidden">{shortDay(weekDates[0])} – {shortDay(weekDates[6])}</span><span className="hidden sm:inline">{title}</span></>) : title}
-          </span>
-          {atNow
-            ? <span className="text-xs font-bold rounded-full px-3 py-1.5 shrink-0" data-testid="board-now" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', border: '1px solid var(--brand-primary)' }}>{nowLabel}</span>
-            : <button type="button" onClick={() => setBoardDate(today)} data-testid="board-today" className="text-xs font-bold rounded-full px-3 py-1.5 shrink-0"
-                style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>{nowLabel}</button>}
-        </div>
-        <div className="flex gap-1 rounded-lg p-1 w-full sm:w-auto" style={{ background: 'var(--bg-raised)' }}>
+    <div className="flex flex-col gap-3">
+      {/* Day, Week or Month, then the date with an arrow either side of it (they step by whatever is on screen) and a way
+          back to now. On a phone the switch comes first, on a computer it sits at the end of the same line. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
+        <div className="flex gap-1 rounded-[14px] p-1 w-full sm:w-auto sm:order-last" style={{ background: 'var(--bg-raised)' }}>
           {(['day', 'week', 'month'] as const).map(m => (
-            <button key={m} onClick={() => setViewMode(m)} data-on={viewMode === m ? 'true' : undefined}
-              className="bd-seg flex-1 sm:flex-none px-4 py-2 rounded-md text-sm font-medium capitalize transition-all"
-              style={viewMode === m ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'transparent', color: 'var(--text-muted)' }}>
+            <button key={m} type="button" aria-pressed={viewMode === m} onClick={() => setViewMode(m)} data-on={viewMode === m ? 'true' : undefined}
+              className="bd-seg flex-1 sm:flex-none px-4 rounded-[11px] text-[13.5px] font-bold capitalize" style={{ minHeight: 38, ...(viewMode === m ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'transparent', color: 'var(--text-muted)' }) }}>
               {m}
             </button>
           ))}
         </div>
+        <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto" data-testid="board-date-control">
+          <button type="button" onClick={() => shiftDate(-1)} data-testid="board-prev" aria-label={`Previous ${unitName}`} className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 text-lg" style={arrow}>‹</button>
+          <span className="flex-1 sm:flex-none min-w-0 text-center px-1 text-[15px] sm:text-base leading-tight">
+            <span className="font-extrabold" data-testid="board-title" style={{ color: 'var(--text-primary)' }}>{viewMode === 'week' ? (<><span className="sm:hidden">{shortDay(weekDates[0])} – {shortDay(weekDates[6])}</span><span className="hidden sm:inline">{title}</span></>) : title}</span>
+            {viewMode === 'day' && <span className="md:hidden text-[13px] font-semibold whitespace-nowrap" data-testid="day-count" style={{ color: 'var(--text-muted)' }}> · {dayGames} {dayGames === 1 ? 'game' : 'games'}</span>}
+          </span>
+          <button type="button" onClick={() => shiftDate(1)} data-testid="board-next" aria-label={`Next ${unitName}`} className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 text-lg" style={arrow}>›</button>
+          {!atNow && <button type="button" onClick={() => setBoardDate(today)} data-testid="board-today" className="text-[13px] font-extrabold rounded-[12px] px-3 h-10 shrink-0 whitespace-nowrap" style={{ ...arrow, color: 'var(--label-blue)' }}>{nowLabel}</button>}
+        </div>
       </div>
 
-      {/* A phone steps by day with the arrows; the strip of days and Grid / List are for the wide screen. */}
-      {viewMode === 'day' && (
-        <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
-          {/* Two days behind the selected one, four ahead, so yesterday is one tap. A fixed width
-              keeps every pill the same size and the row from reflowing as the dates change. */}
-          <div className="flex gap-2 flex-wrap">
-            {Array.from({ length: 7 }, (_, i) => {
-              const d = new Date(boardDate + 'T00:00:00')
-              d.setDate(d.getDate() + i - 2)
-              return localDateStr(d)
-            }).map(d => (
-              <button key={d} onClick={() => setBoardDate(d)} data-on={d === boardDate ? 'true' : undefined}
-                className="bd-seg py-2 rounded-lg text-sm font-medium whitespace-nowrap text-center shrink-0 transition-colors"
-                style={{
-                  width: 78,
-                  background: d === boardDate ? 'var(--brand-primary)' : 'var(--bg-raised)',
-                  color: d === boardDate ? 'var(--brand-primary-on)' : (d === today ? 'var(--brand-primary-text)' : 'var(--text-muted)'),
-                  border: `1px solid ${d === boardDate ? 'var(--brand-primary)' : 'var(--border)'}`,
-                }}>
-                {formatDateCompact(d)}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1 rounded-lg p-1 w-full sm:w-auto" style={{ background: 'var(--bg-raised)' }}>
-            {(['grid', 'list'] as const).map(m => (
-              <button key={m} onClick={() => setDayLayout(m)} data-on={dayLayout === m ? 'true' : undefined}
-                className="bd-seg flex-1 sm:flex-none px-4 py-2 rounded-md text-sm font-medium capitalize transition-all"
-                style={{ background: dayLayout === m ? 'var(--brand-primary)' : 'transparent', color: dayLayout === m ? 'var(--brand-primary-on)' : 'var(--text-muted)' }}>
-                {m}
-              </button>
-            ))}
-          </div>
+      {viewMode === 'day' && venueCourts.length > 0 && (
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(230px,280px)]">
+          <DayStrip days={weekDates} picked={boardDate} today={today} full={d => dayFull(dayCells(d))} onPick={setBoardDate} />
+          <DaySummary cells={dayCells(boardDate)} games={dayGames} over={boardDate < today} money={canSeeMoney ? dayMoney : undefined} />
         </div>
       )}
 
@@ -1420,14 +1084,14 @@ function BoardView({
         ) : viewMode === 'month' ? (
           <div>
             <div className="bd-mgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-              {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
+              {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => (
                 <div key={d} className="bd-mhead" style={{ padding: '6px 4px', textAlign: 'center', fontSize: 11, color: 'var(--text-primary)', fontWeight: 700, letterSpacing: 0.3, background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)' }}>{d}</div>
               ))}
               {(() => {
                 const base = new Date(boardDate + 'T00:00:00')
                 const year = base.getFullYear()
                 const month = base.getMonth()
-                const firstDay = new Date(year, month, 1).getDay()
+                const firstDay = (new Date(year, month, 1).getDay() + 6) % 7 // Monday first, like every other week in the app
                 const daysInMonth = new Date(year, month + 1, 0).getDate()
                 const cells: { date: string; otherMonth: boolean }[] = []
                 for (let i = 0; i < firstDay; i++) {
@@ -1465,10 +1129,17 @@ function BoardView({
                         moveBooking(id, { newDate: date })
                       }}
                       style={{ borderRight: (idx + 1) % 7 === 0 ? 'none' : '1px solid var(--border)', borderBottom: '1px solid var(--border)', minHeight: 76, padding: 4, background: isDragOver ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', boxShadow: isDragOver ? 'inset 0 0 0 2px var(--brand-primary)' : 'none', opacity: otherMonth ? 0.4 : 1, cursor: dayBookings.length > 0 ? 'pointer' : 'default', transition: 'background 0.1s' }}>
-                      <div style={{ marginBottom: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}><span className={isToday ? 'bd-todaynum' : undefined} data-testid={isToday ? 'month-today' : undefined} style={{ display: 'inline-block', fontSize: 12, fontWeight: isToday ? 800 : 600, color: isToday ? '#ffffff' : 'var(--text-primary)', background: isToday ? 'var(--brand-primary)' : 'transparent', borderRadius: 99, padding: isToday ? '1px 7px' : 0 }}>{dayNum}</span>{busy && <span data-testid="month-busy-count" className="hidden md:inline-block money-bubble" style={{ ...moneyVars('wait'), whiteSpace: 'nowrap', fontSize: 10.5, fontWeight: 800, padding: '2px 9px', borderRadius: 99 }}>{dayBookings.length} bookings</span>}</div>
-                      <div className={busy ? 'md:hidden' : undefined}>
+                      <div style={{ marginBottom: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}><span className={isToday ? 'bd-todaynum' : undefined} data-testid={isToday ? 'month-today' : undefined} style={{ display: 'inline-block', fontSize: 12, fontWeight: isToday ? 800 : 600, color: isToday ? '#ffffff' : 'var(--text-primary)', background: isToday ? 'var(--brand-primary)' : 'transparent', borderRadius: 99, padding: isToday ? '1px 7px' : 0 }}>{dayNum}</span>{busy && <span data-testid="month-busy-count" className="hidden md:inline-block money-bubble" style={{ ...moneyVars('wait'), whiteSpace: 'nowrap', fontSize: 10.5, fontWeight: 800, padding: '2px 9px', borderRadius: 99 }}>{dayBookings.filter((b: any) => b.status !== 'blocked').length} games</span>}</div>
+                      {/* A phone's square is too small for names and times: how many games, and a dot if one isn't paid. */}
+                      {dayBookings.length > 0 && (() => { const n = dayBookings.filter((b: any) => b.status !== 'blocked').length; return (
+                        <div className="md:hidden text-center mt-1.5" data-testid="month-count">
+                          <span className="block text-[17px] font-black leading-none" style={{ color: isPast ? 'var(--text-subtle)' : 'var(--label-blue)' }}>{n || '–'}</span>
+                          <span className="flex items-center justify-center gap-1 text-[10px] font-bold mt-1" style={{ color: 'var(--text-muted)' }}>{!isPast && dayBookings.some((b: any) => b.status === 'pending') && <Dot color={BOARD_DOT.owe} size={6} />}{n === 0 ? 'blocked' : n === 1 ? 'game' : 'games'}</span>
+                        </div>
+                      ) })()}
+                      <div className={busy ? 'hidden' : 'hidden md:block'}>
                       {show.map((b: any) => {
-                        const color = colorMap[b.court_id] ?? 'var(--brand-primary)'
+                        const color = cellAppearance(b).background
                         return (
                           <div key={b.id} className="bd-chip"
                             draggable={!isPast && !moving}
@@ -1489,7 +1160,7 @@ function BoardView({
                       </div>
                       {busy && (
                         <div className="hidden md:flex flex-col" data-testid="month-busy" style={{ gap: 8, marginTop: 8 }}>
-                          <StatusDots kinds={dayBookings.map(boardKind)} />
+                          <StatusDots colors={dayBookings.map(boardDot)} />
                           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>{fmtClock(startTimes[0])} to {fmtClock(startTimes[startTimes.length - 1])}</div>
                           <button type="button" data-testid="month-open-day" className="bd-more self-start" onClick={e => { e.stopPropagation(); setBoardDate(date); setViewMode('day') }}>Open day</button>
                         </div>
@@ -1499,15 +1170,7 @@ function BoardView({
                 })
               })()}
             </div>
-            <BoardStatusLegend />
-            <div className="flex md:hidden" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-              {venueCourts.map((court: any, i: number) => (
-                <div key={court.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: 'var(--text-primary)', background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 99, padding: '4px 11px' }}>
-                  <div style={{ width: 9, height: 9, borderRadius: 99, background: courtColors[i % courtColors.length] }} />
-                  {court.name}
-                </div>
-              ))}
-            </div>
+            <BoardKey />
           </div>
         ) : viewMode === 'week' ? (
           <div className="flex flex-col gap-3">
@@ -1587,7 +1250,7 @@ function BoardView({
                                       subtitle: `${formatDate(d)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}`,
                                     })
                                   }}>
-                                  {fmtClock(b.start_time)} · {appearance.label}
+                                  {b.status === 'pending' && <><Dot color={BOARD_DOT.owe} size={7} />{' '}</>}{fmtClock(b.start_time)} · {appearance.label}
                                 </div>
                               )
                             })}
@@ -1639,71 +1302,10 @@ function BoardView({
               </div>
             </div>
             {weekSum.tight && <StillOpen times={openTimes} offer={canSeeMoney && venueSlug && liveOffers !== null ? { venueSlug, slots: offerSlots } : null} onDay={d => { setBoardDate(d); setViewMode('day') }} />}
-            <BoardCategoryLegend />
-            <BoardStatusLegend />
-          </div>
-        ) : dayLayout === 'list' ? (
-          <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-            {(() => {
-              const dayBookings = bookings
-                .filter((b: any) => b.date === boardDate && b.status !== 'cancelled')
-                .sort((a: any, b: any) => a.start_time.localeCompare(b.start_time))
-              if (dayBookings.length === 0) {
-                return (
-                  <div className="px-4 py-10 text-sm text-center" style={{ color: 'var(--text-subtle)' }}>
-                    No bookings for this day.
-                  </div>
-                )
-              }
-              return dayBookings.map((b: any) => {
-                const appearance = cellAppearance(b)
-                const court = venueCourts.find((c: any) => c.id === b.court_id)
-                return (
-                  <div key={b.id} className="flex items-center gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--border)', cursor: b.status === 'blocked' ? 'default' : 'pointer' }}
-                    onClick={() => {
-                      if (b.status === 'blocked') return
-                      setRosterBooking({
-                        id: b.id,
-                        title: `${court?.name ?? 'Court'} · ${fmtClockRange(b.start_time, b.end_time)}`,
-                        subtitle: `${formatDate(boardDate)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}`,
-                      })
-                    }}>
-                    <div className="text-xs font-semibold shrink-0" style={{ color: 'var(--text-primary)', width: 64 }}>{fmtClock(b.start_time)}</div>
-                    <div style={{ width: 8, height: 8, borderRadius: 999, background: colorMap[b.court_id] ?? 'var(--brand-primary)', flexShrink: 0 }} />
-                    <div className="text-xs shrink-0 truncate" style={{ color: 'var(--text-muted)', width: 70 }}>{court?.name ?? 'Court'}</div>
-                    <div className="text-xs font-semibold rounded-md px-2 py-1 truncate flex-1" style={{ background: appearance.background, color: appearance.color }}>
-                      {appearance.label}
-                    </div>
-                    <div className="text-xs font-semibold shrink-0" style={{ color: 'var(--brand-primary-text)' }}>
-                      {b.price_nzd > 0 ? formatPrice(b.price_nzd, currencyForVenueSlug(court?.venue_slug)) : '—'}
-                    </div>
-                  </div>
-                )
-              })
-            })()}
+            <BoardKey />
           </div>
         ) : (
           <div>
-            {(() => {
-              // The day at a glance, on the web: how many bookings, what has been paid, what is waiting. Front desk sees the counts but never the money.
-              const dayAll = bookings.filter((b: any) => b.date === boardDate && b.status !== 'cancelled' && venueCourts.some((c: any) => c.id === b.court_id))
-              const real = dayAll.filter((b: any) => b.status !== 'blocked')
-              const blockedN = dayAll.length - real.length
-              const openN = real.filter((b: any) => publicBookingIdSet.has(b.id)).length
-              const sumOf = (k: MoneyKind) => real.filter((b: any) => bookingKind(b.status) === k).reduce((a: number, b: any) => a + (b.price_nzd || 0), 0)
-              const paid = sumOf('gain'), pending = sumOf('wait')
-              return (
-                <div className="hidden md:flex" data-testid="day-summary" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '0 2px 12px' }}>
-                  <MoneyBubble kind="wait" size={12} testId="day-summary-count">{real.length} {real.length === 1 ? 'booking' : 'bookings'}</MoneyBubble>
-                  {canSeeMoney && <MoneyBubble kind="gain" size={12} testId="day-summary-paid">{formatPrice(paid, venueCurrency)} paid</MoneyBubble>}
-                  {canSeeMoney && pending > 0 && <MoneyBubble kind="wait" size={12} testId="day-summary-pending">{formatPrice(pending, venueCurrency)} pending</MoneyBubble>}
-                  {openN > 0 && <MoneyBubble kind="none" size={12}>{openN} open play</MoneyBubble>}
-                  {blockedN > 0 && <MoneyBubble kind="loss" size={12}>{blockedN} blocked</MoneyBubble>}
-                  <span style={{ flex: 1 }} />
-                  {boardDate >= today && <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Drag a booking to another court or time</span>}
-                </div>
-              )
-            })()}
             {/* Courts across the top, hours down the side. The other way round
                 -- sixteen hourly columns sharing the width -- gave every
                 booking about sixty pixels to say who was playing, which is
@@ -1712,16 +1314,15 @@ function BoardView({
                 pixels wide, and a two-hour booking is one tall block rather
                 than a sliver. */}
             <div className="md:hidden">
-              <DayPhone courts={venueCourts} rows={bookings.filter((b: any) => b.date === boardDate && b.status !== 'cancelled')} fromHour={rowFrom} hours={TIME_ROWS.length} nowMin={boardDate === today && clubNow > 0 ? clubNow : null} look={cellAppearance} head={name => <CourtTile name={name} />}
+              <DayPhone courts={venueCourts} rows={bookings.filter((b: any) => b.date === boardDate && b.status !== 'cancelled')} fromHour={rowFrom} hours={TIME_ROWS.length} nowMin={boardDate === today && clubNow > 0 ? clubNow : null} look={cellAppearance} head={name => <CourtHead name={name} />}
                 onOpen={(b, court) => setRosterBooking({ id: b.id, title: `${court} · ${fmtClockRange(b.start_time, b.end_time)}`, subtitle: `${formatDate(boardDate)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}` })} />
             </div>
-            <div className="bd-card hidden md:block" ref={dayCardRef} style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: 12, overflow: 'auto', maxHeight: '72vh' }}>
+            <div className="hidden md:block rounded-[18px] overflow-x-auto pr-1.5 pl-2 pb-1.5" style={{ position: 'relative', background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
             {(() => {
               // A true timeline: every hour is HOUR_PX tall whatever is booked, and a booking is placed by its own start and
               // end, to the minute. (Table rows used to stretch around a booking that started on the half hour, so a 11:30
               // booking sat in the 12 pm row and the rows below it moved from day to day.)
               const isPastDay = boardDate < today
-              const HEAD = 56
               const fromMin = rowFrom * 60
               const toMin = (t: string) => parseInt(String(t).slice(0, 2), 10) * 60 + parseInt(String(t).slice(3, 5), 10)
               const dayBookings = bookings.filter((b: any) => b.date === boardDate && b.status !== 'cancelled')
@@ -1733,23 +1334,14 @@ function BoardView({
                 moveBooking(id, { newCourtId: courtId, newStartTime: time })
               }
               return (
-                <div data-testid="day-timeline" style={{ display: 'grid', gridTemplateColumns: `68px repeat(${venueCourts.length}, minmax(150px, 1fr))`, minWidth: 68 + venueCourts.length * 150 }}>
-                  <div className="bd-th bd-sticky bd-daytop px-2 flex items-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD, fontSize: 11, fontWeight: 700, letterSpacing: 0.3, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>Time</div>
+                <div data-testid="day-timeline" style={{ display: 'grid', gridTemplateColumns: `58px repeat(${venueCourts.length}, minmax(110px, 1fr))`, minWidth: 58 + venueCourts.length * 110 }}>
+                  <div className=" px-2 flex items-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD_PX, background: 'var(--bg-surface)' }} />
                   {venueCourts.map((court: any) => (
-                    <div key={court.id} className="bd-th bd-sticky bd-daytop flex items-center justify-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD, background: 'var(--bg-raised)' }}><CourtTile name={court.name} /></div>
+                    <div key={court.id} className=" flex items-center justify-center" style={{ position: 'sticky', top: 0, zIndex: 3, height: HEAD_PX, background: 'var(--bg-surface)' }}><CourtHead name={court.name} /></div>
                   ))}
                   <div style={{ position: 'relative', height: TIME_ROWS.length * HOUR_PX }}>
                     {TIME_ROWS.map((t, i) => (
-                      <div key={t} className="bd-time px-2 font-medium whitespace-nowrap" data-now={boardDate === today && nowHour === parseInt(t) ? 'true' : undefined} data-testid="day-hour"
-                        style={{ position: 'absolute', top: i * HOUR_PX + 4, left: 2, right: 6, height: SLOT_PX, display: 'flex', alignItems: 'center', fontSize: 12, fontWeight: 800, color: 'var(--text-muted)' }}>
-                        {fmtHour(t)}
-                      </div>
-                    ))}
-                    {TIME_ROWS.map((t, i) => (
-                      <div key={`${t}-30`} className="px-2 whitespace-nowrap" data-testid="day-half" aria-hidden
-                        style={{ position: 'absolute', top: i * HOUR_PX + 4 + HOUR_PX / 2, left: 2, right: 6, height: SLOT_PX, display: 'flex', alignItems: 'center', fontSize: 11, fontWeight: 600, color: 'var(--text-subtle)' }}>
-                        {t.slice(0, 2).replace(/^0/, '') === '12' ? '12' : String(((parseInt(t.slice(0, 2), 10) + 11) % 12) + 1)}:30
-                      </div>
+                      <span key={t} data-testid="day-hour" className="absolute left-1 whitespace-nowrap text-[11.5px] font-extrabold leading-none" style={{ top: i * HOUR_PX + 4, color: boardDate === today && nowHour === parseInt(t) ? 'var(--lime-text)' : 'var(--text-muted)' }}>{fmtHour(t)}</span>
                     ))}
                   </div>
                   {venueCourts.map((court: any) => (
@@ -1759,19 +1351,18 @@ function BoardView({
                         const cellKey = `${court.id}-${time}`
                         const over = dragOverCell === cellKey && !isPastDay
                         return (
-                          <div key={cellKey} className="bd-td bd-half" data-over={over ? 'true' : undefined} data-testid="day-slot" data-slot={`${court.name}@${time}`}
+                          <div key={cellKey} data-over={over ? 'true' : undefined} data-testid="day-slot" data-slot={`${court.name}@${time}`}
                             onDragOver={e => { if (!isPastDay) { e.preventDefault(); setDragOverCell(cellKey) } }}
                             onDragLeave={() => setDragOverCell(prev => (prev === cellKey ? null : prev))}
                             onDrop={dropOn(court.id, time)}
-                            style={{ position: 'absolute', left: 4, right: 4, top: i * HOUR_PX + 4 + (half ? HOUR_PX / 2 : 0), height: SLOT_PX,
-                              background: over ? 'var(--brand-primary-muted)' : 'var(--bg-surface)', border: '1.5px solid var(--border)', borderRadius: 12 }} />
+                            style={{ position: 'absolute', left: 0, right: 0, top: (i + (half ? 0.5 : 0)) * HOUR_PX, height: HOUR_PX / 2, background: over ? 'var(--brand-primary-muted)' : undefined, borderTop: half ? undefined : '1px solid var(--border)' }} />
                         )
                       }))}
                       {dayBookings.filter((b: any) => b.court_id === court.id).map((b: any) => {
                         const appearance = cellAppearance(b)
                         const mins = (toMin(b.end_time) - toMin(b.start_time)) > 0 ? toMin(b.end_time) - toMin(b.start_time) : Number(b.duration_minutes) || 60
-                        const blockTop = ((toMin(b.start_time) - fromMin) / 60) * HOUR_PX + 4
-                        const blockHeight = Math.max(SLOT_PX, (mins / 60) * HOUR_PX - 8)
+                        const blockTop = ((toMin(b.start_time) - fromMin) / 60) * HOUR_PX + 1.5
+                        const blockHeight = Math.max(17, (mins / 60) * HOUR_PX - 3)
                         // A half-hour booking has room for one line: the name and the time side by side.
                         const oneLine = mins <= 30
                         return (
@@ -1793,18 +1384,14 @@ function BoardView({
                                 })
                               }}
                               title={b.status === 'blocked' ? undefined : 'Click to view players and payment status; drag to reschedule'}
-                              className={`bd-block bd-dayblock flex items-center justify-center px-2 ${oneLine ? 'flex-row gap-2' : 'flex-col gap-0.5'}`}
-                              // The block owns its slot outright, so it fills
-                              // the cell with the name centred. There is room
-                              // for the times underneath now, which saves
-                              // opening the panel to answer "when does this
-                              // one finish?".
+                              className={`flex items-center justify-center px-2 ${oneLine ? 'flex-row gap-2' : 'flex-col'}`}
                               data-testid="day-block" data-start={b.start_time.slice(0, 5)} data-end={b.end_time.slice(0, 5)}
-                              style={{ ...moneyVars(boardKind(b)), position: 'absolute', left: 4, right: 4, top: blockTop, height: blockHeight, zIndex: 1, fontSize: 13, fontWeight: 600, borderRadius: 6, background: appearance.background, color: appearance.color, cursor: isPastDay ? 'default' : 'grab', opacity: draggedId === b.id ? 0.4 : 1 }}>
+                              style={{ position: 'absolute', left: 3, right: 3, top: blockTop, height: blockHeight, zIndex: 1, lineHeight: 1.2, fontSize: 13, fontWeight: 800, borderRadius: 9, background: appearance.background, color: appearance.color, cursor: isPastDay ? 'default' : 'grab', opacity: draggedId === b.id ? 0.4 : 1 }}>
                               <span className="truncate min-w-0 max-w-full">{appearance.label}</span>
-                              <span className="whitespace-nowrap" style={{ fontSize: 11, fontWeight: 600, opacity: 0.72 }}>
+                              <span className="whitespace-nowrap" style={{ fontSize: 11, fontWeight: 600, opacity: 0.9 }}>
                                 {fmtClockRange(b.start_time, b.end_time)}
                               </span>
+                              {b.status === 'pending' && <span className="absolute rounded-full" title="Not paid" data-testid="not-paid-dot" style={{ right: 6, top: 6, width: 8, height: 8, background: BOARD_DOT.owe, boxShadow: '0 0 0 2px #1c418f' }} />}
                             </div>
                           </Fragment>
                         )
@@ -1814,10 +1401,9 @@ function BoardView({
                 </div>
               )
             })()}
-            {dayNowTop != null && <div data-testid="board-now-line" className="hidden md:block" style={{ position: 'absolute', left: 72, right: 4, top: dayNowTop, borderTop: '2px solid var(--text-primary)', opacity: 0.85, zIndex: 1, pointerEvents: 'none' }} />}
+            {dayNowTop != null && <div data-testid="board-now-line" className="hidden md:block" style={{ position: 'absolute', left: 58, right: 0, top: dayNowTop, borderTop: '2px solid var(--lime-text)', opacity: 0.85, zIndex: 1, pointerEvents: 'none' }} />}
             </div>
-            <BoardCategoryLegend />
-            <BoardStatusLegend />
+            <BoardKey hint={boardDate >= today ? 'Drag a booking to another court or time' : undefined} />
           </div>
         )}
 
@@ -1892,6 +1478,7 @@ function BoardView({
               currency={venueCurrency}
               onClose={() => setRosterBooking(null)}
               onMove={startMove(rosterBooking.id)}
+              onCancel={async () => { if (await onCancel(rosterBooking.id)) setRosterBooking(null) }}
             />
           </div>
         )}
@@ -1907,13 +1494,11 @@ function BoardView({
             currency={venueCurrency}
             onClose={() => setRosterBooking(null)}
             onMove={startMove(rosterBooking.id)}
+            onCancel={async () => { if (await onCancel(rosterBooking.id)) setRosterBooking(null) }}
           />
         </div>
       )}
-      {gameToMove && (
-        <MoveSheet key={gameToMove.id} booking={gameToMove} who={cellAppearance(gameToMove).label === 'Blocked' ? 'Blocked time' : gameToMove.profiles?.full_name ?? 'This game'} courts={venueCourts} bookings={bookings} week={week} today={today} nowMin={clubNow} busy={moving} onClose={() => setMovingGame(null)}
-          onMove={async to => { if (await moveBooking(gameToMove.id, { newDate: to.date, newCourtId: to.courtId, newStartTime: to.start })) { setMovingGame(null); if (viewMode === 'day') setBoardDate(to.date) } }} />
-      )}
+      {move.sheet}
     </div>
   )
 }
