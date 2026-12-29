@@ -501,7 +501,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             ))}
         {/* Ball Boy, for everyone who uses a club: the one tab with a face. (PadelTech's own admin view has its list instead.) */}
         {!admin && <TabBarLink href="/ball-boy" label="Ball Boy" active={ballBoy && !menuOpen} onClick={() => { if (menuOpen) menuToGo() }}
-          icon={<span className="flex items-center justify-center" style={{ width: 16, height: 16 }}><Boy size={27} /></span>} />}
+          icon={<span className="flex items-center justify-center" style={{ width: 16, height: 16 }}><Boy size={29} /></span>} />}
         <button onClick={() => setMenuOpen(!menuOpen)} aria-current={moreLit ? 'page' : undefined} data-testid="tab-more" className="flex items-center justify-center transition-all" style={{
           flexDirection: 'column',
           gap: 2,
