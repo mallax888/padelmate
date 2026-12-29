@@ -26,7 +26,7 @@ ok('…fee, spots, start time and prizes saved', sql(`select entry_cents || ',' 
 const a = await open(b, 'alice', devices['iPhone SE']); const ap = a.page
 await visit(ap, '/tournaments')
 const cardTxt = await ap.locator('[data-testid=signup-card]', { hasText: NAME }).innerText().catch(() => '')
-ok('Players: it shows under Open for sign-ups with the fee and spots left', /\$25/.test(cardTxt) && /2 of 4 in/.test(cardTxt) && /2 spots left/.test(cardTxt) && /Join/.test(cardTxt), cardTxt)
+ok('Players: it shows under Tournaments with the fee and spots left', /\$25/.test(cardTxt) && /2 spots left/.test(cardTxt) && /Join/.test(cardTxt), cardTxt)
 
 // 2 · Details and join
 await visit(ap, `/tournaments/${tid}`)

@@ -2,7 +2,7 @@
 import ChatButton from '@/components/chat/ChatButton'
 import Glyph from '@/components/ui/Glyph'
 import FitRow from '@/components/ui/FitRow'
-import Sheet from '@/components/ui/Sheet'
+import Sheet, { LIME_PICKED } from '@/components/ui/Sheet'
 
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
@@ -10,21 +10,26 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { formatDate, getInitials, localDateStr } from '@/lib/utils'
+import { getInitials, localDateStr } from '@/lib/utils'
 import { skillLabelForRating } from '@/lib/skill-levels'
 import {
-  joinWarning, levelFit, levelNumber, qualityOf, QUALITY_LABEL, reliabilityOf, spreadOf, suggestTeams,
+  joinWarning, levelFit, levelNumber, qualityOf, QUALITY_LABEL, spreadOf, suggestTeams,
   RELIABLE_MATCHES, type JoinWarning, type Quality,
 } from '@/lib/matchmaking'
 import { getVenue } from '@/lib/venues'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
-import MoneyBubble from '@/components/ui/MoneyBubble'
+import Faces from '@/components/ui/Faces'
+import { DayTile, dateTile } from '@/components/compete/Compete'
+import { LIME } from '@/components/ui/PageHero'
+
+const lv = (r: number) => levelNumber(Number(r)).replace(/\.0$/, '')
+const minutesOf = (m: { start_time: string; end_time: string }) => { const t = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)); return (t(m.end_time) - t(m.start_time) + 1440) % 1440 }
 
 type MatchPlayer = {
   id: string
   player_id: string
   status: string
-  profiles: { id: string; full_name: string | null; nickname: string | null; skill_rating: number; skill_level?: string | null; email?: string | null } | null
+  profiles: { id: string; full_name: string | null; nickname: string | null; skill_rating: number; skill_level?: string | null; avatar_url?: string | null } | null
 }
 
 type OpenMatch = {
@@ -59,23 +64,9 @@ function skillLabelForRange(min: number, max: number) {
 
 type Fit = ReturnType<typeof levelFit>
 const FIT_LABEL = { fits: 'Fits you', above: 'A step up', below: 'Easier game' } as const
-const FIT_KIND = { fits: 'gain', above: 'wait', below: 'none' } as const
+const FIT_DOT = { fits: '#22b06c', above: '#fbbf24', below: '#8a94a0' } as const
 
-// The level scale every bar on this page uses (ratings run from about 0.5 to 7).
-const pos = (r: number) => Math.min(Math.max(((r - 0.5) / 6.5) * 100, 0), 100)
 const TILE = 'linear-gradient(160deg, #3a73dc, #1d3f8d)'
-const TILE_SHADOW = 'inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 14px rgba(11,30,74,0.35)'
-
-// A bar along the level scale: the game's range in blue, and where you sit as a white marker.
-function LevelBar({ min, max, you, testId }: { min: number; max: number; you: number | null; testId?: string }) {
-  return (
-    <div className="relative h-2 rounded-full my-2.5" data-testid={testId} style={{ background: 'var(--bg-raised)' }}>
-      <span className="absolute top-0 bottom-0 rounded-full" style={{ left: `${pos(min)}%`, width: `${Math.max(pos(max) - pos(min), 3)}%`, background: TILE }} />
-      {you !== null && <span className="absolute rounded-full" aria-hidden style={{ left: `calc(${pos(you)}% - 7px)`, top: -4, width: 14, height: 16, background: '#ffffff', boxShadow: '0 0 0 3px var(--bg-surface)' }} />}
-    </div>
-  )
-}
-
 const QUALITY_STYLE: Record<Quality, { bg: string; fg: string }> = {
   even: { bg: 'var(--brand-green-muted)', fg: 'var(--brand-green)' },
   mixed: { bg: 'var(--brand-yellow-muted)', fg: 'var(--brand-yellow)' },
@@ -94,37 +85,6 @@ const matchesText = (n: number | undefined | null): string | null => {
   if (n === undefined || n === null) return null
   if (n >= RELIABLE_MATCHES) return `${n} matches`
   return n === 0 ? 'New · no matches yet' : `New · ${n} ${n === 1 ? 'match' : 'matches'}`
-}
-
-// The viewer's own level: the number, the tier, how settled it is, and where it
-// sits on the scale. Nothing is claimed about reliability if the counts are unknown.
-function YourLevelCard({ rating, matches }: { rating: number; matches: number | null }) {
-  const reliability = reliabilityOf(matches)
-  const TIERS = ['Beginner', 'Improver', 'Intermediate', 'Advanced', 'Elite']
-  return (
-    <div className="rounded-[20px] p-5 mb-4" data-testid="your-level" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-      <div className="flex items-center gap-3.5">
-        <span className="inline-flex flex-col items-center justify-center text-white shrink-0" style={{ width: 66, height: 60, borderRadius: 16, background: TILE, boxShadow: TILE_SHADOW, lineHeight: 1 }}>
-          <span className="font-black" style={{ fontSize: 8.5, letterSpacing: '0.12em', color: '#dbe7ff', marginBottom: 3 }}>LEVEL</span>
-          <span className="font-black" style={{ fontSize: 24 }}>{levelNumber(rating)}</span>
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--label-blue, var(--brand-primary-text))' }}>Your level</div>
-          <div className="text-[19px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>{skillLabelForRating(rating)}</div>
-        </div>
-        {reliability && <MoneyBubble kind={reliability === 'reliable' ? 'gain' : 'none'} size={11} testId="reliability">{reliability === 'reliable' ? 'Reliable' : 'New'}</MoneyBubble>}
-      </div>
-      <LevelBar min={rating} max={rating} you={rating} />
-      <div className="flex justify-between text-[10px] font-bold" style={{ color: 'var(--text-primary)' }}>{TIERS.map(t => <span key={t}>{t}</span>)}</div>
-      <div className="text-xs mt-2.5 leading-relaxed font-semibold" style={{ color: 'var(--text-primary)' }}>
-        {matches === null ? 'Your level moves as you record matches.'
-          : matches >= RELIABLE_MATCHES ? `From your last ${matches} recorded matches. Win an even game and it moves up.`
-          : matches === 0 ? "You haven't recorded a match yet, so this is the level you chose. It moves as you play."
-          : `Based on ${matches} recorded ${matches === 1 ? 'match' : 'matches'} so far. It settles after ${RELIABLE_MATCHES}.`}
-        {' '}<Link href="/record-match" style={{ color: 'var(--brand-primary-text)', fontWeight: 800, textDecoration: 'underline' }}>Record a match</Link>
-      </div>
-    </div>
-  )
 }
 
 type DetailPlayer = { id: string; name: string; rating: number | null }
@@ -197,9 +157,7 @@ function FilterChip({ on, onClick, children }: { on: boolean; onClick: () => voi
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
       className="inline-flex items-center text-[13px] font-extrabold px-4 rounded-full whitespace-nowrap"
-      style={on
-        ? { minHeight: 38, background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' }
-        : { minHeight: 38, background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+      style={{ minHeight: 42, ...(on ? LIME_PICKED : { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' }) }}>
       {children}
     </button>
   )
@@ -381,21 +339,13 @@ export default function FindGameList({
 
   if (matches.length === 0) {
     return (
-      <div className="rounded-[20px] text-center px-5 py-8 sm:px-8" data-testid="open-play-empty" data-panel-end
+      <div className="rounded-[22px] p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-5 text-center sm:text-left" data-testid="open-play-empty"
         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-        <div className="text-3xl mb-2" aria-hidden><Glyph name="racket" /></div>
-        <div className="text-[17px] font-extrabold" style={{ color: 'var(--text-primary)' }}>No open play right now. Start one!</div>
-        <p className="text-[13.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Book a court with Open play on, and players at your level fill the empty spots.</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-5 text-left">
-          {['Pick a time and court', 'Open play is already on', 'Players join and pay their share'].map((t, i) => (
-            <div key={t} className="rounded-[14px] p-3" style={{ background: 'var(--bg-raised)' }}>
-              <div className="text-[20px] font-black" style={{ color: 'var(--brand-primary-text)' }}>{i + 1}</div>
-              <div className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>{t}</div>
-            </div>
-          ))}
+        <span aria-hidden className="grid place-items-center rounded-[22px] shrink-0" style={{ width: 74, height: 74, background: TILE, color: LIME }}><Glyph name="racket" size={36} /></span>
+        <div className="min-w-0">
+          <div className="text-[19px] font-black" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>No games to join right now<span style={{ color: 'var(--lime-text)' }}>.</span></div>
+          <p className="text-[14px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>Start your own above: pick a time and court, and players at your level fill the empty spots.</p>
         </div>
-        {/* One button, saying exactly what it does: booking opens with Open play already switched on. */}
-        <Link href="/book?open=1" data-testid="start-open-game" className="btn-main btn-main-lime mt-4" style={{ minHeight: 48 }}>Start an open game</Link>
       </div>
     )
   }
@@ -427,14 +377,8 @@ export default function FindGameList({
     || (fitOf(a) === 'fits' ? 0 : 1) - (fitOf(b) === 'fits' ? 0 : 1)
     || a.start_time.localeCompare(b.start_time))
 
-  const days: { date: string; matches: OpenMatch[] }[] = []
-  for (const m of ordered) {
-    const last = days[days.length - 1]
-    if (last && last.date === m.date) last.matches.push(m)
-    else days.push({ date: m.date, matches: [m] })
-  }
-  const dayLabel = (date: string) =>
-    clock && date === clock.today ? 'Today' : clock && date === clock.tomorrow ? 'Tomorrow' : formatDate(date)
+  // The tile has the date; today and tomorrow are said in words as well.
+  const near = (date: string) => (clock && date === clock.today ? 'Today at ' : clock && date === clock.tomorrow ? 'Tomorrow at ' : '')
 
   const ratingOf = (r: unknown): number | null => (r !== null && r !== undefined && Number.isFinite(Number(r)) ? Number(r) : null)
   const detailPlayers = (m: OpenMatch): DetailPlayer[] => (m.open_match_players ?? [])
@@ -444,36 +388,25 @@ export default function FindGameList({
 
   return (
     <div>
-      {viewerRating !== null && <YourLevelCard rating={viewerRating} matches={matchCounts ? (matchCounts[currentUserId] ?? 0) : null} />}
-
-      <div className="flex flex-wrap gap-2 mb-5" data-testid="open-play-filters">
-        {viewerRating !== null && <FilterChip on={fitsOnly} onClick={() => setFitsOnly(v => !v)}>Fits my level</FilterChip>}
-        {homeVenueSlug && <FilterChip on={myClubOnly} onClick={() => setMyClubOnly(v => !v)}>My club</FilterChip>}
-        <FilterChip on={todayOnly} onClick={() => setTodayOnly(v => !v)}>Today</FilterChip>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3.5">
+        <h2 id="open-heading" className="text-[11.5px] font-black uppercase ml-0.5" style={{ letterSpacing: '0.13em', color: 'var(--label-blue)', border: 0, padding: 0 }}>{ordered.length} {ordered.length === 1 ? 'open game' : 'open games'}</h2>
+        <div className="flex flex-wrap gap-2" data-testid="open-play-filters">
+          {viewerRating !== null && <FilterChip on={fitsOnly} onClick={() => setFitsOnly(v => !v)}>Fits my level</FilterChip>}
+          {homeVenueSlug && <FilterChip on={myClubOnly} onClick={() => setMyClubOnly(v => !v)}>My club</FilterChip>}
+          <FilterChip on={todayOnly} onClick={() => setTodayOnly(v => !v)}>Today</FilterChip>
+        </div>
       </div>
 
-      {days.length === 0 && (
-        <div className="rounded-2xl text-center py-12 px-4"
-          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-          <div className="text-sm font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>No games match those filters</div>
-          <div className="text-xs mb-4" style={{ color: 'var(--text-subtle)' }}>Games that have already started aren&apos;t shown.</div>
-          <button type="button" onClick={clearFilters}
-            className="text-xs font-bold px-4 rounded-xl"
-            style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-            Clear filters
-          </button>
+      {ordered.length === 0 && (
+        <div className="rounded-[22px] text-center py-10 px-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+          <div className="text-[17px] font-black mb-1" style={{ color: 'var(--text-primary)' }}>No games match those filters</div>
+          <div className="text-[13px] mb-4" style={{ color: 'var(--text-muted)' }}>Games that have already started aren&apos;t shown.</div>
+          <button type="button" onClick={clearFilters} className="text-[13.5px] font-extrabold px-5 rounded-full" style={{ minHeight: 42, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Clear filters</button>
         </div>
       )}
 
-      {days.map((day, di) => (
-        <section key={day.date} className={di === days.length - 1 ? '' : 'mb-6'}>
-          <div className="text-[11.5px] font-extrabold uppercase mb-2.5 px-0.5" data-testid="open-play-day"
-            style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>
-            {dayLabel(day.date)}
-          </div>
-          {/* The last day's grid may be stretched to meet the side panel's bottom (SidePanelLayout); its cards stretch with it. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" {...(di === days.length - 1 ? { 'data-panel-end': '' } : {})}>
-            {day.matches.map(match => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start">
+            {ordered.map(match => {
               const allPlayers = match.open_match_players ?? []
               const acceptedPlayers = allPlayers.filter(p => p.status === 'accepted')
               const pendingPlayers = allPlayers.filter(p => p.status === 'pending' && p.player_id !== match.organizer_id)
@@ -488,7 +421,6 @@ export default function FindGameList({
               const levelPlayers = detailPlayers(match)
               const quality = qualityOf([...levelPlayers.map(p => p.rating).filter((r): r is number => r !== null), ...(youIfJoin ? [viewerRating as number] : [])])
 
-              const [hh, ap] = fmtClock(match.start_time).split(' ')
               const open = openDetails === match.id
               const rangeText = skillLabelForRange(match.skill_min, match.skill_max)
               const action = isOrganizer ? null
@@ -500,66 +432,41 @@ export default function FindGameList({
                 ) : (
                   <button type="button" aria-label={isFull ? 'Match full' : 'Request to join'} data-testid="join"
                     className="rounded-full px-5 text-[13.5px] font-black shrink-0 disabled:opacity-50"
-                    style={isFull ? { minHeight: 40, background: 'var(--bg-raised)', color: 'var(--text-primary)' } : { minHeight: 40, background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }}
+                    style={isFull ? { minHeight: 40, background: 'var(--bg-raised)', color: 'var(--text-primary)' } : { minHeight: 42, background: LIME, color: '#17240a' }}
                     disabled={isFull || loading === match.id + '-request'} onClick={() => tryJoin(match)}>
                     {loading === match.id + '-request' ? '…' : isFull ? 'Full' : 'Join'}
                   </button>
                 )
 
               return (
-                <div key={match.id} className="rounded-[20px] p-5" data-testid="open-game" data-fit={fit ?? undefined}
+                <div key={match.id} className="rounded-[20px] p-4" data-testid="open-game" data-fit={fit ?? undefined}
                   style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-                  {/* The time in a blue tile, like the courts; the court, the club and the kind of game beside it. */}
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex flex-col items-center justify-center text-white shrink-0" data-testid="game-time"
-                      style={{ width: 62, height: 56, borderRadius: 15, background: TILE, boxShadow: TILE_SHADOW, lineHeight: 1 }}>
-                      <span className="font-black" style={{ fontSize: hh.length > 4 ? 17 : 19 }}>{hh}</span>
-                      <span className="font-black" style={{ fontSize: 9.5, letterSpacing: '0.1em', marginTop: 3, color: '#dbe7ff' }}>{(ap ?? '').toUpperCase()}</span>
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[15px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{match.courts?.name}</span>
-                        {isOrganizer ? <span className="text-[11.5px] font-black rounded-full px-2.5 py-0.5 shrink-0" style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' }}>Your game</span>
-                          : fit ? <MoneyBubble kind={FIT_KIND[fit]} size={11.5} testId="fit">{FIT_LABEL[fit]}</MoneyBubble> : null}
-                      </div>
-                      <div className="text-[12.5px] font-semibold mt-0.5" style={{ color: 'var(--text-primary)' }}>
-                        {venue.name} · until {fmtClock(match.end_time)} · <span className="capitalize" style={match.match_type === 'competitive' ? { color: 'var(--busy-amber)', fontWeight: 800 } : undefined}>{match.match_type}</span>
-                      </div>
+                    <DayTile {...dateTile(match.date)} />
+                    <div className="min-w-0 flex-1" data-testid="game-time">
+                      <div className="text-[18px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{fmtClock(match.start_time)}</div>
+                      <div className="text-[13px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{match.courts?.name} · {minutesOf(match)} min</div>
                     </div>
+                    <span className="text-[12px] font-black rounded-full px-2.5 py-1.5 shrink-0 whitespace-nowrap" title={rangeText} style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{isOrganizer ? 'Your game' : rangeText === 'All levels' ? 'All levels' : `Level ${lv(match.skill_min)}–${lv(match.skill_max)}`}</span>
                   </div>
-
-                  {match.notes && <div className="text-[12.5px] font-semibold italic mt-2 truncate" style={{ color: 'var(--text-primary)' }}>&ldquo;{match.notes}&rdquo;</div>}
-                  <LevelBar min={Number(match.skill_min)} max={Number(match.skill_max)} you={viewerRating} testId="game-level-bar" />
-                  <div className="flex items-center justify-between text-[12px] font-extrabold">
-                    <span style={{ color: isFull ? 'var(--text-primary)' : 'var(--brand-primary-text)' }}>{isFull ? 'Full' : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}</span>
-                    <span style={{ color: 'var(--text-primary)' }}>{rangeText}</span>
+                  <div className="text-[13px] mt-3 leading-snug" style={{ color: 'var(--text-muted)' }}>{near(match.date)}{venue.name}{match.match_type === 'competitive' ? <> · <b style={{ color: 'var(--text-primary)' }}>Competitive</b></> : ''}</div>
+                  {match.notes && <div className="text-[13px] font-semibold italic mt-1 truncate" style={{ color: 'var(--text-primary)' }}>&ldquo;{match.notes}&rdquo;</div>}
+                  <div className="flex items-center gap-1.5 text-[13px] font-extrabold mt-1.5" style={{ color: 'var(--text-primary)' }}>
+                    {fit && !isOrganizer && <span className="inline-flex items-center gap-1.5" data-testid="fit"><span aria-hidden className="rounded-full" style={{ width: 9, height: 9, background: FIT_DOT[fit] }} />{FIT_LABEL[fit]} ·</span>}
+                    <span>{isFull ? 'Full' : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}</span>
                   </div>
 
                   {/* Who is in, each with their level, the open seats, and the one action (words drop to icons if crowded). */}
-                  <FitRow wrap className="flex items-end gap-2.5 mt-3" testId="game-row">
-                    {acceptedPlayers.map(p => {
-                      const r = ratingOf(p.profiles?.skill_rating)
-                      return (
-                        <span key={p.player_id} className="inline-flex flex-col items-center gap-1" data-testid="game-player" title={p.profiles?.nickname ?? p.profiles?.full_name ?? 'Player'}>
-                          <span className="w-[34px] h-[34px] rounded-full inline-flex items-center justify-center text-[11.5px] font-extrabold text-white" style={{ background: TILE }}>{getInitials(p.profiles?.full_name ?? '?')}</span>
-                          <span className="text-[10px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{r !== null ? levelNumber(r) : '–'}</span>
-                        </span>
-                      )
-                    })}
-                    {Array.from({ length: Math.max(spotsLeft, 0) }).map((_, i) => (
-                      <span key={`empty-${i}`} className="inline-flex flex-col items-center gap-1">
-                        <span className="w-[34px] h-[34px] rounded-full inline-flex items-center justify-center text-[14px] font-extrabold" style={{ border: '1.5px dashed var(--text-subtle)', color: 'var(--text-primary)' }}>+</span>
-                        <span className="text-[10px] font-extrabold" style={{ color: 'var(--text-primary)', opacity: 0.75 }}>open</span>
-                      </span>
-                    ))}
+                  <FitRow wrap className="flex items-center gap-2 mt-3" testId="game-row">
+                    <Faces size={32} max={4} open={Math.max(spotsLeft, 0)} people={acceptedPlayers.map(p => ({ id: p.player_id, name: p.profiles?.full_name ?? p.profiles?.nickname ?? 'Player', photo: p.profiles?.avatar_url }))} />
                     <span className="flex-1 fit-push" />
                     {match.booking_id && (isOrganizer || myEntry?.status === 'accepted'
                       ? <ChatButton bookingId={match.booking_id} compact minHeight={38} testId="open-game-chat" />
                       : spotsLeft > 0 && (
                         <Link href={`/chat/${match.booking_id}`} data-testid="open-game-ask" aria-label="Ask the players a question"
-                          className="rounded-full px-3.5 inline-flex items-center gap-1.5 text-[13px] font-extrabold shrink-0"
-                          style={{ minHeight: 40, color: 'var(--text-primary)', border: '1.5px solid var(--border)' }}>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" /></svg>Ask
+                          title="Ask the players a question" className="rounded-full inline-flex items-center justify-center shrink-0"
+                          style={{ width: 42, height: 42, color: 'var(--text-primary)', border: '1.5px solid var(--border)' }}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" /></svg>
                         </Link>
                       ))}
                     {action}
@@ -581,7 +488,7 @@ export default function FindGameList({
                             </div>
                           </div>
                           <div className="flex items-center gap-3 mt-2">
-                            <button className="rounded-full px-4 text-[13px] font-black" style={{ minHeight: 36, background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' }}
+                            <button className="rounded-full px-4 text-[13px] font-black" style={{ minHeight: 40, background: LIME, color: '#17240a' }}
                               disabled={loading === match.id + '-' + p.player_id} onClick={() => handleResponse(match, p.player_id, true)}>Accept</button>
                             <button className="text-[13px] font-extrabold px-1" style={{ minHeight: 36, color: '#ff8a8f' }}
                               disabled={loading === match.id + '-' + p.player_id} onClick={() => handleResponse(match, p.player_id, false)}>Decline</button>
@@ -609,9 +516,7 @@ export default function FindGameList({
                 </div>
               )
             })}
-          </div>
-        </section>
-      ))}
+      </div>
 
       {warned && viewerRating !== null && (
         <JoinWarningDialog levels={`${levelNumber(warned.match.skill_min)}–${levelNumber(warned.match.skill_max)}`} warning={warned.warning} rating={viewerRating} range={skillLabelForRange(warned.match.skill_min, warned.match.skill_max)}

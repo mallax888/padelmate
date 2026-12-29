@@ -1,6 +1,7 @@
 ﻿'use client'
 
-import { PencilIcon } from '@/components/ui/Icons'
+import Sheet, { LIME_PICKED } from '@/components/ui/Sheet'
+import DetailRow from '@/components/players/DetailRow'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
@@ -11,10 +12,13 @@ export default function SkillEditor({
   userId,
   currentSkillLevel,
   hasPlayed,
+  level,
 }: {
   userId: string
   currentSkillLevel: string | null
   hasPlayed: boolean
+  /** Their level now, in words. */
+  level: string
 }) {
   const supabase = createClient()
   const router = useRouter()
@@ -22,22 +26,14 @@ export default function SkillEditor({
   const [selected, setSelected] = useState(currentSkillLevel ?? 'beginner')
   const [saving, setSaving] = useState(false)
 
-  if (hasPlayed) {
-    return (
-      <div className="text-xs mt-2" style={{ color: 'var(--text-subtle)' }}>
-        Skill level is now earned from your match results
-      </div>
-    )
-  }
-
   const handleSave = async () => {
     setSaving(true)
-    const level = SKILL_LEVELS.find(l => l.value === selected)
+    const picked = SKILL_LEVELS.find(l => l.value === selected)
     const { error } = await supabase
       .from('profiles')
       .update({
         skill_level: selected,
-        skill_rating: level?.rating ?? 1.0,
+        skill_rating: picked?.rating ?? 1.0,
       })
       .eq('id', userId)
 
@@ -51,63 +47,24 @@ export default function SkillEditor({
     setSaving(false)
   }
 
-  if (!editing) {
-    return (
-      <button
-        onClick={() => setEditing(true)}
-        className="text-xs px-3 py-1.5 rounded-lg transition-all mt-2"
-        style={{
-          background: 'var(--bg-raised)',
-          border: '1px solid var(--border)',
-          color: 'var(--text-muted)',
-        }}
-      >
-        <span className="inline-flex items-center gap-1.5"><PencilIcon size={13} />Edit skill level</span>
-      </button>
-    )
-  }
-
+  // Once they've recorded a match, the level comes from results and can't be set by hand.
+  if (hasPlayed) return <DetailRow icon="trend" name="Level" value={`${level}, from your results`} testId="edit-level" />
   return (
-    <div className="mt-3 space-y-2">
-      <div className="text-xs font-medium uppercase tracking-wide mb-2"
-        style={{ color: 'var(--text-subtle)' }}>
-        Select your skill level
-      </div>
-      <div className="grid grid-cols-1 gap-1.5">
-        {SKILL_LEVELS.map(level => (
-          <button
-            key={level.value}
-            onClick={() => setSelected(level.value)}
-            className="flex items-center justify-between px-3 py-2 rounded-lg text-left transition-all"
-            style={{
-              background: selected === level.value ? 'var(--brand-primary-muted)' : 'var(--bg-raised)',
-              border: `1px solid ${selected === level.value ? 'var(--brand-primary)' : 'var(--border)'}`,
-              boxShadow: selected === level.value ? 'var(--glow-primary)' : 'none',
-            }}
-          >
-            <div>
-              <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                {level.label}
-              </div>
-              <div className="text-xs" style={{ color: 'var(--text-subtle)' }}>
-                {level.desc}
-              </div>
-            </div>
-            {selected === level.value && (
-              <span className="text-xs font-medium" style={{ color: 'var(--brand-primary-text)' }}>✓</span>
-            )}
-          </button>
-        ))}
-      </div>
-      <div className="flex gap-2 mt-2">
-        <button className="btn btn-primary btn-sm flex-1 justify-center"
-          disabled={saving} onClick={handleSave}>
-          {saving ? 'Saving…' : 'Save'}
-        </button>
-        <button className="btn btn-sm" onClick={() => setEditing(false)}>
-          Cancel
-        </button>
-      </div>
-    </div>
+    <>
+      <DetailRow icon="trend" name="Level" value={level} onClick={() => setEditing(true)} testId="edit-level" />
+      {editing && (
+        <Sheet label="Your details" title="Your level" sub="A best guess is fine. After your first recorded match, your results set it." onClose={() => setEditing(false)} action="Save" onAction={handleSave} busy={saving} testId="level-sheet">
+          <div className="flex flex-col gap-2 mt-4" role="radiogroup" aria-label="Your level">
+            {SKILL_LEVELS.map(l => (
+              <button key={l.value} type="button" role="radio" aria-checked={selected === l.value} onClick={() => setSelected(l.value)} data-testid={`level-${l.value}`}
+                className="rounded-[16px] px-4 py-3 text-left" style={selected === l.value ? LIME_PICKED : { background: 'var(--bg-raised)', border: '1.5px solid var(--border)' }}>
+                <span className="block text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{l.label}</span>
+                <span className="block text-[13px]" style={{ color: 'var(--text-muted)' }}>{l.desc}</span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+    </>
   )
 }

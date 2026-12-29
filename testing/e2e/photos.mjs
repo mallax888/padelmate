@@ -8,7 +8,7 @@ clean()
 const b = await chromium.launch()
 const a = await open(b, 'alice', { viewport: { width: 390, height: 844 } }); const p = a.page
 await visit(p, `/players/${PEOPLE.alice.id}`)
-ok('Own profile: Add a photo', /Add a photo/.test(await p.locator('[data-testid=photo-pick]').innerText()))
+ok('Own profile: Add a photo', await p.locator('[data-testid=photo-pick]').getAttribute('aria-label') === 'Add a photo')
 await p.locator('[data-testid=photo-input]').setInputFiles('public/brand/logo-dark.png')
 await p.locator('[data-testid=profile-avatar][src]').waitFor({ timeout: 10000 }).catch(() => {})
 const url = sql(`select coalesce(avatar_url, '') from profiles where id = '${PEOPLE.alice.id}'`)
@@ -39,7 +39,7 @@ ok('The club team can remove it, and Alice is told', sql(`select coalesce(avatar
 
 await visit(p, `/players/${PEOPLE.alice.id}`)
 await p.locator('[data-testid=photo-input]').setInputFiles('public/brand/logo-dark.png')
-await p.locator('[data-testid=photo-remove]').waitFor({ timeout: 10000 }).catch(() => {})
+await p.locator('[data-testid=photo-pick][aria-label="Change photo"]').click({ timeout: 10000 }).catch(() => {})
 await p.locator('[data-testid=photo-remove]').click(); await p.waitForTimeout(1200)
 ok('Alice can remove her own photo', sql(`select coalesce(avatar_url, 'none') from profiles where id = '${PEOPLE.alice.id}'`) === 'none' && sql(`select count(*) from profile_photos`) === '0')
 ok('No page errors', [a, bn, d].every(x => x.errors.length === 0), [a, bn, d].flatMap(x => x.errors).join(' | '))

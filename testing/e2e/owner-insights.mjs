@@ -97,8 +97,12 @@ ok('Monthly job: refuses without the secret', noKey === 401)
 const d = await open(b, 'desk')
 await visit(d.page, '/admin/suggestions')
 ok('Front desk gets the manager Ideas: no price ideas, tests or takings', d.page.url().includes('/admin/suggestions') && await d.page.locator('[data-testid=manager-ideas]').count() === 1 && await d.page.locator('[data-testid=suggestions], [data-testid=tests], [data-testid^=suggestion-]').count() === 0)
-await visit(d.page, '/admin/report')
+// Sent away a moment after the page answers, so wait for it; and whatever the timing, no part of the report is ever sent.
+d.bodies.length = 0
+await visit(d.page, '/admin/report'); await d.page.waitForURL(u => u.pathname === '/admin/today', { timeout: 8000 }).catch(() => {}); await d.page.waitForLoadState('networkidle')
 ok('Front desk is sent away from the report', d.page.url().includes('/admin/today'))
+const reportBits = o.bodies.filter(x => /\/admin\/report/.test(x.u)).some(x => /report-takings/.test(x.t)), deskBits = d.bodies.some(x => /report-takings/.test(x.t))
+ok('…and none of the report is sent to them (it is to the owner)', reportBits && !deskBits, `owner ${reportBits}, desk ${deskBits}`)
 const deskTry = await d.page.evaluate(async () => (await fetch('/api/admin/price-tests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: 'auckland-takapuna', key: 'x' }) })).status)
 ok('Front desk cannot start a price test', deskTry === 403)
 ok('Front desk menu: Ideas (to suggest), never the report', await d.page.locator('a[href="/admin/suggestions"]').count() > 0 && await d.page.locator('a[href="/admin/report"]').count() === 0)

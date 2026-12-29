@@ -70,8 +70,10 @@ try {
   sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id, notes) values ('${ben.id}', '${c1}', current_date - 3, '10:00', '11:30', 90, 'confirmed', 77, 'card', 'pi_bb', 'ball-boy-test')`)
   const g = sql(`select id from bookings where notes = 'ball-boy-test'`); r = await tell('ben', { kind: 'money', what: 'charged', bookingId: g, body: 'Did I pay twice?' })
   const [fd, fo] = [await look('desk', r.id), await look('owner', r.id)]
+  // Everything the manager is sent, less ids and times: those are random and can have a 77 in them.
+  const plain = x => JSON.stringify(x).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, 'id').replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-][\d:]+)?/g, 'time').replace(/"[a-z_]*at":\d{10,13}/gi, 'time')
   ok('Ben’s money question comes with the facts', /one card payment/.test(fo.job.facts.join()) && /77/.test(fo.job.facts.join()), JSON.stringify(fo.job?.facts))
-  ok('…the manager sees them without the amount', /one card payment/.test(fd.job.facts.join()) && !/77/.test(JSON.stringify(fd)))
+  ok('…the manager sees them without the amount', /one card payment/.test(fd.job.facts.join()) && !/77/.test(plain(fd)), plain(fd).slice(0, 600))
   ok('Nobody can ask about someone else’s game, or a court at another club', (await tell('cara', { kind: 'money', what: 'refund', bookingId: g, body: 'hello' })).status === 400 && (await tell('cara', { kind: 'fix', what: 'net', courtId: other })).status === 400)
   ok('An unknown club is refused', (await tell('cara', { venueSlug: 'nope', kind: 'idea', body: 'hello' })).status === 400)
 

@@ -3,13 +3,12 @@
 // their points. Rank by points or by games played. Levels come from games played (lib/levels.ts).
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { tint } from '@/lib/avatar-tint'
 import Avatar from '@/components/ui/Avatar'
 import { LEVELS, levelFor } from '@/lib/levels'
 import Sheet from '@/components/ui/Sheet'
 import PageHero from '@/components/ui/PageHero'
 
-const AVATAR = ['#1F5FB5', '#7c4dd6', '#0f9d8a', '#e0773a', '#c2417a', '#3a8f3a', '#b8860b']
-const tint = (id: string) => AVATAR[Array.from(id).reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR.length]
 const levelVar = (name: string) => `var(--level-${name.toLowerCase()})`
 const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 

@@ -26,7 +26,7 @@ check('first win comes from confirmed matches', () => {
 })
 check('early bird: 5 games starting before 8am', () => {
   const g = [0, 1, 2, 3].map(n => game(n, { start: '07:00' }))
-  assert.equal(get(g, 'early').earnedOn, null); assert.match(get(g, 'early').progress, /4 so far/)
+  assert.equal(get(g, 'early').earnedOn, null); assert.match(get(g, 'early').progress, /4 of 5/)
   assert.equal(get([...g, game(5, { start: '08:00' })], 'early').earnedOn, null)
   assert.equal(get([...g, game(6, { start: '06:30' })], 'early').earnedOn, day(6))
 })

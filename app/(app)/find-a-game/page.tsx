@@ -1,12 +1,10 @@
 ﻿import { keepClubAccountsOut } from '@/lib/club-guard'
 import { createServerClient } from '@/lib/supabase-server'
 import FindGameList from '@/components/matches/FindGameList'
-import SidePanelLayout, { PanelCard } from '@/components/ui/SidePanelLayout'
-import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
 import OpenPlayAlerts from '@/components/matches/OpenPlayAlerts'
 import { loadMatchCounts } from '@/lib/matchmaking-server'
-import FindMeCard from '@/components/findgame/FindMeCard'
+import PlayHero from '@/components/findgame/PlayHero'
 import { viewMine, type MineView } from '@/lib/find-game-server'
 
 export const metadata = { title: 'Play' }
@@ -28,7 +26,7 @@ export default async function FindGamePage() {
     .select(`
       *,
       courts(name, type),
-      open_match_players(id, player_id, status, profiles!player_id(id, full_name, nickname, skill_rating, skill_level))
+      open_match_players(id, player_id, status, profiles!player_id(id, full_name, nickname, skill_rating, skill_level, avatar_url))
     `)
     .eq('visibility', 'public')
     .in('status', ['open', 'full'])
@@ -62,62 +60,15 @@ export default async function FindGamePage() {
 
   return (
     <div>
-      {/* Layout A: one page called Play, with two clear sections, each with its own heading. */}
-      <div className="mb-6" style={{ userSelect: 'none' }}>
-        <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Play</h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Let us find you a game, or join one that&apos;s already open</p>
-      </div>
-      <section aria-labelledby="fmg-heading" className="mb-8">
-        <SectionHead id="fmg-heading" title="Find me a game" line="Matched to your level, with the court booked for you" />
-        <FindMeCard mine={mine} />
-      </section>
-      <SectionHead id="open-heading" title="Open play" line="Games with a spot left, soonest first"
-        count={(matches ?? []).length} />
-      <SidePanelLayout anchor="[data-testid=your-level], [data-testid=open-game], [data-testid=open-play-empty]" panel={<>
-        <PanelCard title="How open play works" testId="open-play-how">
-          <ol className="text-[13.5px] leading-relaxed list-decimal pl-4 space-y-1" style={{ color: 'var(--text-muted)' }}>
-            <li>Pick a game at your level and tap Join.</li>
-            <li>Pay your share. The court is already booked.</li>
-            <li>Turn up and play. Scores count towards your rating.</li>
-          </ol>
-        </PanelCard>
-        {/* With no games listed, the list itself says "Start an open game", so the panel doesn't repeat the button. */}
-        {(matches ?? []).length > 0 && (
-          <PanelCard title="Start your own">
-            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Book a court with Open play on. Players at your level can fill the empty spots.</p>
-            <Link href="/book?open=1" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Start an open game</Link>
-          </PanelCard>
-        )}
-        {session && (
-          <PanelCard title="Rather join than organise?" testId="open-play-alerts-card">
-            <OpenPlayAlerts initial={alerts.on} ready={alerts.ready} />
-          </PanelCard>
-        )}
-      </>}>
-        <FindGameList
-          matches={matches ?? []}
-          currentUserId={session?.user?.id ?? ''}
-          viewerRating={viewerRating}
-          homeVenueSlug={me?.home_venue_slug ?? null}
-          matchCounts={matchCounts}
-        />
-      </SidePanelLayout>
-    </div>
-  )
-}
-
-function SectionHead({ id, title, line, count }: { id: string; title: string; line: string; count?: number }) {
-  return (
-    <div className="flex items-end justify-between gap-3 mb-3" data-testid={`section-${id}`}>
-      <div className="min-w-0">
-        <h2 id={id} className="text-[19px] font-black leading-tight flex items-center gap-2" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-          {title}
-          {count !== undefined && count > 0 && (
-            <span className="text-[11.5px] font-black rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{count}</span>
-          )}
-        </h2>
-        <p className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{line}</p>
-      </div>
+      <PlayHero mine={mine} rating={viewerRating} matches={matchCounts && session ? (matchCounts[session.user.id] ?? 0) : null} />
+      <FindGameList
+        matches={matches ?? []}
+        currentUserId={session?.user?.id ?? ''}
+        viewerRating={viewerRating}
+        homeVenueSlug={me?.home_venue_slug ?? null}
+        matchCounts={matchCounts}
+      />
+      {session && <div className="mt-5"><OpenPlayAlerts initial={alerts.on} ready={alerts.ready} /></div>}
     </div>
   )
 }

@@ -638,3 +638,9 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .date-day { background: var(--bg-raised); border: 1px solid var(--border); color: var(--text-primary); transition: border-color .12s, transform .12s; }
 @media (hover: hover) { .date-day:hover { border-color: var(--brand-primary); transform: translateY(-1px); } }
 .date-day:active { transform: scale(.96); }
+/* My bookings: the game just picked on the month is lit for a moment. */
+.lit-game { border-radius: 22px; box-shadow: 0 0 0 3px var(--lime); transition: box-shadow .3s; }
+
+/* Your details on a profile: a line between the rows, whichever of them are showing. */
+.detail-row + .detail-row { border-top: 1px solid var(--border); }
+@media (max-width: 639px) { .loose-card { background: none !important; border: 0 !important; box-shadow: none !important; } }

@@ -9,7 +9,7 @@ import { isManagerRole } from '@/lib/view-mode'
 import { badgesFor } from '@/lib/badges'
 import { levelFor } from '@/lib/levels'
 import { playerGameList } from '@/lib/games-played-server'
-import { formatDate, formatDateWithYear } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import NicknameEditor from '@/components/players/NicknameEditor'
@@ -21,7 +21,10 @@ import { getVenue } from '@/lib/venues'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { lastResults, usualPattern, winRate as rateOf, wonMatch } from '@/lib/player-page'
 import { isClubLive } from '@/lib/live-clubs'
-import { Hero, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
+import { SectionLabel, cardStyle } from '@/components/ui/BoardBits'
+import { HERO_BG, LIME } from '@/components/ui/PageHero'
+import DetailRow from '@/components/players/DetailRow'
+import { levelNumber } from '@/lib/matchmaking'
 
 export const metadata = { title: 'Player' }
 
@@ -131,188 +134,162 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
   }
   const regularsList = Object.values(partners).sort((a, b) => b.together - a.together).slice(0, 5)
 
-  const ringSize = 76, ringW = 9, r = ringSize / 2 - ringW / 2 - 2, L = 2 * Math.PI * r
   const card = 'rounded-[20px]'
+  const shown = player.nickname ?? player.full_name ?? 'Player'
+  const stats: [string, string][] = [[player.skill_rating != null ? levelNumber(Number(player.skill_rating)) : '–', 'level'], [String(player.ranking_points ?? 0), 'points'], [String(wins), wins === 1 ? 'win' : 'wins'], [hasPlayed ? `${winRate}%` : '–', 'won']]
   return (
-    <div className="w-full space-y-4">
-      <Link href="/players" className="hidden md:inline-flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>
+    <div className="w-full">
+      <Link href="/players" className="hidden md:inline-flex items-center gap-1.5 text-[13px] font-extrabold mb-4" style={{ color: 'var(--brand-primary-text)' }}>
         ‹ Back to players
       </Link>
 
-      <Hero testId="player-hero">
-        <div className="flex items-center gap-4">
+      {/* Like a player card: their picture, name and four numbers. */}
+      <section className="rounded-[24px] p-[18px] sm:p-6 md:grid md:grid-cols-[minmax(0,1fr)_400px] md:gap-7 md:items-center" data-testid="player-hero" style={{ background: HERO_BG, color: '#fff', boxShadow: 'var(--shadow-float)' }}>
+        <div className="flex items-center gap-4 sm:gap-5">
           <span className="shrink-0 flex flex-col items-center">
-            <Avatar name={player.full_name} photoUrl={player.avatar_url} size={66} bg="#fff" fg="#1d3f8d" className="ring-2 ring-white/70" testId="profile-avatar" />
+            <span className="relative inline-flex">
+              <Avatar name={player.full_name} photoUrl={player.avatar_url} size={88} bg="#fff" fg="#1d3f8d" className="ring-4 ring-white/90" testId="profile-avatar" />
+              {isOwnProfile && <PhotoEditor hasPhoto={!!player.avatar_url} />}
+            </span>
             {player.avatar_url && !isOwnProfile && canRemovePhoto && <RemovePlayerPhoto userId={player.id} />}
           </span>
           <div className="min-w-0">
-            <div role="heading" aria-level={1} className="text-[24px] md:text-[28px] font-black leading-tight truncate" style={{ letterSpacing: '-0.02em' }}>{player.nickname ?? player.full_name}</div>
-            {player.nickname && <div className="text-[13px]" style={{ color: '#dbe7ff' }}>{player.full_name}</div>}
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" style={{ background: 'rgba(255,255,255,.16)' }} data-testid="player-level">{skillLabelForRating(player.skill_rating)}</span>
-              <span className="text-[12px] font-black rounded-full px-2.5 py-1 capitalize" style={{ background: '#fff', color: '#0f151c' }} data-testid="player-plan">{tierName}</span>
-              <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" style={{ background: 'rgba(255,255,255,.16)' }} data-testid="player-games">
-                {level && <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-[1px]" style={{ background: level.dot }} />}{level ? `${level.name} · ` : ''}{gamesCount === 0 ? 'New player' : `${gamesCount} ${gamesCount === 1 ? 'game' : 'games'}`}
-              </span>
+            <div className="text-[10.5px] sm:text-[11px] font-black uppercase leading-snug" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }} data-testid="player-sub">
+              {[player.member_number != null ? `Member #${player.member_number}` : null, since2 ? `since ${since2}` : null].filter(Boolean).join(' · ')}
+            </div>
+            <h1 className="font-black uppercase mt-1.5 break-words" style={{ fontSize: `clamp(${shown.length > 16 ? 21 : 26}px, 7.4vw, 40px)`, lineHeight: 1, letterSpacing: '-0.03em', color: '#fff', border: 'none', padding: 0 }}>{shown}<span style={{ color: LIME }}>.</span></h1>
+            {player.nickname && player.nickname !== player.full_name && <div className="text-[13.5px] mt-1" style={{ color: '#d6e4ff' }}>{player.full_name}</div>}
+            <div className="text-[13px] font-bold mt-1.5 leading-snug" style={{ color: '#d6e4ff' }}>
+              <span data-testid="player-games">{level && <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-[1px]" style={{ background: level.dot }} />}{level ? `${level.name} · ` : ''}{gamesCount === 0 ? 'New player' : `${gamesCount} ${gamesCount === 1 ? 'game' : 'games'}`}</span>
+              {' · '}<span data-testid="player-plan">{tierName}</span>
             </div>
           </div>
         </div>
-        <div className="text-[12.5px] mt-3.5" style={{ color: '#dbe7ff' }} data-testid="player-sub">
-          {[home?.name, player.member_number != null ? `Member #${player.member_number}` : null, since2 ? `since ${since2}` : null].filter(Boolean).join(' · ')}
-        </div>
-      </Hero>
-
-      {isOwnProfile && (
-        <div className={`${card} p-4 flex flex-col gap-1`} style={cardStyle}>
-          <SectionLabel className="mb-1">Your profile</SectionLabel>
-          <PhotoEditor hasPhoto={!!player.avatar_url} />
-          <NicknameEditor userId={player.id} currentNickname={player.nickname} />
-          <SkillEditor userId={player.id} currentSkillLevel={player.skill_level} hasPlayed={hasPlayed} />
-          <PasskeySetup />
-          <Link href="/delete-account" className="text-[13px] font-bold mt-2 self-start min-h-[36px] inline-flex items-center" style={{ color: 'var(--text-subtle)' }} data-testid="delete-account-link">Delete my account</Link>
-        </div>
-      )}
-      {player.bio && <p className="text-sm px-1" style={{ color: 'var(--text-muted)' }}>{player.bio}</p>}
-
-      <div className={`${card} p-4 flex items-center gap-4`} style={cardStyle} data-testid="player-stats">
-        <svg width={ringSize} height={ringSize} className="shrink-0" aria-label={`Win rate ${winRate}%`} data-testid="win-ring">
-          <circle cx={ringSize / 2} cy={ringSize / 2} r={r} fill="none" stroke="var(--bg-raised)" strokeWidth={ringW} />
-          {winRate > 0 && <circle cx={ringSize / 2} cy={ringSize / 2} r={r} fill="none" stroke="#34d58a" strokeWidth={ringW} strokeDasharray={`${(L * winRate) / 100} ${L}`} strokeLinecap="round" transform={`rotate(-90 ${ringSize / 2} ${ringSize / 2})`} />}
-          <text x="50%" y="50%" dy="0.35em" textAnchor="middle" fontSize="17" fontWeight="900" fill="var(--text-primary)">{winRate}%</text>
-        </svg>
-        <div className="flex-1 grid grid-cols-3 gap-2">
-          {[
-            { label: 'Points', value: player.ranking_points ?? 0, color: 'var(--label-blue)' },
-            { label: 'Wins', value: wins, color: 'var(--label-blue)' },
-            { label: 'Losses', value: losses, color: 'var(--text-muted)' },
-          ].map(stat => (
-            <div key={stat.label}>
-              <div className="text-[24px] font-black leading-tight" style={{ color: stat.color }}>{stat.value}</div>
-              <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{stat.label}</div>
+        <div className="grid grid-cols-4 gap-2 sm:gap-2.5 mt-4 md:mt-0" data-testid="player-stats">
+          {stats.map(([v, k]) => (
+            <div key={k} className="rounded-[15px] py-3 text-center" style={{ background: 'rgba(255,255,255,.13)' }}>
+              <div className="font-black leading-none" style={{ fontSize: 'clamp(17px, 5.4vw, 25px)' }}>{v}</div>
+              <div className="text-[12px] font-bold mt-1" style={{ color: '#d6e4ff' }}>{k}</div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      <div data-testid="badges">
-        <SectionLabel>Badges · {badges.filter(x => x.earnedOn).length} of {badges.length}</SectionLabel>
-        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
-          {badges.map(bd => (
-            <div key={bd.key} className={`${card} px-2 py-3 text-center`} data-testid={`badge-${bd.key}`} data-earned={bd.earnedOn ? 'yes' : 'no'}
-              style={{ ...cardStyle, ...(bd.earnedOn ? {} : { opacity: 0.45, filter: 'grayscale(1)' }) }} title={bd.earnedOn ? `Earned ${monthYear(bd.earnedOn)}` : bd.progress}>
-              <div className="text-[26px] leading-none" aria-hidden>{bd.icon}</div>
-              <div className="text-[12.5px] font-extrabold mt-1.5 leading-tight" style={{ color: 'var(--text-primary)' }}>{bd.name}</div>
-              <div className="text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{bd.earnedOn ? monthYear(bd.earnedOn) : bd.progress}</div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {!isOwnProfile && <Link href={inviteHref} className="btn-main btn-main-lime mt-4" style={{ borderRadius: 16 }} data-testid="invite-to-game">Invite to a game</Link>}
+      {player.bio && <p className="text-sm px-1 mt-4" style={{ color: 'var(--text-muted)' }}>{player.bio}</p>}
 
-      {form.length > 0 && (
-        <div className={`${card} px-4 py-3 flex items-center gap-2`} style={cardStyle} data-testid="player-form">
-          <span className="flex-1 text-[12px] font-extrabold uppercase" style={{ color: 'var(--text-muted)', letterSpacing: '0.06em' }}>Last {form.length} {form.length === 1 ? 'game' : 'games'}</span>
-          {form.map((x, i) => (
-            <span key={i} className="inline-flex items-center justify-center rounded-lg text-[12px] font-black" style={{ width: 26, height: 26, ...(x === 'W' ? { background: 'var(--brand-green-muted)', color: 'var(--go-text)' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)' }) }}>{x}</span>
-          ))}
-        </div>
-      )}
-
-      {matches.length > 0 && (
-        <div data-testid="recent-matches">
-          <SectionLabel>Recent matches</SectionLabel>
-          <div className={`${card} px-5 py-1`} style={cardStyle}>
-            {matches.slice(0, 6).map((m, i) => {
-              const won = wonMatch(m, params.id)
-              const t1 = [m.team1_player1?.id, m.team1_player2?.id].includes(params.id)
-              const partners = (t1 ? [m.team1_player1, m.team1_player2] : [m.team2_player1, m.team2_player2]).filter((p: any) => p?.id && p.id !== params.id)
-              const opponents = (t1 ? [m.team2_player1, m.team2_player2] : [m.team1_player1, m.team1_player2]).filter(Boolean)
-              const nm = (p: any) => p?.nickname ?? p?.full_name ?? '?'
-              return (
-                <div key={m.id} className="flex items-center gap-3 py-2.5" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
-                  <span className="shrink-0 inline-flex items-center justify-center rounded-[11px] font-black" style={{ width: 34, height: 34, ...(won ? { background: 'var(--brand-green-muted)', color: 'var(--go-text)' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)' }) }}>{won === null ? '–' : won ? 'W' : 'L'}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[14.5px] font-black truncate">{m.score || (won ? 'Won' : 'Lost')}</div>
-                    <div className="text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>
-                      {partners.length > 0 ? `with ${partners.map(nm).join(' & ')} ` : ''}vs {opponents.map(nm).join(' & ')}
-                    </div>
+      <div className="mt-5 grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-5 items-start">
+        <div className="space-y-5 min-w-0">
+          <div data-testid="badges">
+            <SectionLabel>Badges · {badges.filter(x => x.earnedOn).length} of {badges.length}</SectionLabel>
+            <div className={`${card} grid grid-cols-3 gap-x-2 gap-y-5 px-2 sm:px-4 py-5`} style={cardStyle}>
+              {badges.map(bd => (
+                <div key={bd.key} className="text-center min-w-0" data-testid={`badge-${bd.key}`} data-earned={bd.earnedOn ? 'yes' : 'no'}>
+                  <div className="mx-auto grid place-items-center rounded-full" style={{ width: 74, height: 74, background: `conic-gradient(var(--lime-text) ${bd.earnedOn ? 100 : Math.round(bd.at * 100)}%, var(--border) 0)` }}>
+                    <span className="grid place-items-center rounded-full" style={{ width: 62, height: 62, ...(bd.earnedOn ? { background: 'linear-gradient(160deg, #3a73dc, #1d3f8d)', color: LIME } : { background: 'var(--bg-surface)', color: 'var(--text-subtle)' }) }}><Glyph name={bd.icon} size={27} /></span>
                   </div>
-                  <div className="text-[12px] shrink-0" style={{ color: 'var(--text-muted)' }}>{m.played_at ? formatDate(m.played_at) : ''}</div>
+                  <div className="text-[13px] font-black mt-2 leading-tight" style={{ color: 'var(--text-primary)' }}>{bd.name}</div>
+                  <div className="text-[12px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{bd.earnedOn ? monthYear(bd.earnedOn) : bd.progress}</div>
                 </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {(usual.when || usual.court || ladders.length > 0) && (
-        <div data-testid="usually-plays">
-          <SectionLabel>Usually plays</SectionLabel>
-          <div className="flex flex-wrap gap-2">
-            {usual.when && <span className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-when"><span className="inline-flex items-center gap-1.5"><CalendarIcon size={13} />{usual.when}</span></span>}
-            {usual.court && <span className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-court"><Glyph name="racket" /> {usual.court}</span>}
-            {ladders.map(l => (
-              <Link key={l.id} href={`/ladders/${l.id}`} className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-ladder"><span className="inline-flex items-center gap-1.5"><TrophyIcon size={13} />{l.name} · #{l.position}</span></Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {!isOwnProfile && (
-        <Link href={inviteHref} className="btn-main btn-main-lime" style={{ borderRadius: 16 }} data-testid="invite-to-game">Invite to a game</Link>
-      )}
-
-      {regularsList.length > 0 && (
-        <div>
-          <SectionLabel>{isOwnProfile ? 'Your regulars' : 'Plays most with'}</SectionLabel>
-          <div className={`${card} px-5 py-1`} style={cardStyle}>
-            {regularsList.map((p, i) => {
-              const winPct = Math.round((p.winsTogether / p.together) * 100)
-              return (
-                <Link key={p.id} href={`/players/${p.id}`} className="flex items-center gap-3 py-2.5" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
-                  <span className="flex-1 text-[14px] font-bold">{p.name}</span>
-                  <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{p.together} together</span>
-                  <span className="text-[12px] font-extrabold px-2 py-0.5 rounded-full" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{winPct}% won</span>
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {h2hList.length > 0 && (
-        <div>
-          <SectionLabel>Head to head</SectionLabel>
-          <div className={`${card} px-5 py-1`} style={cardStyle}>
-            {h2hList.map((opp, i) => {
-              const total = opp.wins + opp.losses
-              const pct = Math.round((opp.wins / total) * 100)
-              return (
-                <Link key={opp.id} href={`/players/${opp.id}`} className="flex items-center gap-3 py-2.5" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
-                  <span className="flex-1 text-[14px] font-bold">{opp.name}</span>
-                  <span className="text-[12px] font-extrabold" style={{ color: 'var(--go-text)' }}>{opp.wins} won</span>
-                  <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{opp.losses} lost</span>
-                  <span className="w-16 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-raised)' }}><span className="block h-full rounded-full" style={{ width: pct + '%', background: '#34d58a' }} /></span>
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      <div>
-        <SectionLabel>Player details</SectionLabel>
-        <div className={`${card} px-5 py-1`} style={cardStyle}>
-          {[
-            ['Member number', player.member_number != null ? `#${player.member_number}` : '—'],
-            ['Skill level', skillLabelForRating(player.skill_rating)],
-            ['Favourite court', player.favourite_court ?? usual.court ?? '—'],
-            ['Member since', player.created_at ? formatDateWithYear(player.created_at) : '—'],
-          ].map(([label, value], i) => (
-            <div key={label} className="flex justify-between py-2.5 text-[14px]" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
-              <span style={{ color: 'var(--text-muted)' }}>{label}</span>
-              <span style={{ color: 'var(--text-primary)' }}>{value}</span>
+              ))}
             </div>
-          ))}
+          </div>
+          {matches.length > 0 && (
+            <div data-testid="recent-matches">
+              <SectionLabel>Recent matches</SectionLabel>
+              <div className={`${card} px-5 py-1`} style={cardStyle}>
+                {matches.slice(0, 6).map((m, i) => {
+                  const won = wonMatch(m, params.id)
+                  const t1 = [m.team1_player1?.id, m.team1_player2?.id].includes(params.id)
+                  const partners = (t1 ? [m.team1_player1, m.team1_player2] : [m.team2_player1, m.team2_player2]).filter((p: any) => p?.id && p.id !== params.id)
+                  const opponents = (t1 ? [m.team2_player1, m.team2_player2] : [m.team1_player1, m.team1_player2]).filter(Boolean)
+                  const nm = (p: any) => p?.nickname ?? p?.full_name ?? '?'
+                  return (
+                    <div key={m.id} className="flex items-center gap-3 py-2.5" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
+                      <span className="shrink-0 inline-flex items-center justify-center rounded-[11px] font-black" style={{ width: 34, height: 34, ...(won ? { background: 'var(--brand-green-muted)', color: 'var(--go-text)' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)' }) }}>{won === null ? '–' : won ? 'W' : 'L'}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[14.5px] font-black truncate">{m.score || (won ? 'Won' : 'Lost')}</div>
+                        <div className="text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>
+                          {partners.length > 0 ? `with ${partners.map(nm).join(' & ')} ` : ''}vs {opponents.map(nm).join(' & ')}
+                        </div>
+                      </div>
+                      <div className="text-[12px] shrink-0" style={{ color: 'var(--text-muted)' }}>{m.played_at ? formatDate(m.played_at) : ''}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="space-y-5 min-w-0">
+          {isOwnProfile && (
+            <div data-testid="your-details">
+              <SectionLabel>Your details</SectionLabel>
+              <div className={`${card} px-4 py-1`} style={cardStyle}>
+                <NicknameEditor userId={player.id} currentNickname={player.nickname} />
+                <SkillEditor userId={player.id} currentSkillLevel={player.skill_level} hasPlayed={hasPlayed} level={skillLabelForRating(player.skill_rating)} />
+                {home && <DetailRow icon="house" name="Home club" value={home.name} />}
+                <PasskeySetup />
+              </div>
+            </div>
+          )}
+          {form.length > 1 && (
+            <div className={`${card} px-4 py-3 flex items-center gap-2`} style={cardStyle} data-testid="player-form">
+              <span className="flex-1 text-[12px] font-extrabold uppercase" style={{ color: 'var(--text-muted)', letterSpacing: '0.06em' }}>Last {form.length} {form.length === 1 ? 'game' : 'games'}</span>
+              {form.map((x, i) => (
+                <span key={i} className="inline-flex items-center justify-center rounded-lg text-[12px] font-black" style={{ width: 26, height: 26, ...(x === 'W' ? { background: 'var(--brand-green-muted)', color: 'var(--go-text)' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)' }) }}>{x}</span>
+              ))}
+            </div>
+          )}
+          {(usual.when || usual.court || ladders.length > 0) && (
+            <div data-testid="usually-plays">
+              <SectionLabel>Usually plays</SectionLabel>
+              <div className="flex flex-wrap gap-2">
+                {usual.when && <span className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-when"><span className="inline-flex items-center gap-1.5"><CalendarIcon size={13} />{usual.when}</span></span>}
+                {usual.court && <span className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-court"><Glyph name="racket" /> {usual.court}</span>}
+                {ladders.map(l => (
+                  <Link key={l.id} href={`/ladders/${l.id}`} className="text-[13px] font-extrabold rounded-full px-3 py-1.5" style={{ background: 'var(--bg-raised)' }} data-testid="usual-ladder"><span className="inline-flex items-center gap-1.5"><TrophyIcon size={13} />{l.name} · #{l.position}</span></Link>
+                ))}
+              </div>
+            </div>
+          )}
+          {regularsList.length > 0 && (
+            <div>
+              <SectionLabel>{isOwnProfile ? 'Your regulars' : 'Plays most with'}</SectionLabel>
+              <div className={`${card} px-5 py-1`} style={cardStyle}>
+                {regularsList.map((p, i) => {
+                  const winPct = Math.round((p.winsTogether / p.together) * 100)
+                  return (
+                    <Link key={p.id} href={`/players/${p.id}`} className="flex items-center gap-3 py-2.5" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
+                      <span className="flex-1 text-[14px] font-bold">{p.name}</span>
+                      <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{p.together} together</span>
+                      <span className="text-[12px] font-extrabold px-2 py-0.5 rounded-full" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{winPct}% won</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+          {h2hList.length > 0 && (
+            <div>
+              <SectionLabel>Head to head</SectionLabel>
+              <div className={`${card} px-5 py-1`} style={cardStyle}>
+                {h2hList.map((opp, i) => {
+                  const total = opp.wins + opp.losses
+                  const pct = Math.round((opp.wins / total) * 100)
+                  return (
+                    <Link key={opp.id} href={`/players/${opp.id}`} className="flex items-center gap-3 py-2.5" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
+                      <span className="flex-1 text-[14px] font-bold">{opp.name}</span>
+                      <span className="text-[12px] font-extrabold" style={{ color: 'var(--go-text)' }}>{opp.wins} won</span>
+                      <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{opp.losses} lost</span>
+                      <span className="w-16 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-raised)' }}><span className="block h-full rounded-full" style={{ width: pct + '%', background: '#34d58a' }} /></span>
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+          {isOwnProfile && <div className="text-center"><Link href="/delete-account" className="text-[13px] font-bold min-h-[44px] inline-flex items-center px-3" style={{ color: 'var(--text-muted)' }} data-testid="delete-account-link">Delete my account</Link></div>}
         </div>
       </div>
     </div>
