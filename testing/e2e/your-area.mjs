@@ -22,7 +22,7 @@ try {
   await s.fill('#signup-name', 'Ari Area'); await s.fill('#signup-email', em); await s.fill('#signup-mobile', '021 555 0199'); await s.fill('#signup-password', 'pw12345678')
   await s.click('button[type=submit]'); await s.waitForURL(/onboarding|login/, { timeout: 20000 })
   if (/login/.test(s.url())) { await s.fill('#login-email', em); await s.fill('input[type=password]', 'pw12345678'); await s.click('button[type=submit]'); await s.waitForURL(/onboarding/, { timeout: 20000 }) }
-  for (let k = 0; k < 6 && !(await s.locator('text=WHERE DO').count()); k++) {
+  for (let k = 0; k < 6 && !(await s.locator('text=Where do').count()); k++) {
     if (await s.locator('[data-testid=onboarding-photo-skip]').count()) { await s.click('[data-testid=onboarding-photo-skip]'); await s.waitForTimeout(500); continue }
     const lvl = s.locator('button:has-text("Intermediate")').first(); if (await lvl.count()) await lvl.click()
     await s.click('[data-testid=onboarding-next]').catch(() => {}); await s.waitForTimeout(500)

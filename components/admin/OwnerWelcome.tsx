@@ -54,7 +54,7 @@ export default function OwnerWelcome({ venue, initialRunBy, bankOn, bankDone, ma
       <div className="flex gap-1.5 mt-2 mb-5" aria-hidden>{steps.map((s, i) => <i key={s} className="h-[5px] flex-1 rounded-full" style={{ background: i <= at ? 'var(--brand-primary)' : 'var(--bg-raised)' }} />)}</div>
 
       {step === 'who' && <>
-        <h1 className="text-[26px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>Who runs the club day to day?</h1>
+        <h1 className="page-title is-question">Who runs the club day to day?</h1>
         <p className="text-[14.5px] mt-2 mb-5" style={MUTED}>We&apos;ll set up your menu to match. You can change this any time.</p>
         <div role="radiogroup" aria-label="Who runs the club" className="flex flex-col gap-3">
           {RUN_BY.map(r => (
@@ -70,7 +70,7 @@ export default function OwnerWelcome({ venue, initialRunBy, bankOn, bankDone, ma
       </>}
 
       {step === 'manager' && <>
-        <h1 className="text-[26px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>Invite your manager</h1>
+        <h1 className="page-title">Invite your manager</h1>
         <p className="text-[14.5px] mt-2 mb-5" style={MUTED}>They&apos;ll get a link and do the setting up. You don&apos;t need to touch courts, hours or prices.</p>
         {!invited ? <>
           <label className="label" htmlFor="welcome-email">Their email</label>
@@ -88,7 +88,7 @@ export default function OwnerWelcome({ venue, initialRunBy, bankOn, bankDone, ma
       </>}
 
       {step === 'bank' && <>
-        <h1 className="text-[26px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>Connect your bank</h1>
+        <h1 className="page-title">Connect your bank</h1>
         <p className="text-[14.5px] mt-2 mb-5" style={MUTED}>Players pay by card and Stripe pays the money into your bank every few days. It takes about 5 minutes, and only you can do it.</p>
         <Link href={`/admin/setup?venue=${encodeURIComponent(venue.slug)}#payouts`} className="btn-main btn-main-lime" data-testid="welcome-bank">Connect with Stripe</Link>
         <button type="button" onClick={finish} className="btn-main btn-main-quiet mt-2.5" data-testid="welcome-finish">I&apos;ll do it later</button>

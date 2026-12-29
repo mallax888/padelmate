@@ -31,7 +31,7 @@ export default async function FeesPage({ searchParams }: { searchParams?: { venu
 
   return (
     <div className="w-full" data-testid="fee-statement">
-      <h1 className="text-2xl font-semibold">Fee statement</h1>
+      <h1 className="page-title">Fee statement</h1>
       <p className="text-sm mt-1 mb-4" style={MUTED}>Every card payment to {getVenue(slug).name}, what PadelTech took, and what reached you.</p>
       {clubs.length > 1 && <ClubPicker choices={clubs} current={slug} hrefPrefix={`/admin/fees?month=${month}&venue=`} />}
       <div className="flex gap-2 flex-wrap mb-4" data-testid="statement-months">

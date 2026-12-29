@@ -157,7 +157,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
             <div className="text-[10.5px] sm:text-[11px] font-black uppercase leading-snug" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }} data-testid="player-sub">
               {[player.member_number != null ? `Member #${player.member_number}` : null, since2 ? `since ${since2}` : null].filter(Boolean).join(' · ')}
             </div>
-            <h1 className="font-black uppercase mt-1.5 break-words" style={{ fontSize: `clamp(${shown.length > 16 ? 21 : 26}px, 7.4vw, 40px)`, lineHeight: 1, letterSpacing: '-0.03em', color: '#fff', border: 'none', padding: 0 }}>{shown}<span style={{ color: LIME }}>.</span></h1>
+            <h1 className="font-bold mt-1.5 break-words" style={{ fontSize: `clamp(${shown.length > 16 ? 21 : 26}px, 7.4vw, 40px)`, lineHeight: 1.06, letterSpacing: '-0.025em', color: '#fff', border: 'none', padding: 0 }}>{shown}<span style={{ color: LIME }}>.</span></h1>
             {player.nickname && player.nickname !== player.full_name && <div className="text-[13.5px] mt-1" style={{ color: '#d6e4ff' }}>{player.full_name}</div>}
             <div className="text-[13px] font-bold mt-1.5 leading-snug" style={{ color: '#d6e4ff' }}>
               <span data-testid="player-games">{level && <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-[1px]" style={{ background: level.dot }} />}{level ? `${level.name} · ` : ''}{gamesCount === 0 ? 'New player' : `${gamesCount} ${gamesCount === 1 ? 'game' : 'games'}`}</span>

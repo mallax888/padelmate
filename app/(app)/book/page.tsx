@@ -135,7 +135,7 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
   return (
     <div>
       <BookingFlow
-        header={<div className="mb-6"><h1 className="text-2xl font-semibold">Book a court</h1><p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Select a date, court and time to make your booking</p></div>}
+        header={<div className="mb-6"><h1 className="page-title">Book a court</h1><p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Select a date, court and time to make your booking</p></div>}
         liveSlugs={liveSlugs} soonSlugs={soonSlugs} myClubWaits={clubWaits} courts={courts ?? []} profile={profile!} userId={userId} recentPlayers={recentPlayers} venueSettings={venueSettings} rules={rules}
         waits={waits} waitlistOn={!waitRes.error} waitPrefill={waitPrefill}
         regularsOn={regularsOn} prepayOn={prepayOn} regularRules={regularRules} offers={offers} offerPrefill={offerPrefill} area={areaFromRequest((profile as any)?.home_venue_slug)} plans={plans} priceTests={priceTests} clubIdeas={clubIdeas} initialBusy={initialBusy} todayStr={venueClock(((profile as any)?.home_venue_slug ?? 'auckland-takapuna') as string, Date.now()).date} />

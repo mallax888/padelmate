@@ -70,7 +70,7 @@ export default async function PlatformPage() {
 
   return (
     <div className="w-full">
-      <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Clubs and fees</h1>
+      <h1 className="page-title">Clubs and fees</h1>
       <p className="text-sm mt-1 mb-6" style={{ color: 'var(--text-muted)' }}>Live clubs can be booked. Coming soon clubs show to players with &ldquo;Tell me when it opens&rdquo;. Off clubs are hidden.</p>
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
         <ClubsLive clubs={liveClubs} ready={!liveError} soonReady={!soonProbe.error} />

@@ -25,7 +25,7 @@ export default async function ImportPage({ searchParams }: { searchParams?: { ve
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Import players</h1>
+        <h1 className="page-title">Import players</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Bring your existing players across, then invite them to book on PadelTech</p>
       </div>
       {available ? (

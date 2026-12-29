@@ -50,7 +50,7 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
 
   return (
     <div className="w-full" data-testid="starter-pack">
-      <h1 className="text-2xl font-semibold">Your starter pack</h1>
+      <h1 className="page-title">Your starter pack</h1>
       <p className="text-sm mt-1 mb-4" style={MUTED}>Everything to launch {venue.name}, ready-made with your club&apos;s name and booking link.</p>
       {clubs.length > 1 && <ClubPicker choices={clubs} current={venue.slug} hrefPrefix="/admin/starter?venue=" />}
 

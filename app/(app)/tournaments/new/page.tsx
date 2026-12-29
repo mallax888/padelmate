@@ -35,7 +35,7 @@ export default async function NewTournamentPage({ searchParams }: { searchParams
   return (
     <div>
       <div className={`mb-6 ${FLOW_FRAME}`}>
-        <h1 className="text-2xl font-semibold">New tournament</h1>
+        <h1 className="page-title">New tournament</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Plan the day, pick a format, add your players</p>
       </div>
       <NewTournamentForm players={players ?? []} venueSlugs={venueSlugs} defaultVenue={myClub} defaultDate={defaultDate} formatsReady={ready} initialFormat={typeof searchParams?.format === 'string' ? searchParams.format : undefined} />

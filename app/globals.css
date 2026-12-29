@@ -189,11 +189,11 @@
     font-family: var(--font-display), 'Inter', system-ui, sans-serif;
     @apply font-semibold tracking-tight select-none;
   }
-  h1 {
-    border-left: 3px solid var(--brand-primary);
-    padding-left: 12px;
-  }
 }
+/* Every page's name: normal letters, bold, with a lime full stop. (A name that is already a question has no stop.) */
+.page-title { font-size: clamp(25px, 7.2vw, 38px); font-weight: 700; line-height: 1.08; letter-spacing: -0.025em; color: var(--text-primary); overflow-wrap: break-word; }
+.page-title + p { margin-top: 7px; }
+.page-title:not(.is-question)::after { content: '.'; color: var(--lime-text); }
 
 @layer components {
   /* Every money amount in the app looks the same: the body font at its heaviest, numbers lined up. */

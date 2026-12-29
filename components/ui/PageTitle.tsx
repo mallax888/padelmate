@@ -4,7 +4,7 @@
 export default function PageTitle({ children, sub, className = 'mb-5' }: { children: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
     <div className={className} data-testid="page-title">
-      <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>{children}</h1>
+      <h1 className="page-title">{children}</h1>
       {sub && <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{sub}</p>}
     </div>
   )
