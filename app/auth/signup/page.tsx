@@ -84,10 +84,8 @@ export default function SignupPage() {
     <AuthShell centered title="Create your free account" subtitle="30 seconds, then you're booking." club={club}
       heading={
         <div className="mt-8 md:mt-2 mb-6" data-testid="signup-hero">
-          <h1 className="font-black leading-[0.9] text-[52px] md:text-[56px]" style={{ border: 0, padding: 0, letterSpacing: '-0.045em', color: 'var(--text-primary)' }}>
-            JOIN THE<br />CLUB<span style={{ color: 'var(--lime)' }}>.</span>
-          </h1>
-          <p className="text-[16px] mt-4" style={{ color: 'var(--text-muted)' }}>Free for players. 30 seconds, then you&apos;re booking.</p>
+          <h1 className="page-title" style={{ fontSize: 'clamp(34px, 10vw, 46px)' }}>Join the club</h1>
+          <p className="text-[16px]" style={{ color: 'var(--text-muted)' }}>Free for players. 30 seconds, then you&apos;re booking.</p>
         </div>
       }
       footer={<>

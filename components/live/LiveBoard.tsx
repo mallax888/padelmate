@@ -13,7 +13,7 @@ function Move({ m }: { m: number }) {
   return <span className="w-7 text-right font-extrabold text-[11px]" style={{ color: m > 0 ? '#22b06c' : '#e5484d' }} aria-label={m > 0 ? `up ${m}` : `down ${-m}`}>{m > 0 ? '▲' : '▼'}{Math.abs(m)}</span>
 }
 
-const MEDAL = ['#f5c542', '#c9d3e0', '#e0965a']
+const MEDAL = ['#f5d033', '#c9d3e0', '#e0965a']
 function Row({ r, me, leader }: { r: LRow; me: boolean; leader?: number }) {
   // L2 · a card per player: gold, silver and bronze for the top three, how far behind first, your card in lime.
   const medal = r.rank <= 3 ? MEDAL[r.rank - 1] : null

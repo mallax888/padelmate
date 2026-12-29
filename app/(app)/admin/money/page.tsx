@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { hireTakings } from '@/lib/hire-server'
+import { entryTakings } from '@/lib/entry-takings'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { pickAdminClub } from '@/lib/admin-club-server'
@@ -104,6 +105,9 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
   }
 
   const hire = owner ? await hireTakings(admin, slug, rangesFor(period, today).range.from, today).catch(() => null) : null
+  // Tournament and league entries, by the day they were paid (the same sum Numbers uses).
+  const paidEntries = owner ? (await entryTakings(admin, slug, rangesFor(period, today).range.from)).filter(e => e.date <= today) : []
+  const entries = { count: paidEntries.length, amount: Math.round(paidEntries.reduce((t, e) => t + e.amount, 0) * 100) / 100 }
   const tab = computeMoneyTab({ period, today, bookings, openPlay, viaLink, capacity, monthlyCosts: owner ? (costs?.[slug]?.monthly ?? null) : null })
   const owed = summariseUnpaidShares(mapUnpaidShares(unpaidRes.data), slug, nowMs)
   const playerPath = searchParams?.player && PLAYER_PAGES[searchParams.player] ? searchParams.player : null
@@ -114,7 +118,7 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
       <MoneyTab
         owner={owner} clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab} periods={periods}
         owed={{ count: owed.count, total: owed.total, lines: owed.rows.slice(0, 8).map(r => ({ id: r.id, who: r.playerName, court: r.courtName, date: r.date, time: r.startTime, amount: r.amount })) }}
-        hire={hire} idea={idea} mode={mode} modes={modesFor(caller.role, splitOn())} today={today}
+        hire={hire} entries={entries} idea={idea} mode={mode} modes={modesFor(caller.role, splitOn())} today={today}
         hello={{ greeting: greetingFor(venueClock(slug, nowMs).hour), name: (caller.name ?? '').split(' ')[0] || null,
           date: new Intl.DateTimeFormat('en-NZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(today + 'T12:00:00Z')) }}
         start={startPlan && !startPlan.allDone ? <OwnerStartCard plan={startPlan} links={{

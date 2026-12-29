@@ -1,4 +1,5 @@
 'use client'
+import Glyph from '@/components/ui/Glyph'
 import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -51,7 +52,7 @@ export default function OwnerWelcome({ venue, initialRunBy, bankOn, bankDone, ma
   return (
     <div className="w-full max-w-[520px] mx-auto" data-testid="owner-welcome" data-step={step}>
       <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Set up {venue.name} · {at + 1} of {steps.length}</div>
-      <div className="flex gap-1.5 mt-2 mb-5" aria-hidden>{steps.map((s, i) => <i key={s} className="h-[5px] flex-1 rounded-full" style={{ background: i <= at ? 'var(--brand-primary)' : 'var(--bg-raised)' }} />)}</div>
+      <div className="flex gap-1.5 mt-2 mb-5" aria-hidden>{steps.map((s, i) => <i key={s} className="h-[5px] flex-1 rounded-full" style={{ background: i <= at ? 'var(--lime)' : 'var(--bg-raised)' }} />)}</div>
 
       {step === 'who' && <>
         <h1 className="page-title is-question">Who runs the club day to day?</h1>
@@ -59,10 +60,10 @@ export default function OwnerWelcome({ venue, initialRunBy, bankOn, bankDone, ma
         <div role="radiogroup" aria-label="Who runs the club" className="flex flex-col gap-3">
           {RUN_BY.map(r => (
             <button key={r} type="button" role="radio" aria-checked={runBy === r} onClick={() => setRunBy(r)} data-testid={`run-by-${r}`}
-              className="rounded-[18px] p-4 grid items-center gap-3 text-left" style={{ gridTemplateColumns: '44px 1fr 24px', ...CARD, ...(runBy === r ? { border: '2px solid var(--brand-primary)', background: 'var(--brand-primary-muted)' } : { borderWidth: 2 }) }}>
-              <span className="w-11 h-11 rounded-[13px] grid place-items-center text-[22px]" style={{ background: 'var(--bg-raised)' }} aria-hidden>{RUN_BY_TEXT[r].icon}</span>
+              className="rounded-[18px] p-4 grid items-center gap-3 text-left" style={{ gridTemplateColumns: '44px 1fr 24px', ...CARD, ...(runBy === r ? { border: '2px solid var(--lime-text)' } : { borderWidth: 2 }) }}>
+              <span className="w-11 h-11 rounded-[13px] grid place-items-center text-[22px] text-white" style={{ background: 'linear-gradient(160deg,#3a73dc,#1d3f8d)' }} aria-hidden><Glyph name={RUN_BY_TEXT[r].icon as any} /></span>
               <span><span className="block text-[16px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{RUN_BY_TEXT[r].title}</span><span className="block text-[13px] mt-0.5" style={MUTED}>{RUN_BY_TEXT[r].text}</span></span>
-              <span aria-hidden className="w-[22px] h-[22px] rounded-full" style={runBy === r ? { border: '7px solid var(--brand-primary)' } : { border: '2px solid var(--text-subtle)' }} />
+              <span aria-hidden className="w-[22px] h-[22px] rounded-full" style={runBy === r ? { border: '7px solid var(--lime)' } : { border: '2px solid var(--text-subtle)' }} />
             </button>
           ))}
         </div>

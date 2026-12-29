@@ -8,9 +8,9 @@ export const RUN_BY: readonly RunBy[] = ['me', 'manager', 'both']
 export const isRunBy = (v: unknown): v is RunBy => typeof v === 'string' && (RUN_BY as readonly string[]).includes(v)
 
 export const RUN_BY_TEXT: Record<RunBy, { title: string; text: string; icon: string }> = {
-  me: { title: 'I do', text: "I'm at the desk myself. Show me today's courts first.", icon: '🙋' },
-  manager: { title: 'My manager does', text: 'They set up and run the club. I just want to see the money.', icon: '🧑‍💼' },
-  both: { title: 'A bit of both', text: 'I help out, but I have a manager too.', icon: '👥' },
+  me: { title: 'I do', text: "I'm at the desk myself. Show me today's courts first.", icon: 'desk' },
+  manager: { title: 'My manager does', text: 'They set up and run the club. I just want to see the money.', icon: 'manager' },
+  both: { title: 'A bit of both', text: 'I help out, but I have a manager too.', icon: 'people' },
 }
 
 // Where the owner's app opens: Today (Manager mode) when they run the desk themselves, Money (Owner mode) otherwise.

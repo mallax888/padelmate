@@ -323,13 +323,13 @@ export async function listLeagues(admin: any, viewerId: string): Promise<{ ok: t
 
 export type LeagueMatch = { id: string; round: number; date: string; day: string; time: string; court: string; team1: string; team2: string; winner: string | null; bookingId: string | null; mine: boolean }
 export type LeagueView = {
-  id: string; name: string; club: string; venueSlug: string; when: string; startsOn: string; status: string; entry: string | null; free: boolean
+  id: string; name: string; club: string; venueSlug: string; when: string; /** 'Wed' */ night: string; /** '6:00 pm to 9:00 pm' */ hours: string; startsOn: string; status: string; entry: string | null; free: boolean
   divisionSize: number; canRun: boolean
   me: { teamId: string | null; partner: string | null; paid: boolean }
   entered: { id: string; pair: string; paid: boolean }[]
   divisions: { n: number; table: (Row & { pair: string; mine: boolean })[]; rounds: { round: number; day: string; matches: LeagueMatch[] }[] }[]
   next: (LeagueMatch & { vs: string }) | null
-  rounds: number; currentRound: number
+  rounds: number; currentRound: number; /** Matches decided, and in all. */ decided: number; matches: number
 }
 
 export async function viewLeague(admin: any, viewerId: string, caller: TeamCaller | null, leagueId: string, nowMs = Date.now()): Promise<{ ok: true; view: LeagueView } | Fail> {
@@ -378,12 +378,12 @@ export async function viewLeague(admin: any, viewerId: string, caller: TeamCalle
     ok: true,
     view: {
       id: lg.id, name: lg.name, club: getVenue(lg.venue_slug).name, venueSlug: lg.venue_slug,
-      when: `${DAYS[lg.night]}s · ${fmtClock(lg.start_time)} – ${fmtClock(lg.end_time)}`, startsOn: dayLabel(lg.starts_on), status: lg.status,
+      when: `${DAYS[lg.night]}s · ${fmtClock(lg.start_time)} – ${fmtClock(lg.end_time)}`, night: DAYS[lg.night].slice(0, 3), hours: `${fmtClock(lg.start_time)} to ${fmtClock(lg.end_time)}`, startsOn: dayLabel(lg.starts_on), status: lg.status,
       entry: lg.entry_cents ? formatPrice(lg.entry_cents / 100, currencyForVenueSlug(lg.venue_slug)) : null, free: lg.entry_cents === 0,
       divisionSize: lg.division_size, canRun: canRun(caller, lg.venue_slug),
       me: { teamId: mine?.id ?? null, partner: mine ? first(ps.get(mine.player1 === viewerId ? mine.player2 : mine.player1)) : null, paid: mine?.status === 'paid' },
       entered: teams.map(t => ({ id: t.id, pair: pair(t), paid: t.status === 'paid' })),
-      divisions, next, rounds, currentRound,
+      divisions, next, rounds, currentRound, decided: matches.filter(m => m.winner).length, matches: matches.length,
     },
   }
 }

@@ -70,7 +70,7 @@ ok('Everyone playing round 1 is told', Number(sql(`select count(*) from notifica
 ok('The table shows all four pairs', await op.locator('[data-testid=league-table] tbody tr').count() === 4)
 
 await visit(ap, `/leagues/${id}`)
-ok("Alice's next match: booked, with Chat", /booked ✓/.test(await ap.locator('[data-testid=league-next]').innerText().catch(() => '')) && await ap.locator('[data-testid=league-chat]').count() === 1)
+ok("Alice's next match: booked, with Chat", /Your next match\s+You and Ben\s+against/.test(await ap.locator('[data-testid=league-next]').innerText().catch(() => '')) && await ap.locator('[data-testid=league-chat]').count() === 1)
 ok("…and her row in the table is picked out", await ap.locator('[data-testid=league-row-mine]').count() === 1)
 await visit(ap, '/mybookings')
 ok('League matches show in My bookings', /League match|Round/.test(await ap.locator('body').innerText()) || Number(sql(`select count(*) from bookings where user_id = '${PEOPLE.alice.id}' and notes like 'League:%'`)) + Number(sql(`select count(*) from booking_splits where user_id = '${PEOPLE.alice.id}' and booking_id in (select booking_id from league_matches where league_id = '${id}')`)) === 3)

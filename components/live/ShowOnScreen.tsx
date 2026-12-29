@@ -1,13 +1,14 @@
 'use client'
 import { useEffect, useState } from 'react'
 import Glyph from '@/components/ui/Glyph'
+import { ActionRow } from '@/components/ui/BoardBits'
 import QRCode from 'qrcode'
 import toast from 'react-hot-toast'
 import { screenCode } from '@/lib/americano-live'
 
 // "Show on a screen": put a tournament's live board on the club TV, a laptop or a tablet. Three ways: type a short
 // code at /tv on the screen's browser, scan the QR code, or cast/mirror the phone.
-export default function ShowOnScreen({ tournamentId, className = '', icon = false }: { tournamentId: string; className?: string; icon?: boolean }) {
+export default function ShowOnScreen({ tournamentId, className = '', icon = false, row = false }: { tournamentId: string; className?: string; icon?: boolean; /** A row in a list of things to run. */ row?: boolean }) {
   const [open, setOpen] = useState(false)
   const [svg, setSvg] = useState('')
   const [origin, setOrigin] = useState('')
@@ -23,7 +24,7 @@ export default function ShowOnScreen({ tournamentId, className = '', icon = fals
 
   return (
     <>
-      {icon
+      {row ? <ActionRow icon="screen" title="Show on a screen" sub="The leaderboard on the club TV" onClick={() => setOpen(true)} testId="club-tv" /> : icon
         ? <button type="button" onClick={() => setOpen(true)} data-testid="club-tv" aria-label="Show on a screen" title="Show on a screen" className="grid place-items-center rounded-full text-[17px] shrink-0" style={{ width: 38, height: 38, background: 'var(--bg-raised)', border: '1px solid var(--border)' }}><Glyph name="screen" /></button>
         : <button type="button" onClick={() => setOpen(true)} data-testid="club-tv" className={className || 'flex-1 text-center rounded-full py-2.5 text-[13.5px] font-bold'} style={className ? undefined : { border: '1.5px solid var(--border)', color: 'var(--text-primary)', minWidth: 140 }}><Glyph name="screen" /> Show on a screen</button>}
       {open && (
