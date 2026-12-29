@@ -13,6 +13,7 @@ import { getAppUrl } from '@/lib/env'
 import { shareText, shortWhen } from '@/lib/sms'
 import { stopUrl, textPlayer } from '@/lib/sms-server'
 import { syncClubs } from '@/lib/clubs-sync'
+import { allRows } from '@/lib/paged'
 
 // Chases the people who owe a share of someone else's booking.
 //
@@ -114,10 +115,10 @@ export async function GET(request: Request) {
   // until 022 is run, so the generated types reject the query the fallback
   // below is written to survive.
   const pendingShares = (select: string) =>
-    (admin.from('booking_splits') as any)
+    allRows((admin.from('booking_splits') as any)
       .select(select)
       .eq('status', 'pending')
-      .not('user_id', 'is', null)
+      .not('user_id', 'is', null))
 
   let tracked = true
   let { data, error } = await pendingShares(columns)

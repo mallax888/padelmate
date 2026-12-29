@@ -5,6 +5,7 @@ import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES } from '@/lib/venues'
 import { addDays, clock, IDEA_WEEKS, happyHourChange, runningIdea, type ClubIdea, type IdeaKind, type IdeaSettings } from '@/lib/ideas'
+import { allRows } from '@/lib/paged'
 
 export async function loadClubIdeas(admin: any, venueSlugs?: string[] | null): Promise<ClubIdea[]> {
   let q = admin.from('club_ideas').select('id, venue_slug, kind, settings, status, starts_on, ends_on, price_test_id, created_at').in('status', ['trying', 'kept'])
@@ -116,7 +117,7 @@ export async function ideaResults(admin: any, slug: string, ideas: ClubIdea[], t
     if (i.kind === 'happy_hour') continue // shows with the price tests, with its takings
     if (i.kind === 'last_minute') {
       const pct = (i.settings.percent ?? 30) / 100
-      const { data } = courtIds.length ? await admin.from('bookings').select('date, start_time, created_at, price_nzd').in('court_id', courtIds).eq('status', 'confirmed').gte('date', i.starts_on).lte('date', today) : { data: [] }
+      const { data } = courtIds.length ? await allRows(admin.from('bookings').select('date, start_time, created_at, price_nzd').in('court_id', courtIds).eq('status', 'confirmed').gte('date', i.starts_on).lte('date', today)) : { data: [] }
       const filled = ((data ?? []) as any[]).filter(b => {
         const lead = venueInstant(b.date, String(b.start_time).slice(0, 8), tz).getTime() - Date.parse(b.created_at)
         return lead > 0 && lead <= (i.settings.hours ?? 2) * 3600000
@@ -145,7 +146,7 @@ export async function ideaResults(admin: any, slug: string, ideas: ClubIdea[], t
       }
     }
     if (i.kind === 'welcome') {
-      const { data: all } = courtIds.length ? await admin.from('bookings').select('user_id, date').in('court_id', courtIds).eq('status', 'confirmed').lte('date', today).not('user_id', 'is', null) : { data: [] }
+      const { data: all } = courtIds.length ? await allRows(admin.from('bookings').select('user_id, date').in('court_id', courtIds).eq('status', 'confirmed').lte('date', today).not('user_id', 'is', null)) : { data: [] }
       const byUser = new Map<string, string[]>()
       for (const b of (all ?? []) as any[]) byUser.set(b.user_id, [...(byUser.get(b.user_id) ?? []), b.date])
       const firsts = Array.from(byUser.values()).filter(d => d.sort()[0] >= i.starts_on)

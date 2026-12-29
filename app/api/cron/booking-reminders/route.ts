@@ -17,6 +17,7 @@ import { findGameJobs } from '@/lib/find-game-server'
 import { syncClubs } from '@/lib/clubs-sync'
 import { rainJobs } from '@/lib/rain-server'
 import { signupJobs } from '@/lib/tournament-signup-server'
+import { allRows } from '@/lib/paged'
 
 // The "your game is in 2 hours" email: the game at a glance, who's playing, whether everyone has paid, and directions.
 // Best effort: a failed email never stops the reminder being marked sent.
@@ -81,7 +82,7 @@ export async function GET(request: Request) {
   const windowStart = new Date(now.getTime() + WINDOW_START_MIN * 60 * 1000)
   const windowEnd = new Date(now.getTime() + WINDOW_END_MIN * 60 * 1000)
 
-  const { data: bookings, error } = await admin
+  const { data: bookings, error } = await allRows(admin
     .from('bookings')
     .select('id, user_id, date, start_time, end_time, courts(name, type, venue_slug)')
     .eq('status', 'confirmed')
@@ -93,7 +94,7 @@ export async function GET(request: Request) {
     // bookings this cron exists to remind about; the precise check below is
     // what actually decides, so casting wider here costs only a few rows.
     .gte('date', isoDateOffset(windowStart, -1))
-    .lte('date', isoDateOffset(windowEnd, 1))
+    .lte('date', isoDateOffset(windowEnd, 1)))
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })

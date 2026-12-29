@@ -6,6 +6,7 @@ import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { venueClock } from '@/lib/today'
 import { loadClubPlayers } from '@/lib/club-players-server'
 import { filterPlayers } from '@/lib/club-players'
+import { allRows } from '@/lib/paged'
 import {
   addDays, buildMonthlyReport, buildSuggestions, enoughHistory, firstClues, historyGames, type Clues, ideaLine, monthBounds, prevMonth, testProgress, visibleTests,
   SUGGESTION_WEEKS, TEST_DAYS, type InBooking, type InCourt, type InSplit, type InWait, type MonthlyReport, type PriceTest, type Suggestion, type TestProgress,
@@ -53,7 +54,7 @@ async function loadSplits(admin: any, bookingIds: string[]): Promise<InSplit[]> 
 }
 
 async function loadWaits(admin: any, slug: string, from: string, to: string): Promise<InWait[]> {
-  const { data, error } = await admin.from('waitlist').select('user_id, date, start_time, duration_minutes, status, notified_at').eq('venue_slug', slug).gte('date', from).lte('date', to)
+  const { data, error } = await allRows(admin.from('waitlist').select('user_id, date, start_time, duration_minutes, status, notified_at').eq('venue_slug', slug).gte('date', from).lte('date', to))
   if (error) return []
   return ((data ?? []) as any[]).map(w => ({ ...w, start_time: String(w.start_time).slice(0, 5) }))
 }

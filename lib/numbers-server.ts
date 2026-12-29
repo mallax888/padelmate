@@ -7,6 +7,7 @@ import { loadStatement } from '@/lib/fee-statement-server'
 import { loadPlanRows, planStats } from '@/lib/club-plans'
 import { effectivePlans } from '@/lib/plan-rules'
 import { addMonths, computeNumbers, monthOf, spansFor, type Dated, type NBooking, type NSplit, type Numbers, type NumbersPeriod } from '@/lib/numbers'
+import { allRows } from '@/lib/paged'
 
 const PAGE = 1000
 
@@ -70,7 +71,7 @@ export async function loadNumbers(admin: any, slug: string, period: NumbersPerio
     const plans = effectivePlans(await loadPlanRows(admin, [slug]), slug)
     const st = await planStats(admin, slug, plans, nowMs)
     memberIncomeMonthly = st.income
-    const { data: people } = await admin.from('profiles').select('id').eq('home_venue_slug', slug).limit(5000)
+    const { data: people } = await allRows(admin.from('profiles').select('id').eq('home_venue_slug', slug))
     const ids = ((people ?? []) as any[]).map(p => p.id as string)
     let cancelled = 0
     for (let k = 0; k < ids.length; k += 300) {

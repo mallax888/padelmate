@@ -7,6 +7,7 @@ import { gameHasEnded } from '@/lib/game-over'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { tierLabel } from '@/lib/plan-rules'
 import type { ClubPlayer } from '@/lib/club-players'
+import { allRows } from '@/lib/paged'
 
 type Admin = any
 const chunks = <T,>(a: T[], n: number): T[][] => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n))
@@ -18,7 +19,7 @@ export async function loadClubPlayers(admin: Admin, venueSlug: string, nowMs: nu
   const courtIds = ((courts ?? []) as any[]).map(c => c.id as string)
   const courtName = new Map<string, string>(((courts ?? []) as any[]).map(c => [c.id as string, (c.name as string) ?? 'Court']))
   const { data: bk } = courtIds.length
-    ? await admin.from('bookings').select('id, user_id, court_id, date, start_time, end_time, price_nzd, status').in('court_id', courtIds).in('status', ['confirmed', 'completed'])
+    ? await allRows(admin.from('bookings').select('id, user_id, court_id, date, start_time, end_time, price_nzd, status').in('court_id', courtIds).in('status', ['confirmed', 'completed']))
     : { data: [] as any[] }
   const bookings = (bk ?? []) as any[]
   const ids = new Set<string>(await homeClubIds(admin, venueSlug))
@@ -36,7 +37,7 @@ export async function loadClubPlayers(admin: Admin, venueSlug: string, nowMs: nu
   // Which of them came in through this club's booking link. Read on its own so the page still works
   // before the database change that adds the column has been run.
   const viaLink = new Set<string>()
-  const { data: via, error: viaErr } = await admin.from('profiles').select('id').eq('joined_via_venue', venueSlug)
+  const { data: via, error: viaErr } = await allRows(admin.from('profiles').select('id').eq('joined_via_venue', venueSlug))
   if (!viaErr) for (const r of ((via ?? []) as any[])) viaLink.add(r.id)
 
   // Member numbers. Read on their own so the page still works if a database doesn't have the column.
