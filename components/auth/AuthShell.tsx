@@ -2,7 +2,8 @@
 // The frame every sign-in screen sits in (log in, sign up, forgot password, new password).
 // On a phone: one column, the PadelTech mark and a heading, then the form. On a computer: a split screen, the club
 // (or PadelTech) in blue on the left with three reasons to play, the form on the right.
-import { CalendarIcon, SplitIcon, TrophyIcon } from '@/components/ui/Icons'
+import { CalendarIcon, CardIcon, SplitIcon, TrophyIcon } from '@/components/ui/Icons'
+import Glyph from '@/components/ui/Glyph'
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import BrandMark from '@/components/ui/BrandMark'
@@ -29,10 +30,18 @@ const REASONS: [ReactNode, string][] = [
   [<TrophyIcon key="t" size={18} />, 'Track every match and climb the ladder'],
 ]
 
-export default function AuthShell({ title, subtitle, centered = false, back, club, children, footer, heading }: {
+// The blue half for people who run a club: the same words as the front page's card for clubs.
+const CLUB_REASONS: [ReactNode, string][] = [
+  [<Glyph key="g" name="grid" />, 'See every court and game at a glance'],
+  [<Glyph key="b" name="bolt" />, 'Fill quiet times with one tap'],
+  [<CardIcon key="c" size={18} />, 'Money goes straight to your bank'],
+]
+
+export default function AuthShell({ title, subtitle, centered = false, back, club, children, footer, heading, forClubs = false }: {
   title: string; subtitle?: string; centered?: boolean; back?: { href: string; label: string }
   club?: string | null; children: ReactNode; footer?: ReactNode
   heading?: ReactNode // a page's own big heading (log in's LET'S PLAY), in place of the mark + title
+  forClubs?: boolean // the club side: its own words on the blue half
 }) {
   return (
     <div className="min-h-screen md:grid md:grid-cols-2" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
@@ -42,9 +51,9 @@ export default function AuthShell({ title, subtitle, centered = false, back, clu
         <Link href="/" aria-label="PadelTech home"><BrandMark size={18} onBlue /></Link>
         <div className="mt-auto">
           {club && <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }} data-testid="auth-club-pill">{club}</span>}
-          <div className="text-[40px] lg:text-[46px] font-black leading-[1.05] mt-4" style={{ letterSpacing: '-0.02em' }}>Your next game<br />is 30 seconds away.</div>
+          <div className="text-[40px] lg:text-[46px] font-black leading-[1.05] mt-4" style={{ letterSpacing: '-0.02em' }}>{forClubs ? <>Your club,<br /><span style={{ color: 'var(--lime)' }}>full.</span></> : <>Your next game<br />is 30 seconds away.</>}</div>
           <div className="flex flex-col gap-3 mt-7">
-            {REASONS.map(([i, t]) => (
+            {(forClubs ? CLUB_REASONS : REASONS).map(([i, t]) => (
               <div key={t} className="flex items-center gap-3 text-[15px]" style={{ color: '#e6efff' }}>
                 <span className="flex items-center justify-center rounded-xl" style={{ width: 36, height: 36, background: 'rgba(255,255,255,.14)' }} aria-hidden>{i}</span>{t}
               </div>
@@ -109,6 +118,46 @@ export function EyeButton({ shown, onClick }: { shown: boolean; onClick: () => v
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
       )}
     </button>
+  )
+}
+
+// The round boxes and button of the log in screens.
+const MARK = {
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 7l8.5 6 8.5-6" /></>,
+  lock: <><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  person: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7" /></>,
+}
+export function PillField({ mark, label, id, type = 'text', value, onChange, autoComplete, fixed = false, required = true, minLength }: {
+  mark: keyof typeof MARK; label: string; id: string; type?: 'text' | 'email' | 'password'; value: string; onChange?: (v: string) => void; autoComplete?: string
+  /** Shown but not changeable, like the address an invite was sent to. */ fixed?: boolean; required?: boolean; minLength?: number
+}) {
+  const [shown, setShown] = useState(false), secret = type === 'password'
+  return (
+    <label className={`relative flex items-center gap-3 rounded-full pl-5 ${secret ? 'pr-12' : 'pr-5'}`} style={{ minHeight: 56, background: fixed ? 'transparent' : 'var(--bg-surface)', border: `1px ${fixed ? 'dashed' : 'solid'} var(--border)` }}>
+      <svg className="shrink-0" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--text-subtle)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{MARK[mark]}</svg>
+      <input id={id} type={secret && shown ? 'text' : type} placeholder={label} aria-label={label} value={value} readOnly={fixed} tabIndex={fixed ? -1 : undefined} onChange={e => onChange?.(e.target.value)} required={required} minLength={minLength} autoComplete={autoComplete}
+        className="flex-1 min-w-0 bg-transparent outline-none text-[16px] text-ellipsis" style={{ color: 'var(--text-primary)' }} />
+      {secret && <EyeButton shown={shown} onClick={() => setShown(s => !s)} />}
+    </label>
+  )
+}
+export function PillSubmit({ busy, busyText, children }: { busy: boolean; busyText: string; children: ReactNode }) {
+  return (
+    <button type="submit" disabled={busy} className="w-full rounded-full flex items-center justify-center gap-2 text-[16px] font-black disabled:opacity-70" style={{ minHeight: 56, background: 'var(--lime)', color: '#14181d' }}>
+      {busy ? busyText : <>{children}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg></>}
+    </button>
+  )
+}
+/** A page's name and one quiet line, in the app's own heading style. */
+export function AuthTitle({ children, sub }: { children: ReactNode; sub: ReactNode }) {
+  return <div className="mt-2 mb-5"><h1 className="page-title">{children}</h1><p className="text-[15px] leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</p></div>
+}
+/** Something went wrong, said in the form. */
+export function AuthProblem({ title, children, testId }: { title?: string; children: ReactNode; testId?: string }) {
+  return (
+    <div role="alert" data-testid={testId} className="rounded-[18px] px-4 py-3.5 text-[13.5px] leading-relaxed" style={{ background: 'var(--bg-surface)', border: '1px solid var(--brand-crimson)', color: 'var(--text-muted)' }}>
+      {title && <b className="block text-[15px]" style={{ color: 'var(--text-primary)' }}>{title}</b>}{children}
+    </div>
   )
 }
 

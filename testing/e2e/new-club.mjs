@@ -48,7 +48,7 @@ try {
   ok('Email: approval email with a set-password link', !!link)
   const o = await open(b, null, { ...devices['Pixel 7'] })
   await o.page.goto(link.replace(/^https?:\/\/[^/]+/, BASE))
-  await o.page.fill('#join-name', 'Hana Reid'); await o.page.fill('#join-pw', 'pw12345678'); await o.page.fill('#join-pw2', 'pw12345678')
+  await o.page.fill('#join-name', 'Hana Reid'); await o.page.fill('#join-pw', 'pw12345678')
   await o.page.click('button[type=submit]')
   ok('Join: password set, into the club dashboard', await o.page.waitForURL(u => !u.pathname.startsWith('/club/join'), { timeout: 20000 }).then(() => true).catch(() => false), o.page.url())
 
