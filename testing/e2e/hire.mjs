@@ -21,7 +21,7 @@ const browser = await chromium.launch()
 // 1. The owner switches hire on: $5 a racket, 2 rackets, $8 a tube of balls.
 const o = await open(browser, 'owner')
 await o.page.goto(`http://localhost:3000/admin/setup?venue=${CLUB}`); await o.page.waitForTimeout(800)
-ok('Club settings has a Racket & ball hire tile, off to start', (await o.page.locator('[data-testid=setting-hire] [data-testid=setting-value]').textContent().catch(() => '')) === 'Off')
+ok('Club settings has a Racket and ball hire tile, off to start', (await o.page.locator('[data-testid=setting-hire] [data-testid=setting-value]').textContent().catch(() => '')) === 'Off')
 await o.page.click('[data-testid=setting-hire]'); await o.page.waitForTimeout(400)
 await o.page.click('[data-testid=hire-save]'); await o.page.waitForTimeout(200)
 await o.page.click('[data-testid=hire-switch]')

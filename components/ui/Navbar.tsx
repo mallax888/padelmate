@@ -90,9 +90,6 @@ const ICONS: Record<string, JSX.Element> = {
   '/admin?tab=reports': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M9 13h6M9 17h6"/></svg>
   ),
-  '/admin?tab=courts': (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3.2"/></svg>
-  ),
   '/admin?tab=xero': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M2 12h20"/></svg>
   ),
@@ -398,11 +395,11 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
     menuToGo()
   }
   const managerTabActive = (item: { href: string; tab: string | null }) =>
-    item.tab === null ? pathname === item.href : pathname === '/admin' && tabParam === item.tab
+    item.tab === null ? pathname === item.href || (item.href === '/admin/setup' && pathname === '/admin/courts') : pathname === '/admin' && tabParam === item.tab
   // On a phone, a page that isn't one of the bottom tabs (anything opened from More) gets a Back button in the top bar,
   // and More shows as the tab you are in.
   const ballBoy = !admin && (/^\/ball-boy(\/|$)/.test(pathname) || pathname === '/admin/ball-boy') // his own tab, next to More
-  const onTabPage = (ballBoy && pathname === '/ball-boy') || (manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href)))
+  const onTabPage = (ballBoy && pathname === '/ball-boy') || (manager ? pathname !== '/admin/courts' && tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href)))
   // Which tab to light: a game's chat is opened from a booking, so it lights Bookings (it still gets a Back button).
   const lit = (href: string) => pathname.startsWith(href) || (href === '/mybookings' && pathname.startsWith('/chat/'))
   // More never repeats a tab that is already at the bottom of the screen.
@@ -414,7 +411,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
     : [{ label: 'Compete', items: pick(MORE_COMPETE) }, { label: 'Your club', items: pick(MORE_CLUB) }])
     .map(x => ({ ...x, items: x.items.filter(i => !inTabs.has(i.href)) })).filter(x => x.items.length > 0)
   const moreTiles = moreSections.some(x => x.items.length > 3)
-  const moreLit = !ballBoy && (manager ? !onTabPage : !TAB_BAR_ITEMS.some(i => lit(i.href)))
+  const moreLit = !ballBoy && (manager ? !tabItems.some(managerTabActive) : !TAB_BAR_ITEMS.some(i => lit(i.href)))
   const goBack = () => {
     setMenuOpen(false)
     goBackOr(router, homeHref)

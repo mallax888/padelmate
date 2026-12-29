@@ -6,7 +6,6 @@ import PageTitle from '@/components/ui/PageTitle'
 import { ask } from '@/components/ui/AskHost'
 import { fmtClock, fmtClockRange, fmtHour } from '@/lib/clock'
 import { useState, useEffect, Fragment } from 'react'
-import { NumTile } from '@/components/ui/BoardBits'
 import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -208,7 +207,6 @@ export default function AdminDashboard({
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('day')
   const [boardDate, setBoardDate] = useState(todayStr ?? localDateStr())
   const [showBlock, setShowBlock] = useState(false)
-  const [courtFilter, setCourtFilter] = useState<'all' | 'on' | 'off'>('all')
   // Upcoming, Past or Cancelled: one switch instead of the old "Show past bookings" tick box.
   const [bookingsView, setBookingsView] = useState<'upcoming' | 'past' | 'cancelled'>('upcoming')
   const [memberSearch, setMemberSearch] = useState('')
@@ -221,17 +219,6 @@ export default function AdminDashboard({
     minutes: 60,
     notes: 'Maintenance',
   })
-  const [editingCourt, setEditingCourt] = useState<Court | 'new' | null>(null)
-  const [courtForm, setCourtForm] = useState({
-    name: '',
-    type: '',
-    price_per_hour: '',
-    price_per_hour_peak: '',
-    is_active: true,
-    is_indoor: true,
-    description: '',
-  })
-  const [savingCourt, setSavingCourt] = useState(false)
 
   const [today, setToday] = useState(todayStr ?? localDateStr())
   useEffect(() => {
@@ -371,7 +358,6 @@ export default function AdminDashboard({
     return { from: localDateStr(prevFrom), to: localDateStr(prevTo) }
   })()
 
-  const publicBookingIdSet = new Set(publicBookingIds)
   // One count of the week's games everywhere on this page: every booking that holds a court, paid yet or not. Blocked time isn't a game.
   const inRange = (b: any, r: { from: string; to: string }) => b.date >= r.from && b.date <= r.to
   const thisWeekVenueBookings = bookingsForVenue.filter((b: any) => inRange(b, boardRange) && b.status !== 'cancelled' && b.status !== 'blocked')
@@ -487,56 +473,6 @@ export default function AdminDashboard({
       router.refresh()
     }
   }
-
-  const openAddCourt = () => {
-    setCourtForm({ name: '', type: 'Glass-backed', price_per_hour: '', price_per_hour_peak: '', is_active: true, is_indoor: true, description: '' })
-    setEditingCourt('new')
-  }
-
-  const openEditCourt = (court: Court) => {
-    setCourtForm({
-      name: court.name,
-      type: court.type,
-      price_per_hour: String(court.price_per_hour),
-      price_per_hour_peak: (court as any).price_per_hour_peak != null ? String((court as any).price_per_hour_peak) : '',
-      is_active: court.is_active,
-      is_indoor: court.is_indoor,
-      description: (court as any).description ?? '',
-    })
-    setEditingCourt(court)
-  }
-
-  const saveCourt = async () => {
-    if (!courtForm.name.trim() || !courtForm.type.trim() || !courtForm.price_per_hour) {
-      toast.error('Name, type and price are required')
-      return
-    }
-    setSavingCourt(true)
-    const { createClient } = await import('@/lib/supabase-browser')
-    const supabase = createClient()
-    const payload = {
-      name: courtForm.name.trim(),
-      type: courtForm.type.trim(),
-      price_per_hour: parseFloat(courtForm.price_per_hour),
-      price_per_hour_peak: courtForm.price_per_hour_peak ? parseFloat(courtForm.price_per_hour_peak) : null,
-      is_active: courtForm.is_active,
-      is_indoor: courtForm.is_indoor,
-      description: courtForm.description.trim() || null,
-    }
-    const { error } = editingCourt === 'new'
-      ? await supabase.from('courts').insert({ ...payload, venue_slug: activeVenue })
-      : await supabase.from('courts').update(payload).eq('id', (editingCourt as Court).id)
-    setSavingCourt(false)
-    if (error) {
-      toast.error(error.message)
-      return
-    }
-    toast.success(editingCourt === 'new' ? 'Court added' : 'Court updated')
-    setEditingCourt(null)
-    router.refresh()
-  }
-
-  const heroVenue = activeVenue ? getVenue(activeVenue) : null
 
   // Board and Bookings: the club's name under the title when there is only one, and Block a court at the end of the line.
   const daily = tab === 'board' || tab === 'bookings'
@@ -718,80 +654,6 @@ export default function AdminDashboard({
         <MemberPlanDialog member={planFor} plans={effectivePlans(plans, planFor.home)} onClose={() => setPlanFor(null)} />
       )}
 
-      {/* Courts tab */}
-      {tab === 'courts' && (() => {
-        // This week (Monday to Sunday) per court, in hours, from the club's confirmed bookings.
-        const now = new Date(); const dow = (now.getDay() + 6) % 7
-        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow)
-        const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-        const weekFrom = iso(monday), weekTo = iso(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6))
-        const hoursOf = (id: string) => Math.round(bookings.filter((b: any) => b.court_id === id && b.status === 'confirmed' && b.date >= weekFrom && b.date <= weekTo)
-          .reduce((m: number, b: any) => m + (b.duration_minutes ?? 60), 0) / 6) / 10
-        const shown = venueCourts.filter((c: any) => courtFilter === 'all' || (courtFilter === 'on' ? c.is_active : !c.is_active))
-        const cur = currencyForVenueSlug(activeVenue)
-        const tile = { background: 'var(--bg-raised)', border: '1px solid var(--border)' } as const
-        return (<>
-        <div className="flex flex-wrap items-end justify-end gap-3 mb-4">
-          {venueCourts.length > 0 && (
-            <button className="btn-main btn-main-lime shrink-0" style={{ width: 'auto', padding: '0 22px', borderRadius: 16 }} onClick={openAddCourt} data-testid="add-court">+ Add a court</button>
-          )}
-        </div>
-        {venueCourts.length > 0 && (
-          <div className="flex flex-wrap gap-2.5 mb-4">
-            {([['all', 'All', venueCourts.length], ['on', 'Bookable', venueCourts.filter((c: any) => c.is_active).length], ['off', 'Hidden', venueCourts.filter((c: any) => !c.is_active).length]] as const).map(([k, t, n]) => (
-              <button key={k} type="button" onClick={() => setCourtFilter(k)} aria-pressed={courtFilter === k} data-testid={`courts-show-${k}`}
-                className="rounded-full px-4 py-2.5 text-[13px] font-extrabold"
-                style={courtFilter === k ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-                {t} <b className="ml-1" style={{ color: courtFilter === k ? 'var(--today-block-fg)' : 'var(--label-blue)' }}>{n}</b>
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {venueCourts.length === 0 ? (
-            <div className="rounded-[20px] text-center py-12 px-5 text-sm lg:col-span-2" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-              <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>No courts yet for this club.</div>
-              {canSeeMoney && activeVenue ? (
-                <>
-                  <p className="mt-1 text-xs">Club settings sets up your hours, courts and prices together, so players can start booking.</p>
-                  <div className="mt-4 mx-auto max-w-xs">
-                    <Link href={`/admin/setup?venue=${encodeURIComponent(activeVenue)}`} className="btn-main btn-main-lime" data-testid="courts-go-setup">Set up this club</Link>
-                  </div>
-                  <button type="button" className="mt-3 text-xs font-bold" style={{ color: 'var(--label-blue)' }} onClick={openAddCourt}>or add a single court here</button>
-                </>
-              ) : (
-                <div className="mt-3 mx-auto max-w-xs"><button className="btn-main btn-main-lime" onClick={openAddCourt}>+ Add the first court</button></div>
-              )}
-            </div>
-          ) : shown.map((c: any) => {
-            const num = (String(c.name).match(/\d+/) ?? [])[0] ?? String(c.name).slice(0, 2).toUpperCase()
-            const chips = [c.type ? String(c.type).charAt(0).toUpperCase() + String(c.type).slice(1) : null, c.is_indoor ? 'Indoor' : 'Outdoor', c.surface ?? null].filter(Boolean) as string[]
-            return (
-              <div key={c.id} className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="court-card">
-                <div className="flex items-center gap-4">
-                  <NumTile top="COURT" big={num} size={52} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[17px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</div>
-                    <div className="flex flex-wrap gap-1.5 mt-1.5">{chips.map(t => <span key={t} className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>{t}</span>)}</div>
-                  </div>
-                  <span className="text-[11px] font-black uppercase rounded-full px-2.5 py-1 shrink-0" style={{ letterSpacing: '0.08em', ...(c.is_active ? { background: 'rgba(34,176,108,.18)', color: '#22b06c' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)' }) }} data-testid="court-state">{c.is_active ? 'Bookable' : 'Hidden'}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2.5 mt-4">
-                  <div className="rounded-[14px] px-3 py-2.5" style={tile}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Off-peak / hr</div><div className="text-[20px] font-black" style={{ color: 'var(--label-blue)' }}>{formatPrice(c.price_per_hour, cur)}</div></div>
-                  <div className="rounded-[14px] px-3 py-2.5" style={tile}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Peak / hr</div><div className="text-[20px] font-black" style={{ color: 'var(--label-blue)' }}>{c.price_per_hour_peak != null ? formatPrice(c.price_per_hour_peak, cur) : 'Same'}</div></div>
-                  <div className="rounded-[14px] px-3 py-2.5" style={tile}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>This week</div><div className="text-[20px] font-black" style={{ color: 'var(--text-primary)' }} data-testid="court-week-hours">{hoursOf(c.id)} h</div></div>
-                </div>
-                {c.description && <div className="text-xs mt-3" style={{ color: 'var(--text-subtle)' }}>{c.description}</div>}
-                <div className="flex justify-between mt-3.5 text-[13px] font-extrabold">
-                  <button type="button" onClick={() => openEditCourt(c)} style={{ color: 'var(--label-blue)' }} data-testid="edit-court">Edit court ›</button>
-                  <button type="button" onClick={() => { setBlockForm(f => ({ ...f, courtId: c.id })); setShowBlock(true) }} style={{ color: 'var(--text-muted)' }} data-testid="court-block">Block time</button>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </>) })()}
-
       {tab === 'xero' && (
         <SidePanelLayout anchor="[data-testid^=xero-]" panel={<>
           <PanelCard title="What goes into Xero">
@@ -861,35 +723,6 @@ export default function AdminDashboard({
         )
       })()}
 
-      {/* Add or edit a court */}
-      {editingCourt && (
-        <Sheet label={editingCourt === 'new' ? 'Add a court' : 'Edit court'} title={editingCourt === 'new' ? 'A new court players can book' : courtForm.name || 'Court'}
-          onClose={() => setEditingCourt(null)} onAction={saveCourt} busy={savingCourt} why={!courtForm.name.trim() ? 'Give the court a name' : !courtForm.type.trim() ? 'Choose the court type' : !courtForm.price_per_hour && 'Set a price per hour'}
-          action={editingCourt === 'new' ? `Add ${courtForm.name.trim() || 'court'}` : 'Save changes'} testId="court-sheet">
-          <SheetLabel>Name</SheetLabel>
-          <input type="text" className="input" placeholder="Court 5" value={courtForm.name} onChange={e => setCourtForm(f => ({ ...f, name: e.target.value }))} data-testid="court-name" />
-          <SheetLabel>Kind of court</SheetLabel>
-          <div className="flex flex-wrap gap-2">
-            {['Glass-backed', 'Open-sided', 'Doubles', 'Singles'].map(t => <Choice key={t} on={courtForm.type === t} onClick={() => setCourtForm(f => ({ ...f, type: t }))}>{t}</Choice>)}
-            <Choice on={courtForm.is_indoor} onClick={() => setCourtForm(f => ({ ...f, is_indoor: true }))} testId="court-indoor">Indoor</Choice>
-            <Choice on={!courtForm.is_indoor} onClick={() => setCourtForm(f => ({ ...f, is_indoor: false }))} testId="court-outdoor">Outdoor</Choice>
-          </div>
-          <SheetLabel>Price an hour</SheetLabel>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block"><span className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>Off-peak</span>
-              <input type="number" step="0.01" min="0" className="input mt-1" placeholder="70.00" value={courtForm.price_per_hour} onChange={e => setCourtForm(f => ({ ...f, price_per_hour: e.target.value }))} data-testid="court-price" /></label>
-            <label className="block"><span className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>Peak (optional)</span>
-              <input type="number" step="0.01" min="0" className="input mt-1" placeholder="80.00" value={courtForm.price_per_hour_peak} onChange={e => setCourtForm(f => ({ ...f, price_per_hour_peak: e.target.value }))} data-testid="court-peak" /></label>
-          </div>
-          <SheetLabel hint="(optional)">Description</SheetLabel>
-          <input type="text" className="input" placeholder="Premium indoor glass court" value={courtForm.description} onChange={e => setCourtForm(f => ({ ...f, description: e.target.value }))} />
-          <SheetLabel>Can players book it?</SheetLabel>
-          <div className="flex flex-wrap gap-2">
-            <Choice on={courtForm.is_active} onClick={() => setCourtForm(f => ({ ...f, is_active: true }))} testId="court-bookable">Bookable</Choice>
-            <Choice on={!courtForm.is_active} onClick={() => setCourtForm(f => ({ ...f, is_active: false }))} testId="court-hidden">Hidden</Choice>
-          </div>
-        </Sheet>
-      )}
       </div>
     </div>
   )

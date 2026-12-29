@@ -3,7 +3,7 @@
 // and the club pages have one menu (the old second menu inside the dashboard pushed its pages sideways).
 import { chromium, open, ok, done, BASE } from './kit.mjs'
 const ROLES = {
-  owner: ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin?tab=analytics', '/admin?tab=reports', '/admin?tab=courts', '/admin?tab=xero', '/admin/report', '/admin/suggestions', '/admin/team', '/admin/setup', '/players', '/tournaments', '/ladders'],
+  owner: ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin?tab=analytics', '/admin?tab=reports', '/admin/courts', '/admin?tab=xero', '/admin/report', '/admin/suggestions', '/admin/team', '/admin/setup', '/players', '/tournaments', '/ladders'],
   desk: ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/players', '/tournaments', '/ladders'],
   alice: ['/home', '/book', '/mybookings', '/find-a-game', '/membership', '/players', '/record-match', '/tournaments', '/ladders'],
 }

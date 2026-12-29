@@ -1,4 +1,4 @@
-// Managers look after courts, hours, prices and coaches (Courts, hours & prices). Every price a manager sets or changes
+// Managers look after courts, hours, prices and coaches (the Courts page). Every price a manager sets or changes
 // sends the club's owners a note.
 import { execFileSync } from 'node:child_process'
 import { chromium, open, visit, ok, done, PEOPLE } from './kit.mjs'
@@ -36,18 +36,19 @@ sql(`update profiles set full_name = ${deskName ? `'${deskName.replace(/'/g, "''
 ok('Every menu label fits on one line', fit.count > 5 && fit.over.length === 0, JSON.stringify(fit))
 ok('A long name shows in full at the bottom', fit.nameFull)
 await visit(p, `/admin/setup?venue=${CLUB}`)
-ok('The manager screen opens, not the owner\'s', await p.locator('[data-testid=manager-setup]').count() === 1 && await p.locator('[data-testid=running-costs-settings]').count() === 0)
-ok('Each court shows its prices', await p.locator('[data-testid=mgr-court-price]').count() > 0)
+ok('The manager screen opens, not the owner\'s', await p.locator('[data-testid=courts-page]').count() === 1 && await p.locator('[data-testid=running-costs-settings]').count() === 0)
+ok('Each court shows its prices', /\$\d+[\s\S]*peak \$\d+/.test(await p.locator('[data-testid=court-row]').first().innerText()))
 ok('No running costs or payouts on it', await p.locator('[data-testid=running-costs-settings]').count() === 0 && await p.locator('#payouts').count() === 0)
 
 // Hours
+await p.click('[data-testid=change-hours]'); await p.click('[data-testid=hours-each]')
 await p.locator('[aria-label="Sun open"]').click()
-await p.locator('[data-testid=mgr-hours-save]').click(); await p.waitForTimeout(1500)
+await p.click('[data-testid=sheet-action]'); await p.waitForTimeout(1500)
 ok('Opening hours save', sql(`select hours::text from venue_settings where venue_slug = '${CLUB}'`) !== hoursBefore)
 ok('Manager can\'t open or close the club, or switch gift cards', (await api('/api/admin/venue-settings', { venueSlug: CLUB, isOpen: false })).status === 403 && (await api('/api/admin/venue-settings', { venueSlug: CLUB, giftCards: false })).status === 403)
 
 // Courts
-await p.locator('[data-testid=mgr-court-add]').click(); await p.waitForTimeout(1500)
+await p.click('[data-testid=add-court]'); await p.click('[data-testid=sheet-action]'); await p.waitForTimeout(1500)
 const added = sql(`select name || '|' || price_per_hour || '|' || coalesce(price_per_hour_peak::text, '-') from courts where venue_slug = '${CLUB}' order by created_at desc limit 1`).split('|')
 const first = sql(`select price_per_hour || '|' || coalesce(price_per_hour_peak::text, '-') from courts where venue_slug = '${CLUB}' and is_active and name <> '${added[0]}' order by name limit 1`)
 ok('A court added with + Add a court copies the first court\'s prices', Number(sql(`select count(*) from courts where venue_slug = '${CLUB}'`)) === courtsBefore + 1 && `${added[1]}|${added[2]}` === first, added.join(' '))
@@ -55,10 +56,9 @@ ok('…and the owner is told', priceNotes() === 1)
 const noPrice = await api('/api/admin/courts', { venueSlug: CLUB, courts: [{ name: 'Free Court', type: 'Doubles' }] })
 ok('A new court needs a price', noPrice.status === 400)
 await visit(p, `/admin/setup?venue=${CLUB}`)
-const names = await p.locator('[data-testid=mgr-court-name]').evaluateAll(els => els.map(e => e.value))
-const row = p.locator('[data-testid=mgr-court]').nth(names.indexOf(added[0]))
-await row.locator('[data-testid=mgr-court-name]').fill('Show Court')
-await row.locator('[data-testid=mgr-court-save]').click(); await p.waitForTimeout(1500)
+await p.locator('[data-testid=court-row]', { hasText: added[0] }).click(); await p.click('[data-testid=court-rename]')
+await p.fill('[data-testid=court-name]', 'Show Court')
+await p.click('[data-testid=sheet-action]'); await p.waitForTimeout(1500)
 ok('Rename a court', sql(`select count(*) from courts where venue_slug = '${CLUB}' and name = 'Show Court'`) === '1')
 const showId = sql(`select id from courts where venue_slug = '${CLUB}' and name = 'Show Court'`)
 ok('Close a court with nothing booked', (await api('/api/admin/courts/edit', { courtId: showId, isActive: false })).status === 200 && sql(`select is_active from courts where id = '${showId}'`) === 'f')
@@ -73,6 +73,7 @@ ok('Saving a court without a price change sends no note', (await api('/api/admin
 // Coaches: a manager sets prices too; the owner is told
 const coachId = sql(`insert into coaches (venue_slug, name, price_60, hours, active) values ('${CLUB}', 'Priced Coach', 90, '{"mon":{"open":"09:00","close":"12:00"},"tue":null,"wed":null,"thu":null,"fri":null,"sat":null,"sun":null}', true) returning id`).split('\n')[0]
 await visit(p, `/admin/setup?venue=${CLUB}`)
+await p.click('[data-testid=courts-coaches]')
 await p.locator('[data-testid=coach-row]', { hasText: 'Priced Coach' }).click()
 ok('Manager\'s coach sheet has price boxes', await p.locator('[data-testid=coach-p60]').count() === 1)
 await p.locator('[data-testid=coach-focus]').fill('Juniors')

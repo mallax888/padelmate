@@ -81,13 +81,13 @@ try {
   const told = fs.readdirSync('/tmp/padelmate-outbox').map(f => JSON.parse(fs.readFileSync(`/tmp/padelmate-outbox/${f}`, 'utf8'))).some(m => m.to === FAN)
   ok('…and they were', told && sql(`select count(*) from public.club_waitlist where venue_slug = '${SLUG}' and notified_at is not null`) === '1')
 
-  // 6. Opening hours in the settings drawer: the line under the title isn't hidden behind it.
+  // 6. Opening hours: the line under the title shows above the choices, inside the pop-up.
   await visit(o.page, `/admin/setup?venue=${SLUG}`)
   await o.page.click('[data-testid=setting-hours]'); await o.page.waitForTimeout(800)
   const clip = await o.page.evaluate(() => {
-    const d = document.querySelector('[data-testid=settings-drawer]'); const head = d.querySelector('.sticky').getBoundingClientRect()
-    const line = [...d.querySelectorAll('p')].find(p => /hours players can book/.test(p.textContent)).getBoundingClientRect()
-    return { head: Math.round(head.bottom), line: Math.round(line.top) }
+    const d = document.querySelector('[data-testid=hours-sheet]'); const head = d.getBoundingClientRect()
+    const line = [...d.querySelectorAll('p,div,span')].reverse().find(p => /hours players can book/.test(p.textContent)).getBoundingClientRect()
+    return { head: Math.round(head.top), line: Math.round(line.top) }
   })
   ok('Opening hours: the line under the title shows in full', clip.line >= clip.head, JSON.stringify(clip))
 
