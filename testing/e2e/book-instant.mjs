@@ -21,8 +21,8 @@ const { page, errors } = await open(b, 'alice', { ...devices['Pixel 7'] })
 
 // The page as the server sends it, before any script runs.
 const html = await (await page.request.get(BASE + '/book')).text()
-const labels = (html.match(/>(Quiet|Moderate|Busy)</g) ?? []).length
-ok('Book: the Quiet/Busy labels come with the page', labels >= 7, `${labels} labels`)
+const labels = (html.match(/aria-label="[^"]*, (quiet|filling up|nearly full)"/g) ?? []).length
+ok('Book: how full each day is comes with the page', labels >= 7, `${labels} labels`)
 
 await visit(page, '/book'); await page.waitForTimeout(800)
 const full = t => page.locator(`[aria-label^="${t} is full"], button:disabled:has-text("${t}")`).count()
