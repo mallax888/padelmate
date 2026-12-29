@@ -206,9 +206,9 @@ export default function MoneyTab({ owner, clubs, venueSlug, clubName, currency, 
               {([
                 ['Numbers for investors: how full, per court hour, players, budget', `/admin/numbers?${q()}`],
                 ['Who still owes, and remind them', `/admin?tab=analytics&${q()}#unpaid-shares`],
-                ['Busy and quiet hours', `/admin?tab=analytics&${q()}`],
+                ['Busy times: how full, hour by hour', `/admin?tab=analytics&${q()}`],
                 ['What each court earns', `/admin/courts?${q()}`],
-                ['Top players, gift cards, Excel and PDF', `/admin?tab=reports&${q()}`],
+                ['Takings: courts, top players, Excel and PDF', `/admin?tab=reports&${q()}`],
                 ['Monthly report', `/admin/report?${q()}`],
                 ['Fee statement', `/admin/fees?${q()}`],
               ] as const).map(([label, href]) => (

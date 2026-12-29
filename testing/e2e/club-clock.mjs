@@ -28,9 +28,9 @@ try {
   const expect = Number(sql(`select count(*) from bookings b join courts c on c.id = b.court_id where c.venue_slug = '${CLUB}' and b.date = '${nz}' and b.status not in ('cancelled', 'blocked')`))
   ok("Board: opens on the club's today, with today's games", todays === expect && expect > 0, `${todays} vs ${expect}`)
   await visit(o.page, `/admin?tab=reports&venue=${CLUB}`); await o.page.waitForTimeout(800)
-  const range = (await o.page.locator('main').innerText()).match(/to (\d+ \w+ \d{4})/)?.[1] ?? ''
-  const nzLong = new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
-  ok("Reports: the period runs to the club's today", range.replace(/\s+/g, ' ') === nzLong.replace(/\s+/g, ' '), `${range} vs ${nzLong}`)
+  const range = (await o.page.innerText('[data-testid=report-range]')).match(/to (\d+ \w+)/)?.[1] ?? ''
+  const nzLong = new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'long' }).format(new Date())
+  ok("Takings: the period runs to the club's today", range.replace(/\s+/g, ' ') === nzLong.replace(/\s+/g, ' '), `${range} vs ${nzLong}`)
 
   // One club taking bookings, no home club: straight to "When?".
   // Only Takapuna taking bookings for this check (other tests switch more clubs on); put them back after.
