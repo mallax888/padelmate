@@ -24,7 +24,8 @@ export function Tile({ label, value, note, testId }: { label: string; value: str
     </div>
   )
 }
-export const Box = ({ children, testId }: { children: ReactNode; testId?: string }) => <div className="rounded-[18px] overflow-hidden [&>*+*]:border-t [&>*]:border-[var(--border)]" style={CARD} data-testid={testId}>{children}</div>
+/** `grow`: on a computer its rows share out any spare height, so the two columns end level. */
+export const Box = ({ children, testId, grow = false }: { children: ReactNode; testId?: string; grow?: boolean }) => <div className={`rounded-[18px] overflow-hidden [&>*+*]:border-t [&>*]:border-[var(--border)] ${grow ? 'lg:grow lg:shrink-0 lg:flex lg:flex-col [&>*]:lg:grow [&>*]:lg:shrink-0' : ''}`} style={CARD} data-testid={testId}>{children}</div>
 export function OpenRow({ icon, title, value, owed = false, onClick, testId }: { icon: ComponentProps<typeof Glyph>['name'] | ReactNode; title: string; value: string; /** Money owed: the one thing shown in orange. */ owed?: boolean; onClick: () => void; testId: string }) {
   return (
     <button type="button" onClick={onClick} data-testid={testId} className="w-full flex items-center gap-3 px-3.5 py-2 text-left" style={{ minHeight: 54 }}>

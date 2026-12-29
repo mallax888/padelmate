@@ -72,6 +72,10 @@ try {
   await p.evaluate(async v => { await fetch('/api/admin/running-costs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venueSlug: v, monthly: 900, show: true }) }) }, CLUB)
   const w = await open(b, 'owner', PC), wp = w.page
   await visit(wp, `/admin?tab=reports&venue=${CLUB}`)
+  const cutOff = pg => pg.evaluate(() => [...document.querySelectorAll('main .overflow-hidden')].filter(e => e.offsetHeight > 40 && e.scrollHeight > e.clientHeight + 1).map(e => `${e.dataset.testid}: ${e.scrollHeight} in ${e.clientHeight}`))
+  const cutT = await cutOff(wp); ok('Computer: no list on Takings is cut off', cutT.length === 0, cutT.join(' | '))
+  await wp.click('[data-testid=go-busy]'); await wp.waitForSelector('[data-testid=best-slot-row]'); const cutB = await cutOff(wp); ok('…or on Busy times', cutB.length === 0, cutB.join(' | '))
+  await wp.click('[data-testid=go-takings]'); await wp.waitForSelector('[data-testid=report-breakeven-line]')
   ok('Computer: running costs draw the line on the chart', await wp.locator('[data-testid=report-breakeven-line]').count() === 1)
   await wp.click('[data-testid=row-left]')
   const [taken, cost, left] = [await wp.innerText('[data-testid=report-be-taken]'), await wp.innerText('[data-testid=report-be-costs]'), await wp.innerText('[data-testid=report-be-left]')]

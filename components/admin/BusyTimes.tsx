@@ -64,15 +64,15 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
     </div>
   )
   return (
-    <div className="grid gap-x-6 lg:grid-cols-[1.15fr_1fr] items-start">
-      <section>
+    <div className="grid gap-x-6 lg:grid-cols-[1.15fr_1fr]">
+      <section className="flex flex-col">
         <div className="grid grid-cols-3 gap-2" data-testid="kpis">
           <Tile testId="busy-full" label="Courts full" value={full(b.full.value, b.bookings.value)} note={versus(b.full, true)} />
           <Tile testId="busy-bookings" label="Bookings" value={b.bookings.value.toLocaleString('en-NZ')} note={versus(b.bookings)} />
           <Tile testId="busy-players" label="Players" value={b.players.value.toLocaleString('en-NZ')} note={versus(b.players)} />
         </div>
         <Head>How full, hour by hour</Head>
-        <div className="rounded-[18px] p-3.5" style={CARD} data-testid="heat">
+        <div className="rounded-[18px] p-3.5 lg:flex-1" style={CARD} data-testid="heat">
           {/* One tap anywhere on the picture reads out that hour; the squares themselves are too small to be buttons. */}
           <div className="grid items-center gap-[3px]" style={{ gridTemplateColumns: '42px repeat(7, minmax(0, 1fr))' }} role="img" aria-label={`How full the courts were by day and hour. ${peak ? `Busiest: ${LONG[peak.day]} ${hourWord(peak.hour)}, ${peak.pct}% full.` : ''}`}
             onClick={e => { const d = (e.target as HTMLElement).dataset; if (d.day) setPicked({ day: Number(d.day), k: Number(d.k) }) }}>
@@ -95,7 +95,7 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
         </div>
       </section>
 
-      <section className="lg:-mt-5">
+      <section className="lg:-mt-5 flex flex-col">
         <Head right={best.length > 3 && <More onClick={() => setOpen('fill')} testId="see-all-fill">See all {best.length}</More>}>Fill these first</Head>
         <Box testId="best-slots">
           {ahead === null ? <p className="text-[14px] px-4 py-5" style={muted}>Loading…</p>
@@ -103,7 +103,7 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
               : top.length === 0 ? <p className="text-[14px] px-4 py-5" style={muted}>Nothing left to sell in the next 7 days.</p> : top.map(s => slot(s))}
         </Box>
         <Head>People and money</Head>
-        <Box testId="busy-more">
+        <Box testId="busy-more" grow>
           <OpenRow testId="row-owes" icon="tag" title="Who owes you" owed={!!owes && owes.overdueTotal + owes.notDueTotal > 0} onClick={() => setOpen('owes')}
             value={!owes ? '' : owes.overdueTotal > 0 ? `${money(owes.overdueTotal)} overdue` : owes.notDueTotal > 0 ? `${money(owes.notDueTotal)}, not due yet` : 'Nothing'} />
           {offers && offers.length > 0 && <OpenRow testId="row-offers" icon="bolt" title="Offers you’ve sent" value={live > 0 ? `${live} open` : 'None open'} onClick={() => setOpen('offers')} />}
