@@ -1915,8 +1915,8 @@ export default function BookingFlow({
               <button type="button" role="switch" aria-checked={useGift} onClick={() => setUseGift(u => !u)} data-testid="gift-toggle"
                 className="w-full flex items-center justify-between gap-3 text-left">
                 <span>
-                  <span className="block text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>Use gift credit</span>
-                  <span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{formatPrice(giftLeft / 100, currency)} left</span>
+                  <span className="block text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>Use my Padel Wallet</span>
+                  <span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{formatPrice(giftLeft / 100, currency)} to spend</span>
                 </span>
                 <span aria-hidden className="relative shrink-0 rounded-full transition-colors" style={{ width: 46, height: 28, background: useGift ? 'var(--brand-green)' : 'var(--bg-raised)', border: '1px solid var(--border)' }}>
                   <span className="absolute rounded-full bg-white transition-all" style={{ width: 22, height: 22, top: 2, left: useGift ? 20 : 2, boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
@@ -1924,14 +1924,14 @@ export default function BookingFlow({
               </button>
               {giftCents > 0 && (
                 <div className="mt-3 pt-3 text-sm" style={{ borderTop: '1px solid var(--border)' }}>
-                  <div className="flex justify-between py-0.5"><span style={{ color: 'var(--text-muted)' }}>Gift credit</span><span className="font-semibold" style={{ color: 'var(--brand-green)' }} data-testid="gift-line">−{formatPrice(giftCents / 100, currency)}</span></div>
+                  <div className="flex justify-between py-0.5"><span style={{ color: 'var(--text-muted)' }}>Padel Wallet</span><span className="font-semibold" style={{ color: 'var(--brand-green)' }} data-testid="gift-line">−{formatPrice(giftCents / 100, currency)}</span></div>
                   <div className="flex justify-between py-0.5"><span className="font-semibold" style={{ color: 'var(--text-primary)' }}>To pay</span><span className="font-bold" style={{ color: 'var(--text-primary)' }} data-testid="to-pay-line">{formatPrice(toPayCents / 100, currency)}</span></div>
                 </div>
               )}
             </div>
           )}
           {giftCovers
-            ? <button type="button" onClick={handleConfirm} disabled={submitting} className="btn-main btn-main-lime" style={{ borderRadius: 16, minHeight: 60, fontSize: 17 }} data-testid="booking-gift-pay">{submitting ? 'Booking…' : 'Book it, paid with gift credit'}</button>
+            ? <button type="button" onClick={handleConfirm} disabled={submitting} className="btn-main btn-main-lime" style={{ borderRadius: 16, minHeight: 60, fontSize: 17 }} data-testid="booking-gift-pay">{submitting ? 'Booking…' : 'Book it, paid from my wallet'}</button>
             : <PayButton amount={formatPrice(toPayCents / 100, currency)} onClick={handleConfirm} busy={submitting} busyText="Confirming…" testId="booking-pay-now" ariaLabel={`Pay ${formatPrice(toPayCents / 100, currency)}`} />}
           {regular && regularBookable.length > 0 && date && (() => {
             const day = weekdayPlural(date).slice(0, -1), days = weekdayPlural(date), n = regularBookable.length

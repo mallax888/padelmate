@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { getVenue } from '@/lib/venues'
-import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
+import { currencyForVenueSlug } from '@/lib/currency'
+import { venueClock } from '@/lib/today'
 import { RAIN_FREE } from '@/lib/rain'
 import { RAIN_BOOKING_COLS, alertRow, dryDayFor, freeIndoorCourt, gamePeople, rainFor, rainRefundOn, type RainBooking } from '@/lib/rain-server'
 import RainOptions from '@/components/rain/RainOptions'
@@ -25,12 +26,11 @@ export default async function RainPage({ params }: { params: { id: string } }) {
   const wet = b.status === 'confirmed' && outdoor ? await rainFor(b) : null
   const likely = !!wet && wet.pct >= RAIN_FREE
   const isHost = b.user_id === session.user.id
-  const [indoor, refund, alert, host, settings] = await Promise.all([
+  const [indoor, refund, alert, host] = await Promise.all([
     likely && isHost ? freeIndoorCourt(admin, b) : null,
     rainRefundOn(admin, b.courts?.venue_slug),
     alertRow(admin, b.id),
     admin.from('profiles').select('nickname, full_name').eq('id', b.user_id).maybeSingle(),
-    isHost ? loadVenueSettings(admin) : {},
   ])
   const hostName = ((host?.data?.nickname ?? host?.data?.full_name ?? '') as string).trim().split(' ')[0] || 'The booker'
   const day = wet?.days.find(d => d.date === b.date)
@@ -47,7 +47,8 @@ export default async function RainPage({ params }: { params: { id: string } }) {
       dryDate={wet ? dryDayFor(b, wet.days) : null}
       refundOn={refund !== false}
       choice={alert?.choice ?? null}
-      hours={isHost ? weekFor(settings as any, b.courts?.venue_slug ?? '') : null}
+      currency={currencyForVenueSlug(b.courts?.venue_slug)}
+      today={venueClock(b.courts?.venue_slug ?? 'auckland-takapuna', Date.now()).date}
     />
   )
 }

@@ -37,7 +37,7 @@ export function destinationFor(type: string): string {
     case 'result_confirm': case 'result_rejected': return '/home'
     case 'result_confirmed': return '/record-match'
     case 'idea_suggestion': return '/admin/suggestions'
-    case 'referral_credit': return '/gift'
+    case 'referral_credit': case 'wallet': return '/wallet'
     case 'gift_card': return '/gift'
     case 'club_announcement': return '/home'
     case 'monthly_report': return '/admin/report'

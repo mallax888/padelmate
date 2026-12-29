@@ -27,9 +27,9 @@ export const isFree = (hoursUntil: number, rule: CancellationRule): boolean => h
 
 export const hoursWord = (h: number): string => `${h} ${h === 1 ? 'hour' : 'hours'}`
 
-// "After that, cancelling gives half back as account credit" / "...keeps the payment".
+// "After that, cancelling gives half back as Padel Wallet credit" / "...keeps the payment".
 export const afterText = (rule: CancellationRule): string =>
-  rule.after === 'half' ? 'After that, cancelling gives half back as account credit.' : 'After that, the payment is kept.'
+  rule.after === 'half' ? 'After that, cancelling gives half back as Padel Wallet credit.' : 'After that, the payment is kept.'
 
 // One line for the booking screen, with the actual moment when it is known: "Free cancellation until Sat 6:00 am".
 export function freeUntilLine(rule: CancellationRule, cutoff?: string): string {
@@ -39,7 +39,7 @@ export function freeUntilLine(rule: CancellationRule, cutoff?: string): string {
 // The short policy line under My bookings.
 export const policySummary = (rule: CancellationRule): string => `Cancel ${hoursWord(rule.freeHours)}+ before for a full refund`
 export const policyDetail = (rule: CancellationRule): string =>
-  `${rule.after === 'half' ? `Cancel under ${hoursWord(rule.freeHours)} and half comes back as account credit.` : `Cancel under ${hoursWord(rule.freeHours)} and the payment is kept.`} Reschedule to a new date or time any time before the ${rule.freeHours}hr mark, no charge. Everyone else on a split booking is refunded in full, whatever the notice.`
+  `${rule.after === 'half' ? `Cancel under ${hoursWord(rule.freeHours)} and half comes back as Padel Wallet credit.` : `Cancel under ${hoursWord(rule.freeHours)} and the payment is kept.`} Change to a new date or time any time before the ${rule.freeHours}hr mark, no charge. Everyone else on a split booking is refunded in full, whatever the notice.`
 
 // What cancelling now gives back, for the confirmation: the full refund, half as credit, or nothing.
 export function cancelOutcome(hoursUntil: number, rule: CancellationRule): 'full' | 'half' | 'none' {
@@ -63,5 +63,5 @@ export function cutoffLabel(startMs: number, rule: CancellationRule, tz: string)
 // once the booking is inside the window, what cancelling would give back.
 export function bookingRuleLines(rule: CancellationRule, startMs: number, nowMs: number, tz: string): { title: string; note: string } {
   if (freeUntilMs(startMs, rule) > nowMs) return { title: freeUntilLine(rule, cutoffLabel(startMs, rule, tz)), note: afterText(rule) }
-  return { title: 'No free cancellation on this booking', note: rule.after === 'half' ? 'It starts in less than ' + hoursWord(rule.freeHours) + ', so cancelling gives half back as account credit.' : 'It starts in less than ' + hoursWord(rule.freeHours) + ', so the payment is kept if you cancel.' }
+  return { title: 'No free cancellation on this booking', note: rule.after === 'half' ? 'It starts in less than ' + hoursWord(rule.freeHours) + ', so cancelling gives half back as Padel Wallet credit.' : 'It starts in less than ' + hoursWord(rule.freeHours) + ', so the payment is kept if you cancel.' }
 }

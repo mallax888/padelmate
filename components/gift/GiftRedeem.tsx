@@ -36,7 +36,7 @@ export default function GiftRedeem({ code, amount, club, venueSlug, from, messag
           <div data-testid="gift-added">
             <div className="rounded-[16px] p-4" style={{ background: 'var(--brand-green-muted)', border: '1px solid rgba(34,176,108,.45)' }}>
               <div className="text-[16px] font-extrabold" style={{ color: 'var(--text-primary)' }}>✓ {amount} added</div>
-              <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Gift credit at {club}. It comes off your next booking there.</div>
+              <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>In your Padel Wallet, to play at {club}. It comes off your next booking there.</div>
             </div>
             <Link href={`/book?club=${venueSlug}`} className="btn-main btn-main-lime mt-3" style={{ borderRadius: 16 }} data-testid="gift-book">Book a court</Link>
           </div>

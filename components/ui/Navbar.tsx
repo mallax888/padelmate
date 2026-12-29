@@ -41,6 +41,9 @@ const ICONS: Record<string, JSX.Element> = {
   '/gift': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-1.5-3-5-4-5-1.5S10 8 12 8zM12 8c1.5-3 5-4 5-1.5S14 8 12 8z"/></svg>
   ),
+  '/wallet': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H17v3"/><path d="M3 7.5V17a2.5 2.5 0 0 0 2.5 2.5H20V8H5.5"/><circle cx="16.2" cy="13.7" r="0.9" fill="currentColor"/></svg>
+  ),
   '/players': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
   ),
@@ -123,6 +126,7 @@ const NAV_ITEMS = [
   { href: '/book',        label: 'Book a court' },
   { href: '/mybookings',  label: 'My bookings' },
   { href: '/find-a-game', label: 'Play' },
+  { href: '/wallet',      label: 'Padel Wallet' },
   { href: '/membership',  label: 'Membership' },
   { href: '/lessons',     label: 'Lessons' },
   { href: '/gift',        label: 'Gift cards' },
@@ -245,12 +249,12 @@ function ProfileCard({ initials, name, who, onSignOut }: { initials: string; nam
 // for; a short list (up to three) is rows instead. Lime icons for playing, blue for the club.
 const MORE_ABOUT: Record<string, string> = {
   '/tournaments': 'Enter or start one', '/leagues': 'Weekly fixtures', '/ladders': 'Climb the ranks', '/record-match': 'Add your score',
-  '/players': 'See who plays', '/lessons': 'Book a coach', '/membership': 'Plans and perks', '/gift': 'Give a game',
+  '/players': 'See who plays', '/lessons': 'Book a coach', '/membership': 'Plans and perks', '/gift': 'Give a game', '/wallet': 'Credit to play with',
   '/admin/setup': 'Hours and rates', '/admin/team': 'Who can do what', '/admin/starter': 'Poster and more', '/admin/suggestions': 'Fill your courts',
   '/admin/numbers': 'How the club is doing', '/admin?tab=xero': 'Your accounts', '/platform': 'Clubs and what they pay', '/platform/numbers': 'How PadelTech is doing', '/platform/launch': 'What is left to do',
 }
 const MORE_PLAY = new Set(['/tournaments', '/leagues', '/ladders', '/record-match'])
-const MORE_COMPETE = ['/tournaments', '/leagues', '/ladders', '/record-match'], MORE_CLUB = ['/players', '/lessons', '/membership', '/gift']
+const MORE_COMPETE = ['/tournaments', '/leagues', '/ladders', '/record-match'], MORE_CLUB = ['/players', '/wallet', '/lessons', '/membership', '/gift']
 type MoreItem = { href: string; label: string; tab?: string | null }
 
 function MoreSection({ label, items, tiles, isActive, onPick }: { label: string; items: MoreItem[]; tiles: boolean; isActive: (i: MoreItem) => boolean; onPick: (e: React.MouseEvent, href: string) => void }) {

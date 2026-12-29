@@ -27,6 +27,9 @@ import ClubPicker from '@/components/ui/ClubPicker'
 import { SettingsDrawer, SettingsTiles, type TileGroup } from '@/components/admin/SettingsBoard'
 import ClubTvSettings from '@/components/admin/ClubTvSettings'
 import BudgetSettings from '@/components/admin/BudgetSettings'
+import PacksSettings from '@/components/admin/PacksSettings'
+import type { PackInput } from '@/lib/wallet'
+import type { PackStats } from '@/lib/wallet-server'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, describeWeek, fromMinutes, toMinutes, type DayKey, type WeekHours } from '@/lib/venue-hours'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
@@ -76,7 +79,7 @@ function Switch({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
   )
 }
 
-export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, rainRefund = null, runningCosts, budget, setupCost, thisMonth = null, briefing = null, giftCards = null, coaches = null, hire = null, payouts = null, listing = null }: {
+export default function ClubSetup({ clubs, venue, listed, currency, hours: savedHours, isOpen, courts, regulars, memberships = null, bookingLink = null, stripeReturn = null, cancellation = null, rainRefund = null, runningCosts, packs = null, budget, setupCost, thisMonth = null, briefing = null, giftCards = null, coaches = null, hire = null, payouts = null, listing = null }: {
   clubs: SetupClub[]
   venue: { slug: string; name: string; address: string; region: string }
   listed: Listed[]
@@ -95,6 +98,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   briefing?: BriefingSettingsValue | null
   // Whether this club sells gift cards. Null before database change 054 (the card is hidden).
   giftCards?: boolean | null
+  // Wallet packs this club sells. Null before database change 083, or for a manager (the owner sets them).
+  packs?: { packs: PackInput[]; stats: PackStats } | null
   // This club's coaches (Lessons). Null before database change 055 (the card is hidden).
   coaches?: Coach[] | null
   // Racket and ball hire. Null before database change 078 (the tile is hidden).
@@ -378,6 +383,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     { title: 'Money', tiles: [
       ...(payouts ? [{ key: 'payouts', label: 'Get paid', value: payouts === 'connected' ? 'Connected' : payouts === 'started' ? 'Almost there' : 'Not connected', sub: payouts === 'connected' ? 'Card payments go to your bank' : 'Card payments to your bank', action: payouts === 'connected' ? 'See payouts' : payouts === 'started' ? 'Finish' : 'Connect', flag: payouts === 'connected' ? null : { text: 'To do', tone: 'todo' as const } }] : []),
       ...(memberships ? [{ key: 'plans', label: 'Memberships', value: plural(activePlans.length, 'plan', 'plans'), sub: activePlans.slice(0, 3).map(pl => pl.price === 0 ? pl.name : `${pl.name} ${formatPrice(pl.price, currency)}`).join(' · ') || 'No plans yet', action: 'Edit plans' }] : []),
+      ...(packs ? [{ key: 'packs', label: 'Packs', value: packs.packs.some(x => x.on) ? plural(packs.packs.filter(x => x.on).length, 'pack', 'packs') : 'Off', sub: packs.packs.some(x => x.on) ? 'Players pay up front' : 'Pay $100, play with $110'.replace(/\$/g, currency === 'zar' ? 'R' : '$'), action: packs.packs.length ? 'Change' : 'Set up', flag: packs.packs.some(x => x.on) ? { text: 'Selling', tone: 'on' as const } : null }] : []),
       ...(budget !== undefined ? [{ key: 'budget', label: 'Budget', value: budget && thisMonth && budget[thisMonth] ? formatPrice(budget[thisMonth], currency) : 'Not set', sub: budget && thisMonth && budget[thisMonth] ? 'This month’s revenue plan' : 'Your monthly revenue plan', action: 'Change' }] : []),
       ...(runningCosts ? [{ key: 'running-costs', label: 'Running costs', value: runningCosts.monthly > 0 ? `${formatPrice(runningCosts.monthly, currency)}/month` : 'Not set', sub: runningCosts.monthly > 0 ? 'For "making money?" on Money' : 'So Money can say if you\'re making money', action: runningCosts.monthly > 0 ? 'Change' : 'Set', flag: runningCosts.monthly > 0 ? null : { text: 'To do', tone: 'todo' as const } }] : []),
     ] },
@@ -398,6 +404,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     ...(giftCard ? { gifts: { title: 'Gift cards', body: giftCard } } : {}),
     payouts: { title: 'Get paid', body: <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} /> },
     ...(memberships ? { plans: { title: 'Memberships', body: <MembershipPlans venueSlug={venue.slug} currency={currency} plans={memberships.plans} stats={memberships.stats} examplePrice={memberships.examplePrice} /> } } : {}),
+    ...(packs ? { packs: { title: 'Packs', body: <PacksSettings venueSlug={venue.slug} packs={packs.packs} stats={packs.stats} currency={currency} /> } } : {}),
     ...(budget !== undefined ? { budget: { title: 'Budget', body: <BudgetSettings venueSlug={venue.slug} budget={budget} thisMonth={thisMonth ?? ''} sign={currency === 'zar' ? 'R' : '$'} setupCost={setupCost} /> } } : {}),
     'running-costs': { title: 'Running costs', body: <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} /> },
     ...(bookingLink ? { 'booking-link': { title: 'Booking link & QR', body: <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} /> } } : {}),
