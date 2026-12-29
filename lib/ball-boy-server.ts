@@ -269,10 +269,10 @@ export async function openJob(admin: any, c: TeamCaller, id: unknown): Promise<C
 }
 
 export type Act = 'take' | 'sorted' | 'reply'
-export async function act(admin: any, c: TeamCaller, id: unknown, what: Act, reply: string): Promise<{ ok: true } | Fail> {
+export async function act(admin: any, c: TeamCaller, id: unknown, what: Act, reply: string, photo: string | null = null): Promise<{ ok: true } | Fail> {
   const j = await load(admin, c, id)
   if (!j) return fail(404, 'That can’t be found.')
-  if (what === 'reply' && reply.length < 2) return fail(400, 'Write a few words.')
+  if (what === 'reply' && reply.length < 2 && !photo) return fail(400, 'Write a few words or add a photo.')
   const now = new Date().toISOString(), who = j.scope === 'padeltech' ? 'PadelTech' : firstName(c.name), seen = j.seen_at ?? now
   if (what === 'take') {
     // Only one person gets it, even if two tap at once.
@@ -282,17 +282,17 @@ export async function act(admin: any, c: TeamCaller, id: unknown, what: Act, rep
     const { data } = await admin.from('ball_boy_jobs').update({ status: 'sorted', sorted_at: now, seen_at: seen, taken_by: j.taken_by ?? c.id, taken_at: j.taken_at ?? now }).eq('id', j.id).neq('status', 'sorted').select('id')
     if (!(data ?? []).length) return fail(409, 'That one’s already sorted.')
   } else if (j.status === 'new') await admin.from('ball_boy_jobs').update({ status: 'seen', seen_at: now }).eq('id', j.id)
-  if (reply && !(await addNoteRow(admin, j.id, c.id, true, reply, null))) return fail(500, 'Could not send your message. Try again.')
+  if ((reply || photo) && !(await addNoteRow(admin, j.id, c.id, true, reply, photo))) return fail(500, 'Could not send your message. Try again.')
   const title = what === 'take' ? `${who}’s on it` : what === 'sorted' ? 'Sorted' : `${j.scope === 'padeltech' ? 'PadelTech' : getVenue(j.venue_slug).name} replied`
-  await tellPlayers(admin, j, c.id, title, reply ? `${j.title}: “${reply}”` : j.title)
+  await tellPlayers(admin, j, c.id, title, reply ? `${j.title}: “${reply}”` : photo ? `${j.title}: they sent a photo` : j.title)
   return { ok: true }
 }
 
-// A photo is for the person who sent it and the people who can see the job.
+// A player's photo is for them and the club. One the club sends (what they found, or that it's fixed) is for everyone who told us too.
 export async function photoFor(admin: any, me: string, c: TeamCaller | null, noteId: string): Promise<Buffer | null> {
   if (!isId(noteId)) return null
-  const { data: n } = await admin.from('ball_boy_notes').select('user_id, job_id').eq('id', noteId).maybeSingle()
-  if (!n || (n.user_id !== me && !(c && (await load(admin, c, n.job_id))))) return null
+  const { data: n } = await admin.from('ball_boy_notes').select('user_id, job_id, from_club').eq('id', noteId).maybeSingle()
+  if (!n || (n.user_id !== me && !(c && (await load(admin, c, n.job_id))) && !(n.from_club && (await tellerOf(admin, me, n.job_id))))) return null
   const { data: p } = await admin.from('ball_boy_photos').select('jpeg').eq('note_id', noteId).maybeSingle()
   return p ? Buffer.from(p.jpeg, 'base64') : null
 }

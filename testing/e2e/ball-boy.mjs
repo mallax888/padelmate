@@ -52,6 +52,10 @@ try {
   // ── Photos ──
   const note = sql(`select n.id from ball_boy_notes n join ball_boy_photos p on p.note_id = n.id limit 1`), pic = w => call(S[w], `/api/ball-boy/photo/${note}`)
   const [pa, pb, pd] = await Promise.all(['alice', 'ben', 'desk'].map(pic)); ok('Alice’s photo: she and the club can see it, Ben can’t', pa.status === 200 && pa.type === 'image/jpeg' && pd.status === 200 && pb.status === 404, `${pa.status} ${pb.status} ${pd.status}`)
+  const shared = await tell('ben', { kind: 'fix', what: 'glass', courtId: c2 }); await tell('alice', { kind: 'fix', what: 'glass', courtId: c2 }); r = await club('desk', { job: shared.id, act: 'reply', photo: JPEG })
+  const back = sql(`select id from ball_boy_notes where job_id = '${shared.id}' and from_club`), seen = await Promise.all(['ben', 'alice', 'desk', 'cara'].map(w => call(S[w], `/api/ball-boy/photo/${back}`)))
+  ok('The club sends a photo back: both who told us see it, nobody else', r.status === 200 && seen.map(x => x.status).join() === '200,200,200,404', JSON.stringify([r, seen.map(x => x.status)]))
+  ok('…only a real photo, and never an empty message', (await club('desk', { job: shared.id, act: 'reply', photo: 'nope' })).status === 400 && (await club('desk', { job: shared.id, act: 'reply' })).status === 400)
   ok('Something that isn’t a photo is refused', (await tell('ben', { kind: 'lost', what: 'lost', body: 'a hat', photo: 'data:image/svg+xml;base64,PHN2Zz4=' })).status === 400)
 
   // ── Just for the investor ──
@@ -85,6 +89,6 @@ try {
   sql(`update ball_boy_jobs set status = 'sorted', sorted_at = now() - interval '31 days' where id = '${id}'`)
   const secret = process.env.CRON_SECRET ?? (await import('node:fs')).readFileSync('.env.local', 'utf8').match(/^CRON_SECRET=(.*)$/m)?.[1]
   const cron = await fetch(`${BASE}/api/cron/expire-memberships`, { headers: { authorization: `Bearer ${secret}` } })
-  ok('Photos go 30 days after it’s sorted, the words stay', cron.status === 200 && sql(`select count(*) from ball_boy_photos`) === '0' && Number(sql(`select count(*) from ball_boy_notes where job_id = '${id}'`)) > 0, `${cron.status} ${sql('select count(*) from ball_boy_photos')}`)
+  ok('Photos go 30 days after it’s sorted; the words stay, and so does a photo on one still open', cron.status === 200 && sql(`select count(*) from ball_boy_photos p join ball_boy_notes n on n.id = p.note_id where n.job_id = '${id}'`) === '0' && sql('select count(*) from ball_boy_photos') === '1' && Number(sql(`select count(*) from ball_boy_notes where job_id = '${id}'`)) > 0, `${cron.status} ${sql('select count(*) from ball_boy_photos')}`)
 } finally { wipe(); if (!had) sql(`delete from club_access where user_id = '${owner.id}' and venue_slug = '${C}'`); sql(`set session_replication_role = replica; delete from bookings where notes = 'ball-boy-test'`) }
 await done(b)

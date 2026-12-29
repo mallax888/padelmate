@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
-import { cleanNote } from '@/lib/ball-boy'
+import { checkPhoto, cleanNote } from '@/lib/ball-boy'
 import { act, openJob, type Act } from '@/lib/ball-boy-server'
 
 const ACTS: Act[] = ['take', 'sorted', 'reply']
@@ -19,6 +19,8 @@ export async function POST(request: Request) {
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 401 })
   const body = await request.json().catch(() => ({})), what = ACTS.find(a => a === body.act)
   if (!what) return NextResponse.json({ error: 'Pick what to do.' }, { status: 400 })
-  const r = await act(createAdminClient() as any, c, body.job, what, cleanNote(body.reply))
+  const photo = body.photo ? checkPhoto(body.photo) : null
+  if (body.photo && !photo) return NextResponse.json({ error: 'That photo could not be used. Try another one.' }, { status: 400 })
+  const r = await act(createAdminClient() as any, c, body.job, what, cleanNote(body.reply), photo)
   return 'error' in r ? NextResponse.json({ error: r.error }, { status: r.status }) : NextResponse.json(r)
 }

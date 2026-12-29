@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
 import { Boy, Tile } from '@/components/ballboy/Art'
 import Notes from '@/components/ballboy/Notes'
+import PhotoPick from '@/components/ballboy/PhotoPick'
 import { DOT, NOTE_MAX, STATUS_LABEL, cleanNote, isNow, kindLabel, type Kind } from '@/lib/ball-boy'
 import type { ClubJob, ListLine } from '@/lib/ball-boy-server'
 
@@ -15,7 +16,7 @@ const GREY = { borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--t
 
 export default function ClubList({ lines, open, club, base }: { lines: ListLine[]; /** A job to open straight away (from an alert). */ open: string | null; club: string; /** This page's address without ?job. */ base: string }) {
   const router = useRouter()
-  const [tab, setTab] = useState<'all' | 'now' | Kind>('all'), [job, setJob] = useState<ClubJob | null>(null), [reply, setReply] = useState(''), [busy, setBusy] = useState<string | null>(null)
+  const [tab, setTab] = useState<'all' | 'now' | Kind>('all'), [job, setJob] = useState<ClubJob | null>(null), [reply, setReply] = useState(''), [photo, setPhoto] = useState<string | null>(null), [busy, setBusy] = useState<string | null>(null)
   const todo = lines.filter(l => l.status !== 'sorted'), done = lines.filter(l => l.status === 'sorted'), now = todo.filter(isNow)
   const kinds = (Object.keys(CHIP) as Kind[]).filter(k => todo.some(l => l.kind === k)), shown = todo.filter(l => tab === 'all' || (tab === 'now' ? isNow(l) : l.kind === tab))
   const show = useCallback(async (id: string) => {
@@ -23,7 +24,7 @@ export default function ClubList({ lines, open, club, base }: { lines: ListLine[
     try {
       const r = await fetch(`/api/admin/ball-boy?job=${id}`), d = await r.json()
       if (!r.ok) { toast.error(d.error ?? 'Could not open that.'); return }
-      setReply(''); setJob(d.job)
+      setReply(''); setPhoto(null); setJob(d.job)
     } catch { toast.error('No connection. Try again.') } finally { setBusy(null) }
   }, [])
   useEffect(() => { if (open) show(open) }, [open, show])
@@ -32,7 +33,7 @@ export default function ClubList({ lines, open, club, base }: { lines: ListLine[
     if (!job) return
     setBusy(what)
     try {
-      const r = await fetch('/api/admin/ball-boy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: job.id, act: what, reply: cleanNote(reply) }) }), d = await r.json()
+      const r = await fetch('/api/admin/ball-boy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job: job.id, act: what, reply: cleanNote(reply), photo }) }), d = await r.json()
       if (!r.ok) { toast.error(d.error ?? 'Could not do that. Try again.'); if (r.status === 409) show(job.id); return }
       const them = job.tellers > 1 ? 'Everyone who told us knows.' : 'They know.'
       toast.success(what === 'take' ? `It’s yours. ${them}` : what === 'sorted' ? `Sorted. ${them}` : 'Sent.')
@@ -88,7 +89,8 @@ export default function ClubList({ lines, open, club, base }: { lines: ListLine[
           {!closed && (job.status === 'new' || job.status === 'seen') && <button type="button" onClick={() => act('take')} disabled={!!busy} className="btn-main w-full mt-4" style={GREY} data-testid="bb-take">{busy === 'take' ? 'Saving…' : 'I’ve got it'}</button>}
           <SheetLabel hint={job.tellers > 1 ? `goes to all ${job.tellers}` : 'if you like'}>Tell them something</SheetLabel>
           <textarea value={reply} onChange={e => setReply(e.target.value)} maxLength={NOTE_MAX} rows={2} aria-label="Your message" placeholder="New strap coming, fixed by tomorrow" data-testid="bb-reply" className="w-full rounded-[16px] px-4 py-3 text-[16px]" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
-          {reply.trim().length > 1 && <button type="button" onClick={() => act('reply')} disabled={!!busy} className="btn-main w-full mt-2.5" style={GREY} data-testid="bb-reply-send">{busy === 'reply' ? 'Sending…' : 'Just send the message'}</button>}
+          <PhotoPick value={photo} onChange={setPhoto} />
+          {(reply.trim().length > 1 || photo) && <button type="button" onClick={() => act('reply')} disabled={!!busy} className="btn-main w-full mt-2.5" style={GREY} data-testid="bb-reply-send">{busy === 'reply' ? 'Sending…' : 'Just send this'}</button>}
         </Sheet>
       )}
     </div>
