@@ -32,7 +32,7 @@ import { giftToApply } from '@/lib/gift-cards'
 import { bestOfferFor, priceWithOffer, type OfferLite } from '@/lib/offer-rules'
 import { lastMinutePercent, type ClubIdea } from '@/lib/ideas'
 import { BookRow } from '@/components/booking/BookCards'
-import { memberDiscount, memberWindowDays, effectivePlans, planOf, type PlanRow } from '@/lib/plan-rules'
+import { memberDiscount, BOOK_AHEAD_DAYS, effectivePlans, planOf, type PlanRow } from '@/lib/plan-rules'
 import NearMe from '@/components/booking/NearMe'
 import type { Court, Profile } from '@/types/database'
 import { VENUES, COUNTRIES, type Venue } from '@/lib/venues'
@@ -245,7 +245,7 @@ export default function BookingFlow({
   // Days run on the club's own clock (its time zone), so a player whose phone is set elsewhere still sees the club's today.
   useEffect(() => { setBaseDay(venue ? venueClock(venue.slug, Date.now()).date : localDateStr()) }, [venue?.slug])
   const addDaysStr = (d: string, n: number) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) }
-  const dates = Array.from({ length: memberWindowDays(plans, { tier, homeSlug, venueSlug: venue?.slug ?? homeSlug }) }, (_, i) => addDaysStr(baseDay, i))
+  const dates = Array.from({ length: BOOK_AHEAD_DAYS }, (_, i) => addDaysStr(baseDay, i))
   const [date, setDate] = useState<string | null>(null)
   // Most people book an hour. Defaulting it means the time grid has something
   // to show the moment a date is picked, instead of an empty screen waiting

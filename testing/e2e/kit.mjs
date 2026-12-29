@@ -41,7 +41,7 @@ export async function pickDay(page, n) {
 }
 export async function showDate(page, date) {
   const tile = page.locator(`[data-testid=date-tile][data-date="${date}"]`)
-  for (let i = 0; i < 3 && !await tile.count(); i++) { const m = await page.locator('[data-testid=month-name]').getAttribute('data-month'); await page.locator(`[data-testid=month-${date.slice(0, 7) > m ? 'next' : 'back'}]`).click() }
+  await tile.waitFor({ timeout: 15000 })
   return tile
 }
 export const pickDate = async (page, date) => (await showDate(page, date)).click()

@@ -22,9 +22,8 @@ const { page, errors } = await open(b, 'alice', { ...devices['Pixel 7'] })
 // The page as the server sends it, before any script runs.
 const html = await (await page.request.get(BASE + '/book')).text()
 const labels = (html.match(/aria-label="[^"]*, (quiet|filling up|nearly full)"/g) ?? []).length
-// The page shows one month, so late in the month only a few days can be picked: every one of them must say.
 const days = (html.match(/data-testid="date-tile"/g) ?? []).length
-ok('Book: how full each day is comes with the page', days > 0 && labels === days, `${labels} labels for ${days} days`)
+ok('Book: how full each day is comes with the page', days === 21 && labels === days, `${labels} labels for ${days} days`)
 
 await visit(page, '/book'); await page.waitForTimeout(800)
 const full = t => page.locator(`[aria-label^="${t} is full"], button:disabled:has-text("${t}")`).count()
