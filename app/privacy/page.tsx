@@ -31,6 +31,7 @@ export default function PrivacyPage() {
       <H2>Who we share it with</H2>
       <UL>
         <li><B>The club you book with</B> sees the details it needs to run your booking (such as your name, contact details and level).</li>
+        <li><B>Ball Boy messages</B> (anything you tell a club in the app, with any photo you add) go to that club&apos;s team, or to us if a club asks us for help. What you say about another player only goes to the people who run the club. Photos are deleted 30 days after it&apos;s sorted.</li>
         <li><B>Other players</B> in a game or booking you join see your name or nickname and level.</li>
         <li><B>Our service providers</B>, who only handle your information to provide their service to us: Stripe (payments), Supabase (our database and sign-in, hosted in Sydney, Australia), Vercel (hosting), Resend (sending emails), Sentry (error monitoring), a live chat provider (tawk.to), and your browser&apos;s notification service if you turn on reminders. If a club connects Xero, its accounting records are sent to Xero.</li>
       </UL>

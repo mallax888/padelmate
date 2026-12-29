@@ -957,7 +957,6 @@ function MyBookingsListInner({
             <PanelRow label="Membership" value={mem.name ? (/casual/i.test(String(mem.name)) ? 'Casual' : String(mem.name)) : 'Casual'} />
             <PanelRow label="Coming up" value={`${upcoming.length + upcomingJoined.length} ${upcoming.length + upcomingJoined.length === 1 ? 'game' : 'games'}`} />
             <PanelRow label="Played" value={`${pastCount} ${pastCount === 1 ? 'game' : 'games'}`} />
-            <Link href="/book" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Book a court</Link>
           </PanelCard>
         </div>
       </>}>

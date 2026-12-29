@@ -46,7 +46,7 @@ export async function deleteAccount(admin: any, userId: string): Promise<{ ok: t
   const wipe = async (table: string, col = 'user_id') => { await admin.from(table).delete().eq(col, userId).then(() => null, () => null) }
   await Promise.all([
     wipe('profile_photos'), wipe('push_subscriptions'), wipe('notifications'), wipe('idea_nudges'), wipe('result_skips'),
-    wipe('waitlist'), wipe('club_waitlist'), wipe('ladder_entries', 'player_id'),
+    wipe('waitlist'), wipe('club_waitlist'), wipe('ladder_entries', 'player_id'), wipe('ball_boy_notes'), wipe('ball_boy_tells'),
   ])
   await admin.from('regulars').update({ status: 'stopped', stopped_at: now }).eq('user_id', userId).eq('status', 'active').then(() => null, () => null)
   return { ok: true }

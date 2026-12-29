@@ -32,6 +32,7 @@ import { loadGettingStarted } from '@/lib/getting-started-server'
 import { allDone, deskTips, ownerSteps } from '@/lib/getting-started'
 import { syncClubs } from '@/lib/clubs-sync'
 import { deskHires } from '@/lib/hire-server'
+import { clubWaiting } from '@/lib/ball-boy-server'
 
 export const metadata = { title: 'Today' }
 
@@ -118,6 +119,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
   offersP?.catch(() => {})
   // The "Getting started" card: loads alongside today's bookings, and never holds up the page if it fails.
   const startP = loadGettingStarted(createAdminClient(), venueSlug, session!.user.id, venueSettings).catch(err => { console.error('Could not load Getting started', err); return null })
+  const ballBoyP = clubWaiting(createAdminClient() as any, (profile as any).role, venueSlug).catch(() => null)
   const lastWeek = addDaysStr(clock.date, -7)
   const courts = (courtRows ?? []).filter((c: any) => c.venue_slug === venueSlug)
   const courtIds = courts.map((c: any) => c.id as string)
@@ -253,6 +255,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
       currency={currencyForVenueSlug(venueSlug)}
       summary={summary}
       checkIn={checkIn}
+      ballBoy={await ballBoyP}
       hire={await deskHires(createAdminClient(), venueSlug, clock.date).catch(() => null)}
       unpaid={{ count: unpaid.count, total: isOwner ? unpaid.total : null, oldestDays: unpaid.rows[0]?.ageDays ?? null, canRemind,
         lines: unpaid.rows.slice(0, 50).map(l => ({ id: l.id, playerName: l.playerName, organiserName: l.organiserName, courtName: l.courtName, date: l.date, startTime: l.startTime, ageDays: l.ageDays, amount: isOwner ? l.amount : null,

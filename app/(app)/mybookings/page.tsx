@@ -124,7 +124,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
           <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>My bookings</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Your courts, in order</p>
         </div>
-        <Link href="/book" data-testid="new-booking" aria-label="New booking" className="shrink-0 rounded-full px-4 text-[13px] font-extrabold inline-flex items-center" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>+ New</Link>
+        <Link href="/book" data-testid="new-booking" className="shrink-0 rounded-full px-4 text-[13px] font-extrabold inline-flex items-center" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>Book a court</Link>
       </div>
       <MyBookingsList walletOn={walletOn} walletCents={walletCents} openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
     </div>

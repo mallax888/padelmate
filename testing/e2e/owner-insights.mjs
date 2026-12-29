@@ -53,9 +53,9 @@ const res = await a.page.evaluate(async body => { const r = await fetch('/api/cr
 const charged = Number(sql(`select price_nzd from bookings where id = '${bid}'`))
 const expected = Math.max(Math.round(Number(court1[1]) / 2), Number(court1[1]) + Number(change))
 ok('The server charges the test price for those hours', charged === expected, `status ${res}, charged ${charged}, expected ${expected}`)
-await visit(a.page, '/admin/suggestions')
+await visit(a.page, '/admin/suggestions'); await a.page.waitForURL(u => !u.pathname.startsWith('/admin/suggestions'), { timeout: 5000 }).catch(() => {})
 ok('A player is sent away from Suggestions', !a.page.url().includes('/admin/suggestions'))
-await visit(a.page, '/admin/report')
+await visit(a.page, '/admin/report'); await a.page.waitForURL(u => !u.pathname.startsWith('/admin/report'), { timeout: 5000 }).catch(() => {})
 ok('A player is sent away from the report', !a.page.url().includes('/admin/report'))
 
 // Keep it, then stop it.

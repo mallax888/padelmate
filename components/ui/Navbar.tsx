@@ -3,6 +3,7 @@
 import { Logo } from '@/components/ui/BrandMark'
 import Avatar from '@/components/ui/Avatar'
 import Link from 'next/link'
+import { Boy } from '@/components/ballboy/Art'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from './AuthProvider'
 import { getInitials, cn } from '@/lib/utils'
@@ -104,6 +105,9 @@ const ICONS: Record<string, JSX.Element> = {
   '/platform/numbers': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
   ),
+  '/platform/ball-boy': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="14" r="7"/><path d="M5 12a7 7 0 0 1 14 0h3"/><path d="M9.5 16.5c1.4 1.4 3.6 1.4 5 0"/></svg>
+  ),
   '/platform/launch': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 15h8"/></svg>
   ),
@@ -149,6 +153,8 @@ const TAB_BAR_ITEMS = [
 
 // Two club modes, one job each. Manager mode runs the day and never shows money; Owner mode answers
 // "is my club making money?" and holds the money and settings pages. Phone: four tabs plus More.
+// Shorter names for the bottom bar, where each tab is only as wide as a thumb.
+const BAR_NAME: Record<string, string> = { '/platform': 'Clubs', '/platform/numbers': 'Numbers', '/platform/launch': 'Launch' }
 type ClubItem = { href: string; label: string; tab: string | null }
 const MANAGER_TAB_ITEMS: ClubItem[] = [
   { href: '/admin/today',          label: 'Today',     tab: null },
@@ -251,7 +257,7 @@ const MORE_ABOUT: Record<string, string> = {
   '/tournaments': 'Enter or start one', '/leagues': 'Weekly fixtures', '/ladders': 'Climb the ranks', '/record-match': 'Add your score',
   '/players': 'See who plays', '/lessons': 'Book a coach', '/membership': 'Plans and perks', '/gift': 'Give a game', '/wallet': 'Credit to play with',
   '/admin/setup': 'Hours and rates', '/admin/team': 'Who can do what', '/admin/starter': 'Poster and more', '/admin/suggestions': 'Fill your courts',
-  '/admin/numbers': 'How the club is doing', '/admin?tab=xero': 'Your accounts', '/platform': 'Clubs and what they pay', '/platform/numbers': 'How PadelTech is doing', '/platform/launch': 'What is left to do',
+  '/admin/numbers': 'How the club is doing', '/admin?tab=xero': 'Your accounts', '/platform': 'Clubs and what they pay', '/platform/numbers': 'How PadelTech is doing', '/platform/launch': 'What is left to do', '/platform/ball-boy': 'What clubs have asked',
 }
 const MORE_PLAY = new Set(['/tournaments', '/leagues', '/ladders', '/record-match'])
 const MORE_COMPETE = ['/tournaments', '/leagues', '/ladders', '/record-match'], MORE_CLUB = ['/players', '/wallet', '/lessons', '/membership', '/gift']
@@ -287,8 +293,9 @@ function TabBarLink({ href, label, active, icon, onClick }: { href: string; labe
     <Link href={href} onClick={onClick} aria-current={active ? 'page' : undefined} className="flex items-center justify-center transition-all" style={{
       flexDirection: 'column',
       gap: 2,
-      padding: '6px 12px',
-      minWidth: 58,
+      padding: '6px 2px',
+      flex: '1 1 0', // equal widths, so six tabs fit a small phone
+      minWidth: 0,
       borderRadius: 14,
       background: active ? 'var(--brand-primary)' : 'transparent',
     }}>
@@ -314,7 +321,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   const isOwner = viewMode === 'owner'
   const withMoney = !isOwner && managerMoney
   // Admin view (platform admins): only PadelTech's own pages.
-  const adminItems = [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, { href: '/platform/numbers', label: 'PadelTech numbers', tab: null as string | null }, ...(launchOpen ? [{ href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] : [])]
+  const adminItems = [{ href: '/platform', label: 'Clubs and fees', tab: null as string | null }, { href: '/platform/numbers', label: 'PadelTech numbers', tab: null as string | null }, { href: '/platform/ball-boy', label: 'Ball Boy', tab: null as string | null }, ...(launchOpen ? [{ href: '/platform/launch', label: 'Launch checklist', tab: null as string | null }] : [])]
   const admin = adminView && isPlatform
   const switchMode: SwitchMode = admin ? 'admin' : viewMode
   const tabItems = admin ? adminItems : isOwner ? OWNER_TAB_ITEMS : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS
@@ -394,7 +401,8 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
     item.tab === null ? pathname === item.href : pathname === '/admin' && tabParam === item.tab
   // On a phone, a page that isn't one of the bottom tabs (anything opened from More) gets a Back button in the top bar,
   // and More shows as the tab you are in.
-  const onTabPage = manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href))
+  const ballBoy = !admin && (/^\/ball-boy(\/|$)/.test(pathname) || pathname === '/admin/ball-boy') // his own tab, next to More
+  const onTabPage = (ballBoy && pathname === '/ball-boy') || (manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href)))
   // Which tab to light: a game's chat is opened from a booking, so it lights Bookings (it still gets a Back button).
   const lit = (href: string) => pathname.startsWith(href) || (href === '/mybookings' && pathname.startsWith('/chat/'))
   // More never repeats a tab that is already at the bottom of the screen.
@@ -406,7 +414,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
     : [{ label: 'Compete', items: pick(MORE_COMPETE) }, { label: 'Your club', items: pick(MORE_CLUB) }])
     .map(x => ({ ...x, items: x.items.filter(i => !inTabs.has(i.href)) })).filter(x => x.items.length > 0)
   const moreTiles = moreSections.some(x => x.items.length > 3)
-  const moreLit = manager ? !onTabPage : !TAB_BAR_ITEMS.some(i => lit(i.href))
+  const moreLit = !ballBoy && (manager ? !onTabPage : !TAB_BAR_ITEMS.some(i => lit(i.href)))
   const goBack = () => {
     setMenuOpen(false)
     goBackOr(router, homeHref)
@@ -486,16 +494,20 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
         }}>
         {manager
           ? tabItems.map(item => (
-              <TabBarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item) && !menuOpen} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
+              <TabBarLink key={item.href} href={item.href} label={BAR_NAME[item.href] ?? item.label} active={managerTabActive(item) && !menuOpen} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
             ))
           : TAB_BAR_ITEMS.map(item => (
               <TabBarLink key={item.href} href={item.href} label={item.label} active={lit(item.href) && !menuOpen} onClick={() => { if (menuOpen) menuToGo() }} />
             ))}
+        {/* Ball Boy, for everyone who uses a club: the one tab with a face. (PadelTech's own admin view has its list instead.) */}
+        {!admin && <TabBarLink href="/ball-boy" label="Ball Boy" active={ballBoy && !menuOpen} onClick={() => { if (menuOpen) menuToGo() }}
+          icon={<span className="flex items-center justify-center" style={{ width: 16, height: 16 }}><Boy size={29} /></span>} />}
         <button onClick={() => setMenuOpen(!menuOpen)} aria-current={moreLit ? 'page' : undefined} data-testid="tab-more" className="flex items-center justify-center transition-all" style={{
           flexDirection: 'column',
           gap: 2,
-          padding: '6px 12px',
-          minWidth: 58,
+          padding: '6px 2px',
+          flex: '1 1 0',
+          minWidth: 0,
           borderRadius: 14,
           background: menuOpen || moreLit ? 'var(--brand-primary)' : 'transparent',
         }}>
@@ -584,14 +596,12 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
 
           <div className="flex-1" />
 
-          {/* Chat with us: here on a computer instead of a round button floating over the page. */}
-          <button type="button" onClick={() => (window as any).Tawk_API?.toggle?.()} data-testid="sidebar-chat"
-            className="flex items-center gap-3 w-full rounded-[14px] px-2.5 py-2 text-[14px] font-bold text-left" style={{ color: 'var(--text-primary)' }}>
-            <span aria-hidden className="inline-flex items-center justify-center rounded-[11px] shrink-0" style={{ width: 34, height: 34, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-            </span>
-            Chat with us
-          </button>
+          {/* Ball Boy: here on a computer, where a phone has him as a tab. */}
+          <Link href="/ball-boy" data-testid="sidebar-ball-boy" aria-current={pathname.startsWith('/ball-boy') ? 'page' : undefined}
+            className="flex items-center gap-2.5 w-full rounded-[16px] px-2.5 py-2 text-left" style={{ background: 'var(--bg-raised)', border: `1px solid ${pathname.startsWith('/ball-boy') ? 'var(--lime-text)' : 'var(--border)'}` }}>
+            <Boy size={42} />
+            <span className="min-w-0"><b className="block text-[14px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>Ball Boy</b><span className="block text-[12px] leading-tight mt-0.5" style={{ color: 'var(--text-muted)' }}>Tell us anything</span></span>
+          </Link>
 
           {canSwitch && (
             <div className="pt-3">

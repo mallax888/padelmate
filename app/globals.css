@@ -586,7 +586,7 @@ html { scrollbar-gutter: stable; }
 .len-tile { background: linear-gradient(160deg, #3a73dc, #1d3f8d); color: #ffffff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 14px rgba(11,30,74,0.35); }
 .len-tile .len-lbl { color: #cfe0ff; }
 
-/* Pages with the sidebar have chat in it; the floating chat button is only for pages without one. */
+/* Pages with the sidebar have Ball Boy in it; the floating chat button is only for pages without one. */
 body.has-sidebar .support-chat-float { display: none !important; }
 
 /* Pop-ups (components/ui/Sheet): slide up from the bottom on a phone, fade in on a computer. */

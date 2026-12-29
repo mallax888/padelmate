@@ -1,6 +1,7 @@
 import { fmtClock } from '@/lib/clock'
 import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
+import { Boy } from '@/components/ballboy/Art'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import type { TodaySummary } from '@/lib/today'
 import PageHello from '@/components/ui/PageHello'
@@ -65,6 +66,8 @@ export type TodayViewProps = {
   checkIn?: { arrived: number; toCome: number; owes: number; late: LateGame[]; at: Record<string, string | null> } | null
   // Racket and ball hire (078): today's paid gear, to hand out. Null or empty: the card is hidden.
   hire?: DeskHireRow[] | null
+  // Ball Boy (084): what people have told the club that nobody has sorted. Null: nothing waiting.
+  ballBoy?: { open: number; now: number; top: string } | null
 }
 
 function AttentionRow({ href, tone, mark, title, text, bubble }: { href: string; tone: 'red' | 'yellow' | 'blue'; mark: string; title: string; text: string; bubble?: React.ReactNode }) {
@@ -116,6 +119,21 @@ export default function TodayView(p: TodayViewProps) {
   // Owners: players who have gone quiet come first, because a message to them is the one that brings bookings back.
   if (p.showMoney && p.quiet && p.quiet.count > 0) {
     attention.splice(p.notOpenYet ? 1 : 0, 0, <QuietPlayersRow key="quiet" venueSlug={p.venueSlug} club={p.venues.find(v => v.slug === p.venueSlug)?.name ?? 'your club'} count={p.quiet.count} names={p.quiet.names} booked={p.quiet.booked} currency={p.currency} />)
+  }
+  // Ball Boy sits on top when people can't play, otherwise after the rest.
+  if (p.ballBoy) {
+    const bb = p.ballBoy
+    const row = (
+      <Link key="ball-boy" href={`/admin/ball-boy?${q}`} data-testid="today-ball-boy" className="flex items-center gap-3 px-3.5 py-3 rounded-[16px] mb-2 min-w-0" style={{ background: 'var(--bg-surface)', border: `1px solid ${bb.now ? 'var(--lime-text)' : 'var(--border)'}` }}>
+        <Boy mood={bb.now ? 'on' : 'hi'} size={44} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{bb.now ? 'People can’t play' : `Ball Boy has ${bb.open} to sort`}</span>
+          <span className="block text-[12.5px] mt-0.5 font-semibold truncate" style={{ color: 'var(--text-muted)' }}>{bb.top}</span>
+        </span>
+        <span aria-hidden className="text-lg" style={{ color: 'var(--text-subtle)' }}>›</span>
+      </Link>
+    )
+    if (bb.now) attention.unshift(row); else attention.push(row)
   }
   // Empty court time lives on the court card below (with the Fill them button), not in this list.
   const fillButton = act?.offersOn && act.fill
