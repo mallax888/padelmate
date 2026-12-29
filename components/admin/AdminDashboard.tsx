@@ -20,8 +20,7 @@ const currencyForVenueSlug = (venueSlug: string | null | undefined) =>
   currencyForRegion(venueSlug ? getVenue(venueSlug).region : undefined)
 import XeroSettingsPanel from '@/components/admin/XeroSettingsPanel'
 import SidePanelLayout, { PanelCard } from '@/components/ui/SidePanelLayout'
-import ClubAnalytics from '@/components/admin/ClubAnalytics'
-import MoneyDemand from '@/components/admin/MoneyDemand'
+import ClubReports from '@/components/admin/ClubReports'
 import type { OfferRow } from '@/lib/offers'
 import MemberPlanDialog from '@/components/admin/MemberPlanDialog'
 import { effectivePlans, planOf, tierLabel, type PlanRow } from '@/lib/plan-rules'
@@ -31,7 +30,6 @@ import { fromMinutes, toMinutes, weekBounds, type WeekHours } from '@/lib/venue-
 import { weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import type { UnpaidShareRow } from '@/lib/money-demand'
 import type { WaitDemand } from '@/lib/waitlist-rules'
-import FinancialReports from '@/components/admin/FinancialReports'
 import type { RunningCosts } from '@/lib/running-costs'
 import MoneyBubble, { moneyVars } from '@/components/ui/MoneyBubble'
 import { weekMoney, type MoneyKind } from '@/lib/money-colours'
@@ -47,7 +45,7 @@ import { BOARD_DOT, BOARD_LOOK, BoardKey, CourtHead, DayStrip, DaySummary, Dot, 
 import BoardFooterStrip from '@/components/admin/BoardFooterStrip'
 import BookingRosterModal from '@/components/admin/BookingRosterModal'
 import BookingsList from '@/components/admin/BookingsList'
-import type { ClubAnalytics as ClubAnalyticsData, CourtPerformanceBooking, FinancialCreditTx } from '@/lib/analytics'
+import type { FinancialCreditTx } from '@/lib/report-rules'
 
 
 // A small blue tile for a court, like the court tile on a booking: COURT / 3. A court with a name
@@ -93,8 +91,6 @@ export type AdminTab = 'board' | 'analytics' | 'reports' | 'bookings' | 'members
 const TAB_TITLES: Record<string, [string, string]> = {
   board: ['Board', 'Every court, every hour'],
   bookings: ['Bookings', 'Upcoming, past and cancelled'],
-  analytics: ['Analytics', 'How your courts are being used'],
-  reports: ['Reports', 'Your takings, ready to download'],
   courts: ['Courts', 'What players can book, and what it costs'],
   members: ['Members', 'Everyone on a plan at your clubs'],
   xero: ['Xero', 'Every card payment goes into your books automatically'],
@@ -106,10 +102,9 @@ export default function AdminDashboard({
   courts,
   managedVenueSlug,
   managedCountry,
-  analytics,
   canSeeMoney = true,
-  courtPerfBookings,
   creditTransactions,
+  reportSplits = [],
   reportBookings = [],
   publicBookingIds,
   unpaidShares = [],
@@ -131,11 +126,10 @@ export default function AdminDashboard({
   courts: Court[]
   managedVenueSlug?: string | null
   managedCountry?: string | null
-  analytics: ClubAnalyticsData | null
   // Owners see money and settings; front desk does not (see lib/view-mode.ts).
   canSeeMoney?: boolean
-  courtPerfBookings: CourtPerformanceBooking[]
   creditTransactions: FinancialCreditTx[]
+  reportSplits?: { booking_id: string; user_id: string | null }[]
   // About 190 days of this owner's bookings with who and what, for the Reports tab (see lib/report-rules.ts).
   reportBookings?: any[]
   publicBookingIds: string[]
@@ -304,26 +298,6 @@ export default function AdminDashboard({
     // Upcoming runs oldest to newest; Past and Cancelled show the latest first, with each day still in time order.
     .sort((a, b) => (a.date === b.date ? a.start_time.localeCompare(b.start_time) : bookingsView === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)))
 
-  // Every venue in lib/venues.ts names its courts generically ("Court 1",
-  // "Court 2"...), so leaving this unscoped mixes different venues' courts
-  // together under the same display name in the leaderboard -- same
-  // venueCourtIds scoping as bookingsForVenue above.
-  const courtPerfForVenue = courtPerfBookings.filter(b => venueCourtIds.has(b.court_id))
-
-  const upcomingBookings = bookingsForVenue
-    .filter(b => b.status !== 'cancelled' && b.status !== 'blocked' && b.date >= today)
-    .sort((a, b) => (a.date === b.date ? a.start_time.localeCompare(b.start_time) : a.date.localeCompare(b.date)))
-    .slice(0, 8)
-    .map(b => ({
-      id: b.id,
-      date: b.date,
-      start_time: b.start_time,
-      court_name: b.courts?.name ?? 'Court',
-      member_name: b.profiles?.full_name ?? '—',
-      price_nzd: b.price_nzd,
-      venue_slug: b.courts?.venue_slug,
-    }))
-
   // Today's Bookings Overview donut -- same category split as the Board
   // grid's own colour-coding (see BoardView's cellAppearance below), just
   // counted instead of rendered as cells.
@@ -476,19 +450,22 @@ export default function AdminDashboard({
 
   // Board and Bookings: the club's name under the title when there is only one, and Block a court at the end of the line.
   const daily = tab === 'board' || tab === 'bookings'
+  const moneyPage = tab === 'analytics' || tab === 'reports'
+  const picker = <ClubPicker choices={venuesForTab.map(v => ({ slug: v.slug, name: v.name }))} current={activeVenue} className="w-full lg:w-auto"
+    onPick={slug => { const v = getVenue(slug); setSelectedCountry(COUNTRIES.find(c => c.regions.includes(v.region))?.name ?? ''); setSelectedCity(v.region); setSelectedVenueSlug(slug) }} />
   const oneClub = managedVenueSlug ? getVenue(managedVenueSlug).name : venuesForTab.length > 1 ? null : venuesInCity[0]?.name ?? null
 
   return (
     <div className="flex gap-6">
       <div className="flex-1 min-w-0">
       {/* Every tab opens the same way: its title, then the club, then the page. The tabs are in the left menu. */}
-      <div className={`flex items-start justify-between gap-3 ${daily ? 'mb-3.5' : 'mb-5'}`}>
+      {!moneyPage && <div className={`flex items-start justify-between gap-3 ${daily ? 'mb-3.5' : 'mb-5'}`}>
         <PageTitle className="min-w-0" sub={daily ? oneClub ?? undefined : TAB_TITLES[tab]?.[1]}>{TAB_TITLES[tab]?.[0] ?? 'Dashboard'}</PageTitle>
         {daily && venueCourts.length > 0 && <button type="button" onClick={() => setShowBlock(true)} data-testid="block-a-court" className="btn-main btn-main-lime shrink-0 whitespace-nowrap" style={{ width: 'auto', minHeight: 44, padding: '0 16px', borderRadius: 14, fontSize: 14 }}><Glyph name="lock" /> Block a court</button>}
-      </div>
+      </div>}
       {/* No tab row on a phone: the bottom bar (and its More menu) opens every tab, so a second row only repeated it. md+ uses the sidebar. */}
       {/* Venue selector - shared across Board / Bookings / Courts */}
-      {(daily && !managedVenueSlug && venuesForTab.length > 1) || ((tab === 'analytics' || tab === 'reports') && venuesWithCourts.length > 0) || (tab === 'courts' && courtTabVenues.length > 0) ? (
+      {(daily && !managedVenueSlug && venuesForTab.length > 1) || (tab === 'courts' && courtTabVenues.length > 0) ? (
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4 min-h-[37px]">
           {managedVenueSlug ? (
             <div className="text-sm font-medium px-1" style={{ color: 'var(--text-primary)' }}>
@@ -496,8 +473,7 @@ export default function AdminDashboard({
             </div>
           ) : (
             venuesForTab.length > 1 ? (
-              <ClubPicker choices={venuesForTab.map(v => ({ slug: v.slug, name: v.name }))} current={activeVenue} className="w-full lg:w-auto"
-                onPick={slug => { const v = getVenue(slug); setSelectedCountry(COUNTRIES.find(c => c.regions.includes(v.region))?.name ?? ''); setSelectedCity(v.region); setSelectedVenueSlug(slug) }} />
+              picker
             ) : (
               <div className="text-sm font-medium px-1" style={{ color: 'var(--text-primary)' }}>
                 {venuesInCity[0]?.name ?? ''}{venuesInCity[0]?.region ? ` — ${venuesInCity[0].region}` : ''}
@@ -525,26 +501,13 @@ export default function AdminDashboard({
         </div>
       )}
 
-      {tab === 'analytics' && canSeeMoney && activeVenue && (
-        <ClubAnalytics
-          rows={reportRows.map(r => ({ date: r.date, start_time: r.start_time, status: r.status, member_id: r.member_id, minutes: r.duration_minutes }))}
-          members={members as any}
-          courtCount={venueCourts.length}
-          venueSlug={activeVenue}
-          week={activeWeek}
-          offersOn={offers !== null}
-          todayStr={today}
-          upcomingBookings={upcomingBookings}
-        >
-          <MoneyDemand venueSlug={activeVenue} week={activeWeek} courts={venueCourts} bookings={bookingsForVenue as any} unpaidShares={unpaidShares}
-            waitDemand={waitDemand ? (waitDemand[activeVenue] ?? { total: 0, bookedAfter: 0, slots: [] }) : null}
-            offers={offers ? offers.filter(o => o.venue_slug === activeVenue) : null} />
-        </ClubAnalytics>
+      {moneyPage && canSeeMoney && (
+        <ClubReports page={tab === 'analytics' ? 'busy' : 'takings'} onPage={p => setTab(p === 'busy' ? 'analytics' : 'reports')} today={today}
+          picker={!managedVenueSlug && venuesForTab.length > 1 ? picker : null} clubName={activeVenue ? getVenue(activeVenue).name : 'Your club'}
+          busy={{ venueSlug: activeVenue, week: activeWeek, courts: venueCourts as any, members: (members as any[]).filter(m => m.home_venue_slug === activeVenue), history: reportBookings.filter((b: any) => venueCourtIds.has(b.court_id)) as any, splits: reportSplits,
+            bookings: bookingsForVenue as any, unpaidShares, waitDemand: waitDemand ? (waitDemand[activeVenue] ?? { total: 0, bookedAfter: 0, slots: [] }) : null, offers: offers ? offers.filter(o => o.venue_slug === activeVenue) : null }}
+          takings={{ rows: reportRows, creditTransactions, venueSlug: activeVenue, runningCosts: runningCosts ?? null }} />
       )}
-
-      {tab === 'reports' && (<>
-        <FinancialReports rows={reportRows} creditTransactions={creditTransactions} todayStr={today} venueSlug={activeVenue} runningCosts={runningCosts} />
-      </>)}
 
       {/* Bookings tab */}
       {tab === 'bookings' && (<>

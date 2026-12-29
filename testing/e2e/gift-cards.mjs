@@ -155,11 +155,12 @@ try {
   // ── 8. Owners see the figures; front desk and players don't ──
   const o = await open(b, 'owner'); const op = o.page
   await visit(op, `/admin?tab=reports&venue=${CLUB}`)
-  await op.waitForSelector('[data-testid=report-gift-cards]', { timeout: 15000 })
+  await op.waitForFunction(() => /sold/.test(document.querySelector('[data-testid=row-gift-value]')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => {})
+  await op.click('[data-testid=row-gift]'); await op.waitForSelector('[data-testid=report-gift-cards]', { timeout: 15000 })
   const sold = await op.locator('[data-testid=gift-sold]').innerText(), owed = await op.locator('[data-testid=gift-owed]').innerText()
-  ok('Reports: Sold, with how many cards', /\$\d/.test(sold) && /\d+ cards?/.test(sold), sold.replace(/\s+/g, ' '))
-  ok('Reports: Used so far, on how many bookings', /on \d+ bookings?/.test(await op.locator('[data-testid=gift-used]').innerText()))
-  ok('Reports: Still owed as court time, in amber', /Still owed as court time/.test(owed) && /Paid to you already/.test(owed))
+  ok('Takings: Sold, with how many cards', /\$\d/.test(sold) && /\d+ cards?/.test(sold), sold.replace(/\s+/g, ' '))
+  ok('Takings: Used, on how many bookings', /on \d+ bookings?/.test(await op.locator('[data-testid=gift-used]').innerText()))
+  ok('Takings: Still owed as court time', /Still owed as court time/.test(owed) && /Paid to you already/.test(await op.innerText('[data-testid=gift-sheet]')))
   const d = await open(b, 'desk')
   const deskStatus = await d.page.evaluate(async c => (await fetch(`/api/admin/gift-cards?venueSlug=${c}&from=2026-01-01&to=2026-12-31`)).status, CLUB)
   await visit(bp, '/home')

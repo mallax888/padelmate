@@ -101,7 +101,7 @@ export function revenueIn(i: NumbersInput, s: Span): { total: number; streams: S
 export type Occupancy = { pct: number | null; peak: number | null; offPeak: number | null; openHours: number; perCourt: { id: string; name: string; pct: number | null }[]; hours: number[]; heat: (number | null)[][] }
 
 // How much of the open court time was booked: overall, peak and off-peak, court by court, and by weekday and hour.
-export function occupancyIn(i: NumbersInput, s: Span): Occupancy {
+export function occupancyIn(i: Pick<NumbersInput, 'bookings' | 'courts' | 'week'>, s: Span): Occupancy {
   const capC = new Map<string, number>(), bookedC = new Map<string, number>()
   let cap = 0, booked = 0, capPeak = 0, bookedPeak = 0
   const heatCap: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0)), heatBooked: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0))
@@ -140,7 +140,7 @@ export function occupancyIn(i: NumbersInput, s: Span): Occupancy {
 }
 
 // Who played (the booker and everyone with a share), and how many games each.
-function playersIn(i: NumbersInput, s: Span, sharers: Map<string, string[]>): Map<string, number> {
+export function playersIn(i: Pick<NumbersInput, 'bookings'>, s: Span, sharers: Map<string, string[]>): Map<string, number> {
   const games = new Map<string, number>()
   for (const b of i.bookings) {
     if (!EARNED(b.status) || !inSpan(b.date, s)) continue

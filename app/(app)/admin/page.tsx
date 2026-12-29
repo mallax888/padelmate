@@ -4,8 +4,8 @@ import { pickAdminClub } from '@/lib/admin-club-server'
 import { withWalkInNames } from '@/lib/walk-in'
 import { redirect } from 'next/navigation'
 import AdminDashboard from '@/components/admin/AdminDashboard'
-import { computeClubAnalytics } from '@/lib/analytics'
 import { REPORT_HISTORY_DAYS } from '@/lib/report-rules'
+import { allRows } from '@/lib/paged'
 import { localDateStr } from '@/lib/utils'
 import { addDays, format } from 'date-fns'
 import { VENUES, COUNTRIES } from '@/lib/venues'
@@ -19,7 +19,6 @@ import { loadOfferRows } from '@/lib/offers'
 import { loadPlanRows } from '@/lib/club-plans'
 import { loadCostsFor } from '@/lib/running-costs-server'
 import { syncClubs } from '@/lib/clubs-sync'
-import { allRows } from '@/lib/paged'
 
 export const metadata = { title: 'Club dashboard' }
 
@@ -102,23 +101,6 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     .eq('role', 'member')
     .order('created_at', { ascending: false })
 
-  // Wide enough to compute both the weekly trend (last 8 weeks) and each
-  // member's most recent booking for the "drifting away" list -- see
-  // lib/analytics.ts.
-  let analyticsBookingsQuery = supabase
-    .from('bookings')
-    .select('user_id, court_id, date, price_nzd, status, courts!inner(venue_slug)')
-    .gte('date', ninetyDaysAgo)
-
-  // Bounded to just over a year so the Court Performance "year" view has a
-  // full 365 days to work with -- separate from analyticsBookingsQuery above
-  // since that one only needs 90 days.
-  const oneYearAgo = format(addDays(new Date(), -370), 'yyyy-MM-dd')
-  let courtPerfQuery = supabase
-    .from('bookings')
-    .select('court_id, date, price_nzd, status, courts!inner(name, venue_slug)')
-    .gte('date', oneYearAgo)
-
   // Same 90-day bound as bookingsQuery, for the Reports tab's credits
   // issued/used/refunded figures. credit_transactions isn't tied to a
   // venue directly -- scoped the same way its own RLS policy scopes it
@@ -136,6 +118,13 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     .select('id, user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id, created_at, profiles(full_name, email, membership_tier), courts!inner(name, venue_slug)')
     .gte('date', format(addDays(new Date(), -REPORT_HISTORY_DAYS), 'yyyy-MM-dd'))
     .order('date', { ascending: true })
+
+  // Who shared those games, so Busy times counts everyone who played and not only whoever booked (as Numbers does).
+  let splitsQuery = createAdminClient()
+    .from('booking_splits')
+    .select('id, booking_id, user_id, bookings!inner(date, courts!inner(venue_slug))')
+    .not('user_id', 'is', null)
+    .gte('bookings.date', format(addDays(new Date(), -REPORT_HISTORY_DAYS), 'yyyy-MM-dd'))
 
   // Which bookings are also public "find a game" matches -- open_matches
   // carries venue_slug directly, so it's scoped the same simple way courts
@@ -157,20 +146,18 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     bookingsQuery = bookingsQuery.eq('courts.venue_slug', managedVenueSlug)
     courtsQuery = courtsQuery.eq('venue_slug', managedVenueSlug)
     membersQuery = membersQuery.eq('home_venue_slug', managedVenueSlug)
-    analyticsBookingsQuery = analyticsBookingsQuery.eq('courts.venue_slug', managedVenueSlug)
-    courtPerfQuery = courtPerfQuery.eq('courts.venue_slug', managedVenueSlug)
     creditTxQuery = creditTxQuery.eq('profiles.home_venue_slug', managedVenueSlug)
     openMatchesQuery = openMatchesQuery.eq('venue_slug', managedVenueSlug)
     reportQuery = reportQuery.eq('courts.venue_slug', managedVenueSlug)
+    splitsQuery = splitsQuery.eq('bookings.courts.venue_slug', managedVenueSlug)
   } else if (managedCountryVenueSlugs) {
     bookingsQuery = bookingsQuery.in('courts.venue_slug', managedCountryVenueSlugs)
     courtsQuery = courtsQuery.in('venue_slug', managedCountryVenueSlugs)
     membersQuery = membersQuery.in('home_venue_slug', managedCountryVenueSlugs)
-    analyticsBookingsQuery = analyticsBookingsQuery.in('courts.venue_slug', managedCountryVenueSlugs)
-    courtPerfQuery = courtPerfQuery.in('courts.venue_slug', managedCountryVenueSlugs)
     creditTxQuery = creditTxQuery.in('profiles.home_venue_slug', managedCountryVenueSlugs)
     openMatchesQuery = openMatchesQuery.in('venue_slug', managedCountryVenueSlugs)
     reportQuery = reportQuery.in('courts.venue_slug', managedCountryVenueSlugs)
+    splitsQuery = splitsQuery.in('bookings.courts.venue_slug', managedCountryVenueSlugs)
   }
 
   // These four do not depend on the big read below, so they load while it does.
@@ -185,16 +172,15 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   ])
   extrasP.catch(() => {})
 
-  const [{ data: bookings }, { data: members }, { data: courts }, { data: analyticsBookings }, { data: courtPerfRows }, { data: creditTxRows }, { data: openMatchRows }, { data: unpaidShareRows }, { data: reportRows }] = await Promise.all([
+  const [{ data: bookings }, { data: members }, { data: courts }, { data: creditTxRows }, { data: openMatchRows }, { data: unpaidShareRows }, { data: reportRows }, { data: splitRows }] = await Promise.all([
     allRows(bookingsQuery), // sorted by date, so without every page a busy club's newest games would be the ones missing
     allRows(membersQuery),
     courtsQuery,
-    allRows(analyticsBookingsQuery),
-    allRows(courtPerfQuery),
     allRows(creditTxQuery),
     allRows(openMatchesQuery),
     unpaidSharesQ,
     isOwner ? allRows(reportQuery) : Promise.resolve({ data: [] as any[] }),
+    isOwner ? allRows(splitsQuery) : Promise.resolve({ data: [] as any[] }),
   ])
 
   const unpaidShares = isOwner ? mapUnpaidShares(unpaidShareRows) : []
@@ -212,35 +198,11 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     type: t.type,
   }))
 
-  const analytics = !isOwner ? null : computeClubAnalytics(
-    (analyticsBookings ?? []).map((b: any) => ({
-      user_id: b.user_id,
-      court_id: b.court_id,
-      date: b.date,
-      price_nzd: b.price_nzd,
-      status: b.status,
-      venue_slug: b.courts?.venue_slug ?? null,
-    })),
-    (members ?? []) as any,
-    courts?.length ?? 0,
-    // The club's own date, not the server's (UTC is still yesterday until midday in New Zealand).
-    venueClock((managedVenueSlug ?? (profile as any).home_venue_slug ?? 'auckland-takapuna') as string, Date.now()).date
-  )
-
-  const courtPerfBookings = (isOwner ? (courtPerfRows ?? []) : []).map((b: any) => ({
-    court_id: b.court_id,
-    court_name: b.courts?.name ?? 'Court',
-    date: b.date,
-    price_nzd: b.price_nzd,
-    status: b.status,
-    venue_slug: b.courts?.venue_slug ?? null,
-  }))
-
   // Which club the dashboard opens on: the same rule as every club page (lib/admin-club.ts).
   const pickable = VENUES.filter(v => (courts ?? []).some((c: any) => c.venue_slug === v.slug)).map(v => v.slug)
   const initialVenue = pickable.length ? await pickAdminClub(pickable, { wanted: searchParams?.venue, managed: managedVenueSlug, home: (profile as any).home_venue_slug }) : undefined
 
   return (
-    <AdminDashboard waitingNow={waitingNow} bookings={withWalkInNames(isOwner ? (bookings ?? []) : (bookings ?? []).map((b: any) => ({ ...b, price_nzd: 0 })))} canSeeMoney={isOwner} members={members ?? []} courts={courts ?? []} managedVenueSlug={managedVenueSlug} managedCountry={managedCountry} analytics={analytics} courtPerfBookings={courtPerfBookings} creditTransactions={creditTransactions} reportBookings={isOwner ? (reportRows ?? []) : []} publicBookingIds={publicBookingIds} unpaidShares={unpaidShares} waitDemand={waitDemand} offers={offers} plans={plans} venueSettings={venueSettings} runningCosts={runningCosts} initialTab={(ADMIN_TABS as readonly string[]).includes(searchParams?.tab ?? '') ? (searchParams!.tab as typeof ADMIN_TABS[number]) : undefined} initialVenue={initialVenue} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} todayStr={initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()} nowMin={initialVenue ? venueClock(initialVenue, Date.now()).minutes : 0} staffName={(profile as any).nickname ?? (profile as any).full_name ?? null} />
+    <AdminDashboard waitingNow={waitingNow} bookings={withWalkInNames(isOwner ? (bookings ?? []) : (bookings ?? []).map((b: any) => ({ ...b, price_nzd: 0 })))} canSeeMoney={isOwner} members={members ?? []} courts={courts ?? []} managedVenueSlug={managedVenueSlug} managedCountry={managedCountry} creditTransactions={creditTransactions} reportBookings={isOwner ? (reportRows ?? []) : []} reportSplits={(splitRows ?? []).map((x: any) => ({ booking_id: x.booking_id, user_id: x.user_id }))} publicBookingIds={publicBookingIds} unpaidShares={unpaidShares} waitDemand={waitDemand} offers={offers} plans={plans} venueSettings={venueSettings} runningCosts={runningCosts} initialTab={(ADMIN_TABS as readonly string[]).includes(searchParams?.tab ?? '') ? (searchParams!.tab as typeof ADMIN_TABS[number]) : undefined} initialVenue={initialVenue} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} todayStr={initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()} nowMin={initialVenue ? venueClock(initialVenue, Date.now()).minutes : 0} staffName={(profile as any).nickname ?? (profile as any).full_name ?? null} />
   )
 }
