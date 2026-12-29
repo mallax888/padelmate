@@ -62,7 +62,8 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null, rainKept = false }: {
+export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null, rainKept = false, usualOn = null, member = false, gameDays = [] }: {
+  /** The first day their usual slot is still theirs to book; null when it already is. */ usualOn?: string | null; /** Has a paid plan now. */ member?: boolean; /** Every date with a game on it. */ gameDays?: string[]
   rainKept?: boolean // the booker chose to keep the next game after a rain alert
   noGame?: NoGameFacts | null // no game booked: club, games and tournaments to start from
   giftName?: string | null // the club the Christmas card is for (the club whose games are showing)
@@ -77,7 +78,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
   shares: { paid: string[]; waiting: string[]; guests?: string[] }
   usual: Usual | null; games: Game[]; offer: Offer | null; saved: number
   // The "Your month" numbers; null when there is nothing to show yet (a brand-new player).
-  month: { games: number; people: number; weeks: number } | null
+  month: { games: number; people: number; weeks: number; coming: number } | null
   // The bookings after the next game (desktop "Coming up").
   later: (HomeBooking & { id: string })[]
   // Messages from the player's club (an owner's announcement), still within their week on Home.
@@ -92,7 +93,12 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
   const nextVenue = next?.courts?.venue_slug ? getVenue(next.courts.venue_slug) : null
   const cur = currencyForRegion(nextVenue?.region)
   const chips = shareChips(shares)
-  const usualDate = usual ? nextOccurrence(usual, nowMs) : null
+  const usualDate = usual ? usualOn : null
+  // This week's is just "Fri 10:00 am"; a later one says which Friday.
+  const usualWhen = usual && usualDate ? `${usualDate === nextOccurrence(usual, nowMs) ? usual.weekdayName.slice(0, 3) : dateParts(usualDate).short} ${fmtClock(usual.startTime)}` : ''
+  const gameCount = month && (month.weeks > 0 ? { n: month.weeks, long: month.weeks === 1 ? 'week in a row' : 'weeks in a row', short: 'Week streak' } : { n: month.coming, long: month.coming === 1 ? 'game coming up' : 'games coming up', short: 'Coming up' })
+  // With nothing above it, the bottom row is one row: every column starts and ends on the same line.
+  const oneRow = games.length === 0 && later.length > 0
   // Where a tapped day in This week opens: the player's own club, else the club of their next game.
   const weekVenue = homeSlug ?? next?.courts?.venue_slug ?? null
   const usualCur = usual ? currencyForRegion(getVenue(usual.venueSlug)?.region) : cur
@@ -117,7 +123,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
           {/* One button: the player's usual slot if they have one, otherwise Book a court. (With no game booked, the club card
               below has the button, so this one isn't shown twice.) */}
           <Link href={usual && usualDate ? usualLink(usual, usualDate) : '/book'} data-testid="book-court" className="rounded-full px-5 text-[14px] font-black uppercase inline-flex items-center" style={{ minHeight: 44, letterSpacing: '0.04em', background: BALL, color: INK }}>
-            {usual && usualDate ? `Book your usual · ${usual.weekdayName.slice(0, 3)} ${fmtClock(usual.startTime)} →` : 'Book a court →'}
+            {usual && usualDate ? `Book your usual · ${usualWhen} →` : 'Book a court →'}
           </Link>
         </span>)} />
       {toConfirm && <ConfirmResult claim={toConfirm} />}
@@ -184,7 +190,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
             {usual && usualDate ? (
               <Link href={usualLink(usual, usualDate)} data-testid="usual-card" className="rounded-[20px] p-4 flex flex-col justify-between gap-2 min-h-[104px]" style={{ background: BALL, color: INK }}>
                 <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', opacity: 0.8 }}>Book your usual</span>
-                <span className="text-[19px] font-black leading-tight">{usual.weekdayName.slice(0, 3)} {fmtClock(usual.startTime)} · {usual.courtName} →</span>
+                <span className="text-[19px] font-black leading-tight">{usualWhen} · {usual.courtName} →</span>
                 <span className="text-[12px] font-bold">{formatPrice(usual.price, usualCur)} · tap to rebook</span>
                 <span className="sr-only">{venueName(usual.venueSlug)}. Pick the time on {dateParts(usualDate).short}.</span>
               </Link>
@@ -228,7 +234,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
           {next.courts?.venue_slug && <div className="hidden md:block"><GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} /></div>}
         </>
       ) : (
-        <NoGameHome facts={noGame} usual={usual && usualDate ? { href: usualLink(usual, usualDate), text: `Book your usual · ${usual.weekdayName.slice(0, 3)} ${fmtClock(usual.startTime)}` } : null} />
+        <NoGameHome facts={noGame} usual={usual && usualDate ? { href: usualLink(usual, usualDate), text: `Book your usual · ${usualWhen}` } : null} />
       )}
 
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-stretch">
@@ -332,7 +338,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 <div className="rounded-[20px] p-5 flex flex-col" style={card} data-testid="week-panel">
                   <h4 className="text-[11px] font-extrabold uppercase mb-3 flex items-baseline justify-between gap-2" style={label}><span>This week</span>{weekVenue && <span className="normal-case font-semibold tracking-normal text-[11.5px]" style={{ color: 'var(--text-muted)', letterSpacing: 0 }}>tap a day to book it</span>}</h4>
                   <div className="grid grid-cols-7 gap-1">
-                    {weekStrip(todayDate, [next?.date, ...later.map(b => b.date)].filter((d): d is string => !!d)).map(d => {
+                    {weekStrip(todayDate, gameDays).map(d => {
                       const inner = (
                         <>
                           <div className="text-[10.5px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{d.weekday}</div>
@@ -350,7 +356,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                   </div>
                   <div className="mt-auto pt-4 flex items-center justify-between gap-3" style={{ borderTop: '1px solid var(--border)' }}>
                     {(() => {
-                      const n = weekStrip(todayDate, [next?.date, ...later.map(b => b.date)].filter((d): d is string => !!d)).filter(d => d.booked).length
+                      const n = weekStrip(todayDate, gameDays).filter(d => d.booked).length
                       return <span className="text-[12.5px]" style={{ color: 'var(--text-muted)' }} data-testid="week-count"><b style={{ color: 'var(--text-primary)' }}>{n} {n === 1 ? 'day' : 'days'}</b> with a game this week</span>
                     })()}
                   </div>
@@ -362,13 +368,13 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
 
         <div className="flex flex-col gap-4 min-w-0">
           {month && (
-            <section data-testid="your-month" className="order-2 xl:order-1">
-              <h3 className="text-[11px] font-extrabold uppercase mb-2.5 px-0.5 xl:hidden" style={label}>Your month</h3>
+            <section data-testid="your-month" className={`order-2 xl:order-1 ${oneRow && !offer && saved <= 0 ? 'xl:flex-1 xl:flex xl:flex-col' : ''}`}>
+              <h3 className="text-[11px] font-extrabold uppercase mb-2.5 px-0.5" style={label}>Your padel</h3>
               <div className="grid grid-cols-3 gap-4 xl:hidden">
                 {[
-                  { n: month.games, t: month.games === 1 ? 'game played' : 'games played' },
+                  { n: month.games, t: month.games === 1 ? 'game this month' : 'games this month' },
                   { n: month.people, t: month.people === 1 ? 'person you\u2019ve played with' : 'people you\u2019ve played with' },
-                  { n: month.weeks, t: month.weeks === 1 ? 'week in a row' : 'weeks in a row' },
+                  { n: gameCount!.n, t: gameCount!.long },
                 ].map(x => (
                   <div key={x.t} className="rounded-[20px] p-4" style={card}>
                     <b className="block text-[28px] font-black leading-none" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{x.n}</b>
@@ -376,13 +382,13 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                   </div>
                 ))}
               </div>
-              <div className="hidden xl:flex gap-2.5" data-testid="score-digits">
+              <div className="hidden xl:flex gap-2.5 flex-1" data-testid="score-digits">
                 {[
                   { n: month.games, t: 'Played this month' },
                   { n: month.people, t: 'Players met' },
-                  { n: month.weeks, t: 'Week streak' },
+                  { n: gameCount!.n, t: gameCount!.short },
                 ].map(x => (
-                  <div key={x.t} className="flex-1 text-center rounded-[14px] px-1.5 pt-3 pb-2.5" style={{ background: '#0f1318', border: '1px solid #ffffff12' }}>
+                  <div key={x.t} className="flex-1 text-center rounded-[14px] px-1.5 pt-3 pb-2.5 flex flex-col justify-center" style={{ background: '#0f1318', border: '1px solid #ffffff12' }}>
                     <b className="block font-black leading-none text-[38px]" style={{ color: BALL, textShadow: '0 0 16px #d4f53c88', fontFamily: 'var(--font-display), Manrope, sans-serif', fontVariantNumeric: 'tabular-nums' }}>{x.n}</b>
                     <span className="block mt-2 text-[9.5px] font-extrabold uppercase leading-tight" style={{ letterSpacing: '0.12em', color: '#9fb0c0' }}>{x.t}</span>
                   </div>
@@ -391,8 +397,8 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
             </section>
           )}
           {(offer || saved > 0) && (
-            <section data-testid="for-you" className="order-1 xl:order-2">
-              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-1 gap-4">
+            <section data-testid="for-you" className={`order-1 xl:order-2 ${oneRow ? 'xl:flex-1 xl:flex xl:flex-col' : ''}`}>
+              <div className={`grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-1 gap-4 ${oneRow ? 'xl:flex-1' : ''}`}>
                 {offer && (
                   <Link href="/book?offer=1" data-testid="offer-card" className="rounded-[20px] px-4 py-3.5 flex items-center justify-between gap-3 text-white" style={{ background: 'linear-gradient(160deg, #1f9a5f, #0f5c38)' }}>
                     <span className="min-w-0">
@@ -404,10 +410,10 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                   </Link>
                 )}
                 {saved > 0 && (
-                  <Link href="/membership" data-testid="saved-card" className="rounded-[20px] px-4 py-3.5 text-white" style={{ background: TICKET }}>
+                  <Link href="/membership" data-testid="saved-card" className="rounded-[20px] px-4 py-3.5 text-white flex flex-col justify-center" style={{ background: TICKET }}>
                     <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>Your membership</span>
-                    <span className="block text-[18px] font-black leading-tight mt-1">You&apos;ve saved {formatPrice(saved, cur)}{clubFilter && clubFilter !== 'all' ? ` at ${(VENUES.find(v => v.slug === clubFilter)?.name ?? '').split(' ').slice(-1)[0]}` : ''} in the last 30 days</span>
-                    <span className="block text-xs mt-1" style={{ color: SOFT }}>Your plan discount on court bookings</span>
+                    <span className="block text-[18px] font-black leading-tight mt-1">{member ? 'You\u2019ve' : 'You'} saved {formatPrice(saved, cur)}{clubFilter && clubFilter !== 'all' ? ` at ${(VENUES.find(v => v.slug === clubFilter)?.name ?? '').split(' ').slice(-1)[0]}` : ''} {member ? 'in the last 30 days' : 'as a member'}</span>
+                    <span className="block text-xs mt-1" style={{ color: SOFT }}>{member ? 'Your plan discount on court bookings' : 'In the last 30 days. Join again to keep saving ›'}</span>
                   </Link>
                 )}
               </div>

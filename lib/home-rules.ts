@@ -19,6 +19,7 @@ export type HomeBooking = {
 }
 
 const hhmm = (t: string): string => String(t).slice(0, 5)
+const mins = (t: string): number => parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3, 5), 10)
 const venueOf = (b: HomeBooking): string | null => b.courts?.venue_slug ?? null
 export const startsAtMs = (b: HomeBooking): number => startMs(b)
 const startMs = (b: HomeBooking): number => {
@@ -90,6 +91,22 @@ export function nextOccurrence(u: Pick<Usual, 'weekday' | 'startTime' | 'venueSl
     if (venueInstant(date, `${u.startTime}:00`, tz).getTime() > nowMs) return date
   }
   return new Date(nowMs + 7 * 86400000).toISOString().slice(0, 10)
+}
+
+// The day "Book your usual" should open on: the first one, in the next month, that the player hasn't booked already.
+// null when a weekly game already looks after that slot (there's nothing to book), or the month is full of them.
+export function usualDay(u: Usual, bookings: HomeBooking[], nowMs: number, maxDays = 30): string | null {
+  const from = mins(u.startTime), to = from + u.durationMin
+  const clash = (date: string) => bookings.filter(b => b.date === date && b.status !== 'cancelled' && mins(hhmm(b.start_time)) < to && mins(hhmm(b.start_time)) + Math.round(b.duration_minutes ?? 60) > from)
+  const first = nextOccurrence(u, nowMs)
+  for (let i = 0; i <= maxDays; i += 7) {
+    const date = new Date(Date.parse(first + 'T12:00:00Z') + i * 86400000).toISOString().slice(0, 10)
+    if (Date.parse(date + 'T00:00:00Z') > nowMs + maxDays * 86400000) return null
+    const c = clash(date)
+    if (!c.length) return date
+    if (c.some(b => b.regular_id)) return null
+  }
+  return null
 }
 
 // What a membership discount took off the player's bookings over the last 30 days, in whole

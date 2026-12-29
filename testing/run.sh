@@ -32,6 +32,8 @@ unit testing/unit/assetlinks.test.ts
 unit testing/unit/chat.test.ts
 unit testing/unit/leagues.test.ts
 unit testing/unit/weather.test.ts
+unit testing/unit/usual-day.test.ts
+unit testing/unit/day-shape.test.ts
 unit testing/unit/rain.test.ts
 unit testing/unit/americano-live.test.ts
 unit testing/unit/tv-board.test.ts
@@ -51,7 +53,7 @@ unit testing/unit/free-spots.test.ts
 unit testing/unit/ball-boy.test.ts
 unit testing/unit/courtside.test.ts
 unit testing/unit/wallet.test.ts
-for t in walk-all privacy ball-boy ball-boy-screens picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money lessons roles money-tab manager-setup texts page-widths fee-safety two-doors starter-pack emails look-and-play settings-board logo member-price card-sizes club-clock mobile-required job-dates no-tampering phone-speed book-instant new-club new-club-create back-links club-link-signup back-everywhere ideas helpers players-levels photos delete-account chat leagues cover play-opening small-phone players-view chat-tab more-menu find-game several-clubs weather rain americano-live typed-address tournament-signup why-not message-links launch-checklist admin-view tournament-end ticket-buttons notification-links notification-landings checkout-email late-share-refund hire released-court new-player-home look-consistency first-come club-tv numbers court-agenda platform-numbers club-calculator finish-paying payback your-area native-app text-fits first-clues still-behind roster-names popups full-week move-tells move-list wallet; do
+for t in walk-all privacy date-step home-lines ball-boy ball-boy-screens picker fixes tournaments ladders book-and-pay clubs-live batch3 coming-soon board-timeline owner-insights regular-card pay-look invite-and-bell getting-started final-check google-mobiles no-shift polish gift-cards free-invite usual-link phone-sweep dark-mode cron-jobs money-adds-up desk-no-money lessons roles money-tab manager-setup texts page-widths fee-safety two-doors starter-pack emails look-and-play settings-board logo member-price card-sizes club-clock mobile-required job-dates no-tampering phone-speed book-instant new-club new-club-create back-links club-link-signup back-everywhere ideas helpers players-levels photos delete-account chat leagues cover play-opening small-phone players-view chat-tab more-menu find-game several-clubs weather rain americano-live typed-address tournament-signup why-not message-links launch-checklist admin-view tournament-end ticket-buttons notification-links notification-landings checkout-email late-share-refund hire released-court new-player-home look-consistency first-come club-tv numbers court-agenda platform-numbers club-calculator finish-paying payback your-area native-app text-fits first-clues still-behind roster-names popups full-week move-tells move-list wallet; do
   [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $t "* ]] && continue; [[ " ${SKIP:-} " == *" $t "* ]] && continue
   run node testing/e2e/$t.mjs
 done

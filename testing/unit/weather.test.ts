@@ -17,6 +17,8 @@ assert.deepEqual(padelVerdict(wetLater, 1, clock), { tone: 'warn', text: 'Rain l
 assert.equal(padelVerdict([h('18:00', 10, 35)], 0, clock).text, 'Windy for padel')
 assert.equal(padelVerdict([h('18:00', 60, 10, 95)], 0, clock).text, 'Thunderstorms likely at 6pm')
 
+assert.deepEqual(padelVerdict([h('10:00', 28, 13, 53)], 0, clock), { tone: 'maybe', text: 'Might be a shower at 10am' }, 'drizzle in the forecast is never great padel weather')
+assert.equal(padelVerdict([h('10:00', 35)], 0, clock).tone, 'maybe'); assert.equal(rainWord(28, 53), 'Possible'); assert.equal(rainWord(28, 2), 'Unlikely')
 assert.equal(rainWord(10), 'Unlikely'); assert.equal(rainWord(30), 'Possible'); assert.equal(rainWord(50), 'Likely')
 assert.equal(windWord(3), 'Calm'); assert.equal(windWord(12), 'Light wind'); assert.equal(windWord(25), 'Breezy'); assert.equal(windWord(50), 'Very windy')
 assert.equal(wxLook(0).word, 'Clear'); assert.equal(wxLook(0, false).icon, '🌙'); assert.equal(wxLook(63).word, 'Rain'); assert.equal(wxLook(96).word, 'Thunderstorms')

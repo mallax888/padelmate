@@ -11,9 +11,12 @@ const c = await open(b, 'cara')
 // The booking screen starts at your home club; "Change" lists the clubs you can pick.
 const clubsOnBook = async () => {
   await visit(c.page, '/book'); await c.page.getByRole('button', { name: /Change$/ }).first().click(); await c.page.waitForTimeout(600)
-  const cities = await c.page.content()
+  // Straight to the clubs in the city you're in; the other cities are one tap away, and back again.
+  const clubs = await c.page.content(), here = await c.page.isVisible('[data-testid=venue-auckland-takapuna]')
+  await c.page.click('[data-testid=other-city]'); await c.page.waitForTimeout(600); const cities = await c.page.content()
   await c.page.click('[data-testid="city-Auckland"]'); await c.page.waitForTimeout(600)
-  return cities + await c.page.content()
+  ok('Book: Change opens the clubs in your city, not the list of cities', here && !clubs.includes('data-testid="city-Auckland"') && await c.page.isVisible('[data-testid=venue-auckland-takapuna]'))
+  return clubs + cities + await c.page.content()
 }
 const book = await clubsOnBook()
 ok('Book: offers Takapuna', /Pacific Padel Takapuna/.test(book))

@@ -15,7 +15,7 @@ function load(url: string): Promise<Wx> {
   return cache.get(url)!
 }
 
-const GOOD = 'var(--brand-green)', WARN = 'var(--amber-fill)'
+const GOOD = 'var(--brand-green)', WARN = 'var(--amber-fill)', MAYBE = 'var(--wx-rain-icon)'
 const card: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden' }
 // Plain tiles with the words in the normal text colour; only the small icons are coloured
 // (Temp orange, Rain sky blue, Wind teal: app/globals.css, light and dark).
@@ -74,7 +74,7 @@ export default function GameWeather({ club, date, time, indoor, bookingId, kept 
     } catch { /* stays as it was */ }
     setSaving(false)
   }
-  const tone = v.tone === 'good' ? GOOD : WARN
+  const tone = v.tone === 'good' ? GOOD : v.tone === 'maybe' ? MAYBE : WARN
   return (
     <section data-testid="game-weather" data-state="ok" data-tone={v.tone} style={card} aria-label="Weather for your game">
       <div className="flex items-center gap-2.5 px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -91,7 +91,7 @@ export default function GameWeather({ club, date, time, indoor, bookingId, kept 
         <div style={tile} data-testid="weather-rain">
           <div className={label} style={{ letterSpacing: '0.08em' }}><Drop />Rain</div>
           <div className="mt-1 text-[22px] font-black leading-none">{rain}%</div>
-          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{rainWord(rain)}</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{rainWord(rain, h.code)}</div>
         </div>
         <div style={tile} data-testid="weather-wind">
           <div className={label} style={{ letterSpacing: '0.08em' }}><Wind />Wind</div>

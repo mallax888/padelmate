@@ -5,7 +5,9 @@ import Sheet from '@/components/ui/Sheet'
 import Glyph from '@/components/ui/Glyph'
 import { whyNot } from '@/lib/why'
 import { fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
-import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
+import SidePanelLayout from '@/components/ui/SidePanelLayout'
+import BookingPanel from '@/components/booking/BookingPanel'
+import DateGrid from '@/components/booking/DateGrid'
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -41,7 +43,7 @@ import { defaultRange } from '@/lib/matchmaking'
 import { DEFAULT_RULE, bookingRuleLines, type CancellationRule } from '@/lib/cancellation-rules'
 import LevelRangePicker from '@/components/booking/LevelRangePicker'
 import { forgetClub } from '@/lib/club-link'
-import { readBusy, readBusyDays, coversDays, busyByCourtFrom, dayBusynessFrom, type BusyDays } from '@/lib/court-busy'
+import { readBusy, readBusyDays, coversDays, busyByCourtFrom, dayBusynessFrom, dayShape, type BusyDays } from '@/lib/court-busy'
 import ComingSoonClubs from '@/components/clubs/ComingSoonClubs'
 
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
@@ -121,6 +123,8 @@ const pickerColour = (id: string) => PICKER_COLOURS[Array.from(id).reduce((n, c)
 // "Sam", "Sam and Jo", "Sam, Jo and Alex"
 const joinNames = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
+// "Wed 6 Jan"
+const dayWords = (d: string) => { const x = dateLabel(d); return `${x.day} ${x.num} ${x.month}` }
 function dateLabel(dateStr: string) {
   const d = new Date(dateStr + 'T00:00:00')
   return { day: DAYS[d.getDay()], num: d.getDate(), month: MONTHS[d.getMonth()] }
@@ -358,12 +362,7 @@ export default function BookingFlow({
     ? dayBusynessFrom(busyDays.rows, dates, courts.filter(c => (c as any).venue_slug === venue.slug).length)
     : {}
 
-  const busynessLabel = (ratio: number | undefined) => {
-    if (ratio === undefined) return null
-    if (ratio < 0.2) return { text: 'Quiet', color: 'var(--brand-primary-text)' }
-    if (ratio < 0.5) return { text: 'Moderate', color: 'var(--busy-amber)' }
-    return { text: 'Busy', color: 'var(--busy-amber)' }
-  }
+  const [lookDate, setLookDate] = useState<string | null>(null) // the day the mouse is on, for the chart beside the calendar
 
   const [isRebooking, setIsRebooking] = useState(false)
 
@@ -1019,7 +1018,7 @@ export default function BookingFlow({
     country:  { title: 'Where are you based?' },
     region:   { title: 'Choose a city', subtitle: country ?? '' },
     venue:    { title: 'Choose a venue', subtitle: region ?? '' },
-    date:     { title: 'When?', subtitle: venue?.name ?? '' },
+    date:     { title: 'When?', subtitle: '' }, // the club is in the row just above or below
     duration: { title: 'How long?', subtitle: date ? formatDate(date) : '' },
     time:     { title: 'What time?', subtitle: duration ? durationLabel(duration) : '' },
     court:    { title: 'Which court?', subtitle: 'Optional. Leave it on Any court and we pick one for you.' },
@@ -1072,7 +1071,12 @@ export default function BookingFlow({
       <button type="button" onClick={onChange} className="text-[13px] font-bold shrink-0" style={{ color: 'var(--link-change)' }} aria-label={`Change ${label}`}>Change</button>
     </div>
   )
-  const changeWhere = () => { setDate(null); setTime(null); setStep(whereStart()); playBackSound() }
+  // Change opens the clubs in the city they're already in; another city is one tap from there.
+  const changeWhere = () => {
+    setDate(null); setTime(null); playBackSound()
+    if (!venue || !STEPS.includes('venue')) { setStep(whereStart()); return }
+    setCountry(COUNTRIES.find(c => c.regions.includes(venue.region))?.name ?? country); setRegion(venue.region); setStep('venue')
+  }
   const answeredRows: React.ReactNode[] = []
   if (!venuePickerSkipped && venue && done('where') && step !== 'confirm') answeredRows.push(doneRow('where', 'Where', <>{venue.name} · {venue.region}</>, changeWhere, flagImg(venueCountry?.name) ?? undefined))
   if (step !== 'confirm' && date && done('date')) answeredRows.push(doneRow('date', 'When', formatDate(date), () => { setStep('date'); playBackSound() }))
@@ -1133,26 +1137,32 @@ export default function BookingFlow({
   )
   const whereBack = step !== visibleSteps[0]
 
+  // Beside the questions on a computer (components/booking/BookingPanel.tsx).
+  const at = (st: Step) => visibleSteps.indexOf(step) >= visibleSteps.indexOf(st)
+  const fromEach = (() => {
+    const cs = venue ? courts.filter(c => (c as any).venue_slug === venue.slug) : [], hours = duration && at('duration') ? duration : 1
+    const low = shownPrice || (cs.length ? Math.min(...cs.map(c => toCents(c.price_per_hour * hours))) : 0)
+    return low > 0 && Number.isFinite(low) ? low : null
+  })()
+  const panelGame = {
+    club: venue?.name ?? null, day: date && at('date') ? dayWords(date) : null, length: date && duration && done('duration') ? durationLabel(duration) : null, time: time ? fmtClockRange(time, endTimeNow) : null, court: assignedCourt?.name ?? null,
+    price: shownPrice ? formatPrice(shownPrice, currency) : null, from: fromEach ? formatPrice(fromEach, currency) : null, each: fromEach ? formatPrice(toCents(fromEach / 4), currency) : null,
+  }
+  const panelDate = groupNow === 'date' ? lookDate ?? date ?? dates[0] : groupNow === 'duration' || groupNow === 'time' ? date : null
+  const panelDay = (() => {
+    if (!venue || !panelDate) return null
+    const ids = courts.filter(c => (c as any).venue_slug === venue.slug).map(c => c.id), day = dayHours(weekFor(venueSettings, venue.slug), panelDate)
+    if (!ids.length) return null
+    const now = venueClock(venue.slug, Date.now())
+    return { title: dayWords(panelDate), closed: !day, shape: day && busyDays?.venue === venue.slug ? dayShape(busyDays.rows, panelDate, ids, toMinutes(day.open), toMinutes(day.close), panelDate === now.date ? now.minutes : null) : null }
+  })()
+
   return (
     <div className="book-bright w-full" data-testid="book-column">
       {header}
       <SidePanelLayout panel={
         <div className="hidden lg:flex flex-col gap-4">
-          <PanelCard title="Your booking" testId="booking-summary">
-            <PanelRow label="Club" value={venue?.name ?? 'Not chosen yet'} />
-            <PanelRow label="Day" value={date ? formatDate(date) : '–'} />
-            {/* 60 minutes is only a starting choice: show it once the player has got to the length question. */}
-            <PanelRow label="Length" value={duration && visibleSteps.indexOf(step) >= visibleSteps.indexOf('duration') ? durationLabel(duration) : '–'} />
-            <PanelRow label="Time" value={time ? fmtClockRange(time, endTimeNow) : '–'} />
-            <PanelRow label="Court" value={assignedCourt?.name ?? '–'} />
-            <div className="pt-2.5 mt-1 flex justify-between items-baseline" style={{ borderTop: '1px solid var(--border)' }}>
-              <span className="text-[14px] font-bold" style={{ color: 'var(--text-muted)' }}>Court price</span>
-              <span className="text-[22px] font-black" data-testid="booking-summary-price" style={{ color: 'var(--text-primary)' }}>{shownPrice ? formatPrice(shownPrice, currency) : '–'}</span>
-            </div>
-          </PanelCard>
-          <PanelCard title="Good to know">
-            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>On the last step you can add friends, and everyone pays their own share. Got a spot nobody&apos;s taken yet? Share an invite link and whoever you send it to can grab it.</p>
-          </PanelCard>
+          <BookingPanel game={panelGame} look={panelDay} />
         </div>
       }>
 
@@ -1312,6 +1322,10 @@ export default function BookingFlow({
         </div>
       )}
       {step === 'venue' && <ComingSoonClubs clubs={soonFor(region)} waits={myClubWaits} />}
+      {step === 'venue' && (
+        <button type="button" onClick={() => { setStep('region'); playBackSound() }} data-testid="other-city"
+          className="w-full text-center text-[13.5px] font-extrabold mt-3 min-h-[40px]" style={{ color: 'var(--brand-primary-text)' }}>Playing in another city? Change</button>
+      )}
 
       {/* Find a club near me: once, at the bottom of the city screen. By then the country is known and it is only the area they are unsure of. Members with a home club skip these screens and get the Travelling card on the date step instead. */}
       {step === 'region' && (
@@ -1344,7 +1358,7 @@ export default function BookingFlow({
           {/* The club is already shown in the Where row above; only when that row is skipped (a member opening on their home club) does it need its own line here. */}
           {venuePickerSkipped && (
             <button
-              onClick={() => { setDate(null); setTime(null); setStep(whereStart()); playBackSound() }}
+              onClick={changeWhere}
               className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 mb-5 text-left"
               style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--brand-primary-text)', flexShrink: 0 }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -1357,33 +1371,7 @@ export default function BookingFlow({
           )}
           </div>
 
-          <div className="grid grid-cols-4 lg:grid-cols-7 gap-2 lg:gap-4" data-testid="date-grid">
-            {dates.map(d => {
-              const { day, num, month } = dateLabel(d)
-              const busy = busynessLabel(dateBusyness[d])
-              return (
-                <button key={d}
-                  onClick={() => { setDate(d); setTime(null); setStep('duration'); playSelectionSound() }}
-                  className="rounded-xl p-3 text-center transition-all"
-                  data-testid="date-tile" data-date={d}
-                  data-picked={date === d ? 'yes' : undefined}
-                  style={date === d ? PICKED : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
-                  onMouseEnter={e => { if (date !== d) e.currentTarget.style.borderColor = 'var(--brand-primary)' }}
-                  onMouseLeave={e => { if (date !== d) e.currentTarget.style.borderColor = 'var(--border)' }}
-                >
-                  <div className="text-[11px] font-bold" style={{ color: date === d ? 'var(--today-block-fg)' : 'var(--text-primary)' }}>{day}</div>
-                  <div className="date-num mx-auto my-1 flex items-center justify-center text-[19px] font-extrabold" data-testid="date-num" data-picked={date === d ? 'yes' : undefined}>{num}</div>
-                  <div className="text-[11px] font-semibold" style={{ color: date === d ? 'var(--today-block-fg)' : 'var(--text-primary)' }}>{month}</div>
-                  {busy && (
-                    <div className="flex items-center justify-center gap-1 mt-1.5">
-                      <span style={{ width: 5, height: 5, borderRadius: '50%', background: busy.color }} />
-                      <span className="text-[9px] font-semibold" style={{ color: busy.color }}>{busy.text}</span>
-                    </div>
-                  )}
-                </button>
-              )
-            })}
-          </div>
+          <DateGrid dates={dates} picked={date} full={dateBusyness} onLook={setLookDate} onPick={d => { setDate(d); setTime(null); setLookDate(null); setStep('duration'); playSelectionSound() }} />
         </div>
       )}
 

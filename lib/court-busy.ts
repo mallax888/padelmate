@@ -58,3 +58,23 @@ export function dayBusynessFrom(rows: Pick<BusyRow, 'date' | 'duration_minutes'>
   for (const d of dates) out[d] = Math.min((booked[d] ?? 0) / (courtCount * OPEN_MINUTES_PER_DAY), 1)
   return out
 }
+
+// One day hour by hour: how many of the club's courts are taken in each hour it's open (0 to 1), and the first few times
+// a court could still be started for an hour, evenings first (that's what people look for). `nowMin` is the club's own
+// time when the day is today, so what has already gone by isn't offered.
+export type DayShape = { hours: { at: number; full: number }[]; free: number[]; evening: boolean }
+const EVENING = 17 * 60
+export function dayShape(rows: BusyRow[], date: string, courtIds: string[], open: number, close: number, nowMin: number | null = null): DayShape {
+  const busy = busyByCourtFrom(rows.filter(r => r.date === date), courtIds), taken = (id: string, m: number) => busy[id].has(m)
+  const hours: DayShape['hours'] = []
+  for (let h = open; h + 60 <= close; h += 60) hours.push({ at: h, full: courtIds.length ? courtIds.reduce((n, id) => n + (taken(id, h) ? 0.5 : 0) + (taken(id, h + 30) ? 0.5 : 0), 0) / courtIds.length : 0 })
+  const starts: number[] = []
+  for (let m = open; m + 60 <= close; m += 30) if ((nowMin === null || m > nowMin) && courtIds.some(id => !taken(id, m) && !taken(id, m + 30))) starts.push(m)
+  const late = starts.filter(m => m >= EVENING), from = late.length ? late : starts
+  // Not three half-hours in a row: spread out, so they're real choices.
+  const free: number[] = []
+  for (const m of from) if (free.length < 3 && (free.length === 0 || m - free[free.length - 1] >= 60)) free.push(m)
+  return { hours, free, evening: late.length > 0 }
+}
+// The words that go with the bar on each date.
+export const fullWord = (ratio: number): string => (ratio < 0.3 ? 'quiet' : ratio < 0.7 ? 'filling up' : 'nearly full')

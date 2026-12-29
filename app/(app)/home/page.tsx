@@ -12,7 +12,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES } from '@/lib/venues'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { rankForYou, type GameLite } from '@/lib/matchmaking'
-import { comingUp, distinctPeople, monthSummary, nextGame, savedLast30, shareSummary, usualOf, type HomeBooking } from '@/lib/home-rules'
+import { comingUp, distinctPeople, monthSummary, nextGame, savedLast30, shareSummary, startsAtMs, usualDay, usualOf, type HomeBooking } from '@/lib/home-rules'
 import HomeView from '@/components/home/HomeView'
 import { loadNoGameHome } from '@/lib/new-player-home-server'
 import { giftClubsOff } from '@/lib/gift-cards-server'
@@ -35,7 +35,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
 
   const [{ data: bookingRows }, { data: profile }] = await Promise.all([
     supabase.from('bookings').select('*, courts(*)').eq('user_id', userId).order('date', { ascending: true }).order('start_time', { ascending: true }),
-    supabase.from('profiles').select('full_name, nickname, home_venue_slug, skill_rating, role').eq('id', userId).maybeSingle(),
+    supabase.from('profiles').select('full_name, nickname, home_venue_slug, skill_rating, role, membership_tier').eq('id', userId).maybeSingle(),
   ])
   const allBookings = ((bookingRows ?? []) as any[]) as (HomeBooking & Record<string, any>)[]
   // Games at more than one club: a picker to see one club's (the next game, what's coming up, the numbers).
@@ -48,6 +48,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   const roleTag = modesFor((profile as any)?.role, splitOn()).length > 1 ? 'Player' : null
   const next = nextGame(bookings, nowMs)
   const usual = usualOf(bookings, nowMs)
+  const usualOn = usual ? usualDay(usual, allBookings, nowMs) : null
   const saved = savedLast30(bookings, nowMs)
   const later = comingUp(bookings, next, nowMs)
   // Already told us to keep the game after a rain alert? (database 073; quietly no before it's run)
@@ -112,7 +113,11 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   const tz = timezoneForVenueSlug(homeSlug ?? next?.courts?.venue_slug ?? VENUES[0].slug)
   const localToday = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowMs))
   const m = monthSummary(bookings, nowMs, localToday)
-  const month = m.games > 0 || m.weeks > 0 || people > 0 ? { games: m.games, people, weeks: m.weeks } : null
+  const coming = bookings.filter(b => b.status === 'confirmed' && startsAtMs(b) > nowMs).length
+  const month = m.games > 0 || m.weeks > 0 || people > 0 ? { games: m.games, people, weeks: m.weeks, coming } : null
+  // Every day with a game on it, for the dots in This week (not only the few listed under Coming up).
+  const gameDays = bookings.filter(b => b.status === 'confirmed' || b.status === 'completed').map(b => b.date)
+  const member = !!(profile as any)?.membership_tier && (profile as any).membership_tier !== 'casual'
   const first = ((profile as any)?.nickname ?? (profile as any)?.full_name ?? '').toString().split(' ')[0] || null
   const notices = (await loadNotices(createAdminClient() as any, homeSlug, nowMs)).map(n => ({ id: n.id, club: VENUES.find(v => v.slug === n.venue_slug)?.name ?? 'your club', title: n.title, body: n.body, age: ageLabel(n.created_at, nowMs) }))
   const giftsOff = await giftClubsOff(createAdminClient())
@@ -128,5 +133,5 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   // "Who won?": a game that needs a result, and any result another player sent this player to confirm.
   const resultsAdmin = createAdminClient() as any
   const [whoWon, toConfirm] = await Promise.all([gameToRecord(resultsAdmin, userId, nowMs).catch(() => null), claimToConfirm(resultsAdmin, userId).catch(() => null)])
-  return <HomeView noGame={noGame} rainKept={rainKept} whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  return <HomeView gameDays={gameDays} member={member} usualOn={usualOn} noGame={noGame} rainKept={rainKept} whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }
