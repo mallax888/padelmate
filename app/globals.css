@@ -475,7 +475,7 @@ h1, h2, h3, h4, h5, h6 {
   html, body { background: #fff !important; }
   /* Only while a report is on the page: the door posters and the desk guide print themselves. */
   body:has(> .report-sheet) > *:not(.report-sheet) { display: none !important; }
-  .support-chat-float, .ball-boy-button { display: none !important; }
+  .support-chat-float { display: none !important; }
   .report-sheet {
     display: block !important; color: #1a2330; font: 11px/1.45 Inter, system-ui, sans-serif;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;

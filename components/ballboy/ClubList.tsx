@@ -66,7 +66,7 @@ export default function ClubList({ lines, open, club, base }: { lines: ListLine[
         </div>
       )}
       {todo.length > 0 ? <div className="rounded-[20px] overflow-hidden mt-4" style={card}>{(shown.length ? shown : todo).map(row)}</div>
-        : <p className="rounded-[20px] px-5 py-6 mt-4 text-[15px]" style={{ ...card, color: 'var(--text-muted)' }}>Nothing waiting. When a player tells the club something, it shows here and you get an alert.</p>}
+        : <p className="rounded-[20px] px-5 py-6 mt-4 text-[15px]" style={{ ...card, color: 'var(--text-muted)' }}>Nothing waiting. When {base.startsWith('/platform') ? 'a club asks PadelTech' : 'a player tells the club'} something, it shows here and you get an alert.</p>}
       {done.length > 0 && (<><h2 className="text-[11.5px] font-black uppercase mt-6 mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)', fontFamily: 'inherit' }}>Sorted lately</h2><div className="rounded-[20px] overflow-hidden" style={card} data-testid="bb-done">{done.map(row)}</div></>)}
 
       {job && (

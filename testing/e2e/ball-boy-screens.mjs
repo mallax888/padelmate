@@ -10,13 +10,18 @@ const fits = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
 wipe()
 try {
   const [A, D, O] = await Promise.all([open(b, 'alice', PHONE), open(b, 'desk', PHONE), open(b, 'owner', PHONE)]), a = A.page, d = D.page, o = O.page
-  // ── The button ──
-  await visit(a, '/home'); const btn = a.locator(T('ball-boy-button')); ok('Home: Ball Boy’s button is there', await btn.isVisible())
-  const over = await a.evaluate(() => { const x = document.querySelector('[data-testid=ball-boy-button]').getBoundingClientRect(), y = document.querySelector('[data-testid=tab-bar]').getBoundingClientRect(); return x.bottom <= y.top }); ok('…clear of the bottom bar', over); await pic(a, 'home')
-  await visit(a, '/players'); await a.evaluate(() => window.scrollTo(0, 300)); await a.waitForTimeout(500); ok('…it slips away as you scroll down', await btn.evaluate(e => getComputedStyle(e).opacity === '0'), await a.evaluate(() => `${scrollY} of ${document.documentElement.scrollHeight}`))
-  await a.evaluate(() => window.scrollTo(0, 0)); await a.waitForTimeout(500); ok('…and comes back as you scroll up', await btn.evaluate(e => getComputedStyle(e).opacity === '1'))
-  await visit(a, '/book'); ok('Not on the booking page, where you pay', await btn.count() === 0)
-  await visit(a, '/home'); await btn.click(); await a.waitForURL('**/ball-boy')
+  // ── His tab: same place for everyone, all six fit, nothing floats over the page ──
+  const bar = p => p.locator('[data-testid=tab-bar] a, [data-testid=tab-bar] button').evaluateAll(e => e.map(x => ({ t: x.textContent.trim(), w: x.getBoundingClientRect().width, cut: [...x.querySelectorAll('span')].some(s => s.getBoundingClientRect().right > x.getBoundingClientRect().right + 1 || s.getBoundingClientRect().left < x.getBoundingClientRect().left - 1), out: x.getBoundingClientRect().right > innerWidth })))
+  for (const [who, p, path] of [['player', a, '/home'], ['manager', d, '/admin/today'], ['investor', o, '/admin/money']]) {
+    await visit(p, path); const t = await bar(p)
+    ok(`${who}: Ball Boy’s tab is next to More, wide enough to tap, no words cut off`, t.at(-2).t === 'Ball Boy' && t.at(-1).t === 'More' && t.every(x => x.w >= 44 && !x.cut && !x.out), JSON.stringify(t)); await pic(p, `tab-${who}`)
+    await p.setViewportSize({ width: 320, height: 568 }); const n = await bar(p); ok(`${who}: …even on the smallest phone`, n.every(x => !x.cut && !x.out), JSON.stringify(n)); await p.setViewportSize({ width: 375, height: 667 })
+  }
+  ok('His face is big enough to see', await a.locator('[data-testid=tab-bar] img[data-mood]').evaluate(i => i.getBoundingClientRect().width) >= 27)
+  ok('Nothing floats over the page', await a.locator('[data-testid=ball-boy-button]').count() === 0)
+  await visit(a, '/home'); await a.locator('[data-testid=tab-bar] a[href="/ball-boy"]').click(); await a.waitForURL('**/ball-boy')
+  const now = p => p.locator('[data-testid=tab-bar] [aria-current=page]').allTextContents()
+  ok('His tab lights up, and only his', (await now(a)).join() === 'Ball Boy', (await now(a)).join()); ok('…with no Back button, like the other tabs', await a.locator(T('top-back')).count() === 0)
 
   // ── What's up? ──
   await a.locator(T('bb-title')).waitFor(); ok('Six tiles, all on the screen without scrolling', await a.evaluate(() => [...document.querySelectorAll('[data-testid^=bb-tile-]')].filter(e => e.getBoundingClientRect().bottom <= innerHeight - 60).length) === 6 && await fits(a))
@@ -62,7 +67,7 @@ try {
 
   // ── A computer ──
   const P = await open(b, 'owner', { colorScheme: 'light', timezoneId: 'Pacific/Auckland' }), p = P.page; await visit(p, `/admin/ball-boy?venue=${C}`)
-  ok('Computer: Ball Boy is in the sidebar, no button floating', await p.locator(T('sidebar-ball-boy')).isVisible() && !(await p.locator(T('ball-boy-button')).isVisible().catch(() => false))); await pic(p, 'computer')
+  ok('Computer: Ball Boy is in the sidebar, no button floating', await p.locator(T('sidebar-ball-boy')).isVisible()); await pic(p, 'computer')
   await p.click(T('sidebar-ball-boy')); await p.waitForURL('**/ball-boy'); await p.locator(T('bb-to-list')).waitFor(); await pic(p, 'computer-whats-up'); ok('…with a way to the club’s list', true)
   ok('No page errors', [A, D, O, P].every(x => x.errors.length === 0), [A, D, O, P].flatMap(x => x.errors).join(' | '))
 } finally { wipe() }

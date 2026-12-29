@@ -153,6 +153,8 @@ const TAB_BAR_ITEMS = [
 
 // Two club modes, one job each. Manager mode runs the day and never shows money; Owner mode answers
 // "is my club making money?" and holds the money and settings pages. Phone: four tabs plus More.
+// Shorter names for the bottom bar, where each tab is only as wide as a thumb.
+const BAR_NAME: Record<string, string> = { '/platform': 'Clubs', '/platform/numbers': 'Numbers', '/platform/launch': 'Launch' }
 type ClubItem = { href: string; label: string; tab: string | null }
 const MANAGER_TAB_ITEMS: ClubItem[] = [
   { href: '/admin/today',          label: 'Today',     tab: null },
@@ -291,8 +293,9 @@ function TabBarLink({ href, label, active, icon, onClick }: { href: string; labe
     <Link href={href} onClick={onClick} aria-current={active ? 'page' : undefined} className="flex items-center justify-center transition-all" style={{
       flexDirection: 'column',
       gap: 2,
-      padding: '6px 12px',
-      minWidth: 58,
+      padding: '6px 2px',
+      flex: '1 1 0', // equal widths, so six tabs fit a small phone
+      minWidth: 0,
       borderRadius: 14,
       background: active ? 'var(--brand-primary)' : 'transparent',
     }}>
@@ -398,7 +401,8 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
     item.tab === null ? pathname === item.href : pathname === '/admin' && tabParam === item.tab
   // On a phone, a page that isn't one of the bottom tabs (anything opened from More) gets a Back button in the top bar,
   // and More shows as the tab you are in.
-  const onTabPage = manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href))
+  const ballBoy = !admin && (/^\/ball-boy(\/|$)/.test(pathname) || pathname === '/admin/ball-boy') // his own tab, next to More
+  const onTabPage = (ballBoy && pathname === '/ball-boy') || (manager ? tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href)))
   // Which tab to light: a game's chat is opened from a booking, so it lights Bookings (it still gets a Back button).
   const lit = (href: string) => pathname.startsWith(href) || (href === '/mybookings' && pathname.startsWith('/chat/'))
   // More never repeats a tab that is already at the bottom of the screen.
@@ -410,7 +414,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
     : [{ label: 'Compete', items: pick(MORE_COMPETE) }, { label: 'Your club', items: pick(MORE_CLUB) }])
     .map(x => ({ ...x, items: x.items.filter(i => !inTabs.has(i.href)) })).filter(x => x.items.length > 0)
   const moreTiles = moreSections.some(x => x.items.length > 3)
-  const moreLit = manager ? !onTabPage : !TAB_BAR_ITEMS.some(i => lit(i.href))
+  const moreLit = !ballBoy && (manager ? !onTabPage : !TAB_BAR_ITEMS.some(i => lit(i.href)))
   const goBack = () => {
     setMenuOpen(false)
     goBackOr(router, homeHref)
@@ -490,16 +494,20 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
         }}>
         {manager
           ? tabItems.map(item => (
-              <TabBarLink key={item.href} href={item.href} label={item.label} active={managerTabActive(item) && !menuOpen} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
+              <TabBarLink key={item.href} href={item.href} label={BAR_NAME[item.href] ?? item.label} active={managerTabActive(item) && !menuOpen} icon={ICONS[item.href]} onClick={e => quickTab(e, item.href)} />
             ))
           : TAB_BAR_ITEMS.map(item => (
               <TabBarLink key={item.href} href={item.href} label={item.label} active={lit(item.href) && !menuOpen} onClick={() => { if (menuOpen) menuToGo() }} />
             ))}
+        {/* Ball Boy, for everyone who uses a club: the one tab with a face. (PadelTech's own admin view has its list instead.) */}
+        {!admin && <TabBarLink href="/ball-boy" label="Ball Boy" active={ballBoy && !menuOpen} onClick={() => { if (menuOpen) menuToGo() }}
+          icon={<span className="flex items-center justify-center" style={{ width: 16, height: 16 }}><Boy size={29} /></span>} />}
         <button onClick={() => setMenuOpen(!menuOpen)} aria-current={moreLit ? 'page' : undefined} data-testid="tab-more" className="flex items-center justify-center transition-all" style={{
           flexDirection: 'column',
           gap: 2,
-          padding: '6px 12px',
-          minWidth: 58,
+          padding: '6px 2px',
+          flex: '1 1 0',
+          minWidth: 0,
           borderRadius: 14,
           background: menuOpen || moreLit ? 'var(--brand-primary)' : 'transparent',
         }}>
@@ -588,7 +596,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
 
           <div className="flex-1" />
 
-          {/* Ball Boy: here on a computer, instead of the round button phones have (components/ballboy/BallBoyButton.tsx). */}
+          {/* Ball Boy: here on a computer, where a phone has him as a tab. */}
           <Link href="/ball-boy" data-testid="sidebar-ball-boy" aria-current={pathname.startsWith('/ball-boy') ? 'page' : undefined}
             className="flex items-center gap-2.5 w-full rounded-[16px] px-2.5 py-2 text-left" style={{ background: 'var(--bg-raised)', border: `1px solid ${pathname.startsWith('/ball-boy') ? 'var(--lime-text)' : 'var(--border)'}` }}>
             <Boy size={42} />
