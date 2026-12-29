@@ -1,4 +1,5 @@
 import PageHello from '@/components/ui/PageHello'
+import { TitleButton, titleButtonStyle } from '@/components/ui/BigTitle'
 import Glyph from '@/components/ui/Glyph'
 import { PinIcon, StatusDot } from '@/components/ui/Icons'
 import BringFriendCard from '@/components/home/BringFriendCard'
@@ -122,8 +123,8 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
         <span className="hidden md:inline-flex">
           {/* One button: the player's usual slot if they have one, otherwise Book a court. (With no game booked, the club card
               below has the button, so this one isn't shown twice.) */}
-          <Link href={usual && usualDate ? usualLink(usual, usualDate) : '/book'} data-testid="book-court" className="rounded-full px-5 text-[14px] font-black uppercase inline-flex items-center" style={{ minHeight: 44, letterSpacing: '0.04em', background: BALL, color: INK }}>
-            {usual && usualDate ? `Book your usual · ${usualWhen} →` : 'Book a court →'}
+          <Link href={usual && usualDate ? usualLink(usual, usualDate) : '/book'} data-testid="book-court" className={TitleButton} style={titleButtonStyle}>
+            {usual && usualDate ? `Book your usual · ${usualWhen}` : 'Book a court'}
           </Link>
         </span>)} />
       {toConfirm && <ConfirmResult claim={toConfirm} />}
