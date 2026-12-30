@@ -64,6 +64,13 @@ async function membersOf(admin: any, game: Game, joined: string[]): Promise<stri
   return Array.from(new Set(ids.filter((x): x is string => !!x)))
 }
 
+// Spots the booker has already promised with a pay-to-join link that nobody has taken yet. They count as filled for Open
+// play, or the link and a stranger could both take the same spot.
+async function linkSpots(admin: any, bookingId: string): Promise<number> {
+  const { data } = await admin.from('booking_splits').select('id').eq('booking_id', bookingId).is('user_id', null).eq('status', 'pending')
+  return (data ?? []).length
+}
+
 type Access = { game: Game; members: string[]; open: OpenGame; member: boolean }
 
 // Who may open a game's chat: its players, and (on an Open play game with a spot left that hasn't started) someone
@@ -109,6 +116,7 @@ export type ChatView = {
     rematch: { canAsk: boolean }
     openGame: boolean
     closed: boolean
+    cancelled: boolean
   }
 }
 
@@ -207,7 +215,8 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
   const mine = pending.find(s => s.user_id === viewerId)
   const currency = currencyForRegion(game.slug ? getVenue(game.slug).region : null)
   const memberCount = members.length
-  const spotsLeft = open ? Math.max(0, open.spots_total - open.accepted) : Math.max(0, 4 - memberCount)
+  const promised = open ? 0 : await linkSpots(admin, game.id)
+  const spotsLeft = open ? Math.max(0, open.spots_total - open.accepted) : Math.max(0, 4 - memberCount - promised)
   const hasRematch = messages.some(m => m.kind === 'rematch')
 
   // Opening the chat reads it.
@@ -226,10 +235,11 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
       extras: {
         myShare: mine ? { splitId: mine.id, amount: formatPrice(Number(mine.amount_nzd), currency), courtName: game.court, date: game.date, time: fmtClock(game.startTime), invitedByName: person(mine.invited_by ?? game.hostId ?? '').name } : null,
         unpaid: pending.filter(s => s.user_id !== viewerId).map(s => person(s.user_id).name),
-        fourth: { canAsk: member && viewerId === game.hostId && game.phase === 'before' && memberCount < 4 && !open, onOpenPlay: !!open, spotsLeft },
+        fourth: { canAsk: member && viewerId === game.hostId && game.phase === 'before' && spotsLeft > 0 && !open, onOpenPlay: !!open, spotsLeft },
         rematch: { canAsk: member && game.phase === 'after' && !hasRematch },
         openGame: !!open && open.visibility === 'public',
         closed: game.phase === 'closed',
+        cancelled: game.status === 'cancelled',
       },
     },
   }
@@ -240,7 +250,9 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
 async function alertOthers(admin: any, game: Game, members: string[], senderId: string, body: string, atMs: number) {
   try {
     const { data: askers } = await admin.from('game_chat_messages').select('user_id').eq('booking_id', game.id).not('user_id', 'is', null)
-    const to = Array.from(new Set([...members, ...((askers ?? []) as any[]).map(r => r.user_id as string)])).filter(id => id !== senderId)
+    // Someone who only asked a question hears back until the game starts; after that the chat is just for its players.
+    const asked = game.phase === 'before' ? ((askers ?? []) as any[]).map(r => r.user_id as string) : []
+    const to = Array.from(new Set([...members, ...asked])).filter(id => id !== senderId)
     if (!to.length) return
     const [{ data: states }, { data: sender }] = await Promise.all([
       admin.from('game_chat_state').select('user_id, last_read_at, alerted_at, muted').eq('booking_id', game.id).in('user_id', to),
@@ -296,14 +308,15 @@ export async function putOnOpenPlay(admin: any, viewerId: string, bookingId: str
   if (viewerId !== game.hostId) return fail(403, 'Only the person who booked can put a spot on Open play.')
   if (game.phase !== 'before') return fail(400, 'This game has already started.')
   if (open) return fail(400, "It's already on Open play.")
-  if (members.length >= 4) return fail(400, 'Your game is already full.')
+  const promised = await linkSpots(admin, game.id), taken = members.length + promised
+  if (taken >= 4) return fail(400, promised ? 'Your invite link already has the last spot. Take it off the booking first.' : 'Your game is already full.')
   const { data: m, error } = await admin.from('open_matches').insert({
     booking_id: game.id, organizer_id: game.hostId, venue_slug: game.slug, court_id: game.courtId, date: game.date,
-    start_time: game.startTime, end_time: game.endTime, visibility: 'public', match_type: 'casual', skill_min: 0, skill_max: 7, spots_total: 4,
+    start_time: game.startTime, end_time: game.endTime, visibility: 'public', match_type: 'casual', skill_min: 0, skill_max: 7, spots_total: 4 - promised,
   }).select('id').single()
   if (error || !m) return fail(500, 'Could not put it on Open play. Try again.')
   await admin.from('open_match_players').insert(members.map(id => ({ match_id: m.id, player_id: id, status: 'accepted' })))
-  const spots = 4 - members.length
+  const spots = 4 - taken
   const { data: host } = await admin.from('profiles').select('full_name, nickname').eq('id', viewerId).maybeSingle()
   await postUpdate(admin, game.id, `${nameOf(host)} put ${spots === 1 ? 'the empty spot' : `${spots} spots`} on Open play`)
   return { ok: true, spots }
@@ -441,15 +454,17 @@ export async function unreadCounts(admin: any, userId: string, bookingIds: strin
   const ids = bookingIds.filter(id => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100)
   if (!ids.length) return {}
   try {
-    const [{ data: states }, { data: rows, error }] = await Promise.all([
-      admin.from('game_chat_state').select('booking_id, last_read_at').eq('user_id', userId).in('booking_id', ids),
-      admin.from('game_chat_messages').select('booking_id, user_id, kind, created_at').in('booking_id', ids).neq('kind', 'update').order('created_at', { ascending: false }).limit(2000),
+    // A deleted or hidden message isn't a new one (deleted_at came with 071; the count works without it).
+    const messages = (extra: string) => admin.from('game_chat_messages').select(`booking_id, user_id, kind, created_at, hidden_at${extra}`).in('booking_id', ids).neq('kind', 'update').order('created_at', { ascending: false }).limit(2000)
+    const [{ data: states }, first] = await Promise.all([
+      admin.from('game_chat_state').select('booking_id, last_read_at').eq('user_id', userId).in('booking_id', ids), messages(', deleted_at'),
     ])
+    const { data: rows, error } = first.error && missingColumn(first.error) ? await messages('') : first
     if (error) return {}
     const read = new Map(((states ?? []) as any[]).map(s => [s.booking_id as string, s.last_read_at ? Date.parse(s.last_read_at) : 0]))
     const out: Record<string, number> = {}
     for (const r of (rows ?? []) as any[]) {
-      if (r.user_id === userId) continue
+      if (r.user_id === userId || r.deleted_at || r.hidden_at) continue
       if (Date.parse(r.created_at) <= (read.get(r.booking_id) ?? 0)) continue
       out[r.booking_id] = (out[r.booking_id] ?? 0) + 1
     }

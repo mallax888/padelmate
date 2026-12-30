@@ -117,7 +117,7 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
           {state.rounds.map(r => (
             <div key={r.round} className="rounded-2xl p-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
               <div className="text-[11px] font-extrabold mb-1" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>ROUND {r.round}</div>
-              {r.matches.map((m, i) => <div key={i} className="flex justify-between text-[13.5px] py-0.5"><span className="truncate">{m.court}: {pair(m.t1)} vs {pair(m.t2)}</span><span className="font-bold tabular-nums shrink-0 ml-2">{m.a ?? '–'} – {m.b ?? '–'}</span></div>)}
+              {r.matches.map((m, i) => <div key={i} className="flex justify-between text-[13.5px] py-0.5"><span className="truncate">{m.court}: {pair(m.t1)} vs {pair(m.t2)}</span><span className="font-bold tabular-nums shrink-0 ml-2">{m.done ? `${m.a ?? 0} – ${m.b ?? 0}` : 'On now'}</span></div>)}
             </div>
           ))}
         </div>

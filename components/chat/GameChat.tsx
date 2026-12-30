@@ -49,13 +49,17 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   const endRef = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const lastCount = useRef(0)
+  const draft = useRef('') // what you were typing when you started editing another message
   const nearBottom = useRef(true)
 
+  const loaded = useRef(false)
   const load = useCallback(async () => {
     const res = await fetch(`/api/chat/${bookingId}`, { cache: 'no-store' }).catch(() => null)
     if (!res) return
     const d = await res.json().catch(() => ({}))
-    if (!res.ok) { setError(d.error ?? 'Could not open this chat.'); return }
+    // A hiccup while the chat is open keeps what's on the screen; only "not yours" or "gone" closes it.
+    if (!res.ok) { if (!loaded.current || res.status === 403 || res.status === 404) setError(res.status === 401 ? 'Log in to open this chat.' : d.error ?? 'Could not open this chat.'); return }
+    loaded.current = true
     setError(null); setView(d.view)
   }, [bookingId])
 
@@ -106,9 +110,10 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
     const d = await res?.json().catch(() => ({}))
     setSending(false)
     if (!res?.ok) { toast.error(d?.error ?? 'Could not send that. Try again.'); return }
-    if (editing) { setEditing(null); setText(''); if (box.current) box.current.style.height = ''; await load(); return }
-    setText(''); nearBottom.current = true
-    if (box.current) box.current.style.height = ''
+    if (editing) { cancelEdit(); await load(); return }
+    // Only clear what was sent: a quick reply leaves a half-typed message alone, and so does typing on while it sends.
+    nearBottom.current = true
+    if ((box.current?.value ?? '').trim() === body) { setText(''); if (box.current) box.current.style.height = '' }
     await load()
     box.current?.focus()
   }
@@ -124,10 +129,11 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   }
 
   const startEdit = (m: ChatMessage) => {
+    if (!editing) draft.current = text
     setMenuFor(null); setEditing(m); setText(m.body)
     requestAnimationFrame(() => { const t = box.current; if (!t) return; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px' })
   }
-  const cancelEdit = () => { setEditing(null); setText(''); if (box.current) box.current.style.height = '' }
+  const cancelEdit = () => { setEditing(null); setText(draft.current); draft.current = ''; if (box.current) box.current.style.height = '' }
   const copy = async (m: ChatMessage) => {
     setMenuFor(null)
     try { await navigator.clipboard.writeText(m.body); toast.success('Copied') } catch { toast.error('Could not copy that.') }
@@ -269,13 +275,13 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
 
       {/* Quick replies and the message box, kept above the phone's bottom bar. */}
       {closed ? (
-        <p className="text-center text-[13px] py-4" style={{ color: 'var(--text-muted)' }} data-testid="chat-closed">This chat closed a week after the game.</p>
+        <p className="text-center text-[13px] py-4" style={{ color: 'var(--text-muted)' }} data-testid="chat-closed">{extras.cancelled ? 'This game was cancelled, so its chat is closed.' : 'This chat closed a week after the game.'}</p>
       ) : (
         // Fixed to the bottom of the screen (above the phone's bottom bar; beside the menu on a computer), so it's always
         // in reach however long the chat gets. The messages above leave room for it.
         <div className="fixed z-30 left-0 right-0 md:left-[220px] px-3 sm:px-4 md:px-8 pt-2 pb-3" style={{ bottom: navH, background: 'linear-gradient(to top, var(--bg-base) 80%, transparent)' }} data-testid="chat-composer">
           <div className="max-w-[640px] mx-auto">
-          {me.member && (
+          {me.member && !editing && (
             <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1" style={{ scrollbarWidth: 'none' }} data-testid="chat-quick">
               {QUICK_REPLIES.map(q => (
                 <button key={q} type="button" className="whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold shrink-0" style={{ minHeight: 36, background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
