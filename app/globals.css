@@ -637,4 +637,4 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 @media (max-width: 639px) { .loose-card { background: none !important; border: 0 !important; box-shadow: none !important; } }
 
 /* A small laptop: the side menu's rows close up a little, so a manager's whole menu fits without scrolling. */
-@media (max-height: 890px) { .sidebar-link { padding-top: 0; padding-bottom: 0; } }
+@media (max-height: 890px) { .sidebar-link { padding-top: 0; padding-bottom: 0; } .sidebar-link > span:first-child { transform: scale(.86); } }
