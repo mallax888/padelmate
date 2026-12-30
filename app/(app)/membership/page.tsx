@@ -8,7 +8,6 @@ import { loadPlanMonth, loadRenewal } from '@/lib/plan-renewal-server'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { loadPlanRows, planUntil } from '@/lib/club-plans'
 import { getVenue, VENUES } from '@/lib/venues'
-import { giftBalances } from '@/lib/gift-cards-server'
 import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Membership' }
@@ -51,11 +50,9 @@ export default async function MembershipPage({ searchParams }: { searchParams?: 
   const was = Number(searchParams?.renewed), back = searchParams?.payment === 'success' && Number.isFinite(was) && was > 0 && was < nowMs + 400 * 86400000
   const renewed = !back ? null : ends && Date.parse(ends) > was + 60_000 ? { kept: daysUntil(was, nowMs, tz) } : 'waiting' as const
 
-  const giftLines = (await giftBalances(createAdminClient(), session!.user.id)).map(b => ({ ...b, venueName: getVenue(b.venueSlug).name }))
-
   return (
     <div>
-      <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} until={until} renewal={renewal} renewed={renewed} giftLines={giftLines} />
+      <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} until={until} renewal={renewal} renewed={renewed} />
     </div>
   )
 }

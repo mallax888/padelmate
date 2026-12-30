@@ -2,11 +2,12 @@
 import { useEffect, useState } from 'react'
 import Glyph from '@/components/ui/Glyph'
 import Link from 'next/link'
-import { fmtHour, fmtClock } from '@/lib/clock'
-import { padelVerdict, rainWord, windWord, wxLook, type WxHour } from '@/lib/weather'
+import { fmtClockRange } from '@/lib/clock'
+import WxIcon from '@/components/weather/WxIcon'
+import { padelVerdict, rainWord, wetCode, windWord, wxLook, type WxHour } from '@/lib/weather'
 
 type Link = { href: string; label: string }
-type Wx = { state: 'ok'; hours: WxHour[]; at: number; link: Link } | { state: 'later'; from: string; link: Link } | { state: 'none' }
+type Wx = { state: 'ok'; hours: WxHour[]; link: Link } | { state: 'later'; from: string; link: Link } | { state: 'none' }
 
 // One fetch per game, shared by the phone and computer copies of the card.
 const cache = new Map<string, Promise<Wx>>()
@@ -36,16 +37,16 @@ function FullForecast({ link }: { link: Link }) {
   )
 }
 
-export default function GameWeather({ club, date, time, indoor, bookingId, kept = false }: { club: string; date: string; time: string; indoor?: boolean | null; bookingId?: string; kept?: boolean }) {
+export default function GameWeather({ club, date, time, end, indoor, bookingId, kept = false }: { club: string; date: string; time: string; end?: string | null; indoor?: boolean | null; bookingId?: string; kept?: boolean }) {
   const [wx, setWx] = useState<Wx | null>(null)
   const [keep, setKeep] = useState(kept)
   const [saving, setSaving] = useState(false)
   useEffect(() => {
     if (indoor || !club) return
     let live = true
-    load(`/api/weather?club=${encodeURIComponent(club)}&date=${date}&time=${time.slice(0, 5)}`).then(w => { if (live) setWx(w) })
+    load(`/api/weather?club=${encodeURIComponent(club)}&date=${date}&time=${time.slice(0, 5)}${end ? `&end=${end.slice(0, 5)}` : ''}`).then(w => { if (live) setWx(w) })
     return () => { live = false }
-  }, [club, date, time, indoor])
+  }, [club, date, time, end, indoor])
 
   if (indoor || !wx || wx.state === 'none') return null
 
@@ -59,11 +60,13 @@ export default function GameWeather({ club, date, time, indoor, bookingId, kept 
     )
   }
 
-  const h = wx.hours[wx.at]
-  // A game runs about 90 minutes, so the rain tile shows the wettest of the game hour and the next one.
-  const rain = Math.max(h.rain, wx.hours[wx.at + 1]?.rain ?? 0)
+  // Only the hours being played: how it is when they start, with the wettest and windiest of the game.
+  const h = wx.hours[0]
+  const rain = Math.max(...wx.hours.map(x => x.rain)), wind = Math.max(...wx.hours.map(x => x.wind))
+  const wetHour = wx.hours.find(x => wetCode(x.code))
+  const when = new Date(date + 'T12:00:00Z').toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '')
   const look = wxLook(h.code, h.day)
-  const v = padelVerdict(wx.hours, wx.at, fmtHour)
+  const v = padelVerdict(wx.hours)
   // Rain (or a storm) coming in during the game: one tap to the booker's options, or keep the game.
   const wet = v.tone === 'warn' && rain >= 50
   async function keepIt() {
@@ -77,26 +80,28 @@ export default function GameWeather({ club, date, time, indoor, bookingId, kept 
   const tone = v.tone === 'good' ? GOOD : v.tone === 'maybe' ? MAYBE : WARN
   return (
     <section data-testid="game-weather" data-state="ok" data-tone={v.tone} style={card} aria-label="Weather for your game">
-      <div className="flex items-center gap-2.5 px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
+      <div className="flex items-center gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
         <span aria-hidden className="shrink-0 rounded-full" style={{ width: 9, height: 9, background: tone, boxShadow: `0 0 0 4px color-mix(in srgb, ${tone} 24%, transparent)` }} />
-        <span className="font-extrabold text-[14.5px] truncate" data-testid="weather-verdict" style={{ color: 'var(--text-primary)' }}>{v.text}</span>
-        <span className="ml-auto shrink-0 text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>Kick-off {fmtClock(time)}</span>
+        <div className="min-w-0">
+          <div className="font-extrabold text-[14.5px] leading-snug" data-testid="weather-verdict" style={{ color: 'var(--text-primary)' }}>{v.text}</div>
+          <div className="text-[12.5px] font-semibold mt-0.5" data-testid="weather-when" style={{ color: 'var(--text-muted)' }}>{when} · {end ? fmtClockRange(time, end).replace('–', ' to ') : fmtClockRange(time, time).split('–')[1]}</div>
+        </div>
       </div>
       <div className="grid grid-cols-3 gap-2 p-3">
         <div style={tile} data-testid="weather-temp">
           <div className={label}><Thermo />Temp</div>
-          <div className="flex items-center gap-1.5 mt-1 text-[22px] font-black leading-none"><span aria-hidden className="text-[18px]">{look.icon}</span>{h.temp}°</div>
+          <div className="flex items-center gap-1.5 mt-1 text-[22px] font-black leading-none"><WxIcon icon={look.icon} />{h.temp}°</div>
           <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{look.word}</div>
         </div>
         <div style={tile} data-testid="weather-rain">
           <div className={label}><Drop />Rain</div>
           <div className="mt-1 text-[22px] font-black leading-none">{rain}%</div>
-          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{rainWord(rain, h.code)}</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{rainWord(rain, wetHour?.code)}</div>
         </div>
         <div style={tile} data-testid="weather-wind">
           <div className={label}><Wind />Wind</div>
-          <div className="mt-1 text-[22px] font-black leading-none">{h.wind}</div>
-          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>km/h · {windWord(h.wind).replace(' wind', '')}</div>
+          <div className="mt-1 text-[22px] font-black leading-none">{wind}</div>
+          <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>km/h · {windWord(wind).replace(' wind', '')}</div>
         </div>
       </div>
       {wet && bookingId && (

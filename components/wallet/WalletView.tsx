@@ -45,7 +45,7 @@ export default function WalletView({ clubs, history, mates }: { clubs: Club[]; h
   )
   const best = club.packs.reduce<Pack | null>((b, p) => (!b || p.creditCents - p.payCents > b.creditCents - b.payCents ? p : b), null)
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+    <div className="lg:grid lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-4 lg:grid-rows-[auto_1fr] lg:items-start">
       <div>
         <section className="rounded-[24px] p-5 text-white" style={{ background: HERO_BG, boxShadow: 'var(--shadow-float)' }} data-testid="wallet-hero">
           <h1 className={head} style={{ color: '#cfe0ff', border: 'none', padding: 0, fontFamily: 'inherit' }}>Padel Wallet</h1>
@@ -75,7 +75,8 @@ export default function WalletView({ clubs, history, mates }: { clubs: Club[]; h
           </div>
         )}
       </div>
-      <div>
+      {/* On a computer the code box sits under the blue card, so a long list of what happened never pushes it down. */}
+      <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
         <div className={`${head} mt-6 lg:mt-1 mb-1`} style={{ ...MUTED }}>What happened</div>
         {history.length === 0
           ? <p className="text-[13.5px] leading-relaxed" style={MUTED}>Nothing yet. Gift cards, packs and money back from bookings show here, and so does every game you spend them on.</p>
@@ -89,8 +90,8 @@ export default function WalletView({ clubs, history, mates }: { clubs: Club[]; h
                 </div>
               )
             })}</div>}
-        <CodeBox />
       </div>
+      <div className="lg:col-start-1 lg:row-start-2"><CodeBox /></div>
       {open === 'pack' && <PackSheet club={club} onClose={() => setOpen(null)} />}
       {open === 'send' && <SendSheet club={club} mates={mates} onClose={() => setOpen(null)} />}
     </div>
@@ -99,7 +100,7 @@ export default function WalletView({ clubs, history, mates }: { clubs: Club[]; h
 
 function CodeBox() {
   return (
-    <div className="rounded-[18px] p-4 mt-6" style={CARD}>
+    <div className="rounded-[18px] p-4 mt-6 lg:mt-0" style={CARD} data-testid="wallet-code">
       <div className="text-[14.5px] font-extrabold mb-2.5" style={{ color: 'var(--text-primary)' }}>Have a gift card code?</div>
       <AddGiftCode />
       <Link href="/gift" className="inline-block text-[13px] font-extrabold mt-3" style={{ color: 'var(--label-blue)' }}>Give someone a gift card ›</Link>

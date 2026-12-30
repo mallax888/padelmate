@@ -99,8 +99,10 @@ try {
   // ── 4. A card that covers the whole court: no card payment at all ──
   sql(`insert into gift_cards (code, venue_slug, amount_cents, buyer_id, buyer_name, to_name, to_email, status, paid_at, expires_on, redeemed_by, redeemed_at)
        values ('PM-TEST-BIGG', '${CLUB}', 20000, '${PEOPLE.ben.id}', 'Ben', 'Ben', 'ben@test.nz', 'paid', now(), current_date + 1095, '${PEOPLE.ben.id}', now())`)
-  await visit(bp, '/membership')
-  ok('Membership & credits: gift credit at Takapuna, $200.00', /\$200\.00/.test(await bp.locator('[data-testid=gift-balances]').innerText()))
+  await visit(bp, '/membership'); await bp.locator('[data-testid=plan-hero]').waitFor()
+  ok('Membership is about plans: no wallet on it', await bp.locator('[data-testid=gift-balances]').count() === 0 && !/Padel Wallet/.test(await bp.locator('main').innerText()))
+  await visit(bp, '/gift')
+  ok('Gift cards: gift credit at Takapuna, $200.00', /\$200\.00/.test(await bp.locator('[data-testid=gift-balances]').innerText()))
   await toCheckout(bp, '3:00 pm')
   const lime = bp.locator('[data-testid=booking-gift-pay]')
   ok('Check and pay: the lime "Book it, paid from my wallet"', await lime.isVisible() && (await lime.innerText()).trim() === 'Book it, paid from my wallet' && await bp.locator('[data-testid=booking-pay-now]').count() === 0)
