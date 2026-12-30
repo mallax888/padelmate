@@ -1,6 +1,7 @@
 'use client'
 // Lessons for players: choose a coach, pick a time (the coach and a court both free), check and pay. A lesson is a
 // booking with the coach on it, paid on the usual blue PAY button.
+import { useStepBack } from '@/lib/use-step-back'
 import { whyNot } from '@/lib/why'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -29,6 +30,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
   const [times, setTimes] = useState<string[] | null>(null)
   const [time, setTime] = useState<string | null>(null)
   const [step, setStep] = useState<'list' | 'time' | 'pay'>('list')
+  useStepBack(['list', 'time', 'pay'].indexOf(step), i => setStep((['list', 'time', 'pay'] as const)[i]))
   const [busy, setBusy] = useState(false)
   const money = (n: number) => formatPrice(n, currency)
 

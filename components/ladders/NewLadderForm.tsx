@@ -1,5 +1,6 @@
 'use client'
 
+import { useStepBack } from '@/lib/use-step-back'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
@@ -18,6 +19,7 @@ export default function NewLadderForm({ organizerId, venueSlug }: { organizerId:
   const [name, setName] = useState('')
   const [maxChallengeGap, setMaxChallengeGap] = useState(3)
   const [step, setStep] = useState<'name' | 'range'>('name')
+  useStepBack(step === 'range' ? 1 : 0, () => setStep('name'))
   const [saving, setSaving] = useState(false)
 
   const next = () => {

@@ -110,8 +110,8 @@ different key, so Android will not update one with the other.
 Nothing has been published or signed up for yet. When ready:
 
 1. **Developer account** at play.google.com/console, as an **organisation** in the company name
-   **Forge Ripple Limited** (one-off fee, USD 25). Google asks for:
-   - a **D-U-N-S number** for Forge Ripple Limited. It is free from Dun & Bradstreet (search "D-U-N-S
+   **Forge Ripple Holdings Limited** (one-off fee, USD 25). Google asks for:
+   - a **D-U-N-S number** for Forge Ripple Holdings Limited. It is free from Dun & Bradstreet (search "D-U-N-S
      number New Zealand"), and can take a couple of weeks, so apply first;
    - a company website, contact email and phone, and identity verification for the account holder.
 2. **Create the app** in Play Console: name PadelTech, app (not game), free.

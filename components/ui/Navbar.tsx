@@ -17,7 +17,8 @@ import { useEffect, useRef, useState } from 'react'
 import ViewSwitch from '@/components/ui/ViewSwitch'
 import { homePathFor, roleLabel, ADMIN_HOME, type ViewMode, type SwitchMode } from '@/lib/view-mode'
 import { tierLabel } from '@/lib/plan-rules'
-import { goBackOr } from '@/lib/back'
+import { goBackOr, parentOf } from '@/lib/back'
+import { onSteps } from '@/lib/use-step-back'
 import { useBackCloses } from '@/lib/use-back-closes'
 
 const ICONS: Record<string, JSX.Element> = {
@@ -330,7 +331,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   const tabItems = admin ? adminItems : isOwner ? OWNER_TAB_ITEMS : withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS
   const { profile, signOut } = useAuth()
   const pathname = usePathname()
-  const urlTab = useSearchParams()?.get('tab') ?? 'board'
+  const search = useSearchParams(), urlTab = search?.get('tab') ?? 'board'
   // The dashboard's own tabs change the address without a page load, so they also say so directly: the bar never lags behind.
   const [tabParam, setTabParam] = useState(urlTab)
   useEffect(() => { setTabParam(urlTab) }, [urlTab])
@@ -405,7 +406,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   // On a phone, a page that isn't one of the bottom tabs (anything opened from More) gets a Back button in the top bar,
   // and More shows as the tab you are in.
   const ballBoy = !admin && (/^\/ball-boy(\/|$)/.test(pathname) || pathname === '/admin/ball-boy') // his own tab, next to More
-  const onTabPage = (ballBoy && pathname === '/ball-boy') || (manager ? pathname !== '/admin/courts' && tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname.startsWith(i.href)))
+  const onTabPage = (ballBoy && pathname === '/ball-boy') || (manager ? pathname !== '/admin/courts' && tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname === i.href))
   // Which tab to light: a game's chat is opened from a booking, so it lights Bookings (it still gets a Back button).
   const lit = (href: string) => pathname.startsWith(href) || (href === '/mybookings' && pathname.startsWith('/chat/'))
   // More never repeats a tab that is already at the bottom of the screen.
@@ -418,9 +419,34 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
     .map(x => ({ ...x, items: x.items.filter(i => !inTabs.has(i.href)) })).filter(x => x.items.length > 0)
   const moreTiles = moreSections.some(x => x.items.length > 3)
   const moreLit = !ballBoy && (manager ? !tabItems.some(managerTabActive) : !TAB_BAR_ITEMS.some(i => lit(i.href)))
+  // Back: pages in the menu don't need one, every other page has one, and it goes to where you came from. Two times a
+  // menu page has one too: part-way through booking (it goes to the step before), and on a phone when you got there by
+  // tapping something on another page (Change on Home) rather than its tab.
+  const [steps, setSteps] = useState(0)
+  useEffect(() => onSteps(setSteps), [])
+  const [cameFrom, setCameFrom] = useState(false)
+  const lastPath = useRef(pathname), byMenu = useRef(false)
+  useEffect(() => {
+    // Any tap in the menus, or going back, is not "tapped something on a page".
+    const tap = (e: MouseEvent) => { byMenu.current = !!(e.target as Element | null)?.closest?.('nav, aside, [data-testid=more-menu]') }
+    const pop = () => { byMenu.current = true }
+    document.addEventListener('click', tap, true); window.addEventListener('popstate', pop)
+    return () => { document.removeEventListener('click', tap, true); window.removeEventListener('popstate', pop) }
+  }, [])
+  useEffect(() => {
+    if (lastPath.current === pathname) return
+    lastPath.current = pathname
+    setCameFrom(!byMenu.current && pathname !== homeHref)
+    byMenu.current = false
+  }, [pathname, homeHref])
+  const phoneBack = !onTabPage || steps > 0 || cameFrom
+  const menuItems = admin ? adminItems : isOwner ? [...OWNER_TAB_ITEMS, ...OWNER_MORE_ITEMS]
+    : manager ? [...(withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS), ...MANAGER_CLUB_ITEMS, MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM, GUIDE_ITEM] : NAV_ITEMS
+  const inMenu = pathname === '/ball-boy' || pathname === homeHref || (menuItems as { href: string; tab?: string | null }[]).some(i => i.tab ? pathname === '/admin' && tabParam === i.tab : pathname === i.href)
+  const computerBack = (!inMenu || steps > 0 || search?.get('hand') === '1') && !pathname.startsWith('/chat/') // a chat has its own, beside the names
   const goBack = () => {
     setMenuOpen(false)
-    goBackOr(router, homeHref)
+    goBackOr(router, parentOf(pathname, homeHref))
   }
 
   return (
@@ -430,7 +456,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
         style={{ background: 'var(--bg-base)', borderBottom: '1px solid var(--border)' }}>
         <div className="px-4 h-14 flex items-center justify-between gap-4">
           <span className="flex items-center gap-2.5 shrink-0">
-          {!onTabPage && (
+          {phoneBack && (
             <button type="button" onClick={goBack} aria-label="Back" data-testid="top-back"
               className="inline-flex items-center justify-center rounded-full shrink-0 -ml-1"
               style={{ width: 36, height: 36, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
@@ -616,6 +642,20 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
           {profile && <ProfileCard initials={getInitials(profile.full_name)} name={profile.full_name ?? ''} who={whoLabel(profile)} onSignOut={handleSignOut} />}
         </div>
       </aside>
+
+      {/* On a computer, Back is the phone's round arrow, in the space beside the page's title: the same place on every
+          page that has one, and nothing on the page moves when it comes or goes (part-way through booking, say). */}
+      {computerBack && (
+        <div className="hidden md:block md:ml-[220px] md:pl-[52px] md:pr-8 relative z-10" style={{ height: 0 }}>
+          <div className="max-w-[1100px] mx-auto relative">
+            <button type="button" onClick={goBack} aria-label="Back" title="Back" data-testid="page-back"
+              className="absolute -left-[42px] top-[29px] inline-flex items-center justify-center rounded-full"
+              style={{ width: 32, height: 32, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Mobile menu — full overlay */}
       {menuOpen && (

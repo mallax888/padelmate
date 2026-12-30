@@ -1,4 +1,5 @@
 'use client'
+import { useStepBack } from '@/lib/use-step-back'
 import { whyNot } from '@/lib/why'
 import Glyph, { type GlyphName } from '@/components/ui/Glyph'
 import SignupFields, { DEFAULT_SIGNUP, signupPayload, type SignupForm } from '@/components/tournaments/SignupFields'
@@ -93,6 +94,7 @@ export default function NewTournamentForm({
   const venues = useMemo(() => VENUES.filter(v => venueSlugs.includes(v.slug)), [venueSlugs])
 
   const [step, setStep] = useState<Step>('where')
+  useStepBack(STEPS.indexOf(step), i => setStep(STEPS[i]))
   const [showAll, setShowAll] = useState(false)
   const [venueSlug, setVenueSlug] = useState(venues.length === 1 ? venues[0].slug : venues.some(v => v.slug === defaultVenue) ? defaultVenue : '')
   const [date, setDate] = useState(defaultDate)

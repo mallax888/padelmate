@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation'
-import BackLink from '@/components/ui/BackLink'
 import { PageHead } from '@/components/ui/PageParts'
 import { checksOutsideLaunch, systemChecks } from '@/lib/system-check'
 import { loadTeamCaller } from '@/lib/team-server'
@@ -24,7 +23,6 @@ export default async function LaunchPage() {
   const month = new Date(launch + 'T00:00:00Z').toLocaleDateString('en-NZ', { month: 'long', timeZone: 'UTC' })
   return (
     <div className="w-full">
-      <div className="mb-3 hidden md:block"><BackLink fallback="/platform" label="Clubs and fees" /></div>
       <PageHead title="Launch checklist" sub="Tick each step as it’s done. Some tick themselves" />
       <LaunchChecklist sections={sections} ready={ready} days={days} month={month} checks={checksOutsideLaunch(systemChecks())} />
     </div>

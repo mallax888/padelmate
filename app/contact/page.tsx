@@ -5,7 +5,7 @@ export const metadata = { title: 'Contact' }
 
 export default function ContactPage() {
   return (
-    <LegalPage title="Contact us">
+    <LegalPage title="Contact us" plain>
       <P>We&apos;re happy to help with bookings, payments, refunds, your account or anything about {BUSINESS.tradingName}.</P>
 
       <H2>The quickest way</H2>
