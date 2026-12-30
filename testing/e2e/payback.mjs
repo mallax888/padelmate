@@ -26,7 +26,7 @@ try {
   const card = op.locator('[data-testid=numbers-payback]')
   ok('Numbers: Paying back the club card', await card.count() === 1)
   ok('…how much is back, matching the numbers', api.payback?.ready === true && (await op.locator('[data-testid=payback-pct]').textContent()) === `${api.payback.pct}%`, JSON.stringify(api.payback))
-  ok('…of the set-up cost', /of \$640\.0k back/.test(await op.locator('[data-testid=payback-back]').innerText()))
+  ok('…of the set-up cost', /of \$640,000 back/.test(await op.locator('[data-testid=payback-back]').innerText()))
   const when = await op.locator('[data-testid=payback-when]').innerText()
   ok('…and when it will all be back (or why not yet)', api.payback.by ? when.includes(api.payback.by) : /All paid back|Too early|Not paying back/.test(when), when)
   ok('…the return a year', (await op.locator('[data-testid=payback-yearly]').innerText()) === (api.payback.yearly == null ? '–' : `${api.payback.yearly}%`))

@@ -18,9 +18,9 @@ const MUTED = { color: 'var(--text-muted)' } as const
 // saving, and kept as history. `canChange` false: this person isn't named in PLATFORM_ADMIN_EMAILS.
 export default function ClubFees({ clubs, canChange, historyReady, myEmail = null, namesSet = false }: { clubs: ClubFee[]; canChange: boolean; historyReady: boolean; myEmail?: string | null; namesSet?: boolean }) {
   return (
-    <div data-testid="club-fees">
-      <h2 className="text-[11.5px] font-extrabold uppercase mb-1.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', border: 0, padding: 0 }}>PadelTech&apos;s fee, per club</h2>
-      <p className="text-xs mb-3 leading-relaxed" style={MUTED}>
+    <div className="mt-7" data-testid="club-fees">
+      <h2 className="text-[16px] font-black mb-1 px-1" style={{ color: 'var(--text-primary)', border: 0 }}>PadelTech&apos;s fee, per club</h2>
+      <p className="text-[12.5px] mb-3 px-1 leading-relaxed" style={MUTED}>
         Taken from each card payment to a club; the club pays Stripe&apos;s own card fee. A higher fee needs {NOTICE_DAYS} days&apos; notice and the investor is told straight away; a lower fee can start today. Never more than {MAX_FEE_PERCENT}%.
       </p>
       {!historyReady && <p className="text-sm rounded-2xl p-4 mb-3" style={{ ...card, ...MUTED }}>Fee changes are switched off until database update 058 is run.</p>}

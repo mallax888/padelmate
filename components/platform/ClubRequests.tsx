@@ -16,14 +16,13 @@ export default function ClubRequests({ requests, venues }: { requests: ClubReque
   return (
     <div data-testid="club-requests">
       <div className="flex items-center gap-2 mb-2.5 ml-0.5">
-        <span className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Club sign-up requests</span>
+        <h2 className="text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>Club sign-up requests</h2>
         {waiting.length > 0 && <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,.18)', color: 'var(--busy-amber)' }} data-testid="waiting-count">{waiting.length} waiting</span>}
       </div>
-      {waiting.length === 0 && <p className="text-sm rounded-[20px] px-5 py-4" style={{ ...card, color: 'var(--text-muted)' }} data-testid="none-waiting">No requests waiting. Clubs ask to join from the Start your club page.</p>}
       <div className="space-y-3">{waiting.map(r => <Row key={r.id} r={r} venues={venues} onDone={() => router.refresh()} />)}</div>
       {decided.length > 0 && (
         <>
-          <div className="text-[11.5px] font-extrabold uppercase mt-5 mb-2.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Decided</div>
+          <div className="text-[14px] font-bold mt-4 mb-2 px-1" style={{ color: 'var(--text-muted)' }}>Decided</div>
           <div className="rounded-[20px] overflow-hidden" style={card}>
             {decided.map(r => (
               <div key={r.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm" style={{ borderBottom: '1px solid var(--border)' }} data-testid="decided-row">

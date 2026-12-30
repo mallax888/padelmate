@@ -35,15 +35,15 @@ ok('Database: coming soon is not bookable', (() => { try { sql(`set role authent
 
 // Clubs and fees: states and waiting counts; going live tells the waiting list.
 const o = await open(b, 'owner')
+const setClub = async (slug, state) => { await o.page.click(`[data-testid=club-live-row-${slug}]`); await o.page.click(`[data-testid=club-set-${state}-${slug}]`); await o.page.click('[data-testid=sheet-action]'); await o.page.waitForTimeout(1500) }
 await visit(o.page, '/platform')
 ok('Clubs and fees: Coming soon 2', /Coming soon\s*2/.test(await o.page.innerText('[data-testid=clubs-show-soon]')))
 ok('Clubs and fees: Albany shows 1 waiting', /1 waiting to hear/.test(await o.page.innerText('[data-testid=club-live-row-auckland-albany]')))
-await o.page.click('[data-testid=club-set-live-auckland-albany]'); await o.page.waitForTimeout(1500)
+await setClub('auckland-albany', 'live')
 ok('Go live: Albany is live', sql(`select is_live from venue_settings where venue_slug = 'auckland-albany'`) === 't')
 ok('Go live: Cara gets an app alert', sql(`select count(*) from notifications where user_id = '${PEOPLE.cara.id}' and type = 'club_open'`) === '1')
 ok('Go live: the list is marked told', sql(`select count(*) from club_waitlist where venue_slug = 'auckland-albany' and notified_at is null`) === '0')
-await o.page.click('[data-testid=club-set-soon-auckland-merton]').catch(() => {})
-await o.page.click('[data-testid=club-set-off-auckland-merton]'); await o.page.waitForTimeout(1200)
+await setClub('auckland-merton', 'off')
 ok('Switch off: Merton Road is off and hidden', sql(`select is_live::text || coming_soon::text from venue_settings where venue_slug = 'auckland-merton'`) === 'falsefalse' && !!(await visit(v.page, '/c/auckland-merton')) && await v.page.isVisible('[data-testid=club-off-page]'))
 ok('No page errors', c.errors.length === 0 && v.errors.length === 0 && o.errors.length === 0, [...c.errors, ...v.errors, ...o.errors].join(' | '))
 await done(b)

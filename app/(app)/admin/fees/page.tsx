@@ -1,20 +1,19 @@
-import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { ownerClubs } from '@/lib/owner-clubs'
-import { getVenue } from '@/lib/venues'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import { loadStatement, recentMonths } from '@/lib/fee-statement-server'
 import { loadClubAccount, feeOf } from '@/lib/club-payments'
 import { feeText } from '@/lib/fee-changes'
 import ClubPicker from '@/components/ui/ClubPicker'
-import SidePanelLayout, { PanelCard, PanelRow } from '@/components/ui/SidePanelLayout'
+import MonthPicker from '@/components/ui/MonthPicker'
+import { BigFigure, BlueCard, FigureRow, Note, PageHead, QuietLink, Rows, Section, SURFACE, blueWords } from '@/components/ui/PageParts'
 import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Fee statement' }
 export const dynamic = 'force-dynamic'
 
 const monthName = (m: string) => new Intl.DateTimeFormat('en-NZ', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`))
-const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
+const shortDay = (d: string) => new Intl.DateTimeFormat('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
 const MUTED = { color: 'var(--text-muted)' } as const
 
 // A club's monthly fee statement: every card payment, PadelTech's fee, Stripe's card fee and what reached the club.
@@ -29,54 +28,57 @@ export default async function FeesPage({ searchParams }: { searchParams?: { venu
   const $ = (c: number) => formatPrice(c / 100, cur)
   const q = (m: string) => `/admin/fees?venue=${encodeURIComponent(slug)}&month=${m}`
 
+  const line = (l: NonNullable<typeof s>['lines'][number]) => (
+    <div key={l.ref + l.day} className="flex items-center justify-between gap-3 px-4 py-2.5" data-testid="statement-line-phone">
+      <span className="min-w-0"><span className="block text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{shortDay(l.day)}</span><span className="block text-[12.5px]" style={MUTED}>Payment …{l.ref}</span></span>
+      <span className="text-right whitespace-nowrap"><span className="block price-figure text-[15px]" style={{ color: 'var(--text-primary)' }}>{$(l.paid)}</span><span className="block text-[12.5px]" style={MUTED}>{$(l.toClub)} to you</span></span>
+    </div>
+  )
+  const FIRST = 6
   return (
     <div className="w-full" data-testid="fee-statement">
-      <h1 className="page-title">Fee statement</h1>
-      <p className="text-sm mt-1 mb-4" style={MUTED}>Every card payment to {getVenue(slug).name}, what PadelTech took, and what reached you.</p>
+      <PageHead title="Fee statement" sub={<MonthPicker testId="statement-months" itemTestId="statement-month" current={month} months={months.slice(0, 6).map(m => ({ key: m, label: monthName(m), href: q(m) }))} />}
+        right={<QuietLink plain href={`/api/admin/fee-statement?venue=${encodeURIComponent(slug)}&month=${month}`} testId="statement-csv">Download</QuietLink>} />
       {clubs.length > 1 && <ClubPicker choices={clubs} current={slug} hrefPrefix={`/admin/fees?month=${month}&venue=`} />}
-      <div className="flex gap-2 flex-wrap mb-4" data-testid="statement-months">
-        {months.slice(0, 6).map(m => (
-          <Link key={m} href={q(m)} aria-current={m === month ? 'true' : undefined} className="rounded-full px-3.5 py-1.5 text-[13px] font-extrabold"
-            style={m === month ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{monthName(m)}</Link>
-        ))}
-      </div>
-      <SidePanelLayout anchor="[data-testid=statement-table]" panel={<>
-        <PanelCard title={monthName(month)} testId="statement-totals">
-          <PanelRow label="Payments" value={s?.totals.payments ?? 0} />
-          <PanelRow label="Players paid" value={$(s?.totals.paid ?? 0)} />
-          <PanelRow label="PadelTech fee" value={$(s?.totals.fee ?? 0)} />
-          <PanelRow label="Stripe card fees" value={$(s?.totals.stripeFee ?? 0)} />
-          <div className="pt-2.5 mt-1 flex justify-between items-baseline" style={{ borderTop: '1px solid var(--border)' }}>
-            <span className="text-[14px] font-bold" style={MUTED}>To your club</span>
-            <span className="text-[22px] font-black" data-testid="statement-to-club" style={{ color: 'var(--text-primary)' }}>{$(s?.totals.toClub ?? 0)}</span>
-          </div>
-          <a href={`/api/admin/fee-statement?venue=${encodeURIComponent(slug)}&month=${month}`} data-testid="statement-csv" className="btn-main btn-main-quiet mt-1" style={{ minHeight: 44 }}>Download spreadsheet (CSV)</a>
-        </PanelCard>
-        <PanelCard title="Your fee">
-          <p className="text-[13.5px] leading-relaxed" style={MUTED}>PadelTech&apos;s fee is {feeText(feeOf(account), cur === 'zar' ? 'R' : '$')} of each card payment. If a payment is refunded in full, our fee on it is refunded too. Any change is announced at least 30 days ahead.</p>
-        </PanelCard>
-      </>}>
-        <div className="rounded-[20px] overflow-x-auto" style={CARD} data-testid="statement-table" data-panel-end>
-          {!s ? <p className="p-5 text-sm" style={MUTED}>The statement couldn&apos;t be loaded just now.</p>
-            : s.lines.length === 0 ? <p className="p-5 text-sm" style={MUTED}>No card payments in {monthName(month)}.</p>
-            : (
-              <table className="w-full text-[13.5px]" style={{ color: 'var(--text-primary)' }}>
-                <thead><tr className="text-left text-[11px] uppercase" style={{ ...MUTED, letterSpacing: '0.08em' }}>
-                  <th className="px-4 py-3 font-extrabold">Date</th><th className="px-2 py-3 font-extrabold">Payment</th>
-                  <th className="px-2 py-3 font-extrabold text-right">Paid</th><th className="px-2 py-3 font-extrabold text-right">PadelTech</th>
-                  <th className="px-2 py-3 font-extrabold text-right">Stripe</th><th className="px-4 py-3 font-extrabold text-right">To you</th>
-                </tr></thead>
-                <tbody>{s.lines.map(l => (
-                  <tr key={l.ref + l.day} style={{ borderTop: '1px solid var(--border)' }} data-testid="statement-line">
-                    <td className="px-4 py-2.5 whitespace-nowrap">{l.day}</td><td className="px-2 py-2.5" style={MUTED}>…{l.ref}</td>
-                    <td className="px-2 py-2.5 text-right">{$(l.paid)}</td><td className="px-2 py-2.5 text-right">{$(l.fee)}</td>
-                    <td className="px-2 py-2.5 text-right" style={MUTED}>{l.stripeFee == null ? '–' : $(l.stripeFee)}</td><td className="px-4 py-2.5 text-right font-bold">{$(l.toClub)}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            )}
+      <div className="lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-5 items-start">
+        <div className="min-w-0">
+          <BlueCard>
+            <p className="text-[13.5px] font-bold" style={blueWords}>Reached your club</p>
+            <BigFigure testId="statement-to-club">{$(s?.totals.toClub ?? 0)}</BigFigure>
+            <p className="text-[13.5px] font-semibold mt-1.5" style={blueWords}>{s?.totals.payments ? `From ${s.totals.payments} card ${s.totals.payments === 1 ? 'payment' : 'payments'}` : `No card payments in ${monthName(month)}`}</p>
+          </BlueCard>
+          <Rows testId="statement-totals" className="mt-3">
+            <FigureRow label="Players paid" value={$(s?.totals.paid ?? 0)} />
+            <FigureRow label="PadelTech&#8217;s fee" sub={`${feeText(feeOf(account), cur === 'zar' ? 'R' : '$')} of each payment`} value={`${s?.totals.fee ? '\u2212' : ''}${$(s?.totals.fee ?? 0)}`} />
+            <FigureRow label="Stripe&#8217;s card fee" value={`${s?.totals.stripeFee ? '\u2212' : ''}${$(s?.totals.stripeFee ?? 0)}`} />
+          </Rows>
+          <Note>If a payment is refunded in full, our fee on it is refunded too. Any change is announced at least 30 days ahead.</Note>
         </div>
-      </SidePanelLayout>
+        <Section title="Every payment" className="lg:mt-0">
+          {!s ? <Rows><p className="p-4 text-[14px]" style={MUTED}>The statement couldn&apos;t be loaded just now.</p></Rows>
+            : s.lines.length === 0 ? <Rows><p className="p-4 text-[14px]" style={MUTED}>No card payments in {monthName(month)}.</p></Rows>
+            : <>
+              {/* A phone gets two lines a payment; a computer has room for every column. */}
+              <Rows className="sm:hidden">{s.lines.slice(0, FIRST).map(line)}{s.lines.length > FIRST && <details className="group"><summary className="list-none px-4 text-[14px] font-extrabold flex items-center group-open:hidden" style={{ minHeight: 48, color: 'var(--label-blue)' }}>See all {s.lines.length} ›</summary><div className="[&>*+*]:border-t [&>*]:border-[var(--border)]">{s.lines.slice(FIRST).map(line)}</div></details>}</Rows>
+              <div className="hidden sm:block rounded-[18px] overflow-auto" style={{ ...SURFACE, maxHeight: 620 }} data-testid="statement-table" tabIndex={0} aria-label="Every payment">
+                <table className="w-full text-[13.5px]" style={{ color: 'var(--text-primary)' }}>
+                  <thead className="sticky top-0" style={{ background: 'var(--bg-surface)' }}><tr className="text-left text-[12.5px]" style={MUTED}>
+                    <th className="px-4 py-3 font-bold">Date</th><th className="px-2 py-3 font-bold">Payment</th>
+                    <th className="px-2 py-3 font-bold text-right">Paid</th><th className="px-2 py-3 font-bold text-right">PadelTech</th>
+                    <th className="px-2 py-3 font-bold text-right">Stripe</th><th className="px-4 py-3 font-bold text-right">To you</th>
+                  </tr></thead>
+                  <tbody>{s.lines.map(l => (
+                    <tr key={l.ref + l.day} style={{ borderTop: '1px solid var(--border)' }} data-testid="statement-line">
+                      <td className="px-4 py-2.5 whitespace-nowrap">{shortDay(l.day)}</td><td className="px-2 py-2.5" style={MUTED}>…{l.ref}</td>
+                      <td className="px-2 py-2.5 text-right">{$(l.paid)}</td><td className="px-2 py-2.5 text-right">{$(l.fee)}</td>
+                      <td className="px-2 py-2.5 text-right" style={MUTED}>{l.stripeFee == null ? '–' : $(l.stripeFee)}</td><td className="px-4 py-2.5 text-right price-figure">{$(l.toClub)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </>}
+        </Section>
+      </div>
     </div>
   )
 }

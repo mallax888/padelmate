@@ -59,11 +59,11 @@ export default function MessageSheet({ venueSlug, club, target, onClose }: { ven
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="text-lg px-2" style={{ color: 'var(--text-subtle)' }}>✕</button>
         </div>
-        <label className="block text-[10.5px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }} htmlFor="msg-title">Headline</label>
+        <label className="block text-[13px] font-bold mb-1.5" style={{ color: 'var(--text-muted)' }} htmlFor="msg-title">Headline</label>
         <input id="msg-title" data-testid="msg-title" value={title} maxLength={TITLE_MAX} onChange={e => setTitle(e.target.value)} className="w-full rounded-[14px] px-3.5 py-3 text-[14.5px] font-bold mb-3" style={field} />
-        <label className="block text-[10.5px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }} htmlFor="msg-body">Message</label>
+        <label className="block text-[13px] font-bold mb-1.5" style={{ color: 'var(--text-muted)' }} htmlFor="msg-body">Message</label>
         <textarea id="msg-body" data-testid="msg-body" value={body} maxLength={BODY_MAX} onChange={e => setBody(e.target.value)} rows={4} className="w-full rounded-[14px] px-3.5 py-3 text-[14px] leading-relaxed mb-3" style={field} />
-        <div className="text-[10.5px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Send by</div>
+        <div className="text-[13px] font-bold mb-1.5" style={{ color: 'var(--text-muted)' }}>Send by</div>
         <div className="flex gap-2 mb-4">
           <button type="button" aria-pressed={push} onClick={() => setPush(p => !p)} className="flex-1 rounded-[13px] py-2.5 text-[13px] font-extrabold" style={chip(push)}>Notification</button>
           <button type="button" aria-pressed={email} onClick={() => setEmail(e => !e)} className="flex-1 rounded-[13px] py-2.5 text-[13px] font-extrabold" style={chip(email)}>Email</button>

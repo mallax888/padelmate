@@ -1,15 +1,19 @@
 'use client'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import type { Item, Section } from '@/lib/launch-checklist'
+import type { Item, Section as Group } from '@/lib/launch-checklist'
+import type { Check } from '@/lib/system-check'
+import Fold from '@/components/ui/Fold'
+import SystemCheck from '@/components/platform/SystemCheck'
+import { BlueCard, Note, Rows, Section, blueWords } from '@/components/ui/PageParts'
 
-// Launch checklist, layout A: a progress card, then each section's steps. Hand steps tick with a tap (who + when is
+// Launch checklist: how far along it is, the next two things to do, then every group's steps. Hand steps tick with a tap (who + when is
 // saved); Auto steps show what the app sees and can't be ticked by hand.
 const LIME = 'var(--lime)'
 const whenText = (iso: string) => new Date(iso).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', timeZone: 'Pacific/Auckland' })
 const done = (i: Item) => (i.auto ? i.auto === 'on' : !!i.tick?.done)
 
-export default function LaunchChecklist({ sections: start, ready, days, month }: { sections: Section[]; ready: boolean; days: number; month: string }) {
+export default function LaunchChecklist({ sections: start, ready, days, month, checks = [] }: { sections: Group[]; ready: boolean; days: number; month: string; /** What the list above doesn't cover: the phone apps' own switches. */ checks?: Check[] }) {
   const [sections, setSections] = useState(start)
   const [busy, setBusy] = useState<string | null>(null)
   const items = sections.flatMap(s => s.items)
@@ -35,39 +39,43 @@ export default function LaunchChecklist({ sections: start, ready, days, month }:
   }
 
   const daysText = days > 1 ? `${days} days to go` : days === 1 ? '1 day to go' : days === 0 ? 'Launch day' : `${-days} days since launch`
+  // The next two things only a person can do, in the list's own order.
+  const next = sections.flatMap(s => s.items.map(i => ({ i, section: s.title }))).filter(x => !x.i.auto && !done(x.i)).slice(0, 2)
   return (
-    <div className="flex flex-col gap-4" data-testid="launch-checklist">
-      <div className="rounded-[20px] p-5" data-testid="launch-progress" style={{ background: 'linear-gradient(135deg,#1e3a8a,#2563eb)', color: '#fff', boxShadow: 'var(--shadow-float)' }}>
-        <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'rgba(255,255,255,.75)' }}>Launch · end of {month}</div>
-        <div className="flex items-end justify-between gap-3 mt-1.5 flex-wrap">
-          <div className="text-[28px] font-black leading-none" data-testid="launch-count">{count} of {total} done</div>
-          <div className="text-[13.5px] font-extrabold" style={{ color: LIME }}>{daysText}</div>
-        </div>
-        <div className="mt-3 rounded-full overflow-hidden" style={{ height: 8, background: 'rgba(255,255,255,.18)' }}>
-          <div style={{ width: `${total ? (count / total) * 100 : 0}%`, height: '100%', background: LIME, transition: 'width .3s' }} />
-        </div>
-      </div>
-      {!ready && <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>Hand ticks need the database update 077. The Auto steps below already work.</p>}
-      {/* Two columns on a computer. */}
-      <div className="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-4">
-      {sections.map(s => {
-        const n = s.items.filter(done).length
-        return (
-          <section key={s.title} className="rounded-[20px] p-4 sm:p-5 lg:mb-4 lg:break-inside-avoid" data-testid="launch-section" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <h2 className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{s.title}</h2>
-              <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" style={{ background: n === s.items.length ? 'rgba(34,176,108,.15)' : 'var(--bg-raised)', color: n === s.items.length ? '#16a34a' : 'var(--text-muted)' }}>{n} of {s.items.length}</span>
-            </div>
-            <div className="flex flex-col">
+    <div data-testid="launch-checklist">
+      <BlueCard testId="launch-progress">
+        <p className="text-[13.5px] font-bold" style={blueWords}>End of {month} · {daysText}</p>
+        <div className="text-[28px] font-black leading-tight" style={{ letterSpacing: '-0.03em' }} data-testid="launch-count">{count} of {total} done</div>
+        <div className="mt-2 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,.22)' }}><div className="h-full rounded-full" style={{ width: `${total ? (count / total) * 100 : 0}%`, background: LIME, transition: 'width .3s' }} /></div>
+      </BlueCard>
+      {!ready && <Note>Hand ticks need the database update 077. The steps that tick themselves already work.</Note>}
+      {next.length > 0 && (
+        <Section title="Do these next" testId="launch-next">
+          <Rows>{next.map(({ i, section }) => (
+            <a key={i.key} href={`#${slugOf(section)}`} className="flex items-center gap-3 px-4 py-2.5" style={{ minHeight: 60 }} data-testid="launch-next-row">
+              <span className="flex-1 min-w-0"><span className="block text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{i.title}</span><span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{i.detail}</span></span>
+              <span aria-hidden className="text-[20px] leading-none" style={{ color: 'var(--text-subtle)' }}>›</span>
+            </a>))}</Rows>
+        </Section>
+      )}
+      <h2 className="text-[16px] font-black px-1 mt-5 mb-2" style={{ color: 'var(--text-primary)' }}>Everything</h2>
+      {/* One card of groups on a phone, each opening its steps; two columns with every step showing on a computer. */}
+      <div className="rounded-[18px] overflow-hidden border border-[var(--border)] bg-[var(--bg-surface)] [&>*+*]:border-t [&>*]:border-[var(--border)] lg:rounded-none lg:overflow-visible lg:border-0 lg:bg-transparent lg:block lg:columns-2 lg:gap-4">
+        {sections.map(s => {
+          const n = s.items.filter(done).length
+          return (
+            <Fold key={s.title} id={slugOf(s.title)} testId="launch-section" title={s.title} right={`${n} of ${s.items.length}`} className={PART}>
               {s.items.map((i, k) => <Row key={i.key} i={i} first={k === 0} busy={busy === i.key} onTap={() => toggle(i)} />)}
-            </div>
-          </section>
-        )
-      })}
+            </Fold>
+          )
+        })}
+        {checks.length > 0 && <Fold id="phone-apps" testId="system-check" title="Phone apps" right={`${checks.filter(c => c.state === 'on').length} of ${checks.length}`} className={PART}><SystemCheck checks={checks} /></Fold>}
       </div>
     </div>
   )
 }
+const PART = 'lg:mb-4 lg:break-inside-avoid lg:rounded-[18px] lg:border lg:border-[var(--border)] lg:bg-[var(--bg-surface)]'
+const slugOf = (t: string) => t.toLowerCase().replace(/[^a-z]+/g, '-')
 
 function Row({ i, first, busy, onTap }: { i: Item; first: boolean; busy: boolean; onTap: () => void }) {
   const isDone = done(i)
@@ -88,7 +96,7 @@ function Row({ i, first, busy, onTap }: { i: Item; first: boolean; busy: boolean
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[14px] font-extrabold" style={{ color: 'var(--text-primary)', textDecoration: isDone && !i.auto ? 'line-through' : 'none', textDecorationColor: 'var(--text-subtle)' }}>{i.title}</span>
-          {i.auto && <span className="text-[10.5px] font-extrabold uppercase rounded-full px-2 py-0.5" style={{ letterSpacing: '0.08em', background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Auto</span>}
+          {i.auto && <span className="text-[12px] font-semibold" style={{ color: 'var(--text-muted)' }}>ticks itself</span>}
         </div>
         <div className="text-[12.5px] mt-0.5 break-words" style={{ color: 'var(--text-muted)' }}>{i.detail}</div>
         {i.link && (

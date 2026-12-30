@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import BackLink from '@/components/ui/BackLink'
+import { BigFigure, BlueCard, BlueSwitch, FigureRow, Note, PageHead, QuietLink, Rows, Section, Stat, SURFACE, blueWords } from '@/components/ui/PageParts'
 import { redirect } from 'next/navigation'
 import { loadTeamCaller } from '@/lib/team-server'
 import { isPlatformAdmin } from '@/lib/club-access'
@@ -10,9 +11,9 @@ export const metadata = { title: 'PadelTech numbers' }
 export const dynamic = 'force-dynamic'
 
 const PERIODS: { key: PlatformPeriod; label: string }[] = [{ key: 'month', label: 'This month' }, { key: 'last', label: 'Last month' }, { key: '12m', label: '12 months' }]
-const money = (c: number, cents = false) => `$${(c / 100).toLocaleString('en-NZ', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })}`
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const STATE_DOT: Record<string, string> = { live: '#22b06c', soon: '#c4e62a', off: '#8a94a6' }
+const figure = (c: number, d: number) => `$${(c / 100).toLocaleString('en-NZ', { minimumFractionDigits: d, maximumFractionDigits: d })}`
+const money = (c: number) => figure(c, 2), whole = (c: number) => figure(c, 0)
+const STATE_DOT: Record<string, string> = { live: '#1f9a5f', soon: '#3b82f6', off: '#8a94a6' }
 const STATE_WORD: Record<string, string> = { live: 'Live', soon: 'Coming soon', off: 'Off' }
 
 // PadelTech's own numbers (Dashboard): what PadelTech earned, money through the app, clubs, players and growth, for the
@@ -24,106 +25,58 @@ export default async function PlatformNumbersPage({ searchParams }: { searchPara
   const period: PlatformPeriod = PERIODS.some(p => p.key === searchParams?.p) ? (searchParams!.p as PlatformPeriod) : 'month'
   const n = await loadPlatformNumbers(createAdminClient() as any, period, Date.now())
 
-  const up = (now: number, before: number | null) => {
-    const c = changePct(now, before)
-    if (c === null || !n.compareLabel) return null
-    return <span style={{ color: c >= 0 ? 'var(--brand-green)' : 'var(--brand-crimson)' }}>{c >= 0 ? 'up' : 'down'} {Math.abs(c)}% on {period === 'month' ? `the same days of ${n.compareLabel}` : n.compareLabel}</span>
-  }
-  const tile = (value: string, label: string, note: React.ReactNode, id: string) => (
-    <div className="rounded-2xl p-3.5 min-w-0" style={card} data-testid={id}>
-      <div className="text-[24px] font-black leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{value}</div>
-      <div className="text-[12px] font-bold mt-0.5" style={{ color: 'var(--text-muted)' }}>{label}</div>
-      {note && <div className="text-[11.5px] font-extrabold mt-1.5">{note}</div>}
-    </div>
-  )
+  const than = period === 'month' ? `the same days of ${n.compareLabel}` : n.compareLabel
+  const more = (now: number, before: number | null) => { const c = changePct(now, before); return c === null || !n.compareLabel ? undefined : c === 0 ? `The same as ${n.compareLabel}` : `${Math.abs(c)}% ${c > 0 ? 'more' : 'fewer'} than ${n.compareLabel}` }
   const max = Math.max(1, ...n.series.map(s => s.earnedCents))
-  const nothingYet = n.earnedCents === 0 && n.series.every(s => s.earnedCents === 0)
+  const nothingYet = n.earnedCents === 0 && n.series.every(s => s.earnedCents === 0), change = changePct(n.earnedCents, n.earnedPrev)
 
   return (
     <div className="w-full" data-testid="platform-numbers">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Link href="/platform" className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Platform admin ›</Link>
-          <h1 className="page-title mt-0.5">PadelTech numbers</h1>
-        </div>
-        <div className="flex flex-wrap gap-2" data-testid="pn-periods">
-          {PERIODS.map(p => (
-            <Link key={p.key} href={p.key === 'month' ? '/platform/numbers' : `/platform/numbers?p=${p.key}`} data-active={p.key === period ? 'yes' : 'no'}
-              className="rounded-full px-3.5 text-[12.5px] font-extrabold inline-flex items-center" style={p.key === period ? { minHeight: 36, background: 'var(--text-primary)', color: 'var(--bg-base)' } : { minHeight: 36, border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{p.label}</Link>
-          ))}
-          <a href={`/api/platform/numbers${period === 'month' ? '' : `?p=${period}`}`} data-testid="pn-download" className="rounded-full px-3.5 text-[12.5px] font-extrabold inline-flex items-center" style={{ minHeight: 36, background: '#d4f53c', color: '#17240a' }}>Download for investors</a>
-        </div>
+      <div className="mb-3 hidden md:block"><BackLink fallback="/platform" label="Clubs and fees" /></div>
+      <PageHead title="PadelTech numbers" sub={n.label} right={<QuietLink plain href={`/api/platform/numbers${period === 'month' ? '' : `?p=${period}`}`} testId="pn-download">Download</QuietLink>} />
+      <BlueCard testId="pn-hero">
+        <p className="text-[13.5px] font-bold" style={blueWords}>PadelTech earned {period === '12m' ? 'in the last 12 months' : period === 'month' ? 'this month so far' : `in ${n.label}`}</p>
+        <BigFigure testId="pn-earned">{money(n.earnedCents)}</BigFigure>
+        {(n.yearlyCents !== null || (change !== null && n.compareLabel)) && <p className="text-[13.5px] font-semibold mt-1.5" style={blueWords}>
+          {change !== null && n.compareLabel ? <>{change === 0 ? 'The same as' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)}% on`} {than}. </> : null}
+          {n.yearlyCents !== null && <>On track for <b className="price-figure" style={{ color: '#fff' }} data-testid="pn-yearly">{whole(n.yearlyCents)} a year</b></>}
+        </p>}
+        <BlueSwitch label="Period" testId="pn-periods" items={PERIODS.map(p => ({ key: p.key, label: p.label, href: p.key === 'month' ? '/platform/numbers' : `/platform/numbers?p=${p.key}`, on: p.key === period }))} />
+      </BlueCard>
+      {nothingYet && <Note testId="pn-empty">No card payments yet. PadelTech earns its fee once clubs take payments through the app.</Note>}
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3 mt-3">
+        <Stat testId="pn-money" valueId="pn-paid" label="Money through the app" value={money(n.paidCents)} note={`${n.payments} card ${n.payments === 1 ? 'payment' : 'payments'}`} />
+        <Stat testId="pn-avg" label="Average payment" value={n.avgPaymentCents === null ? '–' : money(n.avgPaymentCents)} />
+        <Stat testId="pn-players" label="Active players" value={n.players.toLocaleString('en-NZ')} note={more(n.players, n.playersPrev)} />
+        <Stat testId="pn-back" label="Players come back" value={n.comeBackPct === null ? '–' : `${n.comeBackPct}%`} note={period === '12m' ? 'Played in both halves of the year' : `Played again after ${n.compareLabel}`} />
+        <Stat testId="pn-games" label="Games played" value={n.games.toLocaleString('en-NZ')} note={more(n.games, n.gamesPrev)} />
+        <Stat testId="pn-clubs" label={n.clubs.live === 1 ? 'Club live' : 'Clubs live'} value={String(n.clubs.live)} note={`${n.clubs.soon} coming soon`} />
       </div>
 
-      <section className="mt-4 rounded-[22px] p-5 lg:p-6 flex flex-wrap items-end justify-between gap-4" data-testid="pn-hero"
-        style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff', boxShadow: 'var(--shadow-float)' }}>
-        <div className="min-w-0">
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: '#d6e4ff' }}>PadelTech earned {period === '12m' ? 'in the last 12 months' : period === 'month' ? 'this month so far' : `in ${n.label}`}</div>
-          <div className="text-[44px] lg:text-[52px] font-black leading-none mt-1.5" style={{ letterSpacing: '-0.03em' }} data-testid="pn-earned">{money(n.earnedCents, n.earnedCents < 100000)}</div>
-          <div className="text-[13.5px] font-bold mt-2" style={{ color: '#d6e4ff' }}>
-            {(() => { const c = changePct(n.earnedCents, n.earnedPrev); return c === null || !n.compareLabel ? null : <>{c >= 0 ? 'Up' : 'Down'} {Math.abs(c)}% on {period === 'month' ? `the same days of ${n.compareLabel}` : n.compareLabel}{n.yearlyCents !== null ? ' · ' : ''}</> })()}
-            {n.yearlyCents !== null && <>on track for <b style={{ color: '#d4f53c' }} data-testid="pn-yearly">{money(n.yearlyCents)} a year</b></>}
-          </div>
-        </div>
-        <div className="sm:text-right">
-          <div className="text-[12.5px] font-bold" style={{ color: '#d6e4ff' }}>Money through the app</div>
-          <div className="text-[26px] font-black" data-testid="pn-paid">{money(n.paidCents)}</div>
-          <div className="text-[12px] font-bold" style={{ color: '#d6e4ff' }}>{n.payments} card {n.payments === 1 ? 'payment' : 'payments'}</div>
-        </div>
-      </section>
-
-      {nothingYet && <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }} data-testid="pn-empty">No card payments yet. PadelTech earns its fee once clubs take payments through the app.</p>}
-
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-3">
-        {tile(String(n.clubs.live), n.clubs.live === 1 ? 'club live' : 'clubs live', null, 'pn-clubs')}
-        {tile(String(n.clubs.soon), 'coming soon', null, 'pn-soon')}
-        {tile(n.players.toLocaleString('en-NZ'), 'active players', up(n.players, n.playersPrev), 'pn-players')}
-        {tile(n.games.toLocaleString('en-NZ'), 'games played', up(n.games, n.gamesPrev), 'pn-games')}
-        {tile(n.comeBackPct === null ? '–' : `${n.comeBackPct}%`, 'players come back', <span style={{ color: 'var(--text-muted)' }}>{period === '12m' ? 'played in both halves of the year' : `played again after ${n.compareLabel}`}</span>, 'pn-back')}
-        {tile(n.avgPaymentCents === null ? '–' : money(n.avgPaymentCents, true), 'average payment', null, 'pn-avg')}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-3 mt-3 items-start">
-        <section className="rounded-2xl p-4" style={card} data-testid="pn-chart">
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>What PadelTech earned · 6 months</div>
-          <div className="flex items-end gap-2 mt-4" style={{ height: 180 }} role="img" aria-label={n.series.map(s => `${s.label} ${money(s.earnedCents)}`).join(', ')}>
-            {n.series.map((s, i) => (
-              <div key={s.month} className="flex-1 flex flex-col items-center justify-end h-full min-w-0">
-                <div className="text-[11.5px] font-extrabold mb-1 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{money(s.earnedCents)}</div>
-                <div className="w-full rounded-[6px]" style={{ height: `${Math.max(3, (s.earnedCents / max) * 130)}px`, background: i === n.series.length - 1 ? '#d4f53c' : 'var(--brand-primary)' }} />
-                <div className="text-[11.5px] font-bold mt-1.5" style={{ color: 'var(--text-muted)' }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-2xl p-4 min-w-0" style={card} data-testid="pn-clubs-table">
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Clubs · {n.label}</div>
-          {n.byClub.length === 0 ? <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>No clubs live or coming soon yet.</p> : (
-            <div className="overflow-x-auto mt-2">
-              <table className="w-full text-[13px]" style={{ color: 'var(--text-primary)' }}>
-                <thead><tr className="text-[10.5px] uppercase" style={{ color: 'var(--text-subtle)', letterSpacing: '0.08em' }}>
-                  <th className="text-left font-extrabold py-2">Club</th><th className="text-right font-extrabold">Money</th><th className="text-right font-extrabold">Earned</th><th className="hidden sm:table-cell text-right font-extrabold">Players</th>
-                </tr></thead>
-                <tbody>
-                  {n.byClub.map(r => (
-                    <tr key={r.slug} style={{ borderTop: '1px solid var(--border)' }} data-testid="pn-club-row">
-                      <td className="py-2.5 pr-2"><span className="inline-flex items-center gap-2 min-w-0" title={STATE_WORD[r.state]}><span aria-hidden className="inline-block rounded-full shrink-0" style={{ width: 8, height: 8, background: STATE_DOT[r.state] }} /><span className="truncate">{r.name}</span></span></td>
-                      <td className="text-right whitespace-nowrap">{money(r.paidCents)}</td>
-                      <td className="text-right whitespace-nowrap font-extrabold" style={{ color: 'var(--lime-text)' }}>{money(r.feeCents)}</td>
-                      <td className="hidden sm:table-cell text-right">{r.players}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <div className="grid lg:grid-cols-2 lg:gap-x-4 items-start">
+        <Section title="What PadelTech earned" right="6 months" testId="pn-chart">
+          <div className="rounded-[18px] px-4 pt-4 pb-3" style={SURFACE}>
+            <div className="flex items-end gap-2" style={{ height: 150 }} role="img" aria-label={n.series.map(s => `${s.label} ${money(s.earnedCents)}`).join(', ')}>
+              {n.series.map((s, i) => (
+                <div key={s.month} className="flex-1 flex flex-col items-center justify-end h-full min-w-0">
+                  <div className="price-figure text-[12px] mb-1 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{whole(s.earnedCents)}</div>
+                  <div className="w-full rounded-[8px]" style={{ height: `${Math.max(3, (s.earnedCents / max) * 100)}px`, background: i === n.series.length - 1 ? '#d4f53c' : '#3b82f6' }} />
+                  <div className="text-[12px] font-bold mt-1.5" style={{ color: 'var(--text-muted)' }}>{s.label}</div>
+                </div>
+              ))}
             </div>
-          )}
-          <div className="flex gap-3 mt-3 text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>
-            {(['live', 'soon'] as const).map(s => <span key={s} className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block rounded-full" style={{ width: 8, height: 8, background: STATE_DOT[s] }} />{STATE_WORD[s]}</span>)}
           </div>
-        </section>
+        </Section>
+        <Section title="Clubs" right="Earned" testId="pn-clubs-table">
+          <Rows>
+            {n.byClub.length === 0 ? <p className="text-[14px] px-4 py-4" style={{ color: 'var(--text-muted)' }}>No clubs live or coming soon yet.</p>
+              : n.byClub.map(r => <FigureRow key={r.slug} testId="pn-club-row" label={r.name} value={money(r.feeCents)}
+                sub={<><span aria-hidden className="inline-block rounded-full mr-1.5" style={{ width: 8, height: 8, background: STATE_DOT[r.state] }} />{STATE_WORD[r.state]} · {money(r.paidCents)} paid · {r.players} {r.players === 1 ? 'player' : 'players'}</>} />)}
+          </Rows>
+        </Section>
       </div>
-      <p className="text-[11.5px] mt-3" style={{ color: 'var(--text-subtle)' }}>Earned is PadelTech&apos;s fee on every card payment. Money is what players paid by card through the app, before refunds. Months are New Zealand time.</p>
+      <Note>Earned is PadelTech&apos;s fee on every card payment. Money is what players paid by card through the app, before refunds. Months are New Zealand time.</Note>
     </div>
   )
 }

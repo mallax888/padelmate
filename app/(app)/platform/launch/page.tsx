@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation'
 import BackLink from '@/components/ui/BackLink'
+import { PageHead } from '@/components/ui/PageParts'
+import { checksOutsideLaunch, systemChecks } from '@/lib/system-check'
 import { loadTeamCaller } from '@/lib/team-server'
 import { isPlatformAdmin } from '@/lib/club-access'
 import { loadLaunchChecklist } from '@/lib/launch-checklist-server'
@@ -22,10 +24,9 @@ export default async function LaunchPage() {
   const month = new Date(launch + 'T00:00:00Z').toLocaleDateString('en-NZ', { month: 'long', timeZone: 'UTC' })
   return (
     <div className="w-full">
-      <div className="mb-3"><BackLink fallback="/platform" label="Clubs and fees" /></div>
-      <h1 className="page-title">Launch checklist</h1>
-      <p className="text-sm mt-1 mb-5" style={{ color: 'var(--text-muted)' }}>Tick each step as it&apos;s done. Steps marked Auto tick themselves when the app sees them working.</p>
-      <LaunchChecklist sections={sections} ready={ready} days={days} month={month} />
+      <div className="mb-3 hidden md:block"><BackLink fallback="/platform" label="Clubs and fees" /></div>
+      <PageHead title="Launch checklist" sub="Tick each step as it’s done. Some tick themselves" />
+      <LaunchChecklist sections={sections} ready={ready} days={days} month={month} checks={checksOutsideLaunch(systemChecks())} />
     </div>
   )
 }

@@ -1,9 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import MoneyBubble from '@/components/ui/MoneyBubble'
+import Sheet from '@/components/ui/Sheet'
+import { PageHead } from '@/components/ui/PageParts'
 import MemberPlanDialog from '@/components/admin/MemberPlanDialog'
 import type { Plan } from '@/lib/plan-rules'
 import { fmtClock } from '@/lib/clock'
@@ -26,26 +28,26 @@ function Tile({ name, tier, size = 40 }: { name: string; tier?: string; size?: n
 
 // The owner's list of the club's players: who they are, when they last played and what they have booked, with one tap to
 // message a whole group. Front desk gets the same list without the money and without messaging.
-export default function ClubPlayers({ players, today, venueSlug, club, currency, showMoney, canMessage, contacts = [], contactInfo = null, canImport = false, emailReady = false, plans = null, initialSegment, initialPlan }: {
+export default function ClubPlayers({ players, today, venueSlug, club, currency, showMoney, canMessage, contacts = [], contactInfo = null, canImport = false, emailReady = false, plans = null, initialSegment, initialPlan, picker }: {
+  /** The club picker, for people with several clubs. */ picker?: ReactNode
   players: ClubPlayer[]; today: string; venueSlug: string; club: string; currency: CurrencyCode; showMoney: boolean; canMessage: boolean
   contacts?: Contact[]; contactInfo?: ContactSummary | null; canImport?: boolean; emailReady?: boolean; plans?: Plan[] | null
   initialSegment?: string; initialPlan?: string // from a link (e.g. a plan tile in Club settings: Club members on that plan)
 }) {
   const router = useRouter()
   const [openId, setOpenId] = useState<string | null>(null)
+  const [asSheet, setAsSheet] = useState(false) // on a phone the player opens as a pop-up, on a computer beside the list
   const [planFor, setPlanFor] = useState<{ id: string; name: string; tier: string } | null>(null)
   const open = openId ? players.find(p => p.id === openId) ?? null : null
-  // On a computer a tap opens the player beside the list; on a phone it goes to their page as before.
-  // What a row shows on its right: credits, money owed, booked, or games. On a computer it sits on the right; on a phone it
-  // moves under the name, so nothing is squeezed beside the Message button.
-  const rowInfo = (p: ClubPlayer, phone: boolean) => segment === 'members'
-    ? <span className="text-[13px]" data-testid={phone ? undefined : 'row-credits'} style={{ color: 'var(--text-muted)' }}><b className="text-[15px]" style={{ color: 'var(--label-blue)' }}>{p.credits ?? 0}</b> {p.credits === 1 ? 'credit' : 'credits'}</span>
-    : showMoney && p.owes > 0
-    ? <MoneyBubble kind="loss" size={12} testId={phone ? undefined : 'row-owes'}>owes {formatPrice(p.owedAmount ?? 0, currency)}</MoneyBubble>
-    : showMoney && p.booked > 0 ? <span className="text-[13.5px] font-extrabold" style={{ color: 'var(--go-text)' }}>{formatPrice(p.booked, currency)} <span className="font-semibold" style={{ color: 'var(--text-muted)' }}>booked</span></span>
-    : p.games ? <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>{`${p.games} ${p.games === 1 ? 'game' : 'games'}`}</span>
-    : phone ? null : <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>not played yet</span>
-  const choose = (e: React.MouseEvent, id: string) => { if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) { e.preventDefault(); setOpenId(id) } }
+  // What a row shows on its right: credits, money owed (the one thing in orange), booked, or games.
+  const right = (top: ReactNode, under: string, testId: string, owed = false) => (
+    <span data-testid={testId}><span className="flex items-center justify-end gap-1.5 price-figure text-[14.5px]" style={{ color: 'var(--text-primary)' }}>{owed && <span aria-hidden className="rounded-full" style={{ width: 8, height: 8, background: '#F28C38' }} />}{top}</span><span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{under}</span></span>
+  )
+  const rowInfo = (p: ClubPlayer) => segment === 'members' ? right(p.credits ?? 0, p.credits === 1 ? 'credit' : 'credits', 'row-credits')
+    : showMoney && p.owes > 0 ? right(formatPrice(p.owedAmount ?? 0, currency), 'owes', 'row-owes', true)
+    : showMoney && p.booked > 0 ? right(formatPrice(p.booked, currency), 'booked', 'row-booked')
+    : p.games ? right(p.games, p.games === 1 ? 'game' : 'games', 'row-games') : null
+  const choose = (e: React.MouseEvent, id: string) => { e.preventDefault(); setAsSheet(!window.matchMedia('(min-width: 1024px)').matches); setOpenId(id) }
   const [view, setView] = useState<Segment | 'contacts'>(SEGMENTS.some(x => x.key === initialSegment) ? (initialSegment as Segment) : 'all')
   const [planFilter, setPlanFilter] = useState<string>(initialPlan ?? 'all') // Club members: which plan
   const segment: Segment = view === 'contacts' ? 'all' : view
@@ -71,34 +73,24 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
   const money = (n: number) => formatPrice(n, currency)
   const quietPeople = sortFor(filterPlayers(players, 'quiet', today), 'quiet')
   const needs = [
-    ...(showMoney && counts.owes > 0 ? [{ key: 'owes' as Segment, title: 'Owe money', people: filterPlayers(players, 'owes', today), button: counts.owes === 1 ? 'Remind them' : `Remind all ${counts.owes}`, testId: 'remind-owes',
-      badge: <MoneyBubble kind="loss" size={12}>{formatPrice(owingTotal, currency)}</MoneyBubble>, act: () => setTarget({ segment: 'owes', count: counts.owes }) }] : []),
-    ...(counts.quiet > 0 ? [{ key: 'quiet' as Segment, title: 'Gone quiet', people: sortFor(filterPlayers(players, 'quiet', today), 'quiet'), button: 'Send them a note', testId: 'message-quiet',
-      badge: <span className="text-[11.5px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'var(--amber-muted)', color: 'var(--busy-amber)' }}>30+ days</span>, act: () => setTarget({ segment: 'quiet', count: counts.quiet }) }] : []),
-    ...(counts.new > 0 ? [{ key: 'new' as Segment, title: 'New this month', people: filterPlayers(players, 'new', today), button: 'Say welcome', testId: 'message-new',
-      badge: <span className="text-[11.5px] font-extrabold rounded-full px-2.5 py-0.5" style={{ background: 'rgba(156,194,255,0.14)', color: 'var(--label-blue)' }}>{counts.new} new</span>, act: () => setTarget({ segment: 'new', count: counts.new }) }] : []),
+    ...(showMoney && counts.owes > 0 ? [{ key: 'owes' as Segment, title: 'Owe money', people: filterPlayers(players, 'owes', today), button: counts.owes === 1 ? 'Remind them' : `Remind all ${counts.owes}`, testId: 'remind-owes' }] : []),
+    ...(counts.quiet > 0 ? [{ key: 'quiet' as Segment, title: 'Gone quiet', people: sortFor(filterPlayers(players, 'quiet', today), 'quiet'), button: 'Send a note', testId: 'message-quiet' }] : []),
+    ...(counts.new > 0 ? [{ key: 'new' as Segment, title: 'New this month', people: filterPlayers(players, 'new', today), button: 'Say welcome', testId: 'message-new' }] : []),
   ]
-
-  // One line per group that needs the owner: what it is, who, and one button. Tapping the words shows that group in the list.
+  // One line per group that needs the owner: what it is, who, and one thing to do. Tapping the words shows that group in the list.
   const needLine = (n: typeof needs[number]) => {
-    const one = n.people.length === 1 ? n.people[0] : null
+    const many = n.people.length, one = many === 1 ? n.people[0] : null
     const text = n.key === 'quiet'
-      ? { t: one ? `${one.name} hasn\u2019t played in ${daysSince(one.lastPlayed!, today)} days` : `${n.people.length} players haven\u2019t played in 30 days`, s: `${one ? '' : names(n.people) + ' · '}${showMoney ? `${money(groupBooked(n.people))} booked with you so far` : 'Gone quiet'}` }
-      : n.key === 'owes'
-        ? { t: `${n.people.length} ${n.people.length === 1 ? 'player owes' : 'players owe'} money`, s: `Owe money · ${names(n.people)}` }
-        : { t: `${n.people.length} new ${n.people.length === 1 ? 'player' : 'players'} this month`, s: `New this month · ${names(n.people)}` }
-    const tone = n.key === 'owes' ? { bg: 'var(--brand-crimson-muted)', fg: 'var(--brand-crimson)', edge: 'color-mix(in srgb, #c4343a 45%, transparent)', mark: '$' } : n.key === 'quiet' ? { bg: 'var(--amber-muted)', fg: 'var(--busy-amber)', edge: 'color-mix(in srgb, var(--busy-amber) 45%, transparent)', mark: '\u21ba' } : { bg: 'rgba(156,194,255,0.14)', fg: 'var(--label-blue)', edge: 'var(--border)', mark: '+' }
+      ? { t: one ? `${one.name} hasn\u2019t played in ${daysSince(one.lastPlayed!, today)} days` : `${many} players haven\u2019t played in 30 days`, s: showMoney ? `${money(groupBooked(n.people))} booked with you so far` : one ? 'Gone quiet' : names(n.people) }
+      : n.key === 'owes' ? { t: `${many} ${many === 1 ? 'player owes' : 'players owe'} money`, s: `${money(owingTotal)} for games still to come` }
+      : { t: `${many} new ${many === 1 ? 'player' : 'players'} this month`, s: names(n.people) }
     return (
-      <div key={n.key} className="rounded-[16px] px-4 py-3.5 flex items-center gap-3.5 mb-2.5" style={{ background: 'var(--bg-surface)', border: `1px solid ${tone.edge}` }} data-testid={`needs-${n.key}`}>
-        <button type="button" onClick={() => pick(n.key)} className="flex items-center gap-3.5 min-w-0 flex-1 text-left" aria-label={`Show ${n.title.toLowerCase()}`}>
-          <span aria-hidden className="inline-flex items-center justify-center rounded-[11px] font-extrabold shrink-0" style={{ width: 36, height: 36, background: tone.bg, color: tone.fg }}>{tone.mark}</span>
-          <span className="min-w-0">
-            <span className="block text-[14px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{text.t}</span>
-            <span className="block text-[12.5px] mt-0.5 font-semibold truncate" style={{ color: 'var(--text-muted)' }}>{text.s}</span>
-          </span>
+      <div key={n.key} className="flex items-center gap-3 pl-4 pr-2" style={{ minHeight: 62 }} data-testid={`needs-${n.key}`}>
+        <button type="button" onClick={() => pick(n.key)} className="min-w-0 flex-1 text-left py-2.5" aria-label={`Show ${n.title.toLowerCase()}`}>
+          <span className="flex items-center gap-2 text-[14.5px] font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>{n.key === 'owes' && <span aria-hidden className="rounded-full shrink-0" style={{ width: 8, height: 8, background: '#F28C38' }} />}{text.t}</span>
+          <span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{text.s}</span>
         </button>
-        {n.key === 'owes' && <span className="shrink-0">{n.badge}</span>}
-        {canMessage && <button type="button" onClick={n.act} data-testid={n.testId} className="shrink-0 rounded-[11px] px-3.5 text-[12.5px] font-black" style={{ minHeight: 38, background: '#d4f53c', color: '#17240a' }}>{n.button}</button>}
+        {canMessage && <button type="button" onClick={() => setTarget({ segment: n.key, count: counts[n.key] })} data-testid={n.testId} className="shrink-0 px-2 text-[14px] font-extrabold whitespace-nowrap" style={{ minHeight: 44, color: 'var(--label-blue)' }}>{n.button} ›</button>}
       </div>
     )
   }
@@ -106,51 +98,71 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
     .filter(([k]) => counts[k] > 0).map(([k, label]) => ({ key: k, label, count: counts[k] }))
 
   // On a computer the right-hand column starts level with the first card on the left, not with the small label above it.
-  const firstLabelIsNeeds = needs.length > 0 && !viewContacts
-  const topSpacer = <div aria-hidden className={`hidden lg:block invisible select-none ${firstLabelIsNeeds ? 'text-[11.5px] font-extrabold uppercase mb-2.5' : 'text-[12.5px] font-extrabold mb-2.5'}`}>{firstLabelIsNeeds ? 'Needs you' : 'Import players'}</div>
-  return (
-    <div className="w-full lg:flex-1 min-w-0 flex flex-col lg:flex-row gap-6 lg:items-start" data-testid="club-players">
+  const panelSub = (open: ClubPlayer) => <>{open.memberNumber != null ? `Member #${open.memberNumber} · ` : ''}{open.member ? planName(open.tier, open.planLabel) : 'Casual'}{open.joined ? ` · joined ${new Intl.DateTimeFormat('en-NZ', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${open.joined}T12:00:00Z`))}` : ''}</>
+  const panelBody = (open: ClubPlayer) => (<>
+            <div className="flex gap-2 mt-4">
+              {canMessage && <button type="button" onClick={() => setTarget({ playerId: open.id, name: open.name })} data-testid="panel-message" className="btn-main btn-main-lime flex-1" style={{ minHeight: 44 }}>Message</button>}
+              {showMoney && plans && <button type="button" onClick={() => setPlanFor({ id: open.id, name: open.name, tier: open.tier ?? 'casual' })} data-testid="panel-plan" className="flex-1 rounded-xl text-[14px] font-extrabold" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Change plan</button>}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 mt-4">
+              <div className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)' }}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Games</div><div className="text-[24px] font-black" style={{ color: 'var(--label-blue)' }}>{open.games}</div></div>
+              <div className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)' }}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Credits</div><div className="text-[24px] font-black" style={{ color: 'var(--label-blue)' }}>{open.credits ?? 0}</div></div>
+              {showMoney && <div className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)' }}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Booked here</div><div className="text-[18px] price-figure mt-0.5" style={{ color: 'var(--text-primary)' }}>{formatPrice(open.booked, currency)}</div></div>}
+              {showMoney && <div className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)' }}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Owes</div><div className="mt-1">{open.owes > 0 ? <MoneyBubble kind="loss" size={15} testId="panel-owes">{formatPrice(open.owedAmount ?? 0, currency)}</MoneyBubble> : <span className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Nothing</span>}</div></div>}
+            </div>
+            {showMoney && (open.owing ?? []).length > 0 && (
+              <>
+                <div className="text-[15px] font-black mt-5 mb-1" style={{ color: 'var(--text-primary)' }}>Still to pay</div>
+                {(open.owing ?? []).map((o, i) => (
+                  <div key={i} className="flex items-center justify-between py-2 text-[13.5px]" style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+                    <span>{dayLabel(o.date)} · {fmtClock(o.start)}</span><MoneyBubble kind="loss" size={11.5}>{formatPrice(o.amount, currency)}</MoneyBubble>
+                  </div>
+                ))}
+              </>
+            )}
+            <div className="text-[15px] font-black mt-5 mb-1" style={{ color: 'var(--text-primary)' }}>Latest games</div>
+            {(open.recent ?? []).length === 0 ? <div className="text-[13px] py-2" style={{ color: 'var(--text-muted)' }}>No games here yet.</div> : (open.recent ?? []).map((g, i) => (
+              <div key={i} className="flex items-center gap-3 py-2" style={{ borderBottom: '1px solid var(--border)' }} data-testid="panel-game">
+                <span className="w-11 h-10 shrink-0 rounded-[12px] flex flex-col items-center justify-center text-white font-black leading-none" style={{ background: 'linear-gradient(160deg, #3a73dc, #1d3f8d)', fontSize: 12.5 }}>{fmtClock(g.start).split(' ')[0]}<span style={{ fontSize: 9, marginTop: 2 }}>{(fmtClock(g.start).split(' ')[1] ?? '').toUpperCase()}</span></span>
+                <span className="text-[13.5px] min-w-0 truncate" style={{ color: 'var(--text-primary)' }}><b>{dayLabel(g.date)}</b> <span style={{ color: 'var(--text-muted)' }}>· {g.court}</span></span>
+              </div>
+            ))}
+            <Link href={`/players/${open.id}`} className="block text-center text-[13px] font-extrabold mt-4" style={{ color: 'var(--label-blue)' }}>Full history ›</Link>
+  </>)
+  const topSpacer = <div aria-hidden className="hidden lg:block invisible select-none text-[16px] font-black mb-2">Everyone</div>
+  const heading = (t: string, more?: ReactNode) => <div className="flex items-baseline justify-between gap-3 px-1 mb-2"><h2 className="text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>{t}</h2>{more}</div>
+  const seg = (key: Segment | 'contacts', short: string, label: string, n: number) => (
+    <button key={key} type="button" role="tab" aria-selected={view === key} data-on={view === key ? 'true' : undefined} data-testid={`seg-${key}`} onClick={() => pick(key)}
+      className="wh-seg flex-auto rounded-[11px] px-2.5 text-[13px] font-extrabold whitespace-nowrap" style={{ minHeight: 42, color: 'var(--text-muted)' }}>
+      <span className="lg:hidden">{short}</span><span className="hidden lg:inline">{label}</span> {n}</button>
+  )
+  return (<>
+    <PageHead title="Players" sub={`${players.length} ${players.length === 1 ? 'player' : 'players'}${picker ? '' : ` at ${club}`}${counts.new > 0 ? ` · ${counts.new} new this month` : ''}`}
+      right={canMessage ? <div className="lg:hidden"><AnnouncementCard asButton venueSlug={venueSlug} venueName={club} groups={groupsToMessage} onGroup={k => setTarget({ segment: k as Segment, count: counts[k as Segment] })} /></div> : undefined} />
+    {picker}
+    <div className="w-full min-w-0 flex flex-col lg:flex-row gap-6 lg:items-start" data-testid="club-players">
       <div className="flex-1 min-w-0">
       {needs.length > 0 && !viewContacts && (
         <>
-          <div className="text-[11.5px] font-extrabold uppercase mb-2.5 px-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Needs you</div>
-          <div className="mb-6" data-testid="needs-you">{needs.map(needLine)}</div>
+          {heading('Needs you')}
+          <div className="mb-5 rounded-[18px] overflow-hidden [&>*+*]:border-t [&>*]:border-[var(--border)]" style={card} data-testid="needs-you">{needs.map(needLine)}</div>
         </>
       )}
-      <div className="flex items-center justify-between mb-2.5 px-0.5">
-        <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--label-blue)' }}>{viewContacts ? 'Imported' : 'Everyone'}</span>
-        {canImport && <Link href={`/players/import?venue=${venueSlug}`} data-testid="import-link" className="text-[12.5px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Import players</Link>}
-      </div>
+      {heading(viewContacts ? 'Imported' : 'Everyone', canImport ? <Link href={`/players/import?venue=${venueSlug}`} data-testid="import-link" className="text-[13.5px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Import players ›</Link> : undefined)}
       <label className="flex items-center gap-3 rounded-2xl px-4 py-3 mb-3" style={{ ...card }}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, color: 'var(--text-subtle)' }}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input value={query} onChange={e => { setQuery(e.target.value); setShown(PAGE) }} placeholder="Search by name or member #" aria-label="Search players" data-testid="player-search"
           className="w-full min-w-0 bg-transparent border-0 outline-none p-0 text-[14px]" style={{ color: 'var(--text-primary)' }} />
       </label>
 
-      <div className="flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Groups of players">
-        {SEGMENTS.filter(s => showMoney || s.key !== 'owes').map(s => {
-          const on = view === s.key
-          return (
-            <button key={s.key} type="button" role="tab" aria-selected={on} data-testid={`seg-${s.key}`} onClick={() => pick(s.key)}
-              className="shrink-0 rounded-full px-4 py-2.5 text-[13px] font-extrabold whitespace-nowrap"
-              style={on ? PICKED : { ...card, color: 'var(--text-primary)' }}>
-              <span className="lg:hidden">{s.short}</span><span className="hidden lg:inline">{s.label}</span>
-              <b className="ml-1.5" style={{ color: on ? 'var(--today-block-fg)' : 'var(--label-blue)' }}>{counts[s.key]}</b>
-            </button>
-          )
-        })}
-        {contactInfo && contactInfo.notJoined > 0 && (
-          <button type="button" role="tab" aria-selected={viewContacts} data-testid="seg-contacts" onClick={() => pick('contacts')}
-            className="shrink-0 rounded-full px-4 py-2.5 text-[13px] font-extrabold whitespace-nowrap"
-            style={viewContacts ? PICKED : { ...card, color: 'var(--text-primary)' }}>
-            <span className="lg:hidden">Not joined</span><span className="hidden lg:inline">Imported, not joined yet</span>
-            <b className="ml-1.5" style={{ color: viewContacts ? 'var(--today-block-fg)' : 'var(--label-blue)' }}>{contactInfo.notJoined}</b>
-          </button>
-        )}
+      {/* Only the groups with someone in them, so nothing has to be scrolled to or cut off. */}
+      <div className="flex flex-wrap gap-1 rounded-[15px] p-1 mb-3" role="tablist" aria-label="Groups of players" style={{ background: 'var(--bg-raised)' }}>
+        {SEGMENTS.filter(s => (showMoney || s.key !== 'owes') && (s.key === 'all' || s.key === view || counts[s.key] > 0)).map(s => seg(s.key, s.short, s.label, counts[s.key]))}
+        {contactInfo && contactInfo.notJoined > 0 && seg('contacts', 'Not joined', 'Imported, not joined yet', contactInfo.notJoined)}
       </div>
       {(segment === 'members' || planFilter !== 'all') && !viewContacts && (memberTiers.length > 0 || planFilter !== 'all') && (
         <div className="flex items-center gap-2 mb-3 rounded-[16px] px-3 py-2.5 overflow-x-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="plan-row">
-          <span className="text-[11.5px] font-extrabold uppercase shrink-0 mr-1" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Plan</span>
+          <span className="text-[13px] font-bold shrink-0 mr-1" style={{ color: 'var(--text-muted)' }}>Plan</span>
           {[{ key: 'all', label: 'All plans', n: counts.members }, ...Array.from(new Set([...memberTiers, ...(planFilter !== 'all' ? [planFilter] : [])])).map(t => ({ key: t, label: planName(t, players.find(p => p.tier === t)?.planLabel), n: players.filter(p => (p.tier ?? 'casual') === t).length }))].map(o => (
             <button key={o.key} type="button" onClick={() => { setPlanFilter(o.key); setShown(PAGE) }} aria-pressed={planFilter === o.key} data-testid={`plan-chip-${o.key}`}
               className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-extrabold whitespace-nowrap" style={planFilter === o.key ? PICKED : { border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>
@@ -212,33 +224,30 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
           {players.length === 0 ? <>Nobody has booked at your club yet. Players appear here after their first booking.{canImport && <> Already have a list? <Link href={`/players/import?venue=${venueSlug}`} className="font-bold underline" style={{ color: 'var(--brand-primary-text)' }}>Import your players</Link>.</>}</> : 'Nobody matches that.'}
         </div>
       ) : (
-        <div className="rounded-[20px] overflow-hidden" style={card} data-testid="players-list">
+        <div className="rounded-[18px] overflow-hidden [&>*+*]:border-t [&>*]:border-[var(--border)]" style={card} data-testid="players-list">
           {list.slice(0, shown).map(p => {
             const on = open?.id === p.id
             return (
-            <div key={p.id} data-testid="player-row" data-open={on ? 'true' : undefined} className="flex items-center gap-3 px-4 lg:px-5" style={{ minHeight: 64, borderBottom: '1px solid var(--border)', background: on ? 'var(--bg-raised)' : undefined, boxShadow: on ? 'inset 3px 0 0 var(--today-block-fg)' : undefined }}>
-              <Link href={`/players/${p.id}`} onClick={e => choose(e, p.id)} className="flex items-center gap-3 min-w-0 flex-1 py-3">
-                <Tile name={p.name} tier={p.tier} />
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}{p.memberNumber != null && <span className="ml-1.5 text-[12px] font-bold" style={{ color: 'var(--text-subtle)' }} data-testid="member-number">#{p.memberNumber}</span>}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
-                    {p.member && <span className="text-[11px] font-extrabold rounded-full px-2 py-px" data-testid="plan-badge" style={{ background: 'rgba(156,194,255,0.14)', color: 'var(--label-blue)' }}>{planName(p.tier, p.planLabel)}</span>}
-                    <span className="whitespace-nowrap">{p.member ? '' : 'Casual · '}{lastPlayedLabel(p, today)}</span>
-                    {rowInfo(p, true) && <span className="sm:hidden whitespace-nowrap" data-testid="row-info-phone">{rowInfo(p, true)}</span>}
-                    {p.viaLink && <span className="text-[10px] font-black rounded-full px-2 py-0.5" data-testid="via-link-tag" style={{ background: 'rgba(156,194,255,0.14)', color: 'var(--label-blue)' }}>via link</span>}
-                  </span>
+            <Link key={p.id} href={`/players/${p.id}`} onClick={e => choose(e, p.id)} data-testid="player-row" data-open={on ? 'true' : undefined} className="flex items-center gap-3 pl-3.5 pr-3 py-2.5 lg:px-5" style={{ minHeight: 64, background: on ? 'var(--bg-raised)' : undefined, boxShadow: on ? 'inset 3px 0 0 var(--today-block-fg)' : undefined }}>
+              <Tile name={p.name} tier={p.tier} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}{p.memberNumber != null && <span className="ml-1.5 text-[12px] font-bold" style={{ color: 'var(--text-subtle)' }} data-testid="member-number">#{p.memberNumber}</span>}</span>
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
+                  <span data-testid={p.member ? 'plan-badge' : undefined} style={p.member ? { color: 'var(--label-blue)', fontWeight: 700 } : undefined}>{p.member ? planName(p.tier, p.planLabel) : 'Casual'}</span>
+                  <span className="whitespace-nowrap">· {lastPlayedLabel(p, today)}</span>
+                  {p.viaLink && <span className="whitespace-nowrap" data-testid="via-link-tag">· via link</span>}
                 </span>
-              </Link>
-              <span className="shrink-0 text-right hidden sm:block">{rowInfo(p, false)}</span>
-              {canMessage && <button type="button" onClick={() => setTarget({ playerId: p.id, name: p.name })} data-testid="message-one" className="shrink-0 lg:hidden rounded-full px-3 py-1.5 text-[11.5px] font-extrabold" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>Message</button>}
-            </div>
+              </span>
+              <span className="shrink-0 text-right">{rowInfo(p)}</span>
+              <span aria-hidden className="lg:hidden text-[20px] leading-none shrink-0" style={{ color: 'var(--text-subtle)' }}>›</span>
+            </Link>
           )})}
         </div>
       )}
       {list.length > shown && (
         <button type="button" onClick={() => setShown(s => s + PAGE)} data-testid="show-more" className="w-full mt-3 rounded-2xl py-3 text-[13.5px] font-extrabold" style={{ ...card, color: 'var(--brand-primary-text)' }}>Show more · {list.length - shown} left</button>
       )}
-      <p className="text-[12px] mt-3 text-center" style={{ color: 'var(--text-muted)' }}>Showing {Math.min(shown, list.length)} of {list.length}{segment === 'members' ? ' club members' : ''} · tap a player for their games{showMoney ? ', plan and money · Booked is the court value of the games they played here' : ''}</p>
+      <p className="text-[12.5px] mt-3 px-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>Showing {Math.min(shown, list.length)} of {list.length}{segment === 'members' ? ' club members' : ''}. Tap a player for their games{showMoney ? ', plan and money' : ''}{canMessage ? ', or to message them' : ''}.{showMoney ? ' Booked is the court value of the games they played here.' : ''}</p>
 
       {canMessage && group.length > 0 && segment !== 'all' && (
         <div className="sticky mt-4 rounded-[18px] px-4 py-3 flex items-center gap-3 sm:hidden" style={{ bottom: 'calc(84px + env(safe-area-inset-bottom))', background: 'var(--brand-primary)', boxShadow: '0 10px 30px rgba(0,0,0,0.4)' }}>
@@ -254,13 +263,13 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
 
       {/* Owners: message your players, in the right-hand column on a computer (under the list on a phone). It makes way for a player you tap. */}
       {canMessage && (
-        <div id="news" className={`scroll-mt-24 w-full lg:w-[360px] shrink-0 lg:sticky lg:top-6${open ? ' lg:hidden' : ''}`}>
+        <div id="news" className={`hidden lg:block scroll-mt-24 w-full lg:w-[360px] shrink-0 lg:sticky lg:top-6${open ? ' lg:hidden' : ''}`}>
           {topSpacer}
           <AnnouncementCard venueSlug={venueSlug} venueName={club} groups={groupsToMessage} onGroup={k => setTarget({ segment: k as Segment, count: counts[k as Segment] })} />
         </div>
       )}
-      {/* On a computer: the player you tapped, beside the list. Their plan, their money and their latest games, with the actions. */}
-      {open && (
+      {/* The player you tapped: their plan, their money and their latest games, with the actions. Beside the list on a computer, a pop-up on a phone. */}
+      {open && !asSheet && (
         <aside className="hidden lg:block w-[360px] shrink-0 sticky top-6" data-testid="player-panel">
           {topSpacer}
           <div className="rounded-[20px] p-5" style={{ ...card, boxShadow: 'var(--shadow-float)' }}>
@@ -268,43 +277,17 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
               <Tile name={open.name} tier={open.tier} size={64} />
               <div className="min-w-0 flex-1">
                 <div className="text-[20px] font-black leading-tight truncate" style={{ color: 'var(--text-primary)' }}>{open.name}</div>
-                <div className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }} data-testid="panel-sub">{open.memberNumber != null ? `Member #${open.memberNumber} · ` : ''}{open.member ? planName(open.tier, open.planLabel) : 'Casual'}{open.joined ? ` · joined ${new Intl.DateTimeFormat('en-NZ', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${open.joined}T12:00:00Z`))}` : ''}</div>
+                <div className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }} data-testid="panel-sub">{panelSub(open)}</div>
               </div>
               <button type="button" onClick={() => setOpenId(null)} aria-label="Close" className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[16px]" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>×</button>
             </div>
-            <div className="flex gap-2 mt-4">
-              {canMessage && <button type="button" onClick={() => setTarget({ playerId: open.id, name: open.name })} data-testid="panel-message" className="btn-main btn-main-lime flex-1" style={{ minHeight: 44 }}>Message</button>}
-              {showMoney && plans && <button type="button" onClick={() => setPlanFor({ id: open.id, name: open.name, tier: open.tier ?? 'casual' })} data-testid="panel-plan" className="flex-1 rounded-xl text-[14px] font-extrabold" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Change plan</button>}
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 mt-4">
-              <div className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)' }}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Games</div><div className="text-[24px] font-black" style={{ color: 'var(--label-blue)' }}>{open.games}</div></div>
-              <div className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)' }}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Credits</div><div className="text-[24px] font-black" style={{ color: 'var(--label-blue)' }}>{open.credits ?? 0}</div></div>
-              {showMoney && <div className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)' }}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Booked here</div><div className="text-[20px] font-black" style={{ color: 'var(--go-text)' }}>{formatPrice(open.booked, currency)}</div></div>}
-              {showMoney && <div className="rounded-[16px] p-3.5" style={{ background: 'var(--bg-raised)' }}><div className="text-[11.5px] font-bold" style={{ color: 'var(--text-muted)' }}>Owes</div><div className="mt-1">{open.owes > 0 ? <MoneyBubble kind="loss" size={15} testId="panel-owes">{formatPrice(open.owedAmount ?? 0, currency)}</MoneyBubble> : <span className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Nothing</span>}</div></div>}
-            </div>
-            {showMoney && (open.owing ?? []).length > 0 && (
-              <>
-                <div className="text-[11px] font-extrabold uppercase mt-5 mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--label-blue)' }}>Still to pay</div>
-                {(open.owing ?? []).map((o, i) => (
-                  <div key={i} className="flex items-center justify-between py-2 text-[13.5px]" style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-                    <span>{dayLabel(o.date)} · {fmtClock(o.start)}</span><MoneyBubble kind="loss" size={11.5}>{formatPrice(o.amount, currency)}</MoneyBubble>
-                  </div>
-                ))}
-              </>
-            )}
-            <div className="text-[11px] font-extrabold uppercase mt-5 mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--label-blue)' }}>Latest games</div>
-            {(open.recent ?? []).length === 0 ? <div className="text-[13px] py-2" style={{ color: 'var(--text-muted)' }}>No games here yet.</div> : (open.recent ?? []).map((g, i) => (
-              <div key={i} className="flex items-center gap-3 py-2" style={{ borderBottom: '1px solid var(--border)' }} data-testid="panel-game">
-                <span className="w-11 h-10 shrink-0 rounded-[12px] flex flex-col items-center justify-center text-white font-black leading-none" style={{ background: 'linear-gradient(160deg, #3a73dc, #1d3f8d)', fontSize: 12.5 }}>{fmtClock(g.start).split(' ')[0]}<span style={{ fontSize: 9, marginTop: 2 }}>{(fmtClock(g.start).split(' ')[1] ?? '').toUpperCase()}</span></span>
-                <span className="text-[13.5px] min-w-0 truncate" style={{ color: 'var(--text-primary)' }}><b>{dayLabel(g.date)}</b> <span style={{ color: 'var(--text-muted)' }}>· {g.court}</span></span>
-              </div>
-            ))}
-            <Link href={`/players/${open.id}`} className="block text-center text-[13px] font-extrabold mt-4" style={{ color: 'var(--label-blue)' }}>Full history →</Link>
+            {panelBody(open)}
           </div>
         </aside>
       )}
+      {open && asSheet && !target && !planFor && <Sheet label="Player" title={open.name} sub={panelSub(open)} cancelText="Close" onClose={() => setOpenId(null)} testId="player-sheet">{panelBody(open)}</Sheet>}
       {planFor && plans && <MemberPlanDialog member={planFor} plans={plans} onClose={() => { setPlanFor(null); router.refresh() }} />}
       {target && <MessageSheet venueSlug={venueSlug} club={club} target={target} onClose={() => setTarget(null)} />}
     </div>
-  )
+  </>)
 }

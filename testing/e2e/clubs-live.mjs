@@ -37,18 +37,24 @@ ok('Database: refuses a booking at a club that is off', r.status >= 400 && /isn'
 
 // The platform admin switches Albany on, and players can find it.
 const o = await open(b, 'owner')
+// Tap the club, pick, then press the button.
+const setClub = async (slug, state) => { await o.page.click(`[data-testid=club-live-row-${slug}]`); await o.page.click(`[data-testid=club-set-${state}-${slug}]`); await o.page.click('[data-testid=sheet-action]'); await o.page.waitForTimeout(1500) }
+await visit(o.page, '/platform/launch')
+ok('Launch checklist: the phone apps\u2019 own switches are listed too', await o.page.locator('[data-testid=system-check-row]').count() === 3)
+ok('…and never shows a key or a password', !/sk_(test|live)_|whsec_|re_[A-Za-z0-9]{8}/.test(await o.page.content()))
 await visit(o.page, '/platform')
 const all = Number((await o.page.innerText('[data-testid=clubs-show-all]')).replace(/\D/g, ''))
 ok('Clubs and fees: 1 live, every club listed', /Live\s*1/.test(await o.page.innerText('[data-testid=clubs-show-live]')) && all >= 40, String(all))
 ok('Clubs and fees: Takapuna shows Live', (await o.page.innerText('[data-testid=club-live-state-auckland-takapuna]')).toLowerCase() === 'live')
-ok('Clubs and fees: a System check card lists what is switched on', await o.page.locator('[data-testid=system-check-row]').count() >= 7)
-ok('…and never shows a key or a password', !/sk_(test|live)_|whsec_|re_[A-Za-z0-9]{8}/.test(await o.page.locator('[data-testid=system-check]').innerText()))
-await o.page.click('[data-testid=club-set-live-auckland-albany]'); await o.page.waitForTimeout(1200)
+// Picking a choice changes nothing until the button is pressed.
+await o.page.click('[data-testid=club-live-row-auckland-albany]'); await o.page.click('[data-testid=club-set-live-auckland-albany]'); await o.page.waitForTimeout(600)
+ok('Picking Live on its own changes nothing', !live('auckland-albany')); await o.page.keyboard.press('Escape'); await o.page.waitForTimeout(500)
+await setClub('auckland-albany', 'live')
 ok('Switch on: Albany shows Live and is saved', (await o.page.innerText('[data-testid=club-live-state-auckland-albany]')).toLowerCase() === 'live' && live('auckland-albany'))
 ok('Switch on: Albany club link now works', (await visit(c.page, '/c/auckland-albany')).status === 200)
 ok('Switch on: Book now offers Albany', /Pacific Padel Albany/.test(await clubsOnBook()))
 await visit(o.page, '/platform')
-await o.page.click('[data-testid=club-set-off-auckland-albany]'); await o.page.waitForTimeout(1200)
+await setClub('auckland-albany', 'off')
 ok('Switch off: Albany is off again', !live('auckland-albany') && !!(await visit(c.page, '/c/auckland-albany')) && await c.page.isVisible('[data-testid=club-off-page]'))
 
 // Search and the Live filter.
