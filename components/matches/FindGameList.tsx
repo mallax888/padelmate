@@ -504,7 +504,7 @@ export default function FindGameList({
                   {levelPlayers.length > 0 && (
                     <div className="mt-2.5">
                       <button type="button" aria-expanded={open} aria-label={open ? 'Hide level details' : 'Level details'} onClick={() => setOpenDetails(open ? null : match.id)}
-                        className="text-[12.5px] font-extrabold inline-flex items-center gap-1.5" style={{ color: 'var(--brand-primary-text)' }}>
+                        className="text-[12.5px] font-extrabold inline-flex items-center gap-1.5 min-h-[40px] -my-2.5 pr-3" style={{ color: 'var(--brand-primary-text)' }}>
                         {open ? 'Hide players and teams' : 'Players and teams'}
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : undefined }}><path d="M6 9l6 6 6-6" /></svg>
                       </button>

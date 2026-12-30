@@ -1,7 +1,8 @@
 'use client'
 
 import * as Sentry from '@sentry/nextjs'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { HEAL_KEY, healable, mayHeal } from '@/lib/self-heal'
 
 // Replaces the root layout entirely when a render error escapes every other
 // boundary, so it has to bring its own <html> and <body> and can't use the
@@ -9,9 +10,14 @@ import { useEffect } from 'react'
 // Before this existed, the same situation produced Next.js's default blank
 // error page and no record anywhere that it had happened.
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
+  // Reported either way. A crash that a reload always fixes reloads by itself, with nothing shown in between.
+  const [healing] = useState(() => { try { return healable(error?.message, error?.name) && mayHeal(sessionStorage.getItem(HEAL_KEY), Date.now()) } catch { return false } })
   useEffect(() => {
     Sentry.captureException(error)
-  }, [error])
+    if (!healing) return
+    try { sessionStorage.setItem(HEAL_KEY, String(Date.now())) } catch { return }
+    window.location.reload()
+  }, [error, healing])
 
   return (
     <html lang="en">
@@ -24,7 +30,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           body { background: var(--bg); color: var(--fg); }
         `}</style>
         <main style={{
-          minHeight: '100vh', display: 'flex', flexDirection: 'column',
+          minHeight: '100vh', display: healing ? 'none' : 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, textAlign: 'center',
         }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Something went wrong</h1>
