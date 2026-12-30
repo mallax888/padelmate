@@ -10,7 +10,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { getInitials, localDateStr } from '@/lib/utils'
+import { getInitials } from '@/lib/utils'
+import { addDaysStr, venueClock } from '@/lib/today'
 import { skillLabelForRating } from '@/lib/skill-levels'
 import {
   joinWarning, levelFit, levelNumber, qualityOf, QUALITY_LABEL, spreadOf, suggestTeams,
@@ -197,12 +198,9 @@ export default function FindGameList({
   // a hydration warning; until this is set, days are labelled by their date and
   // nothing is hidden for having started, and then it fills in. Ticks each
   // minute so a game drops off the list when it starts.
-  const [clock, setClock] = useState<{ now: number; today: string; tomorrow: string } | null>(null)
+  const [clock, setClock] = useState<{ now: number } | null>(null)
   useEffect(() => {
-    const tick = () => {
-      const d = new Date()
-      setClock({ now: d.getTime(), today: localDateStr(d), tomorrow: localDateStr(new Date(d.getTime() + 24 * 60 * 60 * 1000)) })
-    }
+    const tick = () => setClock({ now: Date.now() })
     tick()
     const id = setInterval(tick, 60 * 1000)
     return () => clearInterval(id)
@@ -363,7 +361,7 @@ export default function FindGameList({
       const mine = (match.open_match_players ?? []).find(p => p.player_id === currentUserId)
       const involved = match.organizer_id === currentUserId || mine?.status === 'accepted'
       if (starts <= clock.now && !(involved && ends > clock.now)) return false
-      if (todayOnly && match.date !== clock.today) return false
+      if (todayOnly && match.date !== venueClock(match.venue_slug, clock.now).date) return false
     }
     if (myClubOnly && match.venue_slug !== homeVenueSlug) return false
     if (fitsOnly && fitOf(match) !== 'fits') return false
@@ -378,7 +376,12 @@ export default function FindGameList({
     || a.start_time.localeCompare(b.start_time))
 
   // The tile has the date; today and tomorrow are said in words as well.
-  const near = (date: string) => (clock && date === clock.today ? 'Today at ' : clock && date === clock.tomorrow ? 'Tomorrow at ' : '')
+  // By the club's own date, not the phone's: a game at an Auckland club is "today" when it's today in Auckland.
+  const near = (m: OpenMatch) => {
+    if (!clock) return ''
+    const today = venueClock(m.venue_slug, clock.now).date
+    return m.date === today ? 'Today at ' : m.date === addDaysStr(today, 1) ? 'Tomorrow at ' : ''
+  }
 
   const ratingOf = (r: unknown): number | null => (r !== null && r !== undefined && Number.isFinite(Number(r)) ? Number(r) : null)
   const detailPlayers = (m: OpenMatch): DetailPlayer[] => (m.open_match_players ?? [])
@@ -449,7 +452,7 @@ export default function FindGameList({
                     </div>
                     <span className="text-[12px] font-black rounded-full px-2.5 py-1.5 shrink-0 whitespace-nowrap" title={rangeText} style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{isOrganizer ? 'Your game' : rangeText === 'All levels' ? 'All levels' : `Level ${lv(match.skill_min)}–${lv(match.skill_max)}`}</span>
                   </div>
-                  <div className="text-[13px] mt-3 leading-snug" style={{ color: 'var(--text-muted)' }}>{near(match.date)}{venue.name}{match.match_type === 'competitive' ? <> · <b style={{ color: 'var(--text-primary)' }}>Competitive</b></> : ''}</div>
+                  <div className="text-[13px] mt-3 leading-snug" style={{ color: 'var(--text-muted)' }}>{near(match)}{venue.name}{match.match_type === 'competitive' ? <> · <b style={{ color: 'var(--text-primary)' }}>Competitive</b></> : ''}</div>
                   {match.notes && <div className="text-[13px] font-semibold italic mt-1 truncate" style={{ color: 'var(--text-primary)' }}>&ldquo;{match.notes}&rdquo;</div>}
                   <div className="flex items-center gap-1.5 text-[13px] font-extrabold mt-1.5" style={{ color: 'var(--text-primary)' }}>
                     {fit && !isOrganizer && <span className="inline-flex items-center gap-1.5" data-testid="fit"><span aria-hidden className="rounded-full" style={{ width: 9, height: 9, background: FIT_DOT[fit] }} />{FIT_LABEL[fit]} ·</span>}

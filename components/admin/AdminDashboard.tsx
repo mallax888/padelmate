@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { venueClock } from '@/lib/today'
+import { addDaysStr, venueClock } from '@/lib/today'
 import Glyph from '@/components/ui/Glyph'
 import PageTitle from '@/components/ui/PageTitle'
 import { ask } from '@/components/ui/AskHost'
@@ -10,7 +10,7 @@ import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { formatDate, formatDateCompact, formatDateWithYear, generateTimeSlots, getNextNDates, localDateStr } from '@/lib/utils'
+import { formatDate, formatDateCompact, formatDateWithYear, generateTimeSlots, localDateStr } from '@/lib/utils'
 import type { Court, Profile } from '@/types/database'
 import { VENUES, COUNTRIES, getVenue } from '@/lib/venues'
 import ClubPicker from '@/components/ui/ClubPicker'
@@ -211,7 +211,8 @@ export default function AdminDashboard({
   const [planFor, setPlanFor] = useState<{ id: string; name: string; tier: string; home: string } | null>(null)
   const [blockForm, setBlockForm] = useState({
     courtId: courts[0]?.id ?? '',
-    date: getNextNDates(1)[0],
+    // The club's today, set again once the page has loaded (below) and whenever the club changes.
+    date: todayStr ?? localDateStr(),
     time: '09:00',
     minutes: 60,
     notes: 'Maintenance',
@@ -224,6 +225,7 @@ export default function AdminDashboard({
     const t = initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()
     setToday(t)
     setBoardDate(d => (d === (todayStr ?? t) ? t : d))
+    setBlockForm(f => (f.date === (todayStr ?? t) ? { ...f, date: t } : f))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -633,7 +635,8 @@ export default function AdminDashboard({
 
       {/* Block a court */}
       {showBlock && (() => {
-        const today = getNextNDates(2)
+        // The club's own today and tomorrow: a phone still on another country's time would close the wrong day.
+        const clubToday = selectedVenueSlug ? venueClock(selectedVenueSlug, Date.now()).date : today, days = [clubToday, addDaysStr(clubToday, 1)]
         const court = venueCourts.find(c => c.id === blockForm.courtId) ?? null
         const endMin = (() => { const [h, m] = blockForm.time.split(':').map(Number); return h * 60 + m + blockForm.minutes })()
         const fmtEnd = fmtClock(`${String(Math.floor(endMin / 60) % 24).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`)
@@ -661,10 +664,10 @@ export default function AdminDashboard({
             </div>
             <SheetLabel>When</SheetLabel>
             <div className="flex flex-wrap gap-2">
-              <Choice on={blockForm.date === today[0]} onClick={() => setBlockForm(f => ({ ...f, date: today[0] }))} testId="block-today">Today</Choice>
-              <Choice on={blockForm.date === today[1]} onClick={() => setBlockForm(f => ({ ...f, date: today[1] }))} testId="block-tomorrow">Tomorrow</Choice>
+              <Choice on={blockForm.date === days[0]} onClick={() => setBlockForm(f => ({ ...f, date: days[0] }))} testId="block-today">Today</Choice>
+              <Choice on={blockForm.date === days[1]} onClick={() => setBlockForm(f => ({ ...f, date: days[1] }))} testId="block-tomorrow">Tomorrow</Choice>
               <label className="rounded-full px-3 min-h-[40px] inline-flex items-center gap-1.5 text-[13.5px] font-extrabold"
-                style={!today.includes(blockForm.date) ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+                style={!days.includes(blockForm.date) ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
                 Pick a day
                 <input type="date" value={blockForm.date} onChange={e => e.target.value && setBlockForm(f => ({ ...f, date: e.target.value }))} className="bg-transparent border-0 outline-none text-[13px]" style={{ color: 'inherit', width: 116 }} data-testid="block-date" />
               </label>
