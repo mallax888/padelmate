@@ -42,7 +42,8 @@ export default function SidePanelLayout({ children, panel, panelFirstOnPhone = f
       const mainEnd = g.querySelector<HTMLElement>('[data-panel-end]')
       if (panelEnd) panelEnd.style.minHeight = ''
       if (mainEnd) mainEnd.style.minHeight = ''
-      if (!wide || !first || !panelEnd) return
+      // A small tip marked data-panel-free keeps its own size: stretched, it's just a tall empty box.
+      if (!wide || !first || !panelEnd || panelEnd.dataset.panelFree !== undefined) return
       // Where the main side ends: its marked card, or the anchor (the first card, or the list's wrapper).
       const endEl = mainEnd ?? first
       let endY = endEl.offsetHeight
