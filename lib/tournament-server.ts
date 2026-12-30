@@ -122,6 +122,8 @@ export async function changeRoster(
   // pair formats are fixed once play starts; Americano and Mexicano can take late arrivals
   if (!isRotationFormat(t.format) && t.status !== 'draft') return fail('Players cannot change once this format has started.', 409)
 
+  // Loaded here: that file uses this one.
+  const { rosterChanged } = await import('@/lib/tournament-signup-server')
   if (input.action === 'add') {
     const guest = (input.guestName ?? '').trim()
     if (!input.playerId && !guest) return fail('Choose a player or type a guest name.')
@@ -129,6 +131,7 @@ export async function changeRoster(
     if (input.playerId && players.some(p => p.player_id === input.playerId)) return fail('They are already in this tournament.', 409)
     const { error } = await (db as any).from('tournament_players').insert(input.playerId ? { tournament_id: t.id, player_id: input.playerId } : { tournament_id: t.id, guest_name: guest })
     if (error) return fail('Could not add them. Please try again.', 500)
+    if (input.playerId) await rosterChanged(db, t, input.playerId, 'added')
   } else {
     const row = players.find(p => p.id === input.rowId)
     if (!row) return fail('That player is not in this tournament.', 404)
@@ -136,6 +139,7 @@ export async function changeRoster(
     if (inMatch) return fail('They have already been drawn into matches, so they cannot be removed.', 409)
     const { error } = await (db as any).from('tournament_players').delete().eq('id', row.id)
     if (error) return fail('Could not remove them. Please try again.', 500)
+    if (row.player_id) await rosterChanged(db, t, row.player_id, 'removed')
   }
   // any change to the roster undoes the pairs, so nobody is left with a missing partner
   if (isPairFormat(t.format)) await clearPairRows(db, t.id)
