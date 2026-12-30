@@ -420,7 +420,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   return (
     <>
       {/* Mobile top bar */}
-      <nav className="sticky top-0 z-50 md:hidden"
+      <nav data-testid="top-bar" className="sticky top-0 z-50 md:hidden"
         style={{ background: 'var(--bg-base)', borderBottom: '1px solid var(--border)' }}>
         <div className="px-4 h-14 flex items-center justify-between gap-4">
           <span className="flex items-center gap-2.5 shrink-0">
