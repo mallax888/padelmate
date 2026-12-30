@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import BackLink from '@/components/ui/BackLink'
 import { PageHead, Rows, Section } from '@/components/ui/PageParts'
 import { GuidePic, JobIcon, Said } from '@/components/guide/GuideBits'
 import { ALL_JOBS, jobHref } from '@/lib/guide'
@@ -18,7 +17,6 @@ export default async function GuideJob({ params, searchParams }: { params: { job
   const more = g.jobs.filter(x => x.group === j.group && x.id !== j.id).slice(0, 4), href = jobHref(j, g.who, g.slug), tab = href.endsWith('/desk-sheet')
   return (
     <div className="w-full" data-testid="guide-answer">
-      <div className="mb-3 hidden md:block"><BackLink fallback={`/admin/guide${g.query}`} label="How do I…?" /></div>
       <PageHead title={j.title} sub={j.sub} />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 items-start">
         <ol className="grid gap-5 mt-1 min-w-0 lg:rounded-[20px] lg:border lg:border-[var(--border)] lg:bg-[var(--bg-surface)] lg:p-6">

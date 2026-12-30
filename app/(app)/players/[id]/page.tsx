@@ -140,10 +140,6 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
   const stats: [string, string][] = [[player.skill_rating != null ? levelNumber(Number(player.skill_rating)) : '–', 'level'], [String(player.ranking_points ?? 0), 'points'], [String(wins), wins === 1 ? 'win' : 'wins'], [hasPlayed ? `${winRate}%` : '–', 'won']]
   return (
     <div className="w-full">
-      <Link href="/players" className="hidden md:inline-flex items-center gap-1.5 text-[13px] font-extrabold mb-4" style={{ color: 'var(--brand-primary-text)' }}>
-        ‹ Back to players
-      </Link>
-
       {/* Like a player card: their picture, name and four numbers. */}
       <section className="rounded-[24px] p-[18px] sm:p-6 md:grid md:grid-cols-[minmax(0,1fr)_400px] md:gap-7 md:items-center" data-testid="player-hero" style={{ background: HERO_BG, color: '#fff', boxShadow: 'var(--shadow-float)' }}>
         <div className="flex items-center gap-4 sm:gap-5">

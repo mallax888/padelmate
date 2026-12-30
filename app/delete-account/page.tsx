@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 export default async function DeleteAccountPage() {
   const { data: { session } } = await createServerClient().auth.getSession()
   return (
-    <LegalPage title="Delete your account">
+    <LegalPage title="Delete your account" plain>
       <P>You can delete your PadelTech account at any time, here or from your profile in the app.</P>
       <H2>What happens</H2>
       <UL>

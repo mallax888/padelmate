@@ -61,7 +61,6 @@ export default function RainOptions(p: Props) {
 
   const Shell = ({ children }: { children: React.ReactNode }) => (
     <div className="max-w-[560px] mx-auto flex flex-col gap-4" data-testid="rain-page">
-      <Link href="/home" className="hidden md:inline text-[13px] font-bold" style={{ color: 'var(--brand-primary-text)' }}>‹ Home</Link>
       {children}
       <Link href={`/chat/${b.id}`} className="text-center text-[13.5px] font-bold rounded-full py-3" data-testid="rain-chat" style={{ border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>Open the game chat</Link>
     </div>

@@ -63,7 +63,7 @@ export default async function AppLayout({
       <Navbar viewMode={viewMode} modes={[...modesFor((profile as any)?.role, splitOn()), ...(isPlatform ? ['admin' as const] : [])]} managerMoney={managerMoney} isPlatform={isPlatform} launchOpen={launchOpen} adminView={isAdminView(cookies().get(VIEW_COOKIE)?.value, isPlatform)} />
       {/* md:ml offsets the fixed desktop sidebar; the inner wrapper keeps the
           content width, centred on every screen so no page sits to one side, however wide it is. */}
-      <main className="md:ml-[220px] px-3 sm:px-4 md:px-8 pt-6 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-6 overflow-x-hidden">
+      <main className="md:ml-[220px] px-3 sm:px-4 md:pl-[52px] md:pr-8 pt-6 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-6 overflow-x-hidden">
         <div className="max-w-[1100px] mx-auto">
           {switcher && <ClubSwitcher view={switcher} />}
           {children}

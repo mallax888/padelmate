@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import { useStepBack } from '@/lib/use-step-back'
 import { TrophyIcon } from '@/components/ui/Icons'
 import { useState, useEffect, useId } from 'react'
 import { createClient } from '@/lib/supabase-browser'
@@ -133,6 +134,7 @@ export default function RecordMatchForm({
     const n = prefill?.playerIds.length ?? 0
     return n === 2 || n >= 4 ? 'score' : 'who'
   })
+  useStepBack(STEPS.indexOf(step), i => setStep(STEPS[i]))
 
   const changeFormat = (f: 'doubles' | 'singles') => {
     setFormat(f)

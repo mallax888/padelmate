@@ -1,4 +1,3 @@
-import BackLink from '@/components/ui/BackLink'
 import { BigFigure, BlueCard, BlueSwitch, FigureRow, Note, PageHead, QuietLink, Rows, Section, Stat, SURFACE, blueWords } from '@/components/ui/PageParts'
 import { redirect } from 'next/navigation'
 import { loadTeamCaller } from '@/lib/team-server'
@@ -32,7 +31,6 @@ export default async function PlatformNumbersPage({ searchParams }: { searchPara
 
   return (
     <div className="w-full" data-testid="platform-numbers">
-      <div className="mb-3 hidden md:block"><BackLink fallback="/platform" label="Clubs and fees" /></div>
       <PageHead title="PadelTech numbers" sub={n.label} right={<QuietLink plain href={`/api/platform/numbers${period === 'month' ? '' : `?p=${period}`}`} testId="pn-download">Download</QuietLink>} />
       <BlueCard testId="pn-hero">
         <p className="text-[13.5px] font-bold" style={blueWords}>PadelTech earned {period === '12m' ? 'in the last 12 months' : period === 'month' ? 'this month so far' : `in ${n.label}`}</p>
