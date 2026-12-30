@@ -53,7 +53,7 @@ export default function MoneyTab({ clubs, venueSlug, clubName, currency, tab: t,
         <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>{t.period === 'today' ? 'Today so far' : t.period === 'week' ? 'This week so far' : 'This month so far'}</div>
         <div className="font-black leading-none mt-1.5 price-figure" style={{ fontSize: 44, letterSpacing: '-0.03em', color: '#ffffff' }} data-testid="money-hero-amount">{money(t.money)}</div>
         <div className="text-[14px] font-bold mt-2" style={{ color: '#dbe6ff' }}>taken · {money(t.prevMoney)} {t.prevLabel}</div>
-        <div role="group" aria-label="Period" className="grid gap-2 mt-4" style={{ gridTemplateColumns: `repeat(${PERIODS.length}, minmax(0, 1fr))` }} data-testid="money-periods">
+        <div role="group" aria-label="Period" className="grid gap-2 mt-4 lg:max-w-[420px]" style={{ gridTemplateColumns: `repeat(${PERIODS.length}, minmax(0, 1fr))` }} data-testid="money-periods">
           {PERIODS.map(pd => (
             <Link key={pd} href={`/admin/money?${q({ p: pd })}`} aria-current={pd === t.period ? 'true' : undefined} data-testid={`period-${pd}`}
               className="rounded-full text-center text-[13px] font-extrabold inline-flex items-center justify-center" style={pd === t.period

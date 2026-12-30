@@ -21,7 +21,7 @@ export default async function BallBoyPage() {
   const slug = team ? await pickAdminClub(VENUES.filter(v => covers(caller!.reach, { kind: 'club', venueSlug: v.slug })).map(v => v.slug), { managed: caller!.reach.venueSlug, home: caller!.homeVenueSlug }) : null
   const [mine, waiting] = await Promise.all([myJobs(admin, session!.user.id), slug ? clubWaiting(admin, caller!.role, slug) : null])
   return (
-    <div className="max-w-[640px] mx-auto">
+    <div className="w-full">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Ball Boy</div>
@@ -37,16 +37,18 @@ export default async function BallBoyPage() {
           <span aria-hidden className="text-[20px]" style={{ color: 'var(--text-subtle)' }}>›</span>
         </Link>
       )}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-4">
+      {/* A computer: the six tiles, with what you've told the club beside them. A phone: one under the other. */}
+      <div className={mine.length ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start' : ''}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 lg:gap-3 mt-4">
         {KINDS.map(k => (
-          <Link key={k.id} href={`/ball-boy/new?kind=${k.id}`} data-testid={`bb-tile-${k.id}`} className="rounded-[18px] px-3.5 pt-3 pb-3.5 min-h-[112px] transition-transform active:scale-[.97]" style={CARD}>
+          <Link key={k.id} href={`/ball-boy/new?kind=${k.id}`} data-testid={`bb-tile-${k.id}`} className="rounded-[18px] px-3.5 pt-3 pb-3.5 min-h-[112px] lg:min-h-[150px] lg:p-5 transition-transform active:scale-[.97]" style={CARD}>
             <Tile kind={k.id} size={50} />
             <span className="block text-[14.5px] font-extrabold leading-tight mt-1.5" style={{ color: 'var(--text-primary)' }}>{k.label}</span>
           </Link>
         ))}
       </div>
       {mine.length > 0 && (
-        <section className="mt-6" data-testid="bb-yours">
+        <section className="mt-6 lg:mt-4" data-testid="bb-yours">
           <h2 className="text-[11.5px] font-black uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)', fontFamily: 'inherit' }}>Yours</h2>
           <div className="rounded-[18px] overflow-hidden" style={CARD}>
             {mine.map((j, i) => (
@@ -59,6 +61,7 @@ export default async function BallBoyPage() {
           </div>
         </section>
       )}
+      </div>
     </div>
   )
 }

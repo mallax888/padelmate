@@ -21,7 +21,7 @@ export default async function LaunchPage() {
   const days = daysToGo(venueClock('auckland-takapuna', Date.now()).date, launch)
   const month = new Date(launch + 'T00:00:00Z').toLocaleDateString('en-NZ', { month: 'long', timeZone: 'UTC' })
   return (
-    <div className="w-full max-w-[720px]">
+    <div className="w-full">
       <div className="mb-3"><BackLink fallback="/platform" label="Clubs and fees" /></div>
       <h1 className="page-title">Launch checklist</h1>
       <p className="text-sm mt-1 mb-5" style={{ color: 'var(--text-muted)' }}>Tick each step as it&apos;s done. Steps marked Auto tick themselves when the app sees them working.</p>

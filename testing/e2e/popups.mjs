@@ -36,12 +36,12 @@ try {
   await Promise.all([
     (async () => { // 1 Booking details
       const p = await who('desk'); await visit(p, `/admin?tab=board&${V}`); await p.getByRole('button', { name: 'week', exact: true }).click()
-      await p.locator('main [title^="Click to view players"]', { hasText: 'Cara' }).last().evaluate(e => e.click())
+      await p.locator('main [title^="Click to view players"]', { hasText: 'Cara' }).filter({ hasText: '9:00' }).last().evaluate(e => e.click())
       const x = await look(p, 'Booking details', 'booking-details', [/BOOKING DETAILS/i, /9:00/, /Ben Friend/, /Sharing the cost/, /To pay/])
       ok('Booking details: three people, each once, a dot each', await x.locator('[data-testid=roster-list] [data-dot]').count() === 3 && (await x.innerText()).match(/Cara/g)?.length === 1)
       await x.locator('[data-testid=roster-swap]').first().click(); ok('…Swap opens a search', await x.locator('input[placeholder^="Search"]').count() === 1)
       await x.locator('[data-testid=sheet-cancel]').click(); await p.waitForTimeout(300); ok('…Done closes it', await x.count() === 0)
-      const w = await who('desk', { viewport: { width: 1440, height: 640 }, timezoneId: 'Pacific/Auckland' }); await visit(w, `/admin?tab=board&${V}`); await w.getByRole('button', { name: 'week', exact: true }).click(); await w.locator('main [title^="Click to view players"]', { hasText: 'Cara' }).last().evaluate(e => e.click()); await w.waitForTimeout(900)
+      const w = await who('desk', { viewport: { width: 1440, height: 640 }, timezoneId: 'Pacific/Auckland' }); await visit(w, `/admin?tab=board&${V}`); await w.getByRole('button', { name: 'week', exact: true }).click(); await w.locator('main [title^="Click to view players"]', { hasText: 'Cara' }).filter({ hasText: '9:00' }).last().evaluate(e => e.click()); await w.waitForTimeout(900)
       ok('…on a computer it still opens beside the board, not over it', await w.locator('[data-testid=booking-details]:visible').count() === 1 && await w.locator('.fixed.inset-0:visible').count() === 0 && await w.locator('[data-testid=roster-list]:visible .truncate').evaluateAll(e => e.every(x => x.scrollWidth <= x.clientWidth + 1)))
       await w.mouse.move(500, 400); await w.evaluate(() => scrollTo(0, 0)); await w.mouse.wheel(0, 300); await w.waitForTimeout(400); if (process.env.PROOF) { await w.evaluate(() => scrollTo(0, 0)); await w.addStyleTag({ content: 'html:has(.fixed.inset-0:not(.md\\:hidden, .lg\\:hidden)) { overflow: hidden !important; }' }); await w.mouse.wheel(0, 300); await w.waitForTimeout(400) }
       ok('…and the page behind still scrolls there', await w.evaluate(() => scrollY) > 50, await w.evaluate(() => `${scrollY} of ${document.documentElement.scrollHeight - innerHeight}`))

@@ -85,7 +85,7 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
 
   const leader = state.rows[0]?.points
   return (
-    <div className="max-w-[560px] mx-auto flex flex-col gap-3" data-testid="live-board">
+    <div className="max-w-[560px] lg:max-w-none mx-auto flex flex-col gap-3" data-testid="live-board">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0"><div className="text-[19px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{state.name}</div><div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{state.round > 0 && state.status !== 'completed' ? `Round ${state.round} of ${state.totalRounds} · ` : ''}{state.club}</div></div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -95,25 +95,25 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
         </div>
       </div>
       <ReadOutsBar a={a} />
-      <div className="flex gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="tablist">
+      {/* A phone picks one at a time; a computer shows the board with the courts and rounds beside it. */}
+      <div className="flex gap-1 rounded-full p-1 lg:hidden" style={{ background: 'var(--bg-raised)' }} role="tablist">
         {([['board', 'Leaderboard'], ['courts', 'Courts'], ['rounds', 'Rounds']] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-${k}`} className="flex-1 rounded-full text-[13px] font-bold"
             style={{ minHeight: 34, background: tab === k ? 'var(--bg-surface)' : 'transparent', color: tab === k ? 'var(--text-primary)' : 'var(--text-muted)' }}>{l}</button>
         ))}
       </div>
-      {tab === 'board' && (
-        <div className="flex flex-col gap-2">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+        <div className={`${tab === 'board' ? 'flex' : 'hidden'} lg:flex flex-col gap-2`} data-testid="live-rows">
           {state.rows.length ? state.rows.map(r => <Row key={r.id} r={r} me={mine.has(r.id)} leader={leader} />) : <div className="p-4 text-sm rounded-2xl" style={{ color: 'var(--text-muted)', background: 'var(--bg-surface)' }}>No players yet.</div>}
         </div>
-      )}
-      {tab === 'courts' && (
-        <div className="flex flex-col gap-2" style={{ color: 'var(--text-primary)' }}>
+      <div className="lg:flex lg:flex-col lg:gap-5">
+        <div className={`${tab === 'courts' ? 'flex' : 'hidden'} lg:flex flex-col gap-2`} data-testid="live-courts" style={{ color: 'var(--text-primary)' }}>
+          <h2 className="hidden lg:block text-[16px] font-black px-1">Courts</h2>
           {state.courts.length ? state.courts.map(c => <CourtCard key={c.matchId} c={c} link={scoreLink(c)} />) : <div className="text-sm p-3" style={{ color: 'var(--text-muted)' }}>No round is being played right now.</div>}
           {state.sitting.length > 0 && <div className="text-[13px] px-1" style={{ color: 'var(--text-muted)' }}>Sitting out: {state.sitting.join(', ')}</div>}
         </div>
-      )}
-      {tab === 'rounds' && (
-        <div className="flex flex-col gap-2" style={{ color: 'var(--text-primary)' }}>
+        <div className={`${tab === 'rounds' ? 'flex' : 'hidden'} lg:flex flex-col gap-2`} data-testid="live-rounds" style={{ color: 'var(--text-primary)' }}>
+          <h2 className="hidden lg:block text-[16px] font-black px-1">Rounds</h2>
           {state.rounds.map(r => (
             <div key={r.round} className="rounded-2xl p-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
               <div className="text-[11px] font-extrabold mb-1" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>ROUND {r.round}</div>
@@ -121,7 +121,8 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
             </div>
           ))}
         </div>
-      )}
+      </div>
+      </div>
     </div>
   )
 }

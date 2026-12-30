@@ -175,7 +175,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
         </div>
       </section>
 
-      {!isOwnProfile && <Link href={inviteHref} className="btn-main btn-main-lime mt-4" style={{ borderRadius: 16 }} data-testid="invite-to-game">Invite to a game</Link>}
+      {!isOwnProfile && <Link href={inviteHref} className="btn-main btn-main-lime mt-4 lg:!w-auto lg:!inline-flex lg:px-10" style={{ borderRadius: 16 }} data-testid="invite-to-game">Invite to a game</Link>}
       {player.bio && <p className="text-sm px-1 mt-4" style={{ color: 'var(--text-muted)' }}>{player.bio}</p>}
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-5 items-start">
