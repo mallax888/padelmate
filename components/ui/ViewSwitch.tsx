@@ -19,7 +19,7 @@ const ICON: Record<SwitchMode, JSX.Element> = {
   owner: <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
   admin: <><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6L12 3z" /><path d="M9 12l2 2 4-4" /></>,
 }
-const Icon = ({ m, size = 18 }: { m: SwitchMode; size?: number }) => (
+export const Icon = ({ m, size = 18 }: { m: SwitchMode; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICON[m]}</svg>
 )
 

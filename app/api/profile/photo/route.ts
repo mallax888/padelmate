@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { isManagerRole } from '@/lib/view-mode'
+import { tableMissing } from '@/lib/regulars'
 
 const MAX = 300_000 // characters of the data address: a 400 × 400 photo is usually 30–60 KB
 
@@ -21,7 +22,10 @@ export async function POST(request: Request) {
   const admin = createAdminClient() as any
   const userId = session.user.id
   const { error } = await admin.from('profile_photos').upsert({ user_id: userId, data, updated_at: new Date().toISOString() })
-  if (error) return NextResponse.json({ error: "Photos aren't switched on yet. Run the 066 database change first." }, { status: 503 })
+  if (error) {
+    console.error('Could not save a profile photo (if the table is missing, the 066 database change has not been run)', error)
+    return NextResponse.json({ error: tableMissing(error) ? "Photos aren't ready yet. Please try again soon." : 'Could not save your photo. Please try again.' }, { status: 503 })
+  }
   const url = `/api/photo/${userId}?v=${Date.now()}`
   await admin.from('profiles').update({ avatar_url: url }).eq('id', userId)
   return NextResponse.json({ ok: true, url })
