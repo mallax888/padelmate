@@ -45,7 +45,7 @@ export default function HireCard({ bookingId, offer, onSkip, title = 'Need gear 
   return (
     <section className="rounded-[20px] p-4 w-full text-left" data-testid="hire-card"
       style={{ background: 'var(--bg-surface)', border: highlight ? '2px solid var(--brand-primary)' : '1px solid var(--border)' }}>
-      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--label-blue)' }}>{title}</div>
+      <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--label-blue)' }}>{title}</div>
       <p className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Add it now and it&apos;s waiting at the desk. You can add gear up to an hour before the game.</p>
       <div className="mt-1">
         {canRackets && (

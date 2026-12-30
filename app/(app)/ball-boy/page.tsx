@@ -24,7 +24,7 @@ export default async function BallBoyPage() {
     <div className="w-full">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Ball Boy</div>
+          <div className="text-[13px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Ball Boy</div>
           <h1 className="text-[28px] font-black leading-tight mt-1" style={{ border: 'none', padding: 0, letterSpacing: '-0.02em' }} data-testid="bb-title">What’s up?</h1>
           <p className="text-[14px] mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>Tell us anything. We’ll get it to the right person.</p>
         </div>
@@ -49,7 +49,7 @@ export default async function BallBoyPage() {
       </div>
       {mine.length > 0 && (
         <section className="mt-6 lg:mt-4" data-testid="bb-yours">
-          <h2 className="text-[11.5px] font-black uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)', fontFamily: 'inherit' }}>Yours</h2>
+          <h2 className="text-[13px] font-black mb-2" style={{ color: 'var(--text-muted)', fontFamily: 'inherit' }}>Yours</h2>
           <div className="rounded-[18px] overflow-hidden" style={CARD}>
             {mine.map((j, i) => (
               <Link key={j.id} href={`/ball-boy/${j.id}`} className="flex items-center gap-3 px-4 min-h-[52px]" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>

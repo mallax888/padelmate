@@ -17,7 +17,7 @@ export default function BringFriendCard({ userId, slug, club, credit }: { userId
     <div className="rounded-[20px] p-4 flex items-center justify-between gap-4" data-testid="bring-friend"
       style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
       <span className="min-w-0">
-        <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--lime-tag)' }}>Bring a friend</span>
+        <span className="block text-[12.5px] font-extrabold" style={{ color: 'var(--lime-tag)' }}>Bring a friend</span>
         <span className="block text-[18px] font-black leading-tight mt-1" style={{ color: 'var(--text-primary)' }}>You both get {credit}</span>
         <span className="block text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>Credit at {club} once they&apos;ve played their first game.</span>
       </span>

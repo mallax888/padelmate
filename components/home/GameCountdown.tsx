@@ -18,7 +18,7 @@ function Digits({ value, label }: { value: string; label: string }) {
           </div>
         ))}
       </div>
-      <div className="mt-2.5 text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: '#9fb0c0' }}>{label}</div>
+      <div className="mt-2.5 text-[12px] font-extrabold" style={{ color: '#9fb0c0' }}>{label}</div>
     </div>
   )
 }

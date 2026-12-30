@@ -260,7 +260,7 @@ export default function RecordMatchForm({
             style={{ background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--brand-primary-text)', flexShrink: 0 }}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
             <span className="min-w-0">
-              <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--brand-primary-text)' }}>From your booking</span>
+              <span className="block text-[12.5px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>From your booking</span>
               <span className="block text-[15px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{prefill.label}</span>
             </span>
           </div>
@@ -313,7 +313,7 @@ export default function RecordMatchForm({
 
             {activeSetIndex !== null && (
               <div data-testid="set-entry">
-                <div className="text-xs font-bold uppercase tracking-wide mb-2" style={{ color: 'var(--text-muted)' }}>Set {activeSetIndex + 1}</div>
+                <div className="text-xs font-bold mb-2" style={{ color: 'var(--text-muted)' }}>Set {activeSetIndex + 1}</div>
                 <div className="flex items-center gap-2 mb-2 text-sm font-bold">
                   <span className="flex-1 text-center truncate" style={{ color: 'var(--brand-primary-text)' }}>{team1Name}</span>
                   <span className="w-8" />

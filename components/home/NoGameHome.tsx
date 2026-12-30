@@ -20,7 +20,7 @@ export default function NoGameHome({ facts, usual }: { facts: Facts | null; usua
     <div className="flex flex-col gap-3 md:gap-4" data-testid="no-game-home">
       <div className="flex flex-col gap-3 md:grid md:grid-cols-[1.5fr_1fr_1fr] md:gap-4">
         <section className="rounded-[22px] p-5" data-testid="no-game" style={{ background: 'linear-gradient(150deg,#2f62cc,#1f45a6)', color: '#fff', boxShadow: 'var(--shadow-float)' }}>
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: '#bcd2ff' }}>{club ? 'Your club' : 'No game booked yet'}</div>
+          <div className="text-[12.5px] font-extrabold" style={{ color: '#bcd2ff' }}>{club ? 'Your club' : 'No game booked yet'}</div>
           <h2 className="text-[20px] font-black leading-tight mt-1" style={{ color: '#fff' }} data-testid="no-game-club">{club ? club.name : 'Find a court near you'}</h2>
           <p className="text-[13px] mt-1" style={{ color: '#cfe0ff' }} data-testid="no-game-line">{club ? club.line : 'Pick a club, a day and a time, and your next game shows up here.'}</p>
           {usual ? (
@@ -44,7 +44,7 @@ export default function NoGameHome({ facts, usual }: { facts: Facts | null; usua
       </div>
       {facts?.brandNew && (
         <section className="rounded-[20px] p-4 md:p-5" data-testid="how-it-works" style={tileStyle}>
-          <div className="text-[11px] font-extrabold uppercase mb-1" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>How PadelTech works</div>
+          <div className="text-[12.5px] font-extrabold mb-1" style={{ color: 'var(--label-blue)' }}>How PadelTech works</div>
           <ol className="md:grid md:grid-cols-3 md:gap-4">
             {STEPS.map((s, i) => (
               <li key={s} className="flex items-center gap-3 py-2.5">

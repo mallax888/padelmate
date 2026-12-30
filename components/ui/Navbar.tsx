@@ -269,7 +269,7 @@ type MoreItem = { href: string; label: string; tab?: string | null }
 function MoreSection({ label, items, tiles, isActive, onPick }: { label: string; items: MoreItem[]; tiles: boolean; isActive: (i: MoreItem) => boolean; onPick: (e: React.MouseEvent, href: string) => void }) {
   return (
     <div>
-      <div className="text-[11px] font-extrabold uppercase px-0.5 pt-2.5 pb-2" style={{ color: 'var(--label-blue)', letterSpacing: '0.14em' }}>{label}</div>
+      <div className="text-[12.5px] font-extrabold px-0.5 pt-2.5 pb-2" style={{ color: 'var(--label-blue)',  }}>{label}</div>
       <div className={tiles ? 'grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2' : 'rounded-[18px] overflow-hidden'} style={tiles ? undefined : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
         {items.map((item, k) => {
           const on = isActive(item), play = MORE_PLAY.has(item.href)
@@ -314,7 +314,7 @@ function TabBarLink({ href, label, active, icon, onClick }: { href: string; labe
 
 function SidebarGroupLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-2.5 pt-4 pb-1 text-[10.5px] font-extrabold uppercase" style={{ color: 'var(--text-muted)', letterSpacing: '0.14em' }}>
+    <div className="px-2.5 pt-4 pb-1 text-[12px] font-extrabold" style={{ color: 'var(--text-muted)',  }}>
       {children}
     </div>
   )

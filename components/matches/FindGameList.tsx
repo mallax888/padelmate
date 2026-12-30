@@ -111,11 +111,11 @@ function LevelDetails({ players, counts, youIfJoin }: { players: DetailPlayer[];
       })}
       {teams && (
         <div className="mt-2.5 pt-2.5" style={{ borderTop: '1px solid var(--border)' }}>
-          <div className="text-[10px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--label-blue, var(--brand-primary-text))' }}>Teams if everyone plays</div>
+          <div className="text-[11.5px] font-extrabold mb-1.5" style={{ color: 'var(--label-blue, var(--brand-primary-text))' }}>Teams if everyone plays</div>
           <div className="grid grid-cols-2 gap-2">
             {[teams.a, teams.b].map((team, i) => (
               <div key={i} className="rounded-[12px] p-2.5 text-xs" style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)' }}>
-                <div className="text-[10px] font-extrabold uppercase" style={{ color: 'var(--label-blue, var(--brand-primary-text))', letterSpacing: '0.12em' }}>Team {i + 1}</div>
+                <div className="text-[11.5px] font-extrabold" style={{ color: 'var(--label-blue, var(--brand-primary-text))',  }}>Team {i + 1}</div>
                 {team.map(p => <div key={p.id} className="flex justify-between mt-1"><span>{p.name}</span><b>{levelNumber(p.rating)}</b></div>)}
                 <div className="mt-1.5 pt-1.5 font-bold" style={{ borderTop: '1px solid var(--border)', color: 'var(--brand-primary-text)' }}>Average {(i === 0 ? teams.avgA : teams.avgB).toFixed(2).replace(/0$/, '')}</div>
               </div>
@@ -392,7 +392,7 @@ export default function FindGameList({
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3.5">
-        <h2 id="open-heading" className="text-[11.5px] font-black uppercase ml-0.5" style={{ letterSpacing: '0.13em', color: 'var(--label-blue)', border: 0, padding: 0 }}>{ordered.length} {ordered.length === 1 ? 'open game' : 'open games'}</h2>
+        <h2 id="open-heading" className="text-[13px] font-black ml-0.5" style={{ color: 'var(--label-blue)', border: 0, padding: 0 }}>{ordered.length} {ordered.length === 1 ? 'open game' : 'open games'}</h2>
         <div className="flex flex-wrap gap-2" data-testid="open-play-filters">
           {viewerRating !== null && <FilterChip on={fitsOnly} onClick={() => setFitsOnly(v => !v)}>Fits my level</FilterChip>}
           {homeVenueSlug && <FilterChip on={myClubOnly} onClick={() => setMyClubOnly(v => !v)}>My club</FilterChip>}
@@ -478,7 +478,7 @@ export default function FindGameList({
                   {/* Pending requests: only the organiser sees these, right on the card. */}
                   {isOrganizer && pendingPlayers.length > 0 && (
                     <div className="rounded-[16px] p-3 mt-3" style={{ background: 'var(--bg-raised)' }}>
-                      <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--label-blue, var(--brand-primary-text))' }}>
+                      <div className="text-[12.5px] font-extrabold mb-2" style={{ color: 'var(--label-blue, var(--brand-primary-text))' }}>
                         {pendingPlayers.length} pending request{pendingPlayers.length > 1 ? 's' : ''}
                       </div>
                       {pendingPlayers.map(p => (

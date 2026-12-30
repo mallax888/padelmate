@@ -26,11 +26,11 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, chip,
       onMouseEnter={e => { if (!on) e.currentTarget.style.borderColor = 'var(--brand-primary)' }} onMouseLeave={e => { if (!on) e.currentTarget.style.borderColor = you ? 'var(--lime-text)' : 'var(--border)' }}>
       <span aria-hidden className="shrink-0 flex flex-col items-center justify-center"
         style={{ width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
-        <span className="font-black" style={{ fontSize: 8, letterSpacing: '0.12em', color: '#cfe0ff' }}>{label}</span>
+        <span className="font-black" style={{ fontSize: 9.5, color: '#cfe0ff' }}>{label}</span>
         <span className="font-black leading-none" style={{ fontSize: String(value).length > 2 ? 15 : 22 }}>{value}</span>
       </span>
       <span className="min-w-0 flex-1">
-        {eyebrow && <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.08em', color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{eyebrow}</span>}
+        {eyebrow && <span className="block text-[12px] font-extrabold" style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{eyebrow}</span>}
         <span className="block text-[18px] font-black leading-tight" style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-primary)', letterSpacing: '-0.02em' }}>{title}</span>
         {sub && <span className="block text-[11.5px] mt-0.5" style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{sub}</span>}
       </span>

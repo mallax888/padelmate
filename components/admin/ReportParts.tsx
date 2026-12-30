@@ -41,7 +41,7 @@ export function DateSquare({ date }: { date: string }) {
   const d = new Date(`${date}T12:00:00Z`)
   return (
     <span aria-hidden className="shrink-0 inline-flex flex-col items-center justify-center text-white" style={{ width: 44, height: 44, borderRadius: 13, background: BLUE }}>
-      <span style={{ fontSize: 9.5, fontWeight: 800, lineHeight: 1.1 }}>{['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getUTCDay()]}</span><span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1 }}>{d.getUTCDate()}</span>
+      <span style={{ fontSize: 9.5, fontWeight: 800, lineHeight: 1.1 }}>{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]}</span><span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1 }}>{d.getUTCDate()}</span>
     </span>
   )
 }

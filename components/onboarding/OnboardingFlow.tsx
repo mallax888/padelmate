@@ -139,7 +139,7 @@ export default function OnboardingFlow({
 
   // Look A: the same blue gradient and big white words as the Play screen, a lime progress bar and a round lime button,
   // so joining feels like the app from the first second. White writing on the gradient in light and dark mode alike.
-  const kicker = (t: string) => <div className="text-[11px] font-black" style={{ letterSpacing: '0.16em', color: '#cfe0ff' }}>{t}</div>
+  const kicker = (t: string) => <div className="text-[13px] font-black" style={{ color: '#cfe0ff' }}>{t}</div>
   const big = (lines: string[], end = '.') => (
     <h1 className="font-bold mt-2" style={{ fontSize: 'clamp(30px, 10vw, 40px)', lineHeight: 1.04, letterSpacing: '-0.025em', color: '#ffffff', border: 'none', padding: 0 }}>
       {lines.map((l, k) => <span key={k} className="block">{l}{k === lines.length - 1 && <span style={{ color: '#d4f53c' }}>{end}</span>}</span>)}
@@ -163,7 +163,7 @@ export default function OnboardingFlow({
         <div className="mt-8 flex-1 flex flex-col">
           {step === 'nickname' && (
             <>
-              {kicker('WELCOME TO PADELTECH')}
+              {kicker('Welcome to PadelTech')}
               {big(['What do', 'we call you'], '?')}
               {lead('Your name as other players will see it.')}
               <input type="text" value={nickname} onChange={e => setNickname(e.target.value)} placeholder="Nickname" autoFocus
@@ -173,7 +173,7 @@ export default function OnboardingFlow({
 
           {step === 'photo' && (
             <div className="flex flex-col flex-1" data-testid="onboarding-photo">
-              {kicker(nickname ? `HI ${nickname.toUpperCase()}` : 'WELCOME')}
+              {kicker(nickname ? `Hi ${nickname}` : 'Welcome')}
               {big(['Show', 'your face'])}
               <p className="sr-only">{nickname ? `Hi ${nickname}, add a photo?` : 'Add a photo'}</p>
               {lead('So players can spot you at the court. You can change it any time.')}
@@ -191,7 +191,7 @@ export default function OnboardingFlow({
 
           {step === 'skill' && (
             <>
-              {kicker(`STEP ${stepIndex + 1} OF ${steps.length}`)}
+              {kicker(`Step ${stepIndex + 1} of ${steps.length}`)}
               {big(['How do', 'you play'], '?')}
               <p className="sr-only">What&apos;s your skill level?</p>
               <div className="flex flex-col gap-2 mt-5">
@@ -215,14 +215,14 @@ export default function OnboardingFlow({
 
           {step === 'venue' && (
             <>
-              {kicker(stepIndex === steps.length - 1 ? 'LAST ONE' : `STEP ${stepIndex + 1} OF ${steps.length}`)}
+              {kicker(stepIndex === steps.length - 1 ? 'Last one' : `Step ${stepIndex + 1} of ${steps.length}`)}
               {big(['Where do', 'you play'], '?')}
               <p className="sr-only">Pick your home venue</p>
               {lead(cityFirst ? `Clubs in ${area!.city} first. Optional if you play at different courts.` : 'We\u2019ll open bookings here first. Optional if you play at different courts.')}
               <div className="flex flex-col gap-4 mt-5 max-h-[46vh] overflow-y-auto pr-1">
                 {[...shownRegions, ...(moreOpen ? moreRegions : [])].map(([region, venues]) => (
                   <div key={region}>
-                    <div className="text-[11px] font-black mb-2" style={{ letterSpacing: '0.16em', color: '#9fb3d6' }}>{region.toUpperCase()}</div>
+                    <div className="text-[13px] font-black mb-2" style={{ color: '#9fb3d6' }}>{region}</div>
                     <div className="flex flex-col gap-2">
                       {venues.map(v => {
                         const on = homeVenueSlug === v.slug
@@ -238,7 +238,7 @@ export default function OnboardingFlow({
                   </div>
                 ))}
                 {moreRegions.length > 0 && !moreOpen && (
-                  <button type="button" onClick={() => setMoreOpen(true)} data-testid="onboarding-more-clubs" className="text-left text-[11px] font-black" style={{ letterSpacing: '0.16em', color: '#9fb3d6' }}>MORE IN {area!.country!.toUpperCase()} ▾</button>
+                  <button type="button" onClick={() => setMoreOpen(true)} data-testid="onboarding-more-clubs" className="text-left text-[12.5px] font-black" style={{ color: '#9fb3d6' }}>More in {area!.country!.toUpperCase()} ▾</button>
                 )}
                 {countryRegions && !everywhere && regionEntries.some(([r]) => !countryRegions.includes(r)) && (
                   <button type="button" onClick={() => { setEverywhere(true); setMoreOpen(true) }} data-testid="onboarding-other-country" className="text-center text-[13.5px] font-extrabold min-h-[36px]" style={{ color: '#7cc4ff' }}>Live in another country? Change</button>
@@ -249,7 +249,7 @@ export default function OnboardingFlow({
 
           {step === 'mobile' && (
             <>
-              {kicker('LAST ONE')}
+              {kicker('Last one')}
               {big(['Your', 'mobile'])}
               <p className="sr-only">Your mobile number</p>
               {lead('We text you if you still owe your share of a game. Only your club sees your number, never other players.')}

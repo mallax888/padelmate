@@ -18,7 +18,7 @@ const LIME: React.CSSProperties = { background: 'var(--lime)', color: '#0b1220' 
 const STATUS: Record<string, { label: string; dot: string | null }> = { signup: { label: 'Sign-ups open', dot: '#d4f53c' }, running: { label: 'On now', dot: '#ff5a5f' }, finished: { label: 'Finished', dot: null } }
 // "You" always comes first, whichever seat you have in the pair.
 const and = (pair: string) => { const [a, b] = pair.split(' & '); return !b ? a : /^you$/i.test(b) ? `You and ${a}` : `${a} and ${b}` }
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 function DayTile({ date }: { date: string }) {
   const d = new Date(`${date}T12:00:00Z`)
   return (
@@ -145,7 +145,7 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
           const side = (t: string, won: boolean) => <span className="block text-[15px] leading-snug" style={{ fontWeight: won || m.mine ? 800 : 600, color: (w1 || w2) && !won ? 'var(--text-muted)' : 'var(--text-primary)' }}>{and(t)}{won && <span className="ml-1.5 text-[12.5px] font-extrabold" style={{ color: 'var(--go-text)' }}>won</span>}</span>
           return (
             <div key={m.id} className="flex items-center gap-3 px-3.5 py-3" data-testid="league-match">
-              <NumTile top="COURT" big={n ?? '–'} size={46} />
+              <NumTile top="Court" big={n ?? '–'} size={46} />
               <span className="flex-1 min-w-0">{side(m.team1, w1)}{side(m.team2, w2)}</span>
               {m.winner ? (m.winner === 'draw' && <span className="shrink-0 text-[13px] font-extrabold" style={QUIET}>Draw</span>)
                 : v.canRun ? <button type="button" onClick={() => setSetting(m)} className="shrink-0 rounded-[13px] px-3.5 text-[13.5px] font-extrabold" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)', ...MAIN }} data-testid="league-set-result">Set result</button>
@@ -162,7 +162,7 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
       <Hero testId="league-hero">
         <HeroChip>{s.dot && <span aria-hidden className="rounded-full" style={{ width: 7, height: 7, background: s.dot }} />}<span data-testid="league-status">{s.label}</span></HeroChip>
         <div className="flex items-center gap-3.5 mt-3">
-          <span aria-hidden className="shrink-0 inline-flex flex-col items-center justify-center rounded-[15px] font-black" style={{ width: 56, height: 56, background: '#fff', color: '#1c418f' }}><span style={{ fontSize: 9, color: '#5b6675' }}>EVERY</span><span style={{ fontSize: 17, lineHeight: 1.1 }}>{v.night}</span></span>
+          <span aria-hidden className="shrink-0 inline-flex flex-col items-center justify-center rounded-[15px] font-black" style={{ width: 56, height: 56, background: '#fff', color: '#1c418f' }}><span style={{ fontSize: 9, color: '#5b6675' }}>Every</span><span style={{ fontSize: 17, lineHeight: 1.1 }}>{v.night}</span></span>
           <div className="min-w-0">
             <h1 className="text-[24px] md:text-[30px] font-black leading-tight" style={{ border: 0, padding: 0, color: '#fff', letterSpacing: '-0.02em' }} data-testid="league-title">{v.name}</h1>
             <p className="text-[13.5px] mt-0.5" style={{ color: '#dbe7ff' }}>{v.hours} · {v.club}</p>

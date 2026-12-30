@@ -52,7 +52,7 @@ export default function BookingsList({ rows, view, onView, bookings, courts, tod
   const head = (date: string, n: number) => (
     <div className="flex items-center gap-3 mb-1" data-testid="booking-day-head">
       <span className="shrink-0 rounded-[13px] flex flex-col items-center justify-center text-white leading-none" style={{ width: 46, height: 48, background: 'linear-gradient(150deg,#2f6fd6,#1c418f)' }} aria-hidden>
-        <span className="text-[10px] font-extrabold uppercase">{day(date, { weekday: 'short' })}</span><span className="text-[19px] font-black mt-1">{day(date, { day: 'numeric' })}</span>
+        <span className="text-[11.5px] font-extrabold">{day(date, { weekday: 'short' })}</span><span className="text-[19px] font-black mt-1">{day(date, { day: 'numeric' })}</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[17px] font-black leading-tight" style={{ color: 'var(--text-primary)' }}>{date === today ? 'Today' : date === plusDays(today, 1) ? 'Tomorrow' : formatDate(date)}</span>

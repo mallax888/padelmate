@@ -25,7 +25,7 @@ export default function NextGameCourt({ courtName, names, invite }: { courtName:
       <circle cx="270" cy="14" r="6" fill="#e8f0ff" /><circle cx="270" cy="316" r="6" fill="#e8f0ff" />
       <g textAnchor="middle" fontWeight="900">
         <rect x="224" y="119" width="92" height="92" rx="22" fill="#ffffff" />
-        <text x="270" y="148" fontSize="11" letterSpacing="2" fill="#667085">COURT</text>
+        <text x="270" y="148" fontSize="11" letterSpacing="2" fill="#667085">Court</text>
         <text x="270" y="198" fontSize={short.length > 2 ? 34 : 52} fill="#1d3f8d">{short}</text>
         {SEATS.map((p, i) => {
           const n = seated[i]

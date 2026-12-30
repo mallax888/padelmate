@@ -17,7 +17,7 @@ export default function MatchRow({ m, onScore, onEdit }: { m: MatchRowData; onSc
   const score = (v: number | null, lead: boolean, k: 1 | 2) => <span className="block text-[16px] font-black leading-snug tabular-nums" style={{ color: lead ? 'var(--go-text)' : level ? 'var(--text-primary)' : 'var(--text-muted)' }} data-testid={`score-${k}`}>{v ?? 0}</span>
   return (
     <div id={`m-${m.id}`} className="flex items-center gap-3 px-3.5 py-3 scroll-mt-24" data-testid="match-card">
-      {n ? <NumTile top="COURT" big={n} size={46} /> : <span aria-hidden className="shrink-0 grid place-items-center text-center text-white text-[9.5px] font-extrabold leading-tight px-1" style={{ width: 46, height: 46, borderRadius: 14, background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>{m.court}</span>}
+      {n ? <NumTile top="Court" big={n} size={46} /> : <span aria-hidden className="shrink-0 grid place-items-center text-center text-white text-[9.5px] font-extrabold leading-tight px-1" style={{ width: 46, height: 46, borderRadius: 14, background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>{m.court}</span>}
       <span className="flex-1 min-w-0">
         {name(m.side1, w1)}{name(m.side2, w2)}
         {m.later && !m.done && <span className="block text-[12px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Plays second on this court</span>}

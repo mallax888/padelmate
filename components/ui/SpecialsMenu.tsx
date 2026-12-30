@@ -91,7 +91,7 @@ export default function SpecialsMenu() {
                   <div className="inline-flex items-center gap-1 mt-1.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded-full"
                     style={{ background: 'var(--amber-muted)', color: 'var(--busy-amber)', letterSpacing: '0.02em' }}>
                     {pill.live && <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--busy-amber)' }} />}
-                    {pill.text.toUpperCase()}
+                    {pill.text}
                   </div>
                   {s.howToRedeem && (
                     <div className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>

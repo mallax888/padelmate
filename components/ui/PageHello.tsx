@@ -8,8 +8,8 @@ export default function PageHello({ greeting, name, date, role, right }: { greet
         <h1 className="page-title" data-testid="greeting">{greeting}{name ? `, ${name}` : ''}</h1>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-2">
           <p className="text-sm" style={{ color: 'var(--text-muted)' }} data-testid="page-date">{date}</p>
-          {role && <span className="text-[10.5px] font-extrabold uppercase rounded-full px-2.5 py-1" data-testid="role-tag"
-            style={{ letterSpacing: '0.1em', background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{role}</span>}
+          {role && <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" data-testid="role-tag"
+            style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{role}</span>}
         </div>
       </div>
       {right && <div className="flex items-center shrink-0">{right}</div>}

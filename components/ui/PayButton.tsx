@@ -12,7 +12,7 @@ export default function PayButton({ label = 'Pay', amount, suffix, onClick, busy
 }) {
   if (variant === 'other') {
     return (
-      <button type="button" onClick={onClick} disabled={busy || disabled} data-testid={testId} aria-label={ariaLabel}
+      <button type="button" data-pay-button="" onClick={onClick} disabled={busy || disabled} data-testid={testId} aria-label={ariaLabel}
         className={`w-full rounded-[16px] px-4 text-[14px] font-bold disabled:opacity-50 ${className}`}
         style={{ minHeight: 48, background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
         {busy ? busyText : `${label}${amount ? ` · ${amount}` : ''}`}
@@ -20,7 +20,7 @@ export default function PayButton({ label = 'Pay', amount, suffix, onClick, busy
     )
   }
   return (
-    <button type="button" onClick={onClick} disabled={busy || disabled} data-testid={testId} aria-label={ariaLabel ?? (amount ? `${label} ${amount}` : label)}
+    <button type="button" data-pay-button="" onClick={onClick} disabled={busy || disabled} data-testid={testId} aria-label={ariaLabel ?? (amount ? `${label} ${amount}` : label)}
       className={`w-full rounded-[16px] px-3.5 py-2.5 flex flex-nowrap items-center justify-center gap-x-2.5 transition-all disabled:opacity-60 ${className}`}
       style={{ minHeight: 60, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)', boxShadow: 'var(--glow-primary)' }}>
       {busy ? <span className="text-lg font-extrabold">{busyText}</span> : amount ? (

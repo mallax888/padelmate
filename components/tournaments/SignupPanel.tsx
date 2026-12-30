@@ -12,7 +12,7 @@ import { ActionRow, ListHead, RowBox } from '@/components/ui/BoardBits'
 
 export type SignupFacts = { id: string; name: string; date: string; start_time?: string | null; end_time?: string | null; format: string; formatName: string; points: number; rounds: number; club: string; address: string; courts: string }
 const card: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 20 }
-const kicker = 'text-[11px] font-extrabold uppercase'
+const kicker = 'text-[12.5px] font-extrabold'
 const OUTLINE: React.CSSProperties = { border: '1.5px solid var(--border)', color: 'var(--text-primary)' }
 const addHours = (t: string, h: number) => { const [a, b] = t.split(':').map(Number); const m = Math.min(23 * 60 + 59, a * 60 + b + h * 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
 
@@ -76,7 +76,7 @@ export function CancelTournament({ t, view }: { t: SignupFacts; view: SignupView
 
 function Tag({ children, tone }: { children: React.ReactNode; tone: 'green' | 'blue' | 'grey' }) {
   const bg = { green: '#22b06c', blue: 'var(--brand-primary)', grey: 'var(--bg-raised)' }[tone]
-  return <span className="text-[10.5px] font-black rounded-full px-2 py-0.5" style={{ background: bg, color: tone === 'grey' ? 'var(--text-muted)' : '#fff', letterSpacing: '0.04em' }}>{children}</span>
+  return <span className="text-[10.5px] font-black rounded-full px-2 py-0.5" style={{ background: bg, color: tone === 'grey' ? 'var(--text-muted)' : '#fff',  }}>{children}</span>
 }
 
 // Players: join and pay, the waiting list, you're in. Club team: the entries, sign-up settings, message, cancel.
@@ -117,8 +117,8 @@ export default function SignupPanel({ t, view, me, initial }: { t: SignupFacts; 
       <section className="flex flex-col gap-3" data-testid="signup-entries">
         {s.signupOpen && (
           <div className={`grid gap-2 ${view.takenMoney ? 'grid-cols-2' : ''}`}>
-            {[['WAITING', String(view.waitingCount)], ...(view.takenMoney ? [['TAKEN', view.takenMoney]] : [])].map(([k, v]) => (
-              <div key={k} className="p-3" style={card}><div className={kicker} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>{k}</div><div className="text-[20px] font-black" style={{ color: 'var(--text-primary)' }} data-testid={`entries-${k.toLowerCase()}`}>{v}</div></div>
+            {[['Waiting', String(view.waitingCount)], ...(view.takenMoney ? [['Taken', view.takenMoney]] : [])].map(([k, v]) => (
+              <div key={k} className="p-3" style={card}><div className={kicker} style={{ color: 'var(--text-muted)' }}>{k}</div><div className="text-[20px] font-black" style={{ color: 'var(--text-primary)' }} data-testid={`entries-${k.toLowerCase()}`}>{v}</div></div>
             ))}
           </div>
         )}
@@ -126,7 +126,7 @@ export default function SignupPanel({ t, view, me, initial }: { t: SignupFacts; 
           <div className="px-4 py-1 [&>*:last-child]:!border-0" style={card}>
             {paid.map(e => (
               <div key={e.id} className="flex items-center gap-2.5 py-2.5 text-[14px]" style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="entry-row">
-                <span className="flex-1 truncate">{e.name}</span><Tag tone="green">PAID{e.amount ? ` ${e.amount}` : ''}</Tag>
+                <span className="flex-1 truncate">{e.name}</span><Tag tone="green">Paid{e.amount ? ` ${e.amount}` : ''}</Tag>
                 {t && view.status === 'draft' && (sure === e.id
                   ? <button type="button" onClick={() => run('rm' + e.id, { action: 'remove', entryId: e.id }, d => toast.success(d.refunded ? 'Removed and refunded' : 'Removed'))} disabled={!!busy} className="text-[12px] font-extrabold" style={{ color: '#e5484d' }} data-testid="entry-remove-confirm">Remove{e.amount ? ' + refund' : ''}?</button>
                   : <button type="button" onClick={() => setSure(e.id)} className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }} data-testid="entry-remove">Remove</button>)}
@@ -134,7 +134,7 @@ export default function SignupPanel({ t, view, me, initial }: { t: SignupFacts; 
             ))}
             {waiting.map(e => (
               <div key={e.id} className="flex items-center gap-2.5 py-2.5 text-[14px]" style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="entry-row">
-                <span className="flex-1 truncate">{e.name}</span><Tag tone={e.status === 'offered' ? 'blue' : 'grey'}>{e.status === 'offered' ? 'SPOT HELD' : e.status === 'paying' ? 'PAYING' : 'WAITING'}</Tag>
+                <span className="flex-1 truncate">{e.name}</span><Tag tone={e.status === 'offered' ? 'blue' : 'grey'}>{e.status === 'offered' ? 'Spot held' : e.status === 'paying' ? 'Paying' : 'Waiting'}</Tag>
                 <button type="button" onClick={() => run('rm' + e.id, { action: 'remove', entryId: e.id })} disabled={!!busy} className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>Remove</button>
               </div>
             ))}
@@ -206,14 +206,14 @@ export default function SignupPanel({ t, view, me, initial }: { t: SignupFacts; 
       <section className="flex flex-col gap-3" data-testid="signup-waiting">
         {mine.status === 'offered' ? (
           <div className="p-4" style={{ ...card, border: '1.5px solid var(--lime)' }} data-testid="signup-offer">
-            <div className={kicker} style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>A spot opened</div>
+            <div className={kicker} style={{ color: 'var(--text-muted)' }}>A spot opened</div>
             <div className="text-[18px] font-black mt-0.5" style={{ color: 'var(--text-primary)' }}>Your spot is held until {fmtClock(until)}</div>
             <div className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{view.price ? `Pay ${view.price} to take it, or it goes to the next person.` : 'Take it, or it goes to the next person.'}</div>
             <button type="button" onClick={() => run('take', { action: 'take' }, () => toast.success("You're in!"))} disabled={!!busy} className="w-full rounded-full py-3 mt-3 font-extrabold text-[15px]" style={{ background: 'var(--lime)', color: '#0b1220' }} data-testid="signup-take">{busy === 'take' ? 'Opening…' : `Take my spot${view.price ? ` · ${view.price}` : ''}`}</button>
           </div>
         ) : (
           <div className="p-5 text-center" style={card}>
-            <Tag tone="blue">FULL{s.maxPlayers ? ` · ${view.taken} OF ${s.maxPlayers}` : ''}</Tag>
+            <Tag tone="blue">Full{s.maxPlayers ? ` · ${view.taken} OF ${s.maxPlayers}` : ''}</Tag>
             <div className="text-[44px] font-black leading-none mt-3" style={{ color: 'var(--text-primary)' }} data-testid="signup-position">#{mine.position}</div>
             <div className="text-[17px] font-black" style={{ color: 'var(--text-primary)' }}>on the waiting list</div>
             <div className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>Nothing to pay now. If a spot opens we&apos;ll message you and hold it for 2 hours.</div>

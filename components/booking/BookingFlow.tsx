@@ -1277,13 +1277,13 @@ export default function BookingFlow({
             const whereLine = (base: string) => yours ? `Near you · ${base}` : far != null ? `${far.toLocaleString('en-NZ')} km away · ${base}` : base
             if (!countryFilteredRegions.includes(r)) {
               const soon = SOON_VENUES.filter(v => v.region === r).length
-              return <BookRow key={r} testid={`city-${r}`} label={soon === 1 ? 'CLUB' : 'CLUBS'} value={soon} eyebrow={country && country !== area.country ? country : undefined} title={r} sub={whereLine('Coming soon')} muted you={yours} chip={yours ? { text: 'YOUR CITY', kind: 'lime' } : undefined}
+              return <BookRow key={r} testid={`city-${r}`} label={soon === 1 ? 'Club' : 'Clubs'} value={soon} eyebrow={country && country !== area.country ? country : undefined} title={r} sub={whereLine('Coming soon')} muted you={yours} chip={yours ? { text: 'YOUR CITY', kind: 'lime' } : undefined}
                 onClick={() => { setRegion(r); setVenue(null); setDate(null); setDuration(null); setTime(null); setStep('venue'); playSelectionSound() }} />
             }
             const venues = LIVE_VENUES.filter(v => v.region === r)
             const totalCourts = courts.filter(ct => venues.some(v => v.slug === (ct as any).venue_slug)).length
             return (
-              <BookRow key={r} testid={`city-${r}`} label={venues.length === 1 ? 'VENUE' : 'VENUES'} value={venues.length} eyebrow={country && country !== area.country ? country : undefined} title={r}
+              <BookRow key={r} testid={`city-${r}`} label={venues.length === 1 ? 'Venue' : 'Venues'} value={venues.length} eyebrow={country && country !== area.country ? country : undefined} title={r}
                 sub={whereLine(totalCourts > 0 ? `${totalCourts} ${totalCourts === 1 ? 'court' : 'courts'}` : 'Courts coming soon')} muted={totalCourts === 0} you={yours} chip={yours ? { text: 'YOUR CITY', kind: 'lime' } : undefined}
                 onClick={() => { setRegion(r); setVenue(null); setDate(null); setDuration(null); setTime(null); setStep('venue'); playSelectionSound() }} />
             )
@@ -1304,7 +1304,7 @@ export default function BookingFlow({
             const switchedOff = courtsHere > 0 && !isOpenForBooking(venueSettings, v.slug)
             const realCourtCount = switchedOff ? 0 : courtsHere
             return (
-              <BookRow key={v.slug} testid={`venue-${v.slug}`} label={realCourtCount === 1 ? 'COURT' : 'COURTS'} value={realCourtCount > 0 ? realCourtCount : '–'} muted={realCourtCount === 0} dim={realCourtCount === 0}
+              <BookRow key={v.slug} testid={`venue-${v.slug}`} label={realCourtCount === 1 ? 'Court' : 'Courts'} value={realCourtCount > 0 ? realCourtCount : '–'} muted={realCourtCount === 0} dim={realCourtCount === 0}
                 eyebrow={v.region} title={v.name} sub={switchedOff ? CLOSED_SHORT : realCourtCount === 0 ? 'Courts coming soon' : v.address.split(',').slice(0, 2).join(',')}
                 chip={v.slug === homeSlug ? { text: 'Your club', kind: 'lime' } : undefined}
                 onClick={() => {

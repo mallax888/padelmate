@@ -26,12 +26,12 @@ export default function ComingSoonClubs({ clubs, waits }: { clubs: SoonClub[]; w
   if (!clubs.length) return null
   return (
     <div className="mt-5" data-testid="coming-soon">
-      <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Coming soon to PadelTech</div>
+      <div className="text-[13px] font-extrabold mb-2.5 ml-0.5" style={{ color: 'var(--label-blue)' }}>Coming soon to PadelTech</div>
       <div className="rounded-[20px] overflow-hidden" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
         {clubs.map((c, i) => (
           <div key={c.slug} className="flex items-center gap-3.5 px-4 py-3.5" style={i ? { borderTop: '1px solid var(--border)' } : undefined} data-testid={`soon-club-${c.slug}`}>
             <span aria-hidden className="shrink-0 inline-flex flex-col items-center justify-center rounded-[14px] font-black" style={{ width: 46, height: 46, background: 'var(--bg-raised)', color: 'var(--text-subtle)' }}>
-              <span className="text-[8px]" style={{ letterSpacing: '0.1em' }}>SOON</span><span className="leading-none">·</span>
+              <span className="text-[8px]">Soon</span><span className="leading-none">·</span>
             </span>
             <div className="flex-1 min-w-0">
               <div className="text-[15px] font-black leading-tight" style={{ color: 'var(--text-muted)' }}>{c.name}</div>

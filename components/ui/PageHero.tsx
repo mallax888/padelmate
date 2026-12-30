@@ -29,7 +29,7 @@ export default function PageHero({ kicker, title, end = '.', lead, children, asi
       <div>
       {(kicker || corner) && (
         <div className="flex items-center justify-between gap-3">
-          <div className="text-[11px] font-black uppercase" style={{ letterSpacing: '0.16em', color: '#cfe0ff' }} data-testid="page-hero-kicker">{kicker}</div>
+          <div className="text-[12.5px] font-black" style={{ color: '#cfe0ff' }} data-testid="page-hero-kicker">{kicker}</div>
           {corner && <div className="md:hidden text-[12.5px] font-extrabold whitespace-nowrap">{corner}</div>}
         </div>
       )}
