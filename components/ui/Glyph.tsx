@@ -10,6 +10,7 @@ const DRAWN = {
   repeat: <><path d="M17 2l3 3-3 3" /><path d="M4 11V9a4 4 0 0 1 4-4h12" /><path d="M7 22l-3-3 3-3" /><path d="M20 13v2a4 4 0 0 1-4 4H4" /></>,
   trend: <><path d="M3 17l6-6 4 4 8-9" /><path d="M15 6h6v6" /></>,
   crown: <><path d="M4 18h16M4.5 15L3 6.5l5 3.5 4-6 4 6 5-3.5L19.5 15z" /></>,
+  person: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></>,
   people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" /></>,
   grid: <><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M3 10h18M9 4v17" /></>,
   compass: <><circle cx="12" cy="12" r="9.5" /><path d="M16 8l-2 6-6 2 2-6 6-2z" /></>,
