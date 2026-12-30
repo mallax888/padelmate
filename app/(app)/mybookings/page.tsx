@@ -19,7 +19,7 @@ import { syncClubs } from '@/lib/clubs-sync'
 import { hireViews } from '@/lib/hire-server'
 
 export const metadata = { title: 'My bookings' }
-export default async function MyBookingsPage({ searchParams }: { searchParams?: { open?: string } }) {
+export default async function MyBookingsPage({ searchParams }: { searchParams?: { open?: string; payment?: string } }) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/mybookings')
@@ -120,7 +120,8 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
 
   return (
     <div>
-      <BigTitle action={<Link href="/book" data-testid="new-booking" className={TitleButton} style={titleButtonStyle}>Book<span className="hidden sm:inline">&nbsp;a court</span></Link>}>My bookings</BigTitle>
+      {/* No Book button while "You're booked!" is showing: straight after paying it reads as if the booking didn't work. */}
+      <BigTitle action={searchParams?.payment === 'success' ? undefined : <Link href="/book" data-testid="new-booking" className={TitleButton} style={titleButtonStyle}>Book<span className="hidden sm:inline">&nbsp;a court</span></Link>}>My bookings</BigTitle>
       <MyBookingsList walletOn={walletOn} walletCents={walletCents} openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
     </div>
   )
