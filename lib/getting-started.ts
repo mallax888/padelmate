@@ -14,7 +14,7 @@ export function ownerSteps(slug: string, f: StartFacts): StartStep[] {
   return [
     { key: 'login', title: 'Log in', text: "You're in.", done: true },
     { key: 'setup', title: 'Check courts, prices and hours', text: 'Peak and off-peak prices, opening times and cancellation rules. Saving your opening hours ticks this off.', done: f.hoursSet, action: { label: 'Open Club settings', href: `/admin/setup?${q}` } },
-    { key: 'team', title: 'Invite your managers', text: 'They get their own log in. They run the club and see its takings, never your profit.', done: f.team, action: { label: 'Invite your team', href: '/admin/team' } },
+    { key: 'team', title: 'Invite your managers', text: 'They get their own log in. They run the club and see its takings, never your profit.', done: f.team, action: { label: 'Invite your team', href: '/admin/team?add=1' } },
     { key: 'desk', title: 'Put your booking code on the desk', text: 'Print the desk guide. It has your QR code, so walk-ins can scan and book on their phone.', done: f.deskSheet, action: printAction(slug) },
     { key: 'first', title: 'Your first booking', text: 'Book from your own player account, or share your link. This ticks itself when the first booking comes in.', done: f.firstBooking, action: { label: 'See what players see', href: clubPath(slug), newTab: true } },
   ]

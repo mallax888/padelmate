@@ -4,6 +4,8 @@ import type { CSSProperties } from 'react'
 
 const DOT = { fill: 'currentColor', stroke: 'none' } as const
 const DRAWN = {
+  mail: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7.5l8 5.5 8-5.5" /></>,
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>,
   trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0V4z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></>,
   medal: <><path d="M8.5 3l3.5 6 3.5-6" /><circle cx="12" cy="15" r="6" /><path d="M12 12.4v5.2M10.6 13.4l1.4-1" /></>,
   ladder: <><path d="M8 3v18M16 3v18M8 7.5h8M8 12h8M8 16.5h8" /></>,
