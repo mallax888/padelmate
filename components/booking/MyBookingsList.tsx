@@ -1087,15 +1087,15 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   // line each until you ask for more.
   if (collapsible && !expanded) {
     const unpaidCount = splits.filter(s => s.status !== 'paid').length
-    const needsPay = !b.stripe_payment_id && !!b.pay_by
+    const needsPay = !b.stripe_payment_id && b.payment_method !== 'gift' && !!b.pay_by
     const unfinished = !past && paymentUnfinished(b)
     const bareCourt = String(b.courts?.name ?? '').replace(/^court\s*/i, '').trim()
     const namedCourt = !(bareCourt.length > 0 && bareCourt.length <= 3)
-    // One chip says the thing worth knowing: friends still owe you, a week is waiting to be paid, or it is paid. That it's
+    // One chip says the thing worth knowing: you still have to pay, friends still owe you, or it is paid. That it's
     // weekly is a quiet line of its own under it, so it never hides whether the game is paid.
     const chip = unfinished ? { text: 'Not paid yet', kind: 'owe' }
-      : unpaidCount > 0 ? { text: `${unpaidCount} to pay`, kind: 'owe' }
       : needsPay ? { text: splits.length > 0 ? 'Pay share' : fmtDueShort(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
+      : unpaidCount > 0 ? { text: `${unpaidCount} to pay`, kind: 'owe' }
       : b.stripe_payment_id || b.payment_method === 'gift' ? { text: 'Paid', kind: 'paid' } : null
     // Today's game is lit white (the same today as the Board), and says so.
     const isToday = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug((b.courts as any)?.venue_slug) }).format(new Date()) === b.date
