@@ -248,15 +248,15 @@ export default function NewTournamentForm({
             </div>
             <div>
               <div className="text-[12.5px] font-extrabold mb-2" style={{ color: 'var(--text-muted)' }}>Start time</div>
-              <div className="flex flex-wrap gap-1.5" data-testid="start-pills">
+              <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5" data-testid="start-pills">
                 {START_TIMES.map(t => <Chip key={t} on={signup.startTime === t} onClick={() => setSignup(s => ({ ...s, startTime: t }))} data-testid={`start-${t}`}>{clock(t)}</Chip>)}
               </div>
             </div>
             {venue && (
               <div>
                 <div className="text-[12.5px] font-extrabold mb-2" style={{ color: 'var(--text-muted)' }}>Courts</div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                  {theirCourts.length === 0 && <Link href="/admin/setup" className="col-span-full text-[13.5px] font-bold" style={{ color: 'var(--label-blue)' }}>Add this club’s courts first ›</Link>}
+                <div className={`grid ${theirCourts.length === 4 ? 'grid-cols-2' : 'grid-cols-3'} sm:grid-cols-4 gap-2`}>
+                  {theirCourts.length === 0 && <Link href={`/admin/courts?venue=${encodeURIComponent(venueSlug)}`} className="col-span-full text-[13.5px] font-bold" style={{ color: 'var(--label-blue)' }}>Add this club’s courts first ›</Link>}
                   {theirCourts.map((c, i) => {
                     const on = courts.includes(c.id)
                     return (
@@ -386,7 +386,7 @@ export default function NewTournamentForm({
                 <span className="block text-[11px] mt-1.5" style={{ color: 'var(--text-subtle)' }}>One phone per court keeps the score{scoring !== 'tap' ? ', by voice or by tapping' : ' with big tap buttons'}. A match ends when {pointsToWin} points have been played, and the next round is drawn once every court has finished.</span>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2 gap-3">
                 {field('Match length', (
                   <select className="input text-sm" value={matchMinutes} onChange={e => setMatchMinutes(Number(e.target.value))}>
                     {[20, 30, 45, 60].map(v => <option key={v} value={v}>{v} min</option>)}

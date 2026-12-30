@@ -3,6 +3,8 @@
 // themselves live in lib/waitlist-rules.ts. Everything here is best effort: a
 // waitlist problem must never get in the way of the cancellation, release or
 // reschedule that triggered it.
+import { withLink } from './notify-links'
+import { dayLink } from './home-rules'
 import { fmtClock } from '@/lib/clock'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { VENUES, getVenue } from '@/lib/venues'
@@ -63,10 +65,11 @@ export async function notifyWaitlistForSlot(admin: SupabaseClient<any>, slot: Fr
       told++
 
       const message = `A court just opened at ${venue.name} on ${formatDate(w.date)}, ${fmtClock(w.start_time)}. Tap to book it before someone else does.`
-      const { error: nError } = await db.from('notifications').insert({ user_id: w.user_id, type: 'waitlist_open', message })
+      const url = dayLink(w.venue_slug, w.date, w.duration_minutes)
+      const { error: nError } = await db.from('notifications').insert({ user_id: w.user_id, type: withLink('waitlist_open', url), message })
       if (nError) console.error('Could not create waitlist notification', w.user_id, nError)
       try {
-        await sendPushToUser(admin as any, w.user_id, { title: 'A court just opened up', body: message, url: '/book?wl=1' })
+        await sendPushToUser(admin as any, w.user_id, { title: 'A court just opened up', body: message, url })
       } catch (err) {
         console.error('Could not push waitlist notification', w.user_id, err)
       }

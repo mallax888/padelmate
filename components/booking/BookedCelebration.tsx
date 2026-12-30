@@ -49,7 +49,7 @@ export default function BookedCelebration({ firstName, ticket, onDone, shareText
         </div>
       )}
       {(shareText || calendar) && (
-        <div className="pc-ticket grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 w-full" data-testid="booked-next">
+        <div className="pc-ticket grid grid-cols-1 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2 gap-2.5 mt-4 w-full" data-testid="booked-next">
           {shareText && (
             <a href={`https://wa.me/?text=${encodeURIComponent(shareText(origin))}`} target="_blank" rel="noopener noreferrer" data-testid="booked-share"
               className="btn-main btn-main-lime inline-flex items-center justify-center gap-2" style={{ minHeight: 48 }}>

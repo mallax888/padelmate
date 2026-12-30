@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient() as any
   const { data: split } = await admin.from('booking_splits')
-    .select('id, user_id, invited_by, amount_nzd, status, bookings(date, start_time, end_time, status, courts(name, venue_slug))')
+    .select('id, booking_id, user_id, invited_by, amount_nzd, status, bookings(date, start_time, end_time, status, courts(name, venue_slug))')
     .eq('id', b.id).maybeSingle()
   if (!split) return NextResponse.json({ error: 'We could not find that share.' }, { status: 404 })
   const venueSlug: string | undefined = split.bookings?.courts?.venue_slug
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   const date = formatDate(split.bookings.date)
   const time = fmtClock(String(split.bookings.start_time))
   const amount = formatPrice(Number(split.amount_nzd) || 0, currencyForVenueSlug(venueSlug))
-  const url = `${getAppUrl(request)}/mybookings`
+  const url = `${getAppUrl(request)}/mybookings?open=${split.booking_id}`
 
   const { data: people } = await admin.from('profiles').select('id, full_name, nickname').in('id', [split.user_id, split.invited_by].filter(Boolean))
   const first = (id: string | null) => { const p = (people ?? []).find((x: any) => x.id === id); return p?.nickname ?? p?.full_name?.split(' ')[0] ?? 'A player' }

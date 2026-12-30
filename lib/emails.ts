@@ -13,6 +13,7 @@ export async function sendBookingConfirmationEmail({
   whole,
   note,
   appUrl,
+  bookingId,
   specials = [],
   venueLabel: _venueLabel = 'PadelTech',
   venueName,
@@ -31,6 +32,8 @@ export async function sendBookingConfirmationEmail({
   /** Where it came from, e.g. "From your Padel Wallet". */
   note?: string
   appUrl: string
+  /** So "See your booking" opens that booking, not the whole list. */
+  bookingId?: string
   specials?: Special[]
   venueLabel?: string
   venueName?: string
@@ -63,7 +66,7 @@ export async function sendBookingConfirmationEmail({
       },
       extraHtml: specialsHtml,
       ctaText: 'See your booking',
-      ctaUrl: `${appUrl}/mybookings`,
+      ctaUrl: `${appUrl}/mybookings${bookingId ? `?open=${bookingId}` : ''}`,
       note: cancelLine.replace(/[<>&]/g, ''),
       footer: '',
     }),

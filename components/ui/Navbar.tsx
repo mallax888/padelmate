@@ -450,7 +450,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             )}
             <ThemeToggle />
             {profile && <PushNotificationToggle />}
-            {profile && <NotificationBell userId={profile.id} />}
+            {profile && <NotificationBell userId={profile.id} role={(profile as any).role} />}
             {profile && (canSwitch ? (
               // Someone with more than one mode: their initials open a small menu with the Player / Manager / Owner switch.
               <span className="relative">
@@ -532,7 +532,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
               <Logo height={48} />
             </Link>
             <span className="sidebar-icon-btn" data-testid="sidebar-theme"><ThemeToggle /></span>
-            {profile && <span className="sidebar-icon-btn" data-testid="sidebar-bell"><NotificationBell userId={profile.id} panelPosition="flyout" /></span>}
+            {profile && <span className="sidebar-icon-btn" data-testid="sidebar-bell"><NotificationBell userId={profile.id} role={(profile as any).role} panelPosition="flyout" /></span>}
           </div>
 
           {admin ? (

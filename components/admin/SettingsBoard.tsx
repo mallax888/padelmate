@@ -51,7 +51,8 @@ export function SettingsTiles({ groups, open, onOpen }: { groups: TileGroup[]; o
       {groups.filter(g => g.tiles.length > 0).map(g => (
         <section key={g.title}>
           <h2 className="text-[16px] font-black mb-2 px-1" style={{ color: 'var(--text-primary)' }}>{g.title}</h2>
-          <div className="grid sm:gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 rounded-[18px] sm:rounded-none overflow-hidden sm:overflow-visible border sm:border-0 border-[var(--border)] bg-[var(--bg-surface)] sm:bg-transparent">
+          <div className={`grid sm:gap-3 grid-cols-1 sm:grid-cols-2 ${g.tiles.length === 4 ? "" : "lg:grid-cols-3"} rounded-[18px] sm:rounded-none overflow-hidden sm:overflow-visible border sm:border-0 border-[var(--border)] bg-[var(--bg-surface)] sm:bg-transparent`}>
+            {/* Four settings sit two by two, so none is left on a line of its own. */}
             {g.tiles.map((t, i) => <Tile key={t.key} t={t} active={open === t.key} first={i === 0} onOpen={onOpen} />)}
           </div>
         </section>

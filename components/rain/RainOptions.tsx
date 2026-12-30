@@ -122,7 +122,7 @@ export default function RainOptions(p: Props) {
               )}
             </Option>
           ) : (
-            <Option testid="rain-cancel" icon="undo" title="Cancel" sub="The club's usual cancellation rules apply" onClick={() => router.push('/mybookings')} />
+            <Option testid="rain-cancel" icon="undo" title="Cancel" sub="The club's usual cancellation rules apply" onClick={() => router.push(`/mybookings?open=${b.id}`)} />
           )}
           {p.choice !== 'keep' && <Option testid="rain-keep" dashed icon="umbrella" title="Keep my booking" sub="We'll check again 3 hours before" disabled={!!busy} onClick={() => void act('keep')} />}
         </section>

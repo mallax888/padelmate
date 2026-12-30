@@ -123,9 +123,10 @@ export default async function BookPage({ searchParams }: { searchParams?: { [key
   const uTime = one(searchParams?.ut), uCourt = one(searchParams?.uc)
   const usualPrefill = uSlug && VENUES.some(v => v.slug === uSlug) && uDate && /^\d{4}-\d{2}-\d{2}$/.test(uDate) && [30, 60, 90, 120].includes(uMin)
     ? { venueSlug: uSlug, date: uDate, durationMinutes: uMin, ...(uTime && /^\d{2}:\d{2}$/.test(uTime) ? { time: uTime, courtName: uCourt ? uCourt.slice(0, 60) : null } : {}) } : null
-  const waitPrefill = told
+  // A link that names the club and day (Book your usual, a day on Home, one waiting-list time) always wins.
+  const waitPrefill = usualPrefill ?? (told
     ? { venueSlug: told.venue_slug as string, date: told.date as string, durationMinutes: told.duration_minutes as number }
-    : usualPrefill
+    : null)
 
   // Tapping an offer notification opens on the one at their home club, else the newest.
   const mine = offers.filter(o => o.venue_slug === (profile as any)?.home_venue_slug)

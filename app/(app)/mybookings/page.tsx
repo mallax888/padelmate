@@ -9,7 +9,6 @@ import { walletReady } from '@/lib/wallet-server'
 import { giftBalanceAt } from '@/lib/gift-cards-server'
 import { loadRules } from '@/lib/cancellation-server'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { stripeDashboardBase } from '@/lib/stripe'
 import { loadVenueSettings } from '@/lib/venue-settings'
 import { venueInstant, timezoneForVenueSlug } from '@/lib/timezone'
 import { localDateStr } from '@/lib/utils'
@@ -125,7 +124,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
     <div>
       {/* No Book button up here: Book is already in the bar at the bottom of a phone and the menu on a computer. */}
       <BigTitle>My bookings</BigTitle>
-      <MyBookingsList keepOffAt={keepOffAt} walletOn={walletOn} walletCents={walletCents} openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
+      <MyBookingsList keepOffAt={keepOffAt} walletOn={walletOn} walletCents={walletCents} openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
     </div>
   )
 }

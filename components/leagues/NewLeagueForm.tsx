@@ -89,7 +89,7 @@ export default function NewLeagueForm({ clubs, courts, defaultClub, today }: { c
 
       <div>
         <span className={LABEL} style={KEY}>Time</span>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           {WINDOWS.map(([a, b]) => <Chip key={a} on={!showTimes && startTime === a && endTime === b} onClick={() => { setStart(a); setEnd(b); setCustom(false) }} testId={`league-window-${a}`}>{pretty(a).replace(/ (am|pm)$/, '')}–{pretty(b)}</Chip>)}
           <Chip on={showTimes} onClick={() => setCustom(true)} testId="league-window-custom">Custom</Chip>
         </div>
@@ -110,7 +110,7 @@ export default function NewLeagueForm({ clubs, courts, defaultClub, today }: { c
 
       <div>
         <span className={LABEL} style={KEY}>Courts</span>
-        <div className="flex flex-wrap gap-2">{clubCourts.map(c => <Chip key={c.id} on={picked.includes(c.id)} onClick={() => setPicked(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])} testId="league-court">{c.name}</Chip>)}</div>
+        <div className={`grid gap-2 sm:flex sm:flex-wrap ${clubCourts.length % 3 === 1 && clubCourts.length > 1 ? 'grid-cols-2' : 'grid-cols-3'}`}>{clubCourts.map(c => <Chip key={c.id} on={picked.includes(c.id)} onClick={() => setPicked(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])} testId="league-court">{c.name}</Chip>)}</div>
       </div>
 
       <div>

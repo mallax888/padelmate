@@ -84,7 +84,7 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
       <ClubPicker choices={clubs} current={club} onPick={setClub} className="mb-0" testId="gift-club" />
 
       <SheetLabel>How much</SheetLabel>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-5 gap-1.5 [&>button]:!px-0 [&>button]:justify-center">
         {GIFT_AMOUNTS.map(a => <Choice lime key={a} on={preset === a} onClick={() => setPreset(a)} testId={`gift-amount-${a}`}>{formatPrice(a, currency).replace(/\.00$/, '')}</Choice>)}
         <Choice lime on={preset === 'other'} onClick={() => setPreset('other')} testId="gift-amount-other">Other</Choice>
       </div>

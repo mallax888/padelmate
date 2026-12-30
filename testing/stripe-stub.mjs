@@ -42,6 +42,8 @@ http.createServer(async (req, res) => {
     refunds.push(r); res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(r))
   }
   if (req.method === 'GET' && url.pathname === '/test/refunds') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(refunds)) }
+  // One payment with a receipt page (right-place.mjs).
+  if (req.method === 'GET' && url.pathname === '/v1/payment_intents/pi_receipt_test') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ id: 'pi_receipt_test', object: 'payment_intent', latest_charge: { id: 'ch_1', object: 'charge', receipt_url: 'https://pay.stripe.com/receipts/test' } })) }
   if (req.method === 'GET' && url.pathname.startsWith('/v1/checkout/sessions/')) { const s = sessions.get(url.pathname.split('/').pop()); res.writeHead(s ? 200 : 404, { 'content-type': 'application/json' }); return res.end(JSON.stringify(s ?? { error: { message: 'No such session' } })) }
   res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: { message: `Test stand-in has no ${req.method} ${url.pathname}` } }))
 }).listen(PORT, () => console.log('stripe stand-in on', PORT))
