@@ -75,6 +75,9 @@ const ICONS: Record<string, JSX.Element> = {
   '/admin/suggestions': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
   ),
+  '/admin/guide': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4M12 17.2h.01"/></svg>
+  ),
   '/admin/starter': (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-3-5-4-5-1.5S10 8 12 8zM12 8c1.5-3 5-4 5-1.5S14 8 12 8z"/></svg>
   ),
@@ -164,6 +167,8 @@ const MANAGER_SETUP_ITEM: ClubItem = { href: '/admin/setup', label: 'Courts & pr
 const MANAGER_TEAM_ITEM: ClubItem = { href: '/admin/team', label: 'Team', tab: null }
 // The club's starter pack (poster, launch message, first week): owners and managers both.
 const STARTER_ITEM: ClubItem = { href: '/admin/starter', label: 'Starter pack', tab: null }
+// Short answers for running a club (lib/guide.ts): managers and investors.
+const GUIDE_ITEM: ClubItem = { href: '/admin/guide', label: 'How do I…?', tab: null }
 // Ideas: managers see the five starter ideas and can suggest one to the owner (owners have Ideas in their tabs).
 const MANAGER_IDEAS_ITEM: ClubItem = { href: '/admin/suggestions', label: 'Ideas', tab: null }
 // A manager gets Money in Players' place (Players moves under More), unless an investor turned the money off for them.
@@ -180,6 +185,7 @@ const OWNER_MORE_ITEMS: ClubItem[] = [
   { href: '/admin/numbers',        label: 'Numbers',   tab: null },
   STARTER_ITEM,
   { href: '/admin?tab=xero',       label: 'Xero',      tab: 'xero' },
+  GUIDE_ITEM,
 ]
 const MANAGER_CLUB_ITEMS = NAV_ITEMS.filter(i => ['/players', '/tournaments', '/leagues', '/ladders'].includes(i.href))
 
@@ -193,7 +199,7 @@ function SidebarLink({ href, label, active, onClick }: { href: string; label: st
   return (
     // The page you are on is a white pill (dark words); every page has its icon in a soft rounded tile.
     <Link href={href} aria-current={active ? 'page' : undefined} onClick={onClick}
-      className="flex items-center gap-2.5 px-1.5 py-1 rounded-[14px] text-[13.5px] transition-colors relative"
+      className="sidebar-link flex items-center gap-2.5 px-1.5 py-1 rounded-[14px] text-[13.5px] transition-colors relative"
       style={{
         background: active ? 'var(--today-block-bg)' : 'transparent',
         color: active ? 'var(--today-block-fg)' : 'var(--text-primary)',
@@ -253,8 +259,8 @@ function ProfileCard({ initials, name, who, onSignOut }: { initials: string; nam
 const MORE_ABOUT: Record<string, string> = {
   '/tournaments': 'Enter or start one', '/leagues': 'Weekly fixtures', '/ladders': 'Climb the ranks', '/record-match': 'Add your score',
   '/players': 'See who plays', '/lessons': 'Book a coach', '/membership': 'Plans and perks', '/gift': 'Give a game', '/wallet': 'Credit to play with',
-  '/admin/setup': 'Hours and rates', '/admin/team': 'Who can do what', '/admin/starter': 'Poster and more', '/admin/suggestions': 'Fill your courts',
-  '/admin/numbers': 'How the club is doing', '/admin?tab=xero': 'Your accounts', '/platform': 'Clubs and what they pay', '/platform/numbers': 'How PadelTech is doing', '/platform/launch': 'What is left to do', '/platform/ball-boy': 'What clubs have asked',
+  '/admin/setup': 'Hours and rates', '/admin/team': 'Who can do what', '/admin/starter': 'Poster and more', '/admin/suggestions': 'Fill your courts', '/admin/guide': 'Short answers',
+  '/admin/numbers': 'How it’s going', '/admin?tab=xero': 'Your accounts', '/platform': 'Clubs and what they pay', '/platform/numbers': 'How PadelTech is doing', '/platform/launch': 'What is left to do', '/platform/ball-boy': 'What clubs have asked',
 }
 const MORE_PLAY = new Set(['/tournaments', '/leagues', '/ladders', '/record-match'])
 const MORE_COMPETE = ['/tournaments', '/leagues', '/ladders', '/record-match'], MORE_CLUB = ['/players', '/wallet', '/lessons', '/membership', '/gift']
@@ -407,7 +413,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   const pick = (hrefs: string[]): MoreItem[] => hrefs.map(h => NAV_ITEMS.find(i => i.href === h)!)
   const moreSections = (admin ? [{ label: 'PadelTech admin', items: adminItems as MoreItem[] }]
     : isOwner ? [{ label: 'Your club', items: OWNER_MORE_ITEMS as MoreItem[] }]
-    : manager ? [{ label: 'Players and events', items: MANAGER_CLUB_ITEMS as MoreItem[] }, { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM] as MoreItem[] }]
+    : manager ? [{ label: 'Players and events', items: MANAGER_CLUB_ITEMS as MoreItem[] }, { label: 'Your club', items: [MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM, GUIDE_ITEM] as MoreItem[] }]
     : [{ label: 'Compete', items: pick(MORE_COMPETE) }, { label: 'Your club', items: pick(MORE_CLUB) }])
     .map(x => ({ ...x, items: x.items.filter(i => !inTabs.has(i.href)) })).filter(x => x.items.length > 0)
   const moreTiles = moreSections.some(x => x.items.length > 3)
@@ -568,6 +574,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
                     <SidebarLink href={MANAGER_TEAM_ITEM.href} label={MANAGER_TEAM_ITEM.label} active={pathname.startsWith(MANAGER_TEAM_ITEM.href)} />
                     <SidebarLink href={STARTER_ITEM.href} label={STARTER_ITEM.label} active={pathname.startsWith(STARTER_ITEM.href)} />
                     <SidebarLink href={MANAGER_IDEAS_ITEM.href} label={MANAGER_IDEAS_ITEM.label} active={pathname.startsWith(MANAGER_IDEAS_ITEM.href)} />
+                    <SidebarLink href={GUIDE_ITEM.href} label={GUIDE_ITEM.label} active={pathname.startsWith(GUIDE_ITEM.href)} />
                   </div>
                 </>
               )}

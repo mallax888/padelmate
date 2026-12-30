@@ -24,7 +24,7 @@ export function deskTips(slug: string): DeskTip[] {
   const q = `venue=${encodeURIComponent(slug)}`
   return [
     { key: 'today', title: 'Start on Today', text: 'Needs attention shows anything to sort out. Next up shows who is arriving.' },
-    { key: 'board', title: 'Use the Board', text: 'Every court, every hour. Drag a booking to move it. Block time to close a court.', action: { label: 'Open the Board', href: `/admin?tab=board&${q}` } },
+    { key: 'board', title: 'Use the Board', text: 'Every court, every hour. Drag a booking to move it. Block a court closes one for a while.', action: { label: 'Open the Board', href: `/admin?tab=board&${q}` } },
     { key: 'noshow', title: 'Nobody came?', text: "Tap the booking on the Board and press Didn't turn up." },
     { key: 'walkin', title: 'Walk-ins book on their phone', text: 'Point them to the QR code on the desk guide. They pick a time and pay in the app.', action: printAction(slug) },
     { key: 'colours', title: 'Read the colours', text: 'On the Board: blue is booked, green is an open game players can join, red is blocked, orange isn’t paid yet.' },
