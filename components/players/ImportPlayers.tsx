@@ -11,7 +11,7 @@ type Step = 'file' | 'check' | 'invite' | 'done'
 type Result = { added: number; linked: number; alreadyImported: number; duplicates: number; invalid: number }
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 const field = { background: 'var(--bg-base)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
-const label = { letterSpacing: '0.12em', color: 'var(--text-subtle)' } as const
+const label = { color: 'var(--text-muted)' } as const
 
 async function readFile(file: File): Promise<{ headers: string[]; rows: RawRow[] }> {
   if (file.size > MAX_FILE_BYTES) throw new Error('That file is over 5 MB. Try a smaller one.')
@@ -200,7 +200,7 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
           {cls.alreadyImported.length > 0 && <p className="text-[12.5px] mb-3" style={{ color: 'var(--text-muted)' }} data-testid="sum-already">{cls.alreadyImported.length} {cls.alreadyImported.length === 1 ? 'person is' : 'people are'} already imported and will be skipped.</p>}
 
           <div className="rounded-2xl overflow-hidden text-[13px]" style={{ border: '1px solid var(--border)' }}>
-            <div className="hidden sm:grid grid-cols-[1.3fr_1.7fr_0.8fr_1fr] gap-3 px-3.5 py-2 text-[11px] font-extrabold uppercase" style={{ ...label, background: 'var(--bg-raised)' }}><span>Name</span><span>Email</span><span>Last played</span><span>Status</span></div>
+            <div className="hidden sm:grid grid-cols-[1.3fr_1.7fr_0.8fr_1fr] gap-3 px-3.5 py-2 text-[13px] font-bold" style={{ ...label, background: 'var(--bg-raised)' }}><span>Name</span><span>Email</span><span>Last played</span><span>Status</span></div>
             {effective.slice(0, 6).map(r => { const st = status(r); return (
               <div key={r.line} data-testid="check-row" className="grid grid-cols-2 sm:grid-cols-[1.3fr_1.7fr_0.8fr_1fr] gap-x-3 gap-y-0.5 px-3.5 py-2.5" style={{ borderTop: '1px solid var(--border)' }}>
                 <span className="font-bold truncate" style={{ color: 'var(--text-primary)' }}>{r.name}</span><span className="truncate text-right sm:text-left" style={{ color: 'var(--text-muted)' }}>{r.email || '–'}</span>
@@ -233,14 +233,14 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
           <h2 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>Invite your players</h2>
           <p className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }} data-testid="invite-count">{inviteCount} {inviteCount === 1 ? 'person' : 'people'}{result?.linked ? ` · ${result.linked} already on PadelTech were linked` : ''}</p>
           {bar(2)}
-          <div className="text-[10.5px] font-extrabold uppercase mb-2" style={label}>What they&apos;ll get</div>
+          <div className="text-[13px] font-bold mb-2" style={label}>What they&apos;ll get</div>
           <div className="rounded-2xl p-5" style={{ background: '#fff', color: '#1a1f24' }} data-testid="invite-preview">
             <h3 className="text-[18px] font-extrabold mb-1.5" style={{ border: 0, padding: 0, color: '#1a1f24' }} data-testid="invite-heading">{copy.heading}</h3>
             <p className="text-[14px] leading-relaxed" data-testid="invite-intro-text">{copy.intro}</p>
             <span className="inline-block mt-3 rounded-full px-5 py-2.5 text-[14px] font-extrabold" style={{ background: '#2F70CC', color: '#fff' }}>{copy.cta}</span>
             <p className="text-[11.5px] mt-3" style={{ color: '#68717b' }}>{FOOTER_TEXT(club)} <u>Unsubscribe</u></p>
           </div>
-          <label className="block text-[10.5px] font-extrabold uppercase mt-4 mb-1.5" style={label} htmlFor="invite-intro">Add a line of your own (optional)</label>
+          <label className="block text-[13px] font-bold mt-4 mb-1.5" style={label} htmlFor="invite-intro">Add a line of your own (optional)</label>
           <textarea id="invite-intro" data-testid="invite-intro" value={intro} maxLength={INTRO_MAX} rows={2} onChange={e => setIntro(e.target.value)} placeholder={`e.g. Come and see our new courts, ${club.split(' ')[0]} is open daily.`} className="w-full rounded-[14px] px-3.5 py-3 text-[14px]" style={field} />
           <p className="text-[12px] mt-1.5" style={{ color: 'var(--text-muted)' }}>The button opens your booking link, so everyone who joins is tagged &quot;joined via link&quot;. Sent from PadelTech on behalf of {club}.</p>
           <label className="flex gap-3 items-start rounded-2xl px-4 py-3.5 mt-4 cursor-pointer" style={{ background: 'rgba(245,184,75,0.1)', border: '1px solid rgba(245,184,75,0.5)' }}>

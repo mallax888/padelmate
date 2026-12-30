@@ -74,6 +74,7 @@ const month = sql(`select to_char(date_trunc('month', current_date) - interval '
 const takings = Number(sql(`select coalesce(round(sum(price_nzd), 2), 0) from bookings b join courts c on c.id = b.court_id where c.venue_slug = '${CLUB}' and b.status in ('confirmed', 'completed') and to_char(b.date, 'YYYY-MM') = '${month}'`))
 const shown = (await p.textContent('[data-testid=report-takings]'))?.trim()
 ok('Report: last month\'s takings', shown === `$${takings.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, `${shown} vs ${takings}`)
+await p.click('[data-testid=report-months-change]'); await p.waitForSelector('[data-testid=report-months]')
 ok('Report: six months to pick from, last month picked', await p.locator('[data-testid=report-months] a').count() === 6 && await p.locator(`[data-testid=report-month-${month}][aria-current=true]`).count() === 1)
 const courtsN = Number(sql(`select count(*) from courts where venue_slug = '${CLUB}' and is_active`))
 ok('Report: a bar for every court, the quiet one picked out', await p.locator('[data-testid=report-court]').count() === courtsN && /earned \d+% less than the others/.test((await p.textContent('[data-testid=report-courts]')) ?? ''))

@@ -32,3 +32,6 @@ export function systemChecks(env: Record<string, string | undefined> = process.e
       : { name: 'Android app link', state: 'warn', detail: 'The Android app would show an address bar', fix: 'Add ANDROID_PACKAGE_NAME and ANDROID_SHA256_FINGERPRINTS (android/README.md).' },
   ]
 }
+
+// The checks the Launch checklist doesn't already have a step for, so nothing is listed twice.
+export const checksOutsideLaunch = (checks: Check[]): Check[] => checks.filter(c => ['iPhone app alerts', 'iPhone app link', 'Android app link'].includes(c.name))

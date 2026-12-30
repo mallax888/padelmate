@@ -22,7 +22,7 @@ try {
   const through = (await p.innerText('[data-testid=pn-paid]')).replace(/[$,]/g, '')
   ok('…and money through the app', Math.abs(Number(through) - paid) < 1, `${through} vs ${paid}`)
   ok('Shows what that means for a year', /\$[\d,]+ a year/.test(await p.innerText('[data-testid=pn-hero]')))
-  ok('Six numbers: clubs, coming soon, players, games, come back, average', (await p.locator('[data-testid^=pn-] .text-\\[24px\\]').count()) === 6)
+  ok('Six numbers: clubs, coming soon, players, games, come back, average', (await p.locator('[data-testid^=pn-][data-stat]').count()) === 6)
   const rows = await p.locator('[data-testid=pn-club-row]').allInnerTexts()
   ok('The test club is in the club table with its money', rows.some(r => /Takapuna/.test(r)), rows.slice(0, 3).join(' | '))
   ok('Six months in the chart', (await p.locator('[data-testid=pn-chart] [role=img] > div').count()) === 6)

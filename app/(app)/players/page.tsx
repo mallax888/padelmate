@@ -7,7 +7,7 @@ import { isManagerRole, seesMoney } from '@/lib/view-mode'
 import { currentMode } from '@/lib/view-mode-server'
 ﻿import { createServerClient } from '@/lib/supabase-server'
 import PlayersDirectory from '@/components/players/PlayersDirectory'
-import PageHero from '@/components/ui/PageHero'
+import PageTitle from '@/components/ui/PageTitle'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { VENUES, getVenue } from '@/lib/venues'
 import { currencyForRegion } from '@/lib/currency'
@@ -84,18 +84,14 @@ export default async function PlayersPage({ searchParams }: { searchParams?: { v
 
   return (
     <div>
-      {club || managing ? (
-        <PageHero kicker={club ? club.name : 'Your club'} title={['Players']}
-          lead={club ? `${club.list.length} ${club.list.length === 1 ? 'player' : 'players'} at ${club.name}` : 'Your club\u2019s players, with their stats and ranking'} />
-      ) : null}
+      {managing && !club ? <PageTitle sub="Your club’s players, with their stats and ranking">Players</PageTitle> : null}
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
 
         {/* Player cards */}
         {club ? (
           <div className="w-full lg:flex-1 min-w-0">
-            {club.choices.length > 1 && <ClubPicker choices={club.choices} current={club.slug} hrefPrefix="/players?venue=" />}
-            <ClubPlayers players={club.list} today={club.today} venueSlug={club.slug} club={club.name} currency={club.currency} showMoney={seesMoney(caller!.role, currentMode(caller!.role))} canMessage={caller!.role === 'admin'} contacts={club.contacts} contactInfo={club.contactInfo} canImport={caller!.role === 'admin'} emailReady={!!process.env.RESEND_API_KEY} plans={club.plans} initialSegment={searchParams?.seg} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} />
+            <ClubPlayers picker={club.choices.length > 1 ? <ClubPicker choices={club.choices} current={club.slug} hrefPrefix="/players?venue=" /> : undefined} players={club.list} today={club.today} venueSlug={club.slug} club={club.name} currency={club.currency} showMoney={seesMoney(caller!.role, currentMode(caller!.role))} canMessage={caller!.role === 'admin'} contacts={club.contacts} contactInfo={club.contactInfo} canImport={caller!.role === 'admin'} emailReady={!!process.env.RESEND_API_KEY} plans={club.plans} initialSegment={searchParams?.seg} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} />
           </div>
         ) : <PlayersDirectory players={players} meId={session?.user.id ?? null} />}
 

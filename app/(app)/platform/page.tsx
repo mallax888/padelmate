@@ -17,7 +17,9 @@ import { applyDueFeeChanges, loadFeeHistory } from '@/lib/fee-changes-server'
 import { canChangeFees } from '@/lib/fee-changes'
 import { venueClock } from '@/lib/today'
 import { syncClubs } from '@/lib/clubs-sync'
-import { launchChecklistOpen } from '@/lib/launch-checklist-server'
+import { loadLaunchChecklist } from '@/lib/launch-checklist-server'
+import { allItems, daysToGo, isDone, launchDate } from '@/lib/launch-checklist'
+import { FigureRow, LinkRow, Note, PageHead, Rows, Section, SURFACE, blueWords } from '@/components/ui/PageParts'
 
 export const metadata = { title: 'Clubs and fees' }
 export const dynamic = 'force-dynamic'
@@ -27,7 +29,7 @@ export default async function PlatformPage() {
   const caller = await loadTeamCaller()
   if (!caller) redirect('/club/login')
   if (!isPlatformAdmin(caller)) redirect('/')
-  const launchOpen = await launchChecklistOpen()
+  const checklist = await loadLaunchChecklist()
   await syncClubs({ force: true }) // the latest club list: approving checks whether a club is already on it
 
   const { data, error } = await (createAdminClient() as any).from('club_requests').select('*').order('created_at', { ascending: false }).limit(100)
@@ -68,32 +70,27 @@ export default async function PlatformPage() {
   }))
   void liveRows
 
+  const n = (st: string) => liveClubs.filter(c => c.state === st).length, waitingRequests = requests.filter(r => r.status === 'pending').length
+  const steps = allItems(checklist.sections), launchOpen = !steps.every(isDone), days = daysToGo(venueClock('auckland-takapuna', Date.now()).date, launchDate())
   return (
     <div className="w-full">
-      <h1 className="page-title">Clubs and fees</h1>
-      <p className="text-sm mt-1 mb-6" style={{ color: 'var(--text-muted)' }}>Live clubs can be booked. Coming soon clubs show to players with &ldquo;Tell me when it opens&rdquo;. Off clubs are hidden.</p>
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
-        <ClubsLive clubs={liveClubs} ready={!liveError} soonReady={!soonProbe.error} />
-        <div className="flex flex-col gap-4">
-          <Link href="/platform/numbers" data-testid="numbers-link" className="rounded-[20px] p-4 flex items-center justify-between gap-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-            <span><span className="block text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>For investors</span><span className="block text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>PadelTech numbers</span></span>
-            <span className="text-[13px] font-extrabold" style={{ color: 'var(--lime-text)' }}>Open ›</span>
-          </Link>
-          {launchOpen && <Link href="/platform/launch" data-testid="launch-link" className="rounded-[20px] p-4 flex items-center justify-between gap-3" style={{ background: 'linear-gradient(135deg,#1e3a8a,#2563eb)', color: '#fff', boxShadow: 'var(--shadow-float)' }}>
-            <span><span className="block text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'rgba(255,255,255,.75)' }}>Launch</span><span className="block text-[15px] font-extrabold">Launch checklist</span></span>
-            <span className="text-[13px] font-extrabold" style={{ color: 'var(--lime)' }}>Open ›</span>
+      <PageHead title="Clubs and fees" sub={`${n('live')} live · ${n('soon')} coming soon · ${n('off')} off`} />
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-5 items-start">
+        <div className="min-w-0 lg:order-2">
+          {launchOpen && <Link href="/platform/launch" data-testid="launch-link" className="mb-3 rounded-[18px] px-4 flex items-center justify-between gap-3 text-white" style={{ minHeight: 68, background: 'linear-gradient(150deg, #2f6fd6, #1c418f)', boxShadow: 'var(--shadow-float)' }}>
+            <span><span className="block text-[15.5px] font-black">Launch checklist</span><span className="block text-[13px] font-semibold mt-0.5" style={blueWords}>{steps.filter(isDone).length} of {steps.length} done{days > 0 ? ` · ${days} ${days === 1 ? 'day' : 'days'} to go` : ''}</span></span>
+            <span className="text-[14px] font-extrabold" style={{ color: '#d4f53c' }}>Open ›</span>
           </Link>}
-          <SystemCheck checks={systemChecks()} />
-          {error ? <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Club requests aren&apos;t switched on yet: the database change 033 has not been run.</p> : <ClubRequests requests={requests} venues={venues} />}
-          <div className="rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-            <div className="text-[11.5px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>When you switch a club off</div>
-            <p className="text-[13px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Players can&apos;t find or book it and its club link stops working. Bookings already made stay as they are, and its own team can still use the club dashboard.</p>
-            <div className="text-[11.5px] font-extrabold uppercase mt-4 mb-1.5" style={{ letterSpacing: '0.14em', color: 'var(--busy-amber)' }}>When a coming-soon club goes live</div>
-            <p className="text-[13px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>Everyone waiting gets an email and an app alert that it&apos;s open. The number waiting is a good one to show a club you&apos;re signing up.</p>
-          </div>
+          <Rows>
+            <LinkRow testId="numbers-link" href="/platform/numbers" title="PadelTech numbers" sub="For investors" />
+            {!error && waitingRequests === 0 && <FigureRow testId="none-waiting" label="Club sign-up requests" value={<span className="font-bold text-[13.5px]" style={{ color: 'var(--text-muted)', fontFamily: 'inherit', letterSpacing: 0 }}>None waiting</span>} />}
+          </Rows>
+          {error ? <Note>Club requests aren&apos;t switched on yet: the database change 033 has not been run.</Note> : requests.length > 0 && <div className="mt-5"><ClubRequests requests={requests} venues={venues} /></div>}
+          {!launchOpen && <Section title="System check" testId="system-check"><div className="rounded-[18px] px-4" style={SURFACE}><SystemCheck checks={systemChecks()} /></div></Section>}
         </div>
+        <ClubsLive clubs={liveClubs} ready={!liveError} soonReady={!soonProbe.error} />
       </div>
-      <div className="mt-8"><ClubFees clubs={fees} canChange={canChangeFees(caller.email)} historyReady={historyReady} myEmail={caller.email} namesSet={!!(process.env.PLATFORM_ADMIN_EMAILS ?? '').trim()} /></div>
+      <ClubFees clubs={fees} canChange={canChangeFees(caller.email)} historyReady={historyReady} myEmail={caller.email} namesSet={!!(process.env.PLATFORM_ADMIN_EMAILS ?? '').trim()} />
     </div>
   )
 }

@@ -24,7 +24,7 @@ for (const [name, path, pc, ph, x, y] of [
   ['Find me a game', '/find-a-game/me', a, as, '[data-testid=fmg-grid]', '[data-testid=fmg-clubs]'],
   ['Players', '/players', a, as, '[data-testid=player-row]:nth-child(1)', '[data-testid=player-row]:nth-child(2)'],
   ['Live leaderboard', `/tournaments/${t}/live`, a, as, '[data-testid=live-rows]', '[data-testid=live-courts]'],
-  ['Launch checklist', '/platform/launch', o, os, '[data-testid=launch-section]:nth-of-type(1)', '[data-testid=launch-section]:last-of-type'],
+  ['Launch checklist', '/platform/launch', o, os, '[data-testid=launch-section]:nth-of-type(1)', '[data-testid=system-check]'],
   ['Ball Boy, the club’s list', '/admin/ball-boy', d, ds],
 ]) {
   await visit(pc.page, path); await pc.page.waitForTimeout(700); const w = await measure(pc.page)

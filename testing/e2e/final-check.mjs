@@ -59,7 +59,7 @@ try {
   await visit(op, '/admin?tab=board')
   ok('Board opens on the owner\'s own club', /Takapuna/.test(await op.locator('[data-testid=club-picker]').first().textContent().catch(() => '') ?? ''))
   await visit(op, '/players')
-  ok('Players opens on the owner\'s own club', /players? at Pacific Padel Takapuna/.test(await op.locator('body').innerText()))
+  ok('Players opens on the owner\'s own club', /Takapuna/.test(await op.locator('[data-testid=club-picker]').first().textContent().catch(() => '') ?? ''))
   await visit(op, '/admin?tab=bookings')
   ok('Bookings opens on the owner\'s own club', /Takapuna/.test(await op.locator('[data-testid=club-picker]').first().textContent().catch(() => '') ?? ''))
   const btn = op.locator(`[data-booking-id="${clubs}"] [data-testid=booking-cancel]`)
