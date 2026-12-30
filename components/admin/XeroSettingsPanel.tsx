@@ -85,7 +85,7 @@ export default function XeroSettingsPanel() {
   }
 
   const disconnect = async () => {
-    if (!(await ask({ label: 'Xero', title: 'Disconnect Xero?', body: 'Payments stop syncing until you reconnect.', action: 'Disconnect', keep: 'Keep connected' }))) return
+    if (!(await ask({ title: 'Disconnect Xero?', body: 'Payments stop syncing until you reconnect.', action: 'Disconnect', keep: 'Keep connected' }))) return
     const res = await fetch('/api/xero/disconnect', { method: 'POST' })
     if (!res.ok) {
       toast.error('Could not disconnect Xero')

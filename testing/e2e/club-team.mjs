@@ -52,7 +52,7 @@ const i3 = await inv('a_b@ct-test.nz')
 ok('An email that only looks like someone else’s can be invited', i3.s === 200, JSON.stringify(i3)); psql(`${R} update profiles set email = '${cara.email ?? 'cara@test.nz'}' where id = '${cara.id}'`)
 
 // ── Closing a court
-const c1 = court('CT One'); book(c1, alice, day(0), '00:05', '01:05')
+const c1 = court('CT One'); book(c1, alice, day(0), '00:00', '00:05')
 const cl = await post(op, '/api/admin/courts/edit', { courtId: c1, isActive: false })
 ok('A game already played today doesn’t stop a court closing', cl.s === 200, JSON.stringify(cl))
 const nb = await post(op, '/api/admin/courts/edit', { courtId: c1, isActive: true }); book(c1, alice, day(3))
@@ -84,7 +84,7 @@ ok('A note about a South African price is in rand', /R\s?400/.test(last(owner, '
 ownerAt(CLUB); danAt('staff', CLUB, [CLUB])
 
 // ── Arrived, or didn’t turn up: never both
-const g3 = book(court('CT Three'), alice, day(0), '00:05', '01:05'); await post(dp, '/api/admin/check-in', { bookingId: g3, arrived: true })
+const g3 = book(court('CT Three'), alice, day(0), '00:00', '00:05'); await post(dp, '/api/admin/check-in', { bookingId: g3, arrived: true })
 const ns = await post(dp, '/api/admin/booking-no-show', { bookingId: g3, noShow: true })
 ok('Marking a no-show takes off Arrived', ns.s === 200 && psql(`select (checked_in_at is null)::text || (no_show_at is not null)::text from bookings where id = '${g3}'`) === 'truetrue', psql(`select checked_in_at, no_show_at from bookings where id = '${g3}'`))
 

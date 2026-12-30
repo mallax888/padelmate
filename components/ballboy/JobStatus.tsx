@@ -65,7 +65,7 @@ export default function JobStatus({ job: j }: { job: JobView }) {
       </div>
       </div>
       {open && (
-        <Sheet label="Ball Boy" title={done ? 'What’s still wrong?' : 'Add something'} onClose={() => setOpen(false)} action={busy ? 'Sending…' : 'Send it'} onAction={send} busy={busy} why={!photo && text.trim().length < 2 ? 'Write a few words or add a photo' : undefined} testId="bb-more-sheet">
+        <Sheet title={done ? 'What’s still wrong?' : 'Add something'} onClose={() => setOpen(false)} action={busy ? 'Sending…' : 'Send it'} onAction={send} busy={busy} why={!photo && text.trim().length < 2 ? 'Write a few words or add a photo' : undefined} testId="bb-more-sheet">
           <textarea value={text} onChange={e => setText(e.target.value)} maxLength={NOTE_MAX} rows={4} aria-label="Your message" placeholder="Say it in your own words" data-testid="bb-more-text" className="w-full rounded-[16px] px-4 py-3 text-[16px] mt-4" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
           <PhotoPick value={photo} onChange={setPhoto} />
         </Sheet>

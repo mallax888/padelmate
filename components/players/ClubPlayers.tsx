@@ -285,7 +285,7 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
           </div>
         </aside>
       )}
-      {open && asSheet && !target && !planFor && <Sheet label="Player" title={open.name} sub={panelSub(open)} cancelText="Close" onClose={() => setOpenId(null)} testId="player-sheet">{panelBody(open)}</Sheet>}
+      {open && asSheet && !target && !planFor && <Sheet title={open.name} sub={panelSub(open)} cancelText="Close" onClose={() => setOpenId(null)} testId="player-sheet">{panelBody(open)}</Sheet>}
       {planFor && plans && <MemberPlanDialog member={planFor} plans={plans} onClose={() => { setPlanFor(null); router.refresh() }} />}
       {target && <MessageSheet venueSlug={venueSlug} club={club} target={target} onClose={() => setTarget(null)} />}
     </div>

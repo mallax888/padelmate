@@ -75,7 +75,7 @@ export default function MembershipPlans({ venueSlug, currency, plans, stats, exa
   }
 
   async function remove() {
-    if (!current || !(await ask({ label: 'Plans', title: `Remove the ${current.name} plan?`, action: 'Remove the plan', keep: 'Keep it' }))) return
+    if (!current || !(await ask({ title: `Remove the ${current.name} plan?`, action: 'Remove the plan', keep: 'Keep it' }))) return
     if (await post('/api/admin/plans/remove', { venueSlug, key: current.key }, 'Plan removed')) setSel(null)
   }
 
@@ -102,7 +102,7 @@ export default function MembershipPlans({ venueSlug, currency, plans, stats, exa
       <Section title="What it costs you"><Rows><FigureRow label="Given in discounts" sub="Last 30 days" value={formatPrice(stats.givenAway, currency)} /></Rows></Section>
 
       {sel !== null && (
-        <Sheet label="Memberships" title={current ? `Edit ${current.name}` : 'New plan'} sub={isCasual ? 'Everyone without a paid plan is on this one.' : undefined} onClose={() => setSel(null)} action={busy ? 'Saving…' : 'Save changes'} onAction={() => void save()} busy={busy} testId="plan-editor">
+        <Sheet title={current ? `Edit the ${current.name} plan` : 'New plan'} sub={isCasual ? 'Everyone without a paid plan is on this one.' : undefined} onClose={() => setSel(null)} action={busy ? 'Saving…' : 'Save changes'} onAction={() => void save()} busy={busy} testId="plan-editor">
           <SheetLabel>Name</SheetLabel>
           <input id="plan-name" aria-label="Plan name" value={name} onChange={e => setName(e.target.value.slice(0, 40))} className={input} style={field} />
           {!isCasual && (<>

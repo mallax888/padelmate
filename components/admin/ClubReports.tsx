@@ -37,7 +37,7 @@ export default function ClubReports({ page, onPage, picker, clubName, today, bus
       </div>
       {page === 'busy' ? <BusyTimes {...busy} range={range} before={before} today={today} />
         : <Takings {...takings} clubName={clubName} range={range} before={before} today={today} period={period} onPeriod={setPeriod} downloading={downloading} onDownloaded={() => setDownloading(false)} />}
-      {dates && <Sheet label="Dates" title="Which dates?" sub="Each is compared with the same number of days just before it." cancelText="Close" onClose={() => setDates(false)} testId="dates-sheet"><PeriodChoices value={period} onPick={k => { setPeriod(k); setDates(false) }} /></Sheet>}
+      {dates && <Sheet title="Which dates?" sub="Each is compared with the same number of days just before it." cancelText="Close" onClose={() => setDates(false)} testId="dates-sheet"><PeriodChoices value={period} onPick={k => { setPeriod(k); setDates(false) }} /></Sheet>}
     </div>
   )
 }

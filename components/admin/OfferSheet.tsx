@@ -1,6 +1,7 @@
 'use client'
 
-import { fmtClock } from '@/lib/clock'
+import { SheetHead, SheetLabel } from '@/components/ui/Sheet'
+import { fmtClock, fmtClockRange } from '@/lib/clock'
 import { useEffect, useMemo, useState } from 'react'
 import { formatDate } from '@/lib/utils'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
@@ -77,14 +78,7 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(5,10,18,0.6)' }} role="dialog" aria-modal="true" aria-label="Fill empty courts" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="w-full max-w-md max-h-[90vh] overflow-y-auto sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Fill my empty courts</div>
-            <h3 className="text-xl font-extrabold mt-1" style={{ ...display, color: 'var(--text-primary)' }}>{formatDate(date)}</h3>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{clubName}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-xl leading-none px-2" style={{ color: 'var(--text-muted)' }}>×</button>
-        </div>
+        <SheetHead title="Fill empty courts" sub={`${formatDate(date)} at ${clubName}`} onClose={onClose} />
 
         <div className="mt-4 flex items-center gap-2 flex-wrap text-sm" style={{ color: 'var(--text-muted)' }}>
           <label className="flex items-center gap-1.5">From
@@ -100,7 +94,7 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
         </div>
         {!windowOk && <p className="text-xs mt-2" style={{ color: 'var(--brand-crimson)' }}>Choose between {MIN_WINDOW_MIN / 60} and {MAX_WINDOW_MIN / 60} hours.</p>}
 
-        <div className="text-[11px] font-extrabold uppercase mt-5 mb-2" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Discount</div>
+        <SheetLabel>Discount</SheetLabel>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Discount">
           {OFFER_PERCENTS.map(p => (
             <button key={p} type="button" role="radio" aria-checked={percent === p} onClick={() => setPercent(p)}
@@ -111,7 +105,7 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
           ))}
         </div>
 
-        <div className="text-[11px] font-extrabold uppercase mt-5 mb-2" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Who hears about it</div>
+        <SheetLabel>Who hears about it</SheetLabel>
         <div className="space-y-2" role="radiogroup" aria-label="Who hears about it">
           {([
             ['past_players', 'Past players', 'Booked at your club in the last 60 days', preview?.recipients.past_players],
@@ -130,9 +124,9 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
         </div>
 
         <div className="rounded-xl px-3 py-2.5 mt-5" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>What they&apos;ll see</div>
+          <div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>What they&apos;ll see</div>
           <p className="text-[13px] mt-1" style={{ color: 'var(--text-primary)' }}>
-            <b>{percent}% off courts</b> · {formatDate(date)}, {start}–{end} at {clubName}. Book before the offer closes.
+            <b>{percent}% off courts</b> · {formatDate(date)}, {fmtClockRange(start, end)} at {clubName}. Book before the offer closes.
           </p>
         </div>
 

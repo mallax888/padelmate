@@ -75,7 +75,7 @@ export default function PlayersDirectory({ players, meId = null }: { players: an
       <button type="button" onClick={() => setHelp(true)} className="text-[13.5px] font-extrabold mt-3 ml-1 min-h-[40px]" style={{ color: 'var(--label-blue)' }} data-testid="levels-help">How levels work ›</button>
 
       {help && (
-        <Sheet label="Levels" title="How levels work" action="Got it" onAction={() => setHelp(false)} onClose={() => setHelp(false)} testId="levels-sheet">
+        <Sheet title="How levels work" action="Got it" onAction={() => setHelp(false)} onClose={() => setHelp(false)} testId="levels-sheet">
           <p className="text-[14px] mt-3" style={{ color: 'var(--text-muted)' }}>Every game you play counts, at any club. Points come from results; levels come from turning up.</p>
           <div className="flex flex-col gap-2 mt-3">
             {LEVELS.map(l => (

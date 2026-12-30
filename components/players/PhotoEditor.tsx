@@ -64,7 +64,7 @@ export default function PhotoEditor({ hasPhoto }: { hasPhoto: boolean }) {
         <span className="grid place-items-center rounded-full" style={{ width: 34, height: 34, background: '#d4f53c', color: '#17240a', border: '3px solid #2557ab' }}><Glyph name="camera" size={16} /></span>
       </button>
       {open && (
-        <Sheet label="Your profile" title="Your photo" onClose={() => setOpen(false)} action="Choose a new photo" onAction={choose} busy={busy} testId="photo-sheet">
+        <Sheet title="Your photo" onClose={() => setOpen(false)} action="Choose a new photo" onAction={choose} busy={busy} testId="photo-sheet">
           <button type="button" disabled={busy} onClick={remove} data-testid="photo-remove" className="mt-4 text-[14.5px] font-extrabold disabled:opacity-50" style={{ minHeight: 44, color: 'var(--brand-crimson)' }}>Take my photo off</button>
         </Sheet>
       )}
@@ -77,7 +77,7 @@ export function RemovePlayerPhoto({ userId }: { userId: string }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   async function go() {
-    if (!(await ask({ label: 'Photo', title: 'Remove this photo?', body: 'The player is told.', action: 'Remove photo', keep: 'Keep it' }))) return
+    if (!(await ask({ title: 'Remove this photo?', body: 'The player is told.', action: 'Remove photo', keep: 'Keep it' }))) return
     setBusy(true)
     const res = await fetch(`/api/profile/photo?userId=${encodeURIComponent(userId)}`, { method: 'DELETE' }).catch(() => null)
     setBusy(false)

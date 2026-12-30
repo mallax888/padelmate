@@ -1,4 +1,4 @@
-// The eight pop-ups that used to be hand-made now share the app's one pop-up: each opens on an iPhone SE with a label, a
+// The eight pop-ups that used to be hand-made now share the app's one pop-up: each opens on an iPhone SE with a
 // heading, a Close button and its buttons on the screen, and each still does its job. PICS=1 also prints a picture of each.
 import { chromium, open, visit, ok, done, PEOPLE, BASE, showDate } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
@@ -14,9 +14,10 @@ const day = n => sql(`select to_char(${T} + ${n}, 'YYYY-MM-DD')`)
 const phone = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, colorScheme: 'dark', timezoneId: 'Pacific/Auckland', deviceScaleFactor: process.env.PICS ? 2 : 1 }
 const look = async (p, name, id, words) => {
   const x = p.locator(`[data-testid=${id}]:visible`); await x.waitFor({ timeout: 8000 }).catch(() => {}); await p.waitForTimeout(450)
-  const f = await x.evaluate(e => { const r = e.getBoundingClientRect(), b = [...e.querySelectorAll('[data-testid^=sheet-]')].map(y => y.getBoundingClientRect()); return { close: !!e.querySelector('[aria-label=Close]'), wide: e.scrollWidth <= e.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth, buttons: b.length > 0 && b.every(y => y.bottom <= innerHeight + 1 && y.top > r.top && y.height >= 44 && e.contains(document.elementFromPoint(y.left + y.width / 2, y.bottom - 6))), name: e.getAttribute('aria-label'), text: e.innerText } }).catch(e => ({ err: String(e).slice(0, 120) }))
+  const f = await x.evaluate(e => { const r = e.getBoundingClientRect(), b = [...e.querySelectorAll('[data-testid^=sheet-]')].map(y => y.getBoundingClientRect()); const caps = [...e.querySelectorAll('*')].filter(y => y.offsetWidth && !y.closest('button') && getComputedStyle(y).textTransform === 'uppercase' && y.textContent.trim().length > 3).map(y => y.textContent.trim().slice(0, 20)); return { caps, close: !!e.querySelector('[aria-label=Close]'), wide: e.scrollWidth <= e.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth, buttons: b.length > 0 && b.every(y => y.bottom <= innerHeight + 1 && y.top > r.top && y.height >= 44 && e.contains(document.elementFromPoint(y.left + y.width / 2, y.bottom - 6))), name: e.getAttribute('aria-label'), text: e.innerText } }).catch(e => ({ err: String(e).slice(0, 120) }))
   ok(`${name}: opens, fits, with a Close button and its buttons on the screen with nothing over them`, f.close && f.wide && f.buttons && !!f.name, JSON.stringify(f).slice(0, 300))
   ok(`${name}: says what it is`, words.every(w => w.test(f.text ?? '')), (f.text ?? '').replace(/\n/g, ' ').slice(0, 260))
+  ok(`${name}: no headings in capitals`, f.caps.length === 0, f.caps.join(' | '))
   if (process.env.PICS) console.log('PIC|' + name + '|' + (await p.screenshot()).toString('base64'))
   return x
 }
@@ -37,7 +38,7 @@ try {
     (async () => { // 1 Booking details
       const p = await who('desk'); await visit(p, `/admin?tab=board&${V}`); await p.getByRole('button', { name: 'week', exact: true }).click()
       await p.locator('main [title^="Click to view players"]', { hasText: 'Cara' }).filter({ hasText: '9:00' }).last().evaluate(e => e.click())
-      const x = await look(p, 'Booking details', 'booking-details', [/BOOKING DETAILS/i, /9:00/, /Ben Friend/, /Sharing the cost/, /To pay/])
+      const x = await look(p, 'Booking details', 'booking-details', [/9:00/, /Ben Friend/, /Sharing the cost/, /To pay/])
       ok('Booking details: three people, each once, a dot each', await x.locator('[data-testid=roster-list] [data-dot]').count() === 3 && (await x.innerText()).match(/Cara/g)?.length === 1)
       await x.locator('[data-testid=roster-swap]').first().click(); ok('…Swap opens a search', await x.locator('input[placeholder^="Search"]').count() === 1)
       await x.locator('[data-testid=sheet-cancel]').click(); await p.waitForTimeout(300); ok('…Done closes it', await x.count() === 0)
@@ -54,7 +55,7 @@ try {
       const x = p.locator('[data-testid=change-booking]'); await x.locator('[data-testid=change-row]').first().waitFor()
       ok('Change: its own spot can\'t be picked', await x.locator('[data-start="09:00"] [data-testid=change-court]').first().isDisabled())
       await x.locator('[data-start="12:00"] [data-testid=change-court]').nth(1).click()
-      await look(p, 'Change a booking', 'change-booking', [/CHANGE BOOKING/i, /Tap a court/, /More days/, /Court 2, 12:00 pm/])
+      await look(p, 'Change a booking', 'change-booking', [/Tap a court to move it/, /More days/, /Court 2, 12:00 pm/])
       await x.locator('input[type=date]').fill(day(10)); await p.waitForTimeout(700); ok('…any other day, through the calendar', !/More days/.test(await x.innerText()))
       await x.locator('[data-testid=change-day]').nth(1).click(); await p.waitForTimeout(900); await x.locator('[data-start="12:30"] [data-testid=change-court]').first().click(); await x.locator('[data-testid=sheet-action]').click()
       const more = p.locator('[data-testid=change-money] [data-testid=sheet-action]'); await p.waitForTimeout(900); if (await more.count()) { await more.click(); await p.waitForTimeout(1200) }
@@ -65,7 +66,7 @@ try {
       await card.locator('[data-testid=regular-toggle]').click(); await card.getByText('Skip a week').click()
       const x = p.locator('[data-testid=skip-week]'); await x.locator('[data-testid=sheet-action]').evaluate(e => e.click()); await p.waitForTimeout(200); ok('Skip: nothing happens until a week is picked', await x.count() === 1)
       await x.locator('[data-testid=skip-week-row]').nth(1).click()
-      await look(p, 'Skip a week', 'skip-week', [/WEEKLY REGULAR/i, /Paid/, /Not paid yet/, /Skip \w{3},? \d+/])
+      await look(p, 'Skip a week', 'skip-week', [/Skip a week/, /Paid/, /Not paid yet/, /Skip \w{3},? \d+/])
       await x.locator('[data-testid=sheet-action]').click(); await p.waitForTimeout(700)
       const sure = p.locator('[data-testid=sheet-action]:visible'); if (await sure.count()) await sure.last().click(); await p.waitForTimeout(1800)
       ok('…only the picked week is skipped', weeks.map(i => sql(`select status from bookings where id = '${i}'`)).join() === 'confirmed,cancelled,confirmed,confirmed', weeks.map(i => sql(`select status from bookings where id = '${i}'`)).join())
@@ -75,7 +76,7 @@ try {
       await p.locator('main button:visible', { hasText: '60 min' }).first().click(); await p.waitForTimeout(700)
       const full = p.locator('button[aria-label^="3:00 pm is full"]'); if (!await full.count()) console.log('SEEN ' + (await p.locator('main').innerText()).replace(/\n+/g, ' / ').slice(0, 900))
       await full.click({ timeout: 6000 })
-      const x = await look(p, 'Waiting list', 'wait-sheet', [/WAITING LIST/i, /Tell me if 3:00 pm opens up/, /Any court/])
+      const x = await look(p, 'Waiting list', 'wait-sheet', [/Tell me if 3:00 pm opens up/, /Any court/])
       await x.locator('[data-testid=sheet-action]').click(); await p.waitForTimeout(1500)
       ok('…Tell me puts you on the list', sql(`select count(*) from waitlist where user_id = '${alice.id}' and status = 'waiting'`) === '1')
       await p.locator('button[aria-label^="3:00 pm, you are waiting"]').click(); await p.waitForTimeout(400); ok('…tapped again: You\'re on the list', /You're on the list/.test(await x.innerText()))
@@ -84,23 +85,23 @@ try {
     (async () => { // 5 and 6 Team
       const p = await who('owner'); await visit(p, `/admin/team?${V}`); const role = () => sql(`select role from profiles where id = '${cara.id}'`)
       await p.getByText('+ Add team member').click(); let x = p.locator('[data-testid=team-add]'); await x.locator('input').fill('cara'); await x.locator('[data-testid=team-found]').first().waitFor({ timeout: 8000 })
-      await look(p, 'Add a team member', 'team-add', [/YOUR TEAM/i, /Add a team member/, /Cara/, /cancel/i])
+      await look(p, 'Add a team member', 'team-add', [/Add a team member/, /Cara/, /cancel/i])
       await x.locator('[data-testid=team-found]').first().click(); await p.waitForTimeout(300); ok('…then the role, and a button saying who and what', /Add Cara as Manager/.test(await x.locator('[data-testid=sheet-action]').innerText()))
       await x.locator('[data-testid=sheet-action]').click(); await p.waitForTimeout(1800); ok('…and they are on the team', role() === 'staff')
       await visit(p, `/admin/team?${V}`); await p.locator('main button:visible', { hasText: 'Cara' }).first().click()
-      x = await look(p, 'A team member', 'team-edit', [/YOUR TEAM/i, /Cara/, /Manager/, /Remove from team/])
+      x = await look(p, 'A team member', 'team-edit', [/Cara/, /Manager/, /Remove from team/])
       await x.locator('[role=radio]', { hasText: 'Investor' }).first().click(); await x.locator('[data-testid=sheet-action]').click(); await p.waitForTimeout(1800); ok('…Save changes their role', role() === 'admin', role())
       await visit(p, `/admin/team?${V}`); await p.locator('main button:visible', { hasText: 'Cara' }).first().click(); await p.waitForTimeout(400); await x.getByText('Remove from team').click(); ok('…Remove asks first', /become a regular player/.test(await x.innerText()) && role() === 'admin')
       await x.getByRole('button', { name: 'Remove', exact: true }).click(); await p.waitForTimeout(1800); ok('…then removes them', role() === 'member', role())
     })(),
     (async () => { // 7 After an upgrade
       const p = await who('alice'); await p.goto(BASE + '/membership?payment=success', { waitUntil: 'networkidle' })
-      const x = await look(p, 'After an upgrade', 'plan-welcome', [/MEMBERSHIP/i, /Welcome to/, /Book a court/]); await x.locator('[data-testid=sheet-action]').click(); await p.waitForURL(u => u.pathname === '/book', { timeout: 10000 }).catch(() => {}); ok('…Book a court goes to booking', new URL(p.url()).pathname === '/book')
+      const x = await look(p, 'After an upgrade', 'plan-welcome', [/Welcome to/, /Book a court/]); await x.locator('[data-testid=sheet-action]').click(); await p.waitForURL(u => u.pathname === '/book', { timeout: 10000 }).catch(() => {}); ok('…Book a court goes to booking', new URL(p.url()).pathname === '/book')
     })(),
     (async () => { // 8 A game outside your level
       const p = await who('alice'); await visit(p, '/find-a-game'); const join = p.locator('main button:visible', { hasText: /^(Ask to join|Request to join|Join)/ }), n = await join.count()
       for (let i = 0; i < n && !await p.locator('[data-testid=level-warning]').count(); i++) { await join.nth(i).click(); await p.waitForTimeout(500) }
-      const x = await look(p, 'Outside your level', 'level-warning', [/HEADS UP/i, /above your level/, /This game/, /You/, /Show me closer games/, /Ask to join anyway/])
+      const x = await look(p, 'Outside your level', 'level-warning', [/above your level/, /This game/, /You/, /Show me closer games/, /Ask to join anyway/])
       await x.locator('[aria-label=Close]').click(); await p.waitForTimeout(300); ok('…Close asks nobody', sql(`select count(*) from open_match_players where match_id = '${hardGame}'`) === '0')
       for (let i = 0; i < n && !await x.count(); i++) { await join.nth(i).click(); await p.waitForTimeout(500) }
       await x.locator('[data-testid=sheet-cancel]').click(); await p.waitForTimeout(1500); ok('…Ask to join anyway asks', sql(`select status from open_match_players where match_id = '${hardGame}' and player_id = '${alice.id}'`) === 'pending')

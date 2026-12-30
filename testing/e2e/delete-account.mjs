@@ -57,7 +57,8 @@ const found = await al.page.evaluate(async () => (await (await fetch('/api/playe
 ok('Gone from player search', found === 0, String(found))
 await visit(al.page, `/players/${id}`)
 await al.page.getByText(/not found|couldn.t find/i).first().waitFor({ timeout: 15000 }).catch(() => {}) // the page may still be on its loading screen when the machine is busy
-ok('Their profile page is gone', /not found|couldn.t find/i.test(await al.page.locator('body').innerText()))
+const gonePage = await al.page.locator('body').innerText()
+ok('Their profile page is gone', /not found|couldn.t find/i.test(gonePage), `${al.page.url()} showed: ${gonePage.replace(/\s+/g, ' ').slice(0, 400)}`)
 
 const d = await open(b, 'desk')
 const desk = await d.page.evaluate(async () => (await (await fetch('/api/account/delete')).json()))

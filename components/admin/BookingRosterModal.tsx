@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import Avatar from '@/components/ui/Avatar'
-import PopUp from '@/components/ui/Sheet'
+import PopUp, { SheetHead } from '@/components/ui/Sheet'
 import { StatusDot, type DotKind } from '@/components/ui/Icons'
 
 type RosterPlayer = {
@@ -246,17 +246,10 @@ export default function BookingRosterModal({
 
 // Docked beside the board it is a card in the page, with its own heading; otherwise the app's pop-up.
 function Shell({ inline, everywhere, onClose, onMove, title, sub, children }: { inline: boolean; everywhere: boolean; onClose: () => void; onMove?: () => void; title: string; sub: string; children: React.ReactNode }) {
-  if (!inline) return <PopUp label="Booking details" title={title} sub={sub} onClose={onClose} cancelText="Done" action={onMove ? 'Move this game' : undefined} onAction={onMove} phoneOnly={!everywhere} testId="booking-details">{children}</PopUp>
+  if (!inline) return <PopUp title={title} sub={sub} onClose={onClose} cancelText="Done" action={onMove ? 'Move this game' : undefined} onAction={onMove} phoneOnly={!everywhere} testId="booking-details">{children}</PopUp>
   return (
     <div className="rounded-[22px] w-full p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="booking-details">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Booking details</div>
-          <div className="text-[18px] font-black mt-1 leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</div>
-          <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{sub}</div>
-        </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="shrink-0 inline-flex items-center justify-center rounded-[11px] text-[15px] font-black" style={{ width: 34, height: 34, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>✕</button>
-      </div>
+      <SheetHead title={title} sub={sub} onClose={onClose} />
       {children}
       {onMove && <button type="button" onClick={onMove} data-testid="move-this" className="btn-main btn-main-lime mt-4" style={{ borderRadius: 14 }}>Move this game</button>}
     </div>

@@ -26,7 +26,7 @@ export default function HoursSheet({ venueSlug, hours, onClose }: { venueSlug: s
     toast.success(n ? `Saved. ${n} ${n === 1 ? 'game is' : 'games are'} booked outside these hours and still on. Move or cancel ${n === 1 ? 'it' : 'them'} on the Board.` : 'Opening hours saved', n ? { duration: 8000 } : undefined); router.refresh(); onClose()
   }
   return (
-    <Sheet label="Opening hours" title="When are you open?" sub="The hours players can book. Games already booked stay." onClose={onClose} testId="hours-sheet" busy={busy} action={busy ? 'Saving…' : 'Save hours'} onAction={go} why={DAY_KEYS.every(d => !week[d]) && 'Open on at least one day'}>
+    <Sheet title="When are you open?" sub="The hours players can book. Games already booked stay." onClose={onClose} testId="hours-sheet" busy={busy} action={busy ? 'Saving…' : 'Save hours'} onAction={go} why={DAY_KEYS.every(d => !week[d]) && 'Open on at least one day'}>
       <div className="flex gap-1 rounded-[14px] p-1 mt-4" style={{ background: 'var(--bg-base)' }} role="radiogroup" aria-label="How your hours are set">
         {([['every', 'Every day'], ['weekend', 'Weekend differs'], ['each', 'Each day']] as const).map(([m, t]) => (
           <button key={m} type="button" role="radio" aria-checked={mode === m} data-on={mode === m ? 'true' : undefined} data-testid={`hours-${m}`} onClick={() => { setMode(m); setWeek(w => intoMode(w, m)) }}

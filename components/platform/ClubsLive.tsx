@@ -24,7 +24,7 @@ function StateSheet({ club, busy, soonReady, onSave, onClose }: { club: LiveClub
   const [pick, setPick] = useState<ClubState>(club.state)
   const does = pick === 'live' ? 'Make it live' : pick === 'soon' ? 'Show as coming soon' : 'Switch it off'
   return (
-    <Sheet label="Club" title={club.name} sub={`It's ${club.state === 'live' ? 'live' : club.state === 'soon' ? 'coming soon' : 'off'} now.`} onClose={onClose} testId="club-sheet" busy={busy}
+    <Sheet title={club.name} sub={`It's ${club.state === 'live' ? 'live' : club.state === 'soon' ? 'coming soon' : 'off'} now.`} onClose={onClose} testId="club-sheet" busy={busy}
       action={busy ? 'Saving…' : pick === club.state ? 'Change' : does} why={pick === club.state ? 'Pick something different first' : undefined} onAction={() => onSave(pick)}>
       <div role="radiogroup" aria-label={`${club.name}: off, coming soon or live`} className="grid gap-2 mt-4" data-testid={`club-state-${club.slug}`}>
         {(['live', 'soon', 'off'] as const).filter(k => k !== 'soon' || soonReady || club.state === 'soon').map(k => (

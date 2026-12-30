@@ -153,7 +153,7 @@ export default function StarterIdeas({ mode, venueSlug, sign, price, running, ru
         const c = ideaCopy(pick.kind, pick.settings, sign, price)
         const set = (s: IdeaSettings) => setPick({ kind: pick.kind, settings: { ...pick.settings, ...s, ...(s.start ? { end: `${String(Number(s.start.slice(0, 2)) + 2).padStart(2, '0')}:00` } : {}) } })
         return (
-          <Sheet label={c.tag.charAt(0) + c.tag.slice(1).toLowerCase()} title={c.title} action="Start for 4 weeks" busy={busy === pick.kind} testId="idea-confirm"
+          <Sheet title={c.title} action="Start for 4 weeks" busy={busy === pick.kind} testId="idea-confirm"
             onClose={() => setPick(null)}
             onAction={async () => { if (await send('POST', '/api/admin/ideas', { kind: pick.kind, settings: pick.settings }, 'Started. It runs for 4 weeks.', pick.kind)) setPick(null) }}>
             {(pick.kind === 'happy_hour' || pick.kind === 'last_minute') && (

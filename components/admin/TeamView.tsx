@@ -7,7 +7,7 @@ import toast from 'react-hot-toast'
 import { getInitials } from '@/lib/utils'
 import { copyText } from '@/lib/copy-text'
 import type { TeamScope } from '@/lib/team'
-import Sheet from '@/components/ui/Sheet'
+import Sheet, { SheetLabel } from '@/components/ui/Sheet'
 import Avatar from '@/components/ui/Avatar'
 import type { PendingInvite } from './InviteTeam'
 import { clubTint, clubShort, initials } from '@/components/club/ClubSwitcher'
@@ -65,7 +65,7 @@ function ManagerClubs({ userId, name, clubs, initial, onSaved }: { userId: strin
   }
   return (
     <div data-testid="manager-clubs">
-      <Label>Runs</Label>
+      <SheetLabel>Runs</SheetLabel>
       <div className="rounded-[16px] overflow-hidden" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
         {clubs.map((c, i) => {
           const active = on.includes(c.slug)
@@ -111,10 +111,6 @@ function MoneySwitch({ userId, name, initial, onChanged }: { userId: string; nam
     </div>
   )
 }
-
-const Label = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-[11px] font-extrabold uppercase mt-4 mb-1 px-0.5" style={sectionLabel}>{children}</div>
-)
 
 // Who the person covers: one club, a whole country, or everything -- only the
 // choices the current owner may themselves give.
@@ -336,7 +332,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
       </div>
 
       {adding && (
-        <Sheet label="Your team" title="Add a team member" sub="They need a PadelTech account first." onClose={closeAll} testId="team-add" busy={busy}
+        <Sheet title="Add a team member" sub="They need a PadelTech account first." onClose={closeAll} testId="team-add" busy={busy}
           action={picked ? (busy ? 'Adding…' : `Add ${picked.name.split(' ')[0]} as ${ROLE_TEXT[role].title}`) : undefined}
           onAction={() => { if (picked) finish({ action: 'add', userId: picked.id, role, scope }, `${picked.name} added as ${ROLE_TEXT[role].title}`) }}>
           {!picked ? (
@@ -369,24 +365,24 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           )}
           {picked && (
             <>
-              {!asManager && <><Label>Their role</Label><RolePicker role={role} setRole={setRole} />
-              <Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} /></>}
+              {!asManager && <><SheetLabel>Their role</SheetLabel><RolePicker role={role} setRole={setRole} />
+              <SheetLabel>Which clubs</SheetLabel><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} /></>}
             </>
           )}
         </Sheet>
       )}
 
       {editing && (
-        <Sheet label="Your team" title={editing.name} sub={editing.email} onClose={closeAll} testId="team-edit" busy={busy}
+        <Sheet title={editing.name} sub={editing.email} onClose={closeAll} testId="team-edit" busy={busy}
           action={asManager || (myClubs.length > 1 && editing.role === 'staff' && role === 'staff') ? undefined : busy ? 'Saving…' : 'Save'} cancelText={asManager || (myClubs.length > 1 && editing.role === 'staff' && role === 'staff') ? 'Done' : 'Cancel'}
           onAction={() => finish({ action: 'update', userId: editing.id, role, scope }, 'Saved')}>
           {asManager ? (
             <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Manager · {editing.scopeLabel}{editing.seesMoney ? ' · Sees the money' : ' · No money'}. Only the investor can change who sees money.</p>
           ) : <>
-          <Label>Role</Label><RolePicker role={role} setRole={setRole} />
+          <SheetLabel>Role</SheetLabel><RolePicker role={role} setRole={setRole} />
           {myClubs.length > 1 && editing.role === 'staff' && role === 'staff'
             ? <ManagerClubs userId={editing.id} name={editing.name.split(' ')[0]} clubs={myClubs} initial={editing.clubs ?? []} onSaved={() => router.refresh()} />
-            : <><Label>Which clubs</Label><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} /></>}
+            : <><SheetLabel>Which clubs</SheetLabel><ScopePicker scope={scope} setScope={setScope} clubs={clubs} countries={countries} canGrantAll={canGrantAll} /></>}
           {editing.role === 'staff' && role === 'staff' && (
             <MoneySwitch userId={editing.id} name={editing.name.split(' ')[0]} initial={!!editing.seesMoney} onChanged={on => { setEditing({ ...editing, seesMoney: on }); router.refresh() }} />
           )}

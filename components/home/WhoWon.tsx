@@ -109,8 +109,8 @@ export function ConfirmResult({ claim }: { claim: ClaimToConfirm }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-3" style={{ background: 'rgba(8,12,18,.55)' }} data-testid="confirm-result">
       <div role="dialog" aria-modal="true" aria-label="Is this result right?" className="w-full max-w-[420px] rounded-[24px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-        <div className="text-[11px] font-black uppercase" style={{ letterSpacing: '0.12em', color: 'var(--lime-tag)' }}>Is this right?</div>
-        <div className="text-[19px] font-black mt-1 leading-snug" style={{ color: 'var(--text-primary)' }}>{winners} beat {losers}</div>
+        <h2 className="page-title is-question" style={{ fontSize: 24 }}>Is this right?</h2>
+        <div className="text-[17px] font-bold mt-2 leading-snug" style={{ color: 'var(--text-primary)' }}>{winners} beat {losers}</div>
         {claim.score && <div className="text-[22px] font-black mt-1" style={{ color: 'var(--text-primary)' }}>{claim.score}</div>}
         <div className="text-[13.5px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{claim.by} sent this for {claim.when}. It only counts once you say yes.</div>
         <div className="grid grid-cols-2 gap-2 mt-4">

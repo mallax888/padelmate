@@ -45,7 +45,7 @@ export default function NicknameEditor({
     <>
       <DetailRow icon="chat" name="Nickname" value={currentNickname ?? 'Add one'} onClick={() => setEditing(true)} testId="edit-nickname" />
       {editing && (
-        <Sheet label="Your details" title="Nickname" sub="What other players see. Leave it empty to use your name." onClose={() => { setEditing(false); setNickname(currentNickname ?? '') }} action="Save" onAction={handleSave} busy={saving} testId="nickname-sheet">
+        <Sheet title="Your nickname" sub="What other players see. Leave it empty to use your name." onClose={() => { setEditing(false); setNickname(currentNickname ?? '') }} action="Save" onAction={handleSave} busy={saving} testId="nickname-sheet">
           <input type="text" className="input mt-4" placeholder="Your nickname" aria-label="Nickname" value={nickname} onChange={e => setNickname(e.target.value)} maxLength={20} autoFocus data-testid="nickname-input" />
         </Sheet>
       )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { SheetHead } from '@/components/ui/Sheet'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
@@ -52,13 +53,7 @@ export default function MessageSheet({ venueSlug, club, target, onClose }: { ven
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={`Message ${who}`} data-testid="message-sheet"
       style={{ background: 'rgba(0,0,0,0.55)' }} onClick={() => !busy && onClose()}>
       <div className="w-full max-w-md rounded-t-[26px] sm:rounded-[26px] p-5 pb-7" style={{ background: 'var(--bg-surface)', border: '1px solid var(--brand-primary)' }} onClick={e => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-[20px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Message {who}</h2>
-            <p className="text-[12.5px] mt-0.5 mb-4" style={{ color: 'var(--text-muted)' }}>{'playerId' in target ? 'Goes to them only.' : 'Everyone in this group who plays at the club.'}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-lg px-2" style={{ color: 'var(--text-subtle)' }}>✕</button>
-        </div>
+        <div className="mb-4"><SheetHead title={`Message ${who}`} sub={<>{'playerId' in target ? 'Goes to them only.' : 'Everyone in this group who plays at the club.'}</>} onClose={onClose} /></div>
         <label className="block text-[13px] font-bold mb-1.5" style={{ color: 'var(--text-muted)' }} htmlFor="msg-title">Headline</label>
         <input id="msg-title" data-testid="msg-title" value={title} maxLength={TITLE_MAX} onChange={e => setTitle(e.target.value)} className="w-full rounded-[14px] px-3.5 py-3 text-[14.5px] font-bold mb-3" style={field} />
         <label className="block text-[13px] font-bold mb-1.5" style={{ color: 'var(--text-muted)' }} htmlFor="msg-body">Message</label>

@@ -135,7 +135,7 @@ function LevelDetails({ players, counts, youIfJoin }: { players: DetailPlayer[];
 function JoinWarningDialog({ warning, rating, range, levels, onCloser, onAnyway, onClose }: { warning: JoinWarning; rating: number; range: string; levels: string; onCloser: () => void; onAnyway: () => void; onClose: () => void }) {
   const above = warning.direction === 'above'
   return (
-    <Sheet label="Heads up" title={above ? 'This game is above your level' : 'This game is below your level'} onClose={onClose} testId="level-warning" stack
+    <Sheet title={above ? 'This game is above your level' : 'This game is below your level'} onClose={onClose} testId="level-warning" stack
       action="Show me closer games" onAction={onCloser} cancelText="Ask to join anyway" onCancel={onAnyway}>
       <div className="grid grid-cols-2 gap-2.5 mt-4">
         {[['This game', levels, range], ['You', levelNumber(rating), skillLabelForRating(rating)]].map(([k, v, w], n) => (

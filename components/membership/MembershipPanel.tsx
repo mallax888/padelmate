@@ -83,7 +83,7 @@ export default function MembershipPanel({
 
   const handleUpgrade = async (tier: string) => {
     if (tier === currentTier && renewal?.key !== tier) return
-    if (tier === 'casual' && until && !(await ask({ label: 'Your plan', title: 'Switch to Casual now?', body: `Your ${currentMem.name} plan runs until ${until}. It ends by itself then and you won't be charged again. If you switch now you lose the time you have left, and it isn't refunded.`, action: 'Switch to Casual', keep: 'Keep it' }))) return
+    if (tier === 'casual' && until && !(await ask({ title: 'Switch to Casual now?', body: `Your ${currentMem.name} plan runs until ${until}. It ends by itself then and you won't be charged again. If you switch now you lose the time you have left, and it isn't refunded.`, action: 'Switch to Casual', keep: 'Keep it' }))) return
     setUpgrading(true)
     if (tier === 'casual') {
       const res = await fetch('/api/membership/downgrade', { method: 'POST' }).catch(() => null)
@@ -230,7 +230,7 @@ export default function MembershipPanel({
         </div>
       </Section>
       {looking && (
-        <Sheet label="Plan" title={looking.name} sub={looking.price === 0 ? 'Free' : `${money(looking.price)} a month, one payment at a time`} onClose={() => setLooking(null)} testId="plan-sheet" cancelText="Close">
+        <Sheet title={`${looking.name} plan`} sub={looking.price === 0 ? 'Free' : `${money(looking.price)} a month, one payment at a time`} onClose={() => setLooking(null)} testId="plan-sheet" cancelText="Close">
           <PlanLines plan={looking} />
           {looking.key === currentTier
             ? <p className="text-[14.5px] font-bold mt-4" style={{ color: 'var(--lime-text)' }}>✓ This is your plan{until ? `, until ${until}` : ''}</p>
@@ -324,7 +324,7 @@ export default function MembershipPanel({
 
       {/* Booking prompt after upgrade */}
       {showBookingPrompt && (
-        <Sheet label="Membership" title={`Welcome to ${showBookingPrompt}`} showTitle={false} onClose={() => setShowBookingPrompt(null)} cancelText="Later" action="Book a court" onAction={() => router.push('/book')} testId="plan-welcome">
+        <Sheet title={`Welcome to ${showBookingPrompt}`} showTitle={false} onClose={() => setShowBookingPrompt(null)} cancelText="Later" action="Book a court" onAction={() => router.push('/book')} testId="plan-welcome">
           <div className="rounded-[22px] px-5 py-6 mt-3" style={{ background: HERO_BG, color: '#ffffff' }}>
             <BallIcon size={40} />
             <div className="text-[34px] font-black leading-[1.05] mt-3.5" style={{ letterSpacing: '-0.03em' }}>Welcome to<br />{showBookingPrompt}<span style={{ color: LIME }}>.</span></div>

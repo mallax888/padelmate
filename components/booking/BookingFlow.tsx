@@ -1512,7 +1512,7 @@ export default function BookingFlow({
 
           {/* The "Notify me" sheet for one full start time. */}
           {waitSheet && venue && date && duration && (
-            <Sheet label="Waiting list" title={waitFor(waitSheet) ? "You're on the list" : `Tell me if ${fmtClock(waitSheet)} opens up`} testId="wait-sheet"
+            <Sheet title={waitFor(waitSheet) ? "You're on the list" : `Tell me if ${fmtClock(waitSheet)} opens up`} testId="wait-sheet"
               sub={waitFor(waitSheet) ? `We'll tell you the moment a court at ${fmtClock(waitSheet)} opens up. First to book it gets it.` : "If someone cancels, we'll tell you straight away. First to book it gets it."}
               onClose={() => !waitBusy && setWaitSheet(null)} busy={waitBusy} cancelText={waitFor(waitSheet) ? 'Close' : 'Not now'}
               action={waitFor(waitSheet) ? (waitBusy ? 'Stopping…' : 'Stop waiting') : (waitBusy ? 'Saving…' : 'Tell me')} onAction={() => waitFor(waitSheet) ? stopWait(waitSheet) : joinWait(waitSheet)}>

@@ -1,5 +1,6 @@
 'use client'
 
+import { SheetHead } from '@/components/ui/Sheet'
 import toast from 'react-hot-toast'
 import { fmtClock } from '@/lib/clock'
 import { useEffect, useState } from 'react'
@@ -214,18 +215,12 @@ export function UnpaidRow({ currency, lines, title, text, bubble, canRemind }: {
       </button>
       {open && (
         <Dialog label="Unpaid shares" onClose={() => { if (!allBusy) setOpen(false) }}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-[11px] font-extrabold uppercase" style={{ color: 'var(--text-muted)', letterSpacing: '0.14em' }}>Unpaid shares</div>
-              <div className="flex items-baseline flex-wrap gap-x-2.5 mt-1">
-                <span className="text-[30px] font-black leading-none" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }} data-testid="unpaid-total">{showMoney ? money(total) : lines.length}</span>
-                <span className="text-[13.5px] font-bold" style={{ color: 'var(--text-muted)' }}>
-                  {showMoney ? '' : `${lines.length === 1 ? 'share' : 'shares'} · `}owed by {people(lines)} {people(lines) === 1 ? 'person' : 'people'}{showMoney ? ` · ${lines.length} ${lines.length === 1 ? 'share' : 'shares'}` : ''}
-                </span>
-              </div>
-            </div>
-            <button type="button" onClick={() => setOpen(false)} disabled={allBusy} aria-label="Close" data-testid="unpaid-close"
-              className="shrink-0 inline-flex items-center justify-center rounded-full text-lg leading-none" style={{ width: 36, height: 36, background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>×</button>
+          <SheetHead title="Unpaid shares" onClose={() => setOpen(false)} busy={allBusy} closeTestId="unpaid-close" />
+          <div className="flex items-baseline flex-wrap gap-x-2.5 mt-1">
+            <span className="text-[30px] font-black leading-none" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }} data-testid="unpaid-total">{showMoney ? money(total) : lines.length}</span>
+            <span className="text-[13.5px] font-bold" style={{ color: 'var(--text-muted)' }}>
+              {showMoney ? '' : `${lines.length === 1 ? 'share' : 'shares'} · `}owed by {people(lines)} {people(lines) === 1 ? 'person' : 'people'}{showMoney ? ` · ${lines.length} ${lines.length === 1 ? 'share' : 'shares'}` : ''}
+            </span>
           </div>
           <p className="text-[12.5px] mt-2 leading-snug" style={{ color: 'var(--text-muted)' }}>The app reminds them by itself before their pay-by time.{canRemind ? ' Nudge now if you’d rather not wait.' : ''}</p>
           <div className="mt-4 flex flex-col gap-2.5" data-testid="unpaid-list">

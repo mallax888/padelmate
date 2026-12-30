@@ -65,7 +65,7 @@ export function CancelTournament({ t, view }: { t: SignupFacts; view: SignupView
     <>
       <ActionRow icon="cross" red title="Cancel tournament" sub={view.price ? 'Everyone is told and paid back' : 'Everyone is told'} onClick={() => setOpen(true)} testId="cancel-tournament" />
       {open && (
-        <Sheet label="Cancel tournament" title={`Cancel ${t.name}?`} onClose={() => setOpen(false)} cancelText="Keep it" busy={busy} action={view.price ? 'Cancel and refund everyone' : 'Cancel tournament'} onAction={go} testId="cancel-confirm">
+        <Sheet title={`Cancel ${t.name}?`} onClose={() => setOpen(false)} cancelText="Keep it" busy={busy} action={view.price ? 'Cancel and refund everyone' : 'Cancel tournament'} onAction={go} testId="cancel-confirm">
           <p className="text-[14px] mt-3" style={{ color: 'var(--text-muted)' }}>{view.price ? `Everyone who paid is refunded in full${view.takenMoney ? ` (${view.takenMoney})` : ''} to their card, and` : 'Everyone'} gets a message.</p>
           <input value={reason} onChange={e => setReason(e.target.value.slice(0, 140))} placeholder="Reason (sent to players), e.g. Not enough players" className="input w-full mt-4" data-testid="cancel-reason" />
         </Sheet>

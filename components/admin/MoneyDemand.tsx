@@ -87,7 +87,7 @@ export function WhoOwes({ venueSlug, rows, now, currency }: { venueSlug: string;
         {s.notDueCount > 0 && (
           <>
             <div className="flex items-baseline justify-between gap-2 mt-4 mb-1" data-testid="not-due-note">
-              <span className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--text-subtle)' }}>Not due yet · {s.notDueCount}</span>
+              <span className="text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}>Not due yet · {s.notDueCount}</span>
               <span className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>{formatPrice(s.notDueTotal, currency)}</span>
             </div>
             {s.notDue.slice(0, MAX_ROWS).map(r => (
@@ -144,7 +144,7 @@ export function WaitingList({ demand }: { demand: WaitDemand }) {
               <div className="text-xs" style={{ color: 'var(--text-muted)' }}>booked after being told</div>
             </div>
           </div>
-          <div className="text-[11px] font-bold uppercase tracking-wide mt-5 mb-2" style={{ color: 'var(--text-subtle)' }}>Times people can&apos;t get</div>
+          <SheetLabel>Times people can&apos;t get</SheetLabel>
           <ul className="space-y-2">
             {demand.slots.map(s => (
               <li key={`${s.weekday}-${s.time}`} className="flex items-center gap-3 text-sm">
@@ -179,7 +179,7 @@ export function FillAllSheet({ venueSlug, slots, onClose, onSent }: { venueSlug:
     onSent()
   }
   return (
-    <Sheet label="Fill empty courts" title={slots.length === 1 ? 'Offer this time' : `Offer ${slots.length} times at once`} action={slots.length === 1 ? 'Send the offer' : `Send ${slots.length} offers`} onAction={send} busy={busy} onClose={onClose} testId="fill-all-sheet">
+    <Sheet title={slots.length === 1 ? 'Offer this time' : `Offer ${slots.length} times at once`} action={slots.length === 1 ? 'Send the offer' : `Send ${slots.length} offers`} onAction={send} busy={busy} onClose={onClose} testId="fill-all-sheet">
       <SheetLabel>The times</SheetLabel>
       <div className="flex flex-wrap gap-2">
         {slots.map(s => <span key={`${s.date}-${s.from}`} className="rounded-full px-3.5 py-2 text-[13px] font-extrabold" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>{formatDate(s.date)} · {fmtShortRange(s.from, s.to)}</span>)}
@@ -218,7 +218,7 @@ export function OffersSent({ offers, currency, today, onChanged, onFill }: { off
       {again(o)}
     </div>
   )
-  const label = (text: string) => <div className="text-[10.5px] font-extrabold uppercase mt-4 mb-1" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{text}</div>
+  const label = (text: string) => <SheetLabel>{text}</SheetLabel>
   return (
     <div data-testid="offers-card">
       <div className="mt-2">

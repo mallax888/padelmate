@@ -117,7 +117,7 @@ function PackSheet({ club, onClose }: { club: Club; onClose: () => void }) {
     setBusy(false); toast.error(d.error ?? 'Could not open the payment. Check your connection and try again.')
   }
   return (
-    <Sheet label="Packs" title="Pay less, play more" sub={`For any court, any time, at ${club.name}.`} onClose={onClose} testId="pack-sheet">
+    <Sheet title="Pay less, play more" sub={`For any court, any time, at ${club.name}.`} onClose={onClose} testId="pack-sheet">
       <div role="radiogroup" aria-label="Pick a pack" className="mt-3">
         {club.packs.map(p => <PickRow key={p.id} on={p.id === id} onClick={() => setId(p.id)} testId="pack-row"
           title={<><span className="text-[22px] font-black" style={{ letterSpacing: '-0.02em' }}>{money(p.creditCents)}</span> <span className="text-[13px] font-bold" style={MUTED}>to spend</span></>} sub={`You pay ${money(p.payCents)}`}
@@ -151,7 +151,7 @@ function SendSheet({ club, mates, onClose }: { club: Club; mates: Mate[]; onClos
   }
   const face = 'flex flex-col items-center gap-1.5 text-[12px] font-bold min-w-0'
   return (
-    <Sheet label="Send to a mate" title="Who gets it?" sub={`They spend it on a court at ${club.name}.`} onClose={onClose} testId="send-sheet" busy={busy}
+    <Sheet title="Who gets it?" sub={`They spend it on a court at ${club.name}.`} onClose={onClose} testId="send-sheet" busy={busy}
       action={busy ? 'Sending…' : to ? `Send ${first(to.name)} ${money(cents)}` : 'Send'} disabled={!to} why={!to && 'Pick who gets it first'} onAction={() => void send()}>
       <div className="grid grid-cols-5 gap-1.5 mt-5" role="radiogroup" aria-label="Who gets it?">
         {shown.map(m => (
