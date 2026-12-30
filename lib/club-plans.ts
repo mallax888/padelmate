@@ -9,6 +9,7 @@ import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { formatDate } from '@/lib/utils'
 import { allRows } from '@/lib/paged'
 import { withLink } from '@/lib/notify-links'
+import { monthOn } from '@/lib/plan-renewal'
 import {
   defaultPlans, effectivePlans, isBuiltIn, monthlyIncome, planOf, slugKey, tierLabel, validateGrantEnd, validatePlanInput,
   type Plan, type PlanInput, type PlanRow,
@@ -200,12 +201,12 @@ export async function buyPlan(admin: Admin, input: { userId: string; tier: strin
   if (seen) return 'done'
   const live = ((rows ?? []) as any[]).filter(r => r.ends_at && Date.parse(r.ends_at) > nowMs)
   if (live.some(r => !r.granted_by && nowMs - Date.parse(r.created_at) < SAME_PURCHASE_MS)) return 'twice'
-  const ends = new Date(Math.max(nowMs, ...live.map(r => Date.parse(r.ends_at))))
-  ends.setMonth(ends.getMonth() + 1)
+  const ends = new Date(monthOn(Math.max(nowMs, ...live.map(r => Date.parse(r.ends_at)))))
   const { error } = await db.from('membership_subscriptions').insert({ id, user_id: input.userId, tier: input.tier, status: 'active', started_at: new Date(nowMs).toISOString(), ends_at: ends.toISOString() })
   if (error?.code === '23505') return 'done'
   if (error) console.error('Could not record a paid plan', input.userId, error)
   await db.from('profiles').update({ membership_tier: input.tier }).eq('id', input.userId)
+  await db.from('notifications').delete().eq('user_id', input.userId).like('type', 'membership_ending%') // "Renew" is done
   return 'on'
 }
 

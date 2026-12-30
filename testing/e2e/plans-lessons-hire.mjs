@@ -38,13 +38,13 @@ ok('Someone who renewed keeps their plan', tier(alice) === 'club' && !last(alice
 ok('Someone whose plan ran out is told, by name, once', tier(ben) === 'casual' && /Pro plan.*has ended/.test(last(ben, '%has ended%')) && (await job(), psql(`select count(*) from notifications where user_id = '${ben.id}' and message like '%has ended%'`)) === '1', last(ben, '%plan%'))
 await visit(ap, '/membership')
 ok('Membership says when the plan runs until', /until \d{1,2} \w{3}/.test(await ap.innerText('[data-testid=plan-hero]')), (await ap.innerText('[data-testid=plan-hero]')).replace(/\n/g, ' ').slice(0, 160))
-await ap.getByRole('button', { name: 'Choose Casual' }).click(); await ap.waitForTimeout(900)
+await ap.locator('[data-testid=plan-row]', { hasText: 'Casual' }).click(); await ap.getByRole('button', { name: 'Choose Casual' }).click(); await ap.waitForTimeout(900)
 ok('Switching to Casual with paid time left asks first', tier(alice) === 'club' && /until \d{1,2} \w{3}[\s\S]*(refund|back)/i.test(await ap.innerText('body')), tier(alice))
 const yes = ap.getByRole('button', { name: /^Switch to Casual$/ }); if (await yes.count()) await yes.last().click(); await until(async () => tier(alice) === 'casual' && subs(alice) === '0')
 ok('…then switches, and the old plan is closed', tier(alice) === 'casual' && subs(alice) === '0', `${tier(alice)} ${subs(alice)}`)
 await cp.evaluate(() => { window.__same = 1; window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })) }); await cp.waitForTimeout(1500)
 ok('Coming back from the payment page loads the page fresh, so no button is stuck', await cp.evaluate(() => !window.__same)); await cp.waitForLoadState('networkidle')
-await cp.route('**/api/checkout-membership', r => r.abort()); await cp.getByRole('button', { name: 'Choose Club' }).click(); await cp.waitForTimeout(900)
+await cp.route('**/api/checkout-membership', r => r.abort()); await cp.locator('[data-testid=plan-row]', { hasText: 'Club' }).click(); await cp.getByRole('button', { name: 'Choose Club' }).click(); await cp.waitForTimeout(900)
 ok('No connection: the Pay button comes back', await cp.getByRole('button', { name: 'Choose Club' }).isEnabled())
 
 // ── A lesson with a coach who only works mornings

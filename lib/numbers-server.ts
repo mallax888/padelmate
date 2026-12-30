@@ -80,12 +80,17 @@ export async function loadNumbers(admin: any, slug: string, period: NumbersPerio
     memberIncomeMonthly = st.income
     const { data: people } = await allRows(admin.from('profiles').select('id').eq('home_venue_slug', slug))
     const ids = ((people ?? []) as any[]).map(p => p.id as string)
-    let cancelled = 0
+    // Someone left when their plan ended and nothing came after it. A renewed plan leaves its old month behind as ended too.
+    const left = new Set<string>()
     for (let k = 0; k < ids.length; k += 300) {
-      const { data } = await admin.from('membership_subscriptions').select('user_id').eq('status', 'cancelled').is('granted_by', null)
+      const { data } = await admin.from('membership_subscriptions').select('user_id, ends_at').eq('status', 'cancelled').is('granted_by', null)
         .gte('ends_at', `${now.from}T00:00:00Z`).lte('ends_at', `${now.to}T23:59:59Z`).in('user_id', ids.slice(k, k + 300))
-      cancelled += (data ?? []).length
+      const ended = (data ?? []) as { user_id: string; ends_at: string }[]
+      if (!ended.length) continue
+      const { data: later } = await admin.from('membership_subscriptions').select('user_id, ends_at').in('user_id', Array.from(new Set(ended.map(r => r.user_id)))).gt('ends_at', `${now.from}T00:00:00Z`)
+      for (const e of ended) if (!((later ?? []) as any[]).some(l => l.user_id === e.user_id && Date.parse(l.ends_at) > Date.parse(e.ends_at))) left.add(e.user_id)
     }
+    const cancelled = left.size
     members = { active: st.paidMembers, cancelled }
   } catch { /* leave memberships out */ }
 

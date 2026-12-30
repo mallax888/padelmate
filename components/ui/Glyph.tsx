@@ -15,6 +15,7 @@ const DRAWN = {
   compass: <><circle cx="12" cy="12" r="9.5" /><path d="M16 8l-2 6-6 2 2-6 6-2z" /></>,
   ball: <><circle cx="12" cy="12" r="8.5" /><path d="M5 7.5c3 2 3 7 0 9M19 7.5c-3 2-3 7 0 9" /></>,
   racket: <g transform="rotate(45 12 12)"><ellipse cx="12" cy="8" rx="5.2" ry="6" /><path d="M12 14v6.6" strokeWidth="3.2" /><circle cx="10.2" cy="6.3" r=".9" {...DOT} /><circle cx="13.8" cy="6.3" r=".9" {...DOT} /><circle cx="10.2" cy="9.6" r=".9" {...DOT} /><circle cx="13.8" cy="9.6" r=".9" {...DOT} /></g>,
+  card: <><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M2.5 10h19" /></>,
   lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
   bell: <><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
   tag: <><path d="M3 11.5V4a1 1 0 0 1 1-1h7.5L21 12.5 12.5 21 3 11.5z" /><circle cx="7.8" cy="7.8" r="1.2" {...DOT} /></>,

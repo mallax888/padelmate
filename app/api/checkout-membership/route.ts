@@ -7,7 +7,7 @@ import { getAppUrl } from '@/lib/env'
 import { currencyForVenueSlug, localPriceFromNzd } from '@/lib/currency'
 import { getVenue } from '@/lib/venues'
 import { effectivePlans } from '@/lib/plan-rules'
-import { loadPlanRows } from '@/lib/club-plans'
+import { loadPlanRows, planUntil } from '@/lib/club-plans'
 import { syncClubs } from '@/lib/clubs-sync'
 
 // Buying a plan. What is charged comes from the plan the member's home club has
@@ -46,6 +46,8 @@ export async function POST(request: Request) {
       ;({ name, price, discountPercent, key } = { name: config.name, price: localPriceFromNzd(config.priceNzd, currency), discountPercent: Math.round(config.discount * 100), key: config.id })
     }
 
+    // Renewing before it ends: Membership says so when they come back, and waits for the new date (lib/plan-renewal.ts).
+    const had = await planUntil(createAdminClient(), session.user.id, key)
     const where = home ? ` at ${getVenue(home).name}` : ''
     const target = await paymentTarget(createAdminClient(), home, Math.round(price * 100))
     const checkoutSession = await createCheckout({
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
         },
       ],
       mode: 'payment',
-      success_url: `${getAppUrl(request)}/membership?payment=success`,
+      success_url: `${getAppUrl(request)}/membership?payment=success&plan=${encodeURIComponent(key)}${had ? `&renewed=${Date.parse(had)}` : ''}`,
       cancel_url: `${getAppUrl(request)}/membership?payment=cancelled`,
       metadata: {
         type: 'membership',
