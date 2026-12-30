@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   const texted = await textPlayer(admin, {
     userId: split.user_id, venueSlug, kind: 'share-remind', refId: split.id,
     body: shareText({ first: first(split.user_id) === 'A player' ? null : first(split.user_id), amount, court, club: getVenue(venueSlug).name,
-      when: shortWhen(split.bookings.date, String(split.bookings.start_time)), payUrl: url, stopUrl: stopUrl(origin, split.user_id) }),
+      when: shortWhen(split.bookings.date, String(split.bookings.start_time)), payUrl: `${origin}/mybookings?open=owed`, stopUrl: stopUrl(origin, split.user_id) }),
   })
   // Say who was told, so a tap on Remind isn't a mystery (the booker gets a copy, and it may be the person tapping).
   const friend = first(split.user_id)

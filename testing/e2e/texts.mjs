@@ -25,7 +25,7 @@ const remind = () => p.evaluate(async id => (await (await fetch('/api/admin/remi
 const r1 = await remind()
 ok('Remind texts the friend who owes', r1.texted === 'test', JSON.stringify(r1))
 const text = sql(`select provider_id from sms_log where kind = 'share-remind' and ref_id = '${share}'`)
-ok('The text: who, how much, where, when, a pay link and a stop link', /^PadelTech: Hi Ben, your \$20(\.00)? share for Court \d at Pacific Padel Takapuna, \w{3} 6am is still to pay\. Pay here: http\S+\/mybookings Stop texts: http\S+\/texts\?u=/.test(text), text)
+ok('The text: who, how much, where, when, a pay link and a stop link', /^PadelTech: Hi Ben, your \$20(\.00)? share for Court \d at Pacific Padel Takapuna, \w{3} 6am is still to pay\. Pay here: http\S+\/mybookings\?open=owed Stop texts: http\S+\/texts\?u=/.test(text), text)
 ok('Kept to plain letters, two parts at most', Number(sql(`select segments from sms_log where ref_id = '${share}'`)) <= 2 && !/[^\x20-\x7e]/.test(text))
 const r2 = await remind()
 ok('Pressing Remind again soon: the app reminder goes, no second text', r2.ok && r2.texted === 'recent' && sql(`select count(*) from sms_log where ref_id = '${share}'`) === '1', JSON.stringify(r2))
