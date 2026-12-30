@@ -19,14 +19,15 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close()
-  const url = event.notification.data?.url || '/'
+  // The exact page it's about. Already open: show it again, fresh. Otherwise open it; never just whichever page is open.
+  const to = new URL(event.notification.data?.url || '/', self.location.origin).href
+  const openIt = () => (clients.openWindow ? clients.openWindow(to) : undefined)
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
-      for (const client of windowClients) {
-        if (client.url.includes(url) && 'focus' in client) return client.focus()
-      }
-      if (clients.openWindow) return clients.openWindow(url)
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async windowClients => {
+      const same = windowClients.find(c => c.url === to)
+      if (!same) return openIt()
+      try { return await ((await same.navigate(to)) || same).focus() } catch { return openIt() }
     })
   )
 })

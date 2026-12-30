@@ -7,8 +7,9 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { nextQuery, returnTarget, CHECK_EMAIL_KEY } from '@/lib/return-to'
-import { normalizeMobile } from '@/lib/phone'
-import AuthShell, { EyeButton, JoiningTicket, authLink, useArrivingClub } from '@/components/auth/AuthShell'
+import { mobileAnywhere } from '@/lib/phone'
+import { authWords, hasAccount } from '@/lib/auth-words'
+import AuthShell, { AuthProblem, EyeButton, JoiningTicket, authLink, useArrivingClub } from '@/components/auth/AuthShell'
 
 const MIN = 8
 
@@ -22,6 +23,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [taken, setTaken] = useState(false) // that email already has an account
   // See the login page: read after mount so the link renders the same on the
   // server and in the browser.
   const [loginQuery, setLoginQuery] = useState('')
@@ -41,11 +43,10 @@ export default function SignupPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
-    // The mobile is part of joining (how the club and friends reach them about a game). New Zealand form unless they
-    // type the country code; the welcome steps check it again against their home club's country.
-    const phone = normalizeMobile(mobile)
+    // The mobile is part of joining (how the club and friends reach them about a game), typed the way they write it at home.
+    const phone = mobileAnywhere(mobile)
     if (!phone) { toast.error("That doesn't look like a mobile number. Try it like 021 123 4567."); return }
-    setLoading(true)
+    setLoading(true); setTaken(false)
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -54,8 +55,12 @@ export default function SignupPage() {
         // emailRedirectTo is set via Supabase dashboard
       },
     })
-    if (error) {
-      toast.error(error.message)
+    // With email confirmation on, an email that already has an account isn't an error: it comes back with no way to log in
+    // attached, and no email is ever sent. Say so, rather than sending them to wait for one.
+    if (hasAccount(error) || (!error && data.user && !data.session && data.user.identities?.length === 0)) {
+      setTaken(true)
+    } else if (error) {
+      toast.error(authWords(error))
     } else if (data.session) {
       // Email confirmation is off: they are already signed in. A new account sets up first (name, level, club, mobile),
       // with where they were going attached, so they land back on it (the time they tapped on a club's page).
@@ -109,6 +114,15 @@ export default function SignupPage() {
         </button>
       ) : (
         <form onSubmit={handleSignup} className="flex flex-col gap-2.5" data-testid="signup-email-form">
+          {taken && (
+            <AuthProblem title="You already have an account" testId="signup-taken">
+              {email} is already on PadelTech.
+              <span className="flex gap-5 flex-wrap">
+                <Link href={`/auth/login${loginQuery}${loginQuery ? '&' : '?'}with=email`} className="flex items-center text-[14px]" style={{ ...authLink, minHeight: 40 }}>Log in ›</Link>
+                <Link href="/auth/forgot-password" className="flex items-center text-[14px]" style={{ ...authLink, minHeight: 40 }}>Forgot password?</Link>
+              </span>
+            </AuthProblem>
+          )}
           <label className={pill} style={pillStyle}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-subtle)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
             <input id="signup-name" type="text" placeholder="Your name" aria-label="Your name" value={fullName} autoFocus={googleOn()}

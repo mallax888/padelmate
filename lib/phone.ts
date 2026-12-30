@@ -36,6 +36,9 @@ export function normalizeMobile(raw: unknown, country = 'New Zealand'): string |
   return rule.national.test(national) ? `+${rule.code}${national}` : null
 }
 
+// When we don't know the country yet (signing up): the way it's written says which one it is, because the three never overlap.
+export const mobileAnywhere = (raw: unknown): string | null => Object.keys(RULES).map(c => normalizeMobile(raw, c)).find(Boolean) ?? null
+
 // The way people write it at home: +64211234567 → 021 123 4567. Anything else is shown as stored.
 export function localMobile(e164: string | null | undefined): string {
   if (!e164) return ''

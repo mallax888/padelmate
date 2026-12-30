@@ -19,6 +19,13 @@ export async function canDelete(admin: any, userId: string): Promise<DeleteCheck
     admin.from('booking_splits').select('status, bookings!inner(id, date, status)').eq('user_id', userId).gte('bookings.date', from).in('bookings.status', ['confirmed', 'pending']),
   ])
   const today = todayNZ()
+  // A tournament or league still to come: leaving it first gives the spot (and any refund) back properly.
+  const [{ data: entries }, { data: pairs }] = await Promise.all([
+    admin.from('tournament_entries').select('tournaments!inner(name, date, status)').eq('user_id', userId).in('status', ['paying', 'paid', 'waiting', 'offered']).in('tournaments.status', ['draft', 'in_progress']).gte('tournaments.date', today),
+    admin.from('league_teams').select('leagues!inner(name, status)').or(`player1.eq.${userId},player2.eq.${userId}`).neq('status', 'withdrawn').in('leagues.status', ['signup', 'running']),
+  ])
+  const event = (entries as any[])?.[0]?.tournaments?.name ?? (pairs as any[])?.[0]?.leagues?.name
+  if (event) return { ok: false, reason: 'upcoming', message: `You’re in ${event}. Leave it first (or ask the club to take you out), then come back here.` }
   const n = ((own ?? []) as any[]).filter(b => b.date >= today).length
     + ((joined ?? []) as any[]).filter(s => s.status !== 'cancelled' && s.status !== 'declined' && s.bookings?.date >= today).length
   if (n) return { ok: false, reason: 'upcoming', count: n, message: `You have ${n} upcoming ${n === 1 ? 'game' : 'games'}. Cancel ${n === 1 ? 'it' : 'them'} in My bookings first (the usual refund rules apply), or wait until ${n === 1 ? 'it’s' : 'they’ve been'} played.` }
@@ -47,7 +54,7 @@ export async function deleteAccount(admin: any, userId: string): Promise<{ ok: t
   const wipe = async (table: string, col = 'user_id') => { await admin.from(table).delete().eq(col, userId).then(() => null, () => null) }
   const { data: onLadders } = await admin.from('ladder_entries').select('ladder_id').eq('player_id', userId).then((x: any) => x, () => ({ data: [] }))
   await Promise.all([
-    wipe('profile_photos'), wipe('push_subscriptions'), wipe('notifications'), wipe('idea_nudges'), wipe('result_skips'),
+    wipe('profile_photos'), wipe('push_subscriptions'), wipe('native_push_tokens'), wipe('notifications'), wipe('idea_nudges'), wipe('result_skips'),
     wipe('waitlist'), wipe('club_waitlist'), wipe('ladder_entries', 'player_id'), wipe('ball_boy_notes'), wipe('ball_boy_tells'),
   ])
   await closeGaps(admin, ((onLadders ?? []) as any[]).map(e => e.ladder_id)).catch(() => null) // everyone below moves up a place

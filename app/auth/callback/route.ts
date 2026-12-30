@@ -8,6 +8,12 @@ import { CLUB_COOKIE, bookPathForCookie } from '@/lib/club-link'
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
+  // A link that didn't work goes to Log in, which says what happened (and still remembers where they were going).
+  const toLogin = (why: 'expired' | 'nearly' | 'again') => {
+    const next = safeNext(requestUrl.searchParams.get('next'))
+    return NextResponse.redirect(new URL(`/auth/login?check=${why}${next ? `&next=${encodeURIComponent(next)}` : ''}`, request.url))
+  }
+  if (!code && requestUrl.searchParams.get('error')) return toLogin(/expired/.test(`${requestUrl.searchParams.get('error_code')} ${requestUrl.searchParams.get('error_description')}`) ? 'expired' : 'again')
 
   if (code) {
     const cookieStore = cookies()
@@ -28,7 +34,9 @@ export async function GET(request: NextRequest) {
         },
       }
     )
-    await supabase.auth.exchangeCodeForSession(code)
+    // Opened in another browser than the one they signed up in: the email is confirmed, but that browser isn't logged in.
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    if (error) return toLogin('nearly')
   }
 
   // Back to wherever they were going: an explicit ?next=, or the invite they

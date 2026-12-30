@@ -15,7 +15,7 @@ export default async function FindMePage() {
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/find-a-game/me')
   const { data: { session } } = await supabase.auth.getSession()
-  if (!session) redirect('/auth/login')
+  if (!session) redirect('/auth/login?next=/find-a-game/me')
   const admin = createAdminClient() as any
   const [{ data: me }, { data: cts }] = await Promise.all([
     admin.from('profiles').select('home_venue_slug, skill_rating').eq('id', session.user.id).maybeSingle(),

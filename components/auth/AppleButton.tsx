@@ -5,7 +5,7 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase-browser'
 import { plugin } from '@/lib/native-app'
-import { safeNext } from '@/lib/return-to'
+import { returnTarget } from '@/lib/return-to'
 
 const sha256 = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('')
 
@@ -22,8 +22,7 @@ export default function AppleButton({ pill = false }: { pill?: boolean }) {
       if (!token) throw new Error('no token')
       const { error } = await createClient().auth.signInWithIdToken({ provider: 'apple', token, nonce })
       if (error) throw error
-      const next = safeNext(new URLSearchParams(window.location.search).get('next'))
-      window.location.href = next ?? '/home'
+      window.location.href = returnTarget() // the page they were opening, an invite, or their own home
     } catch (e: any) {
       // Closing Apple's sheet isn't an error worth shouting about.
       if (!/cancel|1001/i.test(String(e?.message ?? e?.code ?? ''))) toast.error('Could not sign in with Apple. Please try again, or use your email.')
