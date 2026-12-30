@@ -635,3 +635,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 /* Your details on a profile: a line between the rows, whichever of them are showing. */
 .detail-row + .detail-row { border-top: 1px solid var(--border); }
 @media (max-width: 639px) { .loose-card { background: none !important; border: 0 !important; box-shadow: none !important; } }
+
+/* A small laptop: the side menu's rows close up a little, so a manager's whole menu fits without scrolling. */
+@media (max-height: 890px) { .sidebar-link { padding-top: 0; padding-bottom: 0; } }
