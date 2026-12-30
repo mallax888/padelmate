@@ -477,7 +477,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
     done: { box: { border: '1px solid var(--border)' }, day: 'var(--text-primary)', word: 'var(--text-muted)' },
     gone: { box: { border: '1px dashed var(--border)' }, day: 'var(--text-subtle)', word: 'var(--text-subtle)' },
     play: { box: { border: '1px solid #22b06c', background: 'var(--brand-green-muted)' }, day: 'var(--text-primary)', word: 'var(--brand-green)' },
-    pay: { box: { border: '1px solid var(--due-chip-edge)', background: 'var(--due-chip-bg)' }, day: 'var(--text-primary)', word: 'var(--due-chip-fg)' },
+    pay: { box: { border: '1px solid var(--due-chip-edge)', background: 'rgba(242,140,56,.16)' }, day: 'var(--text-primary)', word: 'var(--busy-amber)' },
     later: { box: { border: '1px solid var(--border)' }, day: 'var(--text-primary)', word: 'var(--text-muted)' },
   }
   const dayMonth = (date: string) => fmtShort(date).replace(/^\S+ /, ''), dayWord = (date: string) => fmtShort(date).replace(',', '')

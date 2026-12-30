@@ -34,7 +34,7 @@ const body = JSON.parse((await req).postData() ?? '{}')
 ok('Paying the next week opens payment for that week only', body.bookingId === ids[1], JSON.stringify(body))
 ok('No page errors', a.errors.length === 0, a.errors.join(' | '))
 
-const ph = await open(b, 'alice', devices['iPhone 13'])
+const ph = await open(b, 'alice', devices['iPhone SE'])
 const v = await visit(ph.page, '/mybookings')
 ok('Phone: fits the screen, with both pay buttons', !v.wide && await ph.page.locator('[data-testid=regular-series] [data-testid=pay-all-due]').count() === 1)
 
@@ -50,6 +50,8 @@ ok('…and it says the next one is the last', /^Next: \w{3} \d+ \w{3}, paid\. It
 // Straight after booking there's no Book button beside "You're booked!"; closing that brings it back.
 await visit(ph.page, '/mybookings?payment=success')
 ok('Just booked: "You\'re booked!" shows, with no Book button beside it', await ph.page.locator('[data-testid=booked-celebration]').count() === 1 && await ph.page.locator('[data-testid=new-booking]').count() === 0)
+const apart = await ph.page.evaluate(() => { const c = document.querySelector('[data-testid=booked-celebration]'), v = c.querySelector('[data-testid=ticket-venue]').getBoundingClientRect(), m = c.querySelector('[data-testid=ticket-price]').getBoundingClientRect(); return Math.round(m.left - v.right) })
+ok('…the club\'s name and the price don\'t run into each other', apart >= 0, `${apart}px apart`)
 await ph.page.locator('[data-testid=booked-done]').click()
 ok('…closing it brings Book back', await ph.page.locator('[data-testid=new-booking]').waitFor({ timeout: 10000 }).then(() => true).catch(() => false))
 clean()
