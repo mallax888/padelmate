@@ -134,7 +134,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
         <div className="flex rounded-full p-[3px]" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} role="tablist">
           {(['This week', 'Next'] as const).map((l, i) => (
             <button key={l} type="button" role="tab" aria-selected={week === i} onClick={() => setWeek(i as 0 | 1)} data-testid={`fmg-week-${i}`}
-              className="rounded-full px-3 py-1 text-[12px] font-extrabold" style={week === i ? { background: 'var(--bg-surface)', color: 'var(--text-primary)', boxShadow: '0 1px 4px rgba(0,0,0,.2)' } : { color: 'var(--text-muted)' }}>{l}</button>
+              className="rounded-full px-3.5 min-h-[36px] text-[12.5px] font-extrabold" style={week === i ? { background: 'var(--bg-surface)', color: 'var(--text-primary)', boxShadow: '0 1px 4px rgba(0,0,0,.2)' } : { color: 'var(--text-muted)' }}>{l}</button>
           ))}
         </div>
       </div>

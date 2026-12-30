@@ -106,7 +106,7 @@ export default function GettingStarted({ venueSlug, clubName, owner, steps, tips
         ))}
       </div>
 
-      <button type="button" disabled={busy} onClick={hide} className="block mx-auto mt-4 text-[13.5px] font-bold disabled:opacity-50" style={{ color: 'var(--text-muted)' }} data-testid="start-hide">
+      <button type="button" disabled={busy} onClick={hide} className="block mx-auto mt-1.5 -mb-2 px-4 min-h-[44px] text-[13.5px] font-bold disabled:opacity-50" style={{ color: 'var(--text-muted)' }} data-testid="start-hide">
         {owner ? 'Hide this card' : 'Got it, hide this'}
       </button>
     </section>
