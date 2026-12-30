@@ -1,7 +1,7 @@
 // Shared shell for every email PadelTech sends: light, clean, the PadelTech name at the top, one card with a big
 // friendly heading, an optional "ticket" for a game (club, day, time, court, players, your share), one lime button
 // and a quieter second one, and a footer saying who runs PadelTech. Light on purpose: dark emails render badly in many
-// mail apps, and every mail app can darken a light email itself.
+// mail apps. It asks to stay light, and asks iPhones not to underline the date and time as links.
 //
 // Email HTML is old-fashioned on purpose (tables, inline styles, system fonts): Gmail, Outlook and Apple Mail all
 // read it the same way.
@@ -18,20 +18,22 @@ const BRAND = {
   primaryOn: '#FFFFFF',
   lime: '#D4F53C',        // the main button
   limeOn: '#17240A',
-  ticket: '#0F151C',      // the dark game ticket
-  ticketMuted: '#9AA4B1',
+  ticket: '#2A5FC0',      // the blue game ticket, the same as in the app (plain blue where a mail app can't draw the fade)
+  ticketFade: 'linear-gradient(150deg,#2f6fd6,#1c418f)',
+  ticketMuted: '#DBE7FB',
   crimson: '#C8102E',
   green: '#13834F',
 }
 
 export type EmailRow = { label: string; value: string }
 export type EmailTicket = {
-  kicker: string                    // "PACIFIC PADEL TAKAPUNA" or "IN 2 HOURS"
-  title: string                     // "Saturday 13 Dec · 9:00–10:30"
-  sub?: string                      // "Court 2 · Indoor"
+  kicker: string                    // "Pacific Padel Takapuna" or "In 2 hours"
+  title: string                     // "Sat, 13 Dec, 9:00–10:30 am"
+  sub?: string                      // "Court 2, indoor, 90 min"
   people?: string[]                 // names of the players (shown as initials)
   rowLabel?: string                 // "Your share"
-  rowValue?: string                 // "$16.00 · paid ✓"
+  rowSub?: string                   // under the label: "Your share of $120.00"
+  rowValue?: string                 // "$60.00"
   rowAccent?: boolean               // lime value (an amount still to pay)
 }
 
@@ -53,16 +55,16 @@ const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]?
 function ticketHtml(t: EmailTicket): string {
   const people = (t.people ?? []).filter(Boolean).slice(0, 6)
   return `
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;background:${BRAND.ticket};border-radius:14px">
-        <tr><td style="padding:16px 18px">
-          <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:${BRAND.ticketMuted};text-transform:uppercase">${esc(t.kicker)}</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;background-color:${BRAND.ticket};background-image:${BRAND.ticketFade};border-radius:18px">
+        <tr><td style="padding:18px">
+          <div style="font-size:14px;font-weight:700;color:${BRAND.ticketMuted}">${esc(t.kicker)}</div>
           <div style="font-size:20px;font-weight:800;color:#FFFFFF;margin-top:3px">${esc(t.title)}</div>
-          ${t.sub ? `<div style="font-size:13.5px;color:#C9D0D8;margin-top:3px">${esc(t.sub)}</div>` : ''}
+          ${t.sub ? `<div style="font-size:14px;color:${BRAND.ticketMuted};margin-top:3px">${esc(t.sub)}</div>` : ''}
           ${people.length ? `<div style="margin-top:12px">${people.map((p, i) => `<span title="${esc(p)}" style="display:inline-block;width:30px;height:30px;line-height:30px;border-radius:15px;background:${AVATAR[i % AVATAR.length]};color:#FFFFFF;font-size:11px;font-weight:800;text-align:center;margin-right:4px">${esc(initials(p))}</span>`).join('')}</div>` : ''}
           ${t.rowLabel ? `
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;border-top:1px dashed rgba(255,255,255,0.22)">
-            <tr><td style="padding-top:11px;font-size:13.5px;color:#C9D0D8">${esc(t.rowLabel)}</td>
-            <td style="padding-top:11px;font-size:${t.rowAccent ? '18px' : '14px'};font-weight:800;text-align:right;color:${t.rowAccent ? BRAND.lime : '#FFFFFF'}">${esc(t.rowValue ?? '')}</td></tr>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;border-top:2px dashed rgba(255,255,255,0.35)">
+            <tr><td style="padding-top:12px;font-size:14px;line-height:1.4;color:${BRAND.ticketMuted}">${esc(t.rowLabel)}${t.rowSub ? `<br><span style="font-size:12.5px">${esc(t.rowSub)}</span>` : ''}</td>
+            <td style="padding-top:12px;font-size:24px;line-height:1.2;font-weight:800;text-align:right;white-space:nowrap;color:${t.rowAccent ? BRAND.lime : '#FFFFFF'}">${esc(t.rowValue ?? '')}</td></tr>
           </table>` : ''}
         </td></tr>
       </table>`
@@ -109,7 +111,7 @@ export function renderEmailShell({
 }): string {
   const rowsHtml = emailRows(rows)
   const company = `${BUSINESS.tradingName} is run by ${BUSINESS.legalName}${BUSINESS.address ? ` · ${esc(BUSINESS.address)}` : ''}`
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"></head>
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no"><style>a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;font-size:inherit!important;font-weight:inherit!important}</style></head>
 <body style="margin:0;padding:0;background:${BRAND.bg}">
   ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>` : ''}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.bg};font-family:${FONT}">
