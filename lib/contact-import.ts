@@ -111,9 +111,10 @@ export function classify(rows: MappedRow[], known: Known): Classified {
     if (!isEmail(r.email)) { c.invalid.push(r); continue }
     if (seen.has(r.email)) { c.duplicates++; c.duplicateRows.push(r); continue }
     seen.add(r.email)
+    // Already on this club's list comes first, account or not: they were linked last time, and saving them twice fails.
     const uid = known.profiles.get(r.email)
-    if (uid) c.onPadelmate.push({ ...r, userId: uid })
-    else if (known.contacts.has(r.email)) c.alreadyImported.push(r)
+    if (known.contacts.has(r.email)) c.alreadyImported.push(r)
+    else if (uid) c.onPadelmate.push({ ...r, userId: uid })
     else c.ready.push(r)
   }
   return c
