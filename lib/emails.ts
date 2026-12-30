@@ -11,6 +11,7 @@ export async function sendBookingConfirmationEmail({
   duration,
   paid,
   whole,
+  note,
   appUrl,
   specials = [],
   venueLabel: _venueLabel = 'PadelTech',
@@ -27,6 +28,8 @@ export async function sendBookingConfirmationEmail({
   paid: string
   /** The whole court, only when they paid a share of it. */
   whole?: string
+  /** Where it came from, e.g. "From your Padel Wallet". */
+  note?: string
   appUrl: string
   specials?: Special[]
   venueLabel?: string
@@ -36,7 +39,7 @@ export async function sendBookingConfirmationEmail({
 }) {
   const specialsHtml = specials.length === 0 ? '' : `
           <div style="margin-top:16px;padding:14px 16px;background:${EMAIL_BRAND.bg};border-radius:12px">
-            <div style="font-size:11px;font-weight:700;color:${EMAIL_BRAND.primary};letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px">While you're there</div>
+            <div style="font-size:13.5px;font-weight:700;color:${EMAIL_BRAND.primary};margin-bottom:4px">While you're there</div>
             ${specials.map(s => `
             <div style="font-size:14px;color:${EMAIL_BRAND.text};font-weight:600">${s.title} at ${s.partnerName}</div>
             <div style="font-size:12px;color:${EMAIL_BRAND.textMuted};margin-top:2px">${s.blurb}${s.howToRedeem ? ' — ' + s.howToRedeem : ''}</div>
@@ -52,10 +55,11 @@ export async function sendBookingConfirmationEmail({
       intro: 'Your game is booked. See you on court.',
       ticket: {
         kicker: venueName ?? 'Your booking',
-        title: `${date} · ${time}`,
-        sub: `${court.replace(/ — $/, '')} · ${duration}`,
-        rowLabel: whole ? `You paid (your share of ${whole})` : 'You paid',
-        rowValue: `${paid} ✓`,
+        title: `${date}, ${time}`,
+        sub: `${court.replace(/ — $/, '').replace(/ — (.)/, (_, c: string) => `, ${c.toLowerCase()}`)}, ${duration}`,
+        rowLabel: 'You paid',
+        rowSub: [whole && `Your share of ${whole}`, note].filter(Boolean).join('. ') || undefined,
+        rowValue: paid,
       },
       extraHtml: specialsHtml,
       ctaText: 'See your booking',

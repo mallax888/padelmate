@@ -287,7 +287,7 @@ async function nudge(
           : `Hi ${player}, ${organizer} booked a game and saved you a spot. Pay your share to lock it in.`,
         ticket: {
           kicker: venue?.name ?? 'Your game',
-          title: `${date} · ${time}`,
+          title: `${date}, ${time}`,
           sub: court,
           rowLabel: 'Your share',
           rowValue: amount,

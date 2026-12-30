@@ -44,6 +44,7 @@ try {
   ok('booking confirmed email is sent', wh.status === 200 && !!m1, `${wh.status}`)
   ok('…with the game ticket and what was paid', !!m1 && /You're on court/.test(m1.html) && /Pacific Padel Takapuna/.test(m1.html) && /You paid/.test(m1.html) && /See your booking/.test(m1.html))
   common(m1, 'booking confirmed'); await shot('1-booking-confirmed', m1)
+  ok('The game ticket is the app\'s blue, never black, in normal letters', !!m1 && /background-color:#2A5FC0/i.test(m1.html) && !/background[^;]*#0F151C/i.test(m1.html) && !/text-transform:uppercase/.test(m1.html))
   ok('…they paid the whole court: $64.00, and nothing about a share', !!m1 && /\$64\.00/.test(m1.html) && !/your share/i.test(m1.html))
 
   // 1b. Booked and split with one friend: the card paid half, so the email says half, never the whole court's price.
@@ -56,7 +57,7 @@ try {
   const t2 = Math.floor(Date.now() / 1000), sig2 = crypto.createHmac('sha256', 'whsec_test_padelmate').update(`${t2}.${ev2}`).digest('hex')
   await fetch(`${BASE}/api/stripe-webhook`, { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': `t=${t2},v1=${sig2}` }, body: ev2 })
   const mh = mail(PEOPLE.ben.email, /You're booked/), said = (mh?.html ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-  ok('Split with a friend: the email says $60.00 paid, their share of $120.00', /You paid \(your share of \$120\.00\) \$60\.00/.test(said), said.slice(0, 400))
+  ok('Split with a friend: the email says $60.00 paid, their share of $120.00', /You paid Your share of \$120\.00 \$60\.00/.test(said), said.slice(0, 400))
 
   // 2. Game invite: Ben booked, Cara owes a share
   const game = pick(sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id, notes)
