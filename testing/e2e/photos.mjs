@@ -3,7 +3,7 @@
 import { chromium, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
-const clean = () => sql(`delete from profile_photos; update profiles set avatar_url = null; delete from notifications where type = 'photo_removed'`)
+const clean = () => sql(`delete from profile_photos; update profiles set avatar_url = null; delete from notifications where type = 'photo_removed:/players/${PEOPLE.alice.id}'`)
 clean()
 const b = await chromium.launch()
 const a = await open(b, 'alice', { viewport: { width: 390, height: 844 } }); const p = a.page
@@ -35,7 +35,7 @@ dp.on('dialog', x => x.accept())
 await visit(dp, `/players/${PEOPLE.alice.id}`)
 await dp.locator('[data-testid=team-remove-photo]').click(); await dp.waitForTimeout(1500)
 ok('The club team can remove it, and Alice is told', sql(`select coalesce(avatar_url, 'none') from profiles where id = '${PEOPLE.alice.id}'`) === 'none'
-  && sql(`select count(*) from notifications where type = 'photo_removed' and user_id = '${PEOPLE.alice.id}'`) === '1')
+  && sql(`select count(*) from notifications where type = 'photo_removed:/players/${PEOPLE.alice.id}' and user_id = '${PEOPLE.alice.id}'`) === '1')
 
 await visit(p, `/players/${PEOPLE.alice.id}`)
 await p.locator('[data-testid=photo-input]').setInputFiles('public/brand/logo-dark.png')

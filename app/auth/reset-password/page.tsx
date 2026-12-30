@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
+import { authWords } from '@/lib/auth-words'
 import AuthShell, { AuthCard } from '@/components/auth/AuthShell'
 
 export default function ResetPasswordPage() {
@@ -14,11 +15,12 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [ready, setReady] = useState(false)
   const [linkFailed, setLinkFailed] = useState(false)
-  const [failReason, setFailReason] = useState('')
+  const [whose, setWhose] = useState('') // the account this password is for
   const readyRef = useRef(false)
 
-  const markReady = () => {
+  const markReady = (email?: string | null) => {
     readyRef.current = true
+    if (email) setWhose(email)
     setReady(true)
   }
 
@@ -38,33 +40,33 @@ export default function ResetPasswordPage() {
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
     const tokenHash = params.get('token_hash')
+    // The link itself says it's no good (run out, or used already): say so at once, even if someone is logged in here.
+    if (params.get('error') || new URLSearchParams(window.location.hash.slice(1)).get('error')) { setLinkFailed(true); return }
     const otpType = params.get('type')
 
     if (tokenHash && otpType === 'recovery') {
       supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' }).then(({ data, error }) => {
-        if (data.session) markReady()
+        if (data.session) markReady(data.session.user.email)
         else if (error && !readyRef.current) {
-          setFailReason(error.message)
           setLinkFailed(true)
         }
       })
     } else if (code) {
       supabase.auth.exchangeCodeForSession(code).then(({ data, error }) => {
-        if (data.session) markReady()
+        if (data.session) markReady(data.session.user.email)
         else if (error && !readyRef.current) {
-          setFailReason(error.message)
           setLinkFailed(true)
         }
       })
     }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) markReady()
+      if (session) markReady(session.user.email)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
-        markReady()
+        markReady(session?.user.email)
       }
     })
 
@@ -93,7 +95,7 @@ export default function ResetPasswordPage() {
     setLoading(true)
     const { error } = await supabase.auth.updateUser({ password })
     if (error) {
-      toast.error(error.message)
+      toast.error(authWords(error))
     } else {
       toast.success('Password updated! Signing you in…')
       router.push('/')
@@ -108,8 +110,7 @@ export default function ResetPasswordPage() {
         <AuthCard>
           <div className="text-center">
             <div className="text-[18px] font-black">This link didn&apos;t work</div>
-            <p className="text-[13px] mt-1 mb-4" style={{ color: 'var(--text-muted)' }}>It may have expired or already been used. Ask for a new one.</p>
-            {failReason && <p className="text-[11.5px] mb-4 font-mono" style={{ color: 'var(--text-subtle)' }}>{failReason}</p>}
+            <p className="text-[13px] mt-1 mb-4" style={{ color: 'var(--text-muted)' }}>It may have run out or been used already. Ask for a new one, and open it on this phone or computer.</p>
             <Link href="/auth/forgot-password" className="btn-main btn-main-lime" style={{ borderRadius: 16 }}>Send me a new link</Link>
           </div>
         </AuthCard>
@@ -118,6 +119,7 @@ export default function ResetPasswordPage() {
       ) : (
         <AuthCard>
           <form onSubmit={handleUpdate}>
+            {whose && <p className="text-[13.5px] mb-3.5" style={{ color: 'var(--text-muted)' }} data-testid="reset-whose">For <b style={{ color: 'var(--text-primary)' }}>{whose}</b></p>}
             <label className="auth-label" htmlFor="new-password">New password</label>
             <input id="new-password" type="password" className="auth-input" placeholder="At least 8 characters" value={password}
               onChange={e => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />

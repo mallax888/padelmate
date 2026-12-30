@@ -1,4 +1,4 @@
-import { isNativeApp, nativePushState, registerNativePush } from '@/lib/native-app'
+import { dropNativePush, isNativeApp, nativePushState, registerNativePush, setNativeAlertsOff } from '@/lib/native-app'
 // Browser-side half of push notifications, shared by the navbar toggle and
 // the prompt that asks after a booking is paid for. It lived only inside
 // PushNotificationToggle, which meant the prompt would have been a second
@@ -58,7 +58,7 @@ export async function readPushSupport(): Promise<PushSupport> {
 export type SubscribeResult = 'subscribed' | 'denied' | 'unconfigured' | 'failed'
 
 export async function subscribeToPush(): Promise<SubscribeResult> {
-  if (isNativeApp()) return registerNativePush(true)
+  if (isNativeApp()) { setNativeAlertsOff(false); return registerNativePush(true) }
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
   if (!publicKey) return 'unconfigured'
   try {
@@ -84,6 +84,7 @@ export async function subscribeToPush(): Promise<SubscribeResult> {
 
 export async function unsubscribeFromPush(): Promise<boolean> {
   try {
+    if (isNativeApp()) { setNativeAlertsOff(true); await dropNativePush(); return true }
     const reg = await navigator.serviceWorker.ready
     const sub = await reg.pushManager.getSubscription()
     if (sub) {
@@ -98,4 +99,32 @@ export async function unsubscribeFromPush(): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+const CLAIMED = 'pt-alerts-for'
+// Alerts are already on in this browser: make sure they are this person's (someone else may have used it before them).
+export async function claimDevice(userId: string): Promise<void> {
+  if (isNativeApp() || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
+  try {
+    const sub = await (await navigator.serviceWorker.getRegistration('/'))?.pushManager?.getSubscription()
+    if (!sub) return
+    const mark = `${userId} ${sub.endpoint}`
+    try { if (sessionStorage.getItem(CLAIMED) === mark) return } catch { /* private window */ }
+    const json = sub.toJSON()
+    const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }) })
+    if (res.ok) try { sessionStorage.setItem(CLAIMED, mark) } catch { /* private window */ }
+  } catch { /* alerts are never worth breaking a page for */ }
+}
+
+// Logging out: this phone or computer stops getting this person's alerts. They come back when they log in here again.
+export async function leaveDevice(): Promise<void> {
+  const leave = async () => {
+    try { sessionStorage.removeItem(CLAIMED) } catch { /* private window */ }
+    if (isNativeApp()) { await dropNativePush(); return }
+    if (!('serviceWorker' in navigator)) return
+    const sub = await (await navigator.serviceWorker.getRegistration('/'))?.pushManager?.getSubscription()
+    if (sub) await fetch('/api/push/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) })
+  }
+  // Never holds up logging out for long.
+  await Promise.race([leave().catch(() => {}), new Promise(r => setTimeout(r, 2500))])
 }

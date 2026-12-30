@@ -1,3 +1,4 @@
+import { withLink } from '@/lib/notify-links'
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -42,6 +43,6 @@ export async function DELETE(request: Request) {
   }
   await admin.from('profile_photos').delete().eq('user_id', target)
   await admin.from('profiles').update({ avatar_url: null }).eq('id', target)
-  if (byTeam) await admin.from('notifications').insert({ user_id: target, type: 'photo_removed', message: 'Your club removed your profile photo. You can add a different one on your profile.' })
+  if (byTeam) await admin.from('notifications').insert({ user_id: target, type: withLink('photo_removed', `/players/${target}`), message: 'Your club removed your profile photo. You can add a different one on your profile.' })
   return NextResponse.json({ ok: true })
 }

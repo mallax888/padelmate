@@ -30,6 +30,8 @@ export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/
 export function safeNext(raw: string | null | undefined): string | null {
   if (!raw) return null
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null
+  // Browsers drop tabs and line breaks from an address, so "/<tab>/host" would become "//host".
+  if (/[\u0000-\u001f\u007f]/.test(raw)) return null
   return raw
 }
 

@@ -33,7 +33,9 @@ export default async function AppLayout({
     .single()
 
   if (profile && !profile.onboarding_completed) {
-    redirect('/onboarding')
+    // …and on to the page they were opening afterwards.
+    const opened = safeNext(headers().get('x-pathname'))
+    redirect(opened && opened !== '/' && opened !== '/home' ? `/onboarding?next=${encodeURIComponent(opened)}` : '/onboarding')
   }
 
   // "Sees the money" (database 056, on from the start since 085), for a manager's Money tab. Read on its own so the app works before that change.

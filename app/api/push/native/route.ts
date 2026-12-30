@@ -17,3 +17,13 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: 'Phone alerts aren’t switched on yet.' }, { status: 500 })
   return NextResponse.json({ ok: true })
 }
+
+// Alerts turned off on this phone, or its owner logged out.
+export async function DELETE(request: Request) {
+  const { data: { session } } = await createServerClient().auth.getSession()
+  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const b = await request.json().catch(() => ({}))
+  if (typeof b?.token !== 'string') return NextResponse.json({ error: 'Invalid token' }, { status: 400 })
+  await (createAdminClient() as any).from('native_push_tokens').delete().eq('token', b.token).eq('user_id', session.user.id)
+  return NextResponse.json({ ok: true })
+}

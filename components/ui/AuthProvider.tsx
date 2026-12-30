@@ -77,8 +77,18 @@ export default function AuthProvider({
     return () => { alive = false; unsubscribe() }
   }, [])
 
+  // Alerts on this phone or computer go to whoever is logged in on it now.
+  const me = session?.user.id
+  useEffect(() => {
+    if (!me) return
+    const t = setTimeout(() => { void import('@/lib/push-client').then(p => p.claimDevice(me)).catch(() => {}) }, 1500)
+    return () => clearTimeout(t)
+  }, [me])
+
   const signOut = async () => {
-    await (await browserClient()).auth.signOut()
+    // This phone stops showing their alerts (it may be someone else's next), and only this phone is logged out.
+    await (await import('@/lib/push-client')).leaveDevice()
+    await (await browserClient()).auth.signOut({ scope: 'local' })
     setProfile(null)
     setSession(null)
   }

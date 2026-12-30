@@ -23,9 +23,21 @@ export async function nativePushState(): Promise<'subscribed' | 'available' | 'd
   if (!push) return 'unsupported'
   try {
     const { receive } = await push.checkPermissions()
+    // Turned off in the app (iPhone's own switch may still be on): stays off until they turn it on again.
+    if (receive === 'granted' && alertsOff()) return 'available'
     if (receive === 'granted') { void registerNativePush(); return 'subscribed' }
     return receive === 'denied' ? 'denied' : 'available'
   } catch { return 'unsupported' }
+}
+
+const TOKEN_KEY = 'pt-push-token', OFF_KEY = 'pt-alerts-off'
+const alertsOff = (): boolean => { try { return localStorage.getItem(OFF_KEY) === '1' } catch { return false } }
+export const setNativeAlertsOff = (off: boolean) => { try { if (off) localStorage.setItem(OFF_KEY, '1'); else localStorage.removeItem(OFF_KEY) } catch { /* no storage */ } }
+// Stop alerts to this phone for whoever is logged in (turned off, or logging out).
+export async function dropNativePush(): Promise<void> {
+  let token: string | null = null
+  try { token = localStorage.getItem(TOKEN_KEY) } catch { /* no storage */ }
+  if (token) await fetch('/api/push/native', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
 }
 
 let listening = false
@@ -44,6 +56,7 @@ export async function registerNativePush(ask = false): Promise<'subscribed' | 'd
       setTimeout(() => done(null), 10000)
     })
     if (!token) return 'failed'
+    try { localStorage.setItem(TOKEN_KEY, token) } catch { /* no storage */ }
     const res = await fetch('/api/push/native', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, platform: nativePlatform() }) })
     return res.ok ? 'subscribed' : 'failed'
   } catch { return 'failed' }

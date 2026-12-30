@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AuthShell, { AuthProblem, AuthTitle, PillField, PillSubmit, authLink } from '@/components/auth/AuthShell'
 import { createClient } from '@/lib/supabase-browser'
+import { authWords } from '@/lib/auth-words'
 
 // The club-side log in, in the same frame as the players' one. Only club accounts (investor, manager) get through: a
 // player who lands here is signed straight back out and pointed at the player log in.
@@ -20,12 +21,12 @@ export default function ClubLogin() {
     e.preventDefault(); setBusy(true); setError(null); setWrongDoor(false)
     const { data, error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (err || !data?.user) {
-      setError(!err ? 'Could not log in. Please try again.' : /invalid login/i.test(err.message) ? "That email and password don't match. Check them and try again." : err.message)
+      setError(!err ? 'Could not log in. Please try again.' : authWords(err))
       setBusy(false); return
     }
     const { data: p } = await supabase.from('profiles').select('role').eq('id', data.user.id).single()
     if (!p || !['staff', 'admin'].includes((p as any).role)) {
-      await supabase.auth.signOut(); setWrongDoor(true); setBusy(false); return
+      await supabase.auth.signOut({ scope: 'local' }) /* only here: their own phone stays logged in */; setWrongDoor(true); setBusy(false); return
     }
     router.push('/'); router.refresh()
   }

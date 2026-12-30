@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import toast from 'react-hot-toast'
+import { authWords } from '@/lib/auth-words'
 import AuthShell, { AuthCard, authLink, useArrivingClub } from '@/components/auth/AuthShell'
 
 export default function ForgotPasswordPage() {
@@ -19,7 +20,7 @@ export default function ForgotPasswordPage() {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/reset-password`,
     })
-    if (error) toast.error(error.message)
+    if (error) toast.error(authWords(error))
     else setSent(true)
     setLoading(false)
   }

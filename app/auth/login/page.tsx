@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase-browser'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { CHECK_EMAIL_KEY, nextQuery, returnTarget } from '@/lib/return-to'
-import AuthShell, { EyeButton, authLink, useArrivingClub } from '@/components/auth/AuthShell'
+import { authWords, notConfirmed } from '@/lib/auth-words'
+import AuthShell, { AuthProblem, EyeButton, authLink, useArrivingClub } from '@/components/auth/AuthShell'
 
 const LAST_KEY = 'pt-login-with' // remembers that this browser logs in with email, so the form opens straight away
 // Set on a phone that has Face ID / fingerprint sign-in (set up in the profile, or used here before). Only then is the
@@ -37,13 +38,36 @@ export default function LoginPage() {
   useEffect(() => { setSignupQuery(nextQuery()) }, [])
   // Just signed up: say where the confirmation email went, and fill in the address.
   const [checkEmail, setCheckEmail] = useState<string | null>(null)
+  const [link, setLink] = useState<'expired' | 'nearly' | 'again' | null>(null) // a link from an email (or Google) that didn't work
+  const [problem, setProblem] = useState<string | null>(null)
+  const [unconfirmed, setUnconfirmed] = useState(false)
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('check') !== 'email') return
+    const check = new URLSearchParams(window.location.search).get('check')
+    if (check === 'expired' || check === 'nearly' || check === 'again') { setLink(check); return }
+    if (check !== 'email') return
     let sent = ''
     try { sent = sessionStorage.getItem(CHECK_EMAIL_KEY) ?? '' } catch { /* private window */ }
     setCheckEmail(sent)
     if (sent) setEmail(sent)
   }, [])
+  // Already logged in on this browser: straight on to where they were going. Checked with the server, and at most once in a
+  // while, so a login that only half works can never bounce back and forth.
+  useEffect(() => {
+    void (async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session || (await supabase.auth.getUser()).error) return
+      try { if (Date.now() - Number(sessionStorage.getItem('pt-onward') ?? 0) < 15000) return; sessionStorage.setItem('pt-onward', String(Date.now())) } catch { return }
+      window.location.replace(returnTarget())
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const [resending, setResending] = useState(false)
+  const resend = async () => {
+    setResending(true)
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() })
+    setResending(false)
+    if (error) toast.error(authWords(error)); else toast.success('Sent. Check your email.')
+  }
   // One tap first (log in B): Face ID and Google up front, email behind "Log in with email". The email form opens
   // straight away when there is nothing else to tap, when the link asks for it (?with=email), after signing up, or when
   // this browser logged in with email last time.
@@ -52,15 +76,16 @@ export default function LoginPage() {
     let last = ''
     try { last = localStorage.getItem(LAST_KEY) ?? '' } catch { /* private window */ }
     const q = new URLSearchParams(window.location.search)
-    if (q.get('with') === 'email' || q.get('check') === 'email' || last === 'email' || (!googleOn() && !appleInApp() && !window.PublicKeyCredential)) setWithEmail(true)
+    if (q.get('with') === 'email' || q.get('check') || last === 'email' || (!googleOn() && !appleInApp() && !window.PublicKeyCredential)) setWithEmail(true)
   }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
+    setLoading(true); setProblem(null); setUnconfirmed(false)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
-      toast.error(error.message)
+      if (notConfirmed(error)) setUnconfirmed(true)
+      else setProblem(authWords(error))
     } else {
       // Someone who has only just signed up (and confirmed their email) is new here, not back.
       let firstTime = false
@@ -127,6 +152,11 @@ export default function LoginPage() {
         <p>New here? <Link href={`/auth/signup${signupQuery}`} style={authLink}>Create a free account</Link></p>
         <p>On a club team? <Link href="/club/login" style={authLink}>Club log in</Link></p>
       </>}>
+      {link && (
+        <div className="mb-4 text-left"><AuthProblem testId="link-problem" title={link === 'expired' ? 'That link has run out' : link === 'nearly' ? 'Nearly there' : 'That didn’t go through'}>
+          {link === 'expired' ? 'If you already confirmed your email, just log in. If not, log in and we can send you a new link.' : link === 'nearly' ? 'If you were confirming your email, it’s confirmed. Log in to carry on.' : 'Try again, or log in with your email.'}
+        </AuthProblem></div>
+      )}
       {checkEmail !== null && (
         <div className="rounded-2xl p-4 mb-4 text-left" style={{ background: 'var(--bg-surface)', border: '1px solid rgba(34,176,108,.55)' }} data-testid="check-email">
           <div className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>✉️ Check your email</div>
@@ -160,6 +190,13 @@ export default function LoginPage() {
         </button>
       ) : (
         <form onSubmit={handleLogin} className="flex flex-col gap-3" data-testid="login-email-form">
+          {unconfirmed && (
+            <AuthProblem testId="not-confirmed" title="Confirm your email first">
+              We sent a link to <b style={{ color: 'var(--text-primary)' }}>{email}</b>. Tap it, then log in here. Not there? Check your junk folder.
+              <button type="button" onClick={resend} disabled={resending} data-testid="resend-confirm" className="flex items-center text-[14px]" style={{ ...authLink, minHeight: 40 }}>{resending ? 'Sending…' : 'Send it again ›'}</button>
+            </AuthProblem>
+          )}
+          {problem && <AuthProblem testId="login-problem">{problem}{googleOn() && /don't match/.test(problem) ? ' Joined with Google? Use Continue with Google above.' : ''}</AuthProblem>}
           <label className="flex items-center gap-3 rounded-full px-5" style={{ minHeight: 56, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
             <span style={{ color: 'var(--text-subtle)' }}>{mailIcon}</span>
             <input id="login-email" type="email" placeholder="Email" aria-label="Email" value={email} autoFocus={!email}
