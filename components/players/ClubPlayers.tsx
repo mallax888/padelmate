@@ -169,7 +169,7 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
               {o.label} <b className="ml-1" style={{ color: planFilter === o.key ? 'var(--today-block-fg)' : 'var(--label-blue)' }}>{o.n}</b>
             </button>
           ))}
-          {showMoney && <Link href={`/admin/setup?venue=${encodeURIComponent(venueSlug)}`} className="ml-auto shrink-0 text-[12.5px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Edit plans ›</Link>}
+          {showMoney && <Link href={`/admin/setup?venue=${encodeURIComponent(venueSlug)}#plans`} className="ml-auto shrink-0 text-[12.5px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Edit plans ›</Link>}
         </div>
       )}
 

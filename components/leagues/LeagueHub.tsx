@@ -103,7 +103,7 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
         </div>
         <div className="shrink-0 text-right"><div className="text-[16px] font-black whitespace-nowrap" style={MAIN}>{v.next.time}</div><div className="text-[13px]" style={QUIET}>{v.next.court}</div></div>
       </div>
-      <div className="grid grid-cols-2 gap-2 mt-3.5 [&>*]:w-full [&>*]:justify-center">
+      <div className="grid grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 gap-2 mt-3.5 [&>*]:w-full [&>*]:justify-center">
         {v.next.bookingId && <ChatButton bookingId={v.next.bookingId} minHeight={46} testId="league-chat" />}
         <button type="button" className="rounded-full px-3 text-[14px] font-extrabold" style={{ minHeight: 46, border: '1.5px solid var(--border)', ...MAIN }} onClick={() => setSubOpen(true)} data-testid="league-cant">Can&apos;t make it?</button>
       </div>

@@ -199,6 +199,19 @@ export default function FindGameList({
   // nothing is hidden for having started, and then it fills in. Ticks each
   // minute so a game drops off the list when it starts.
   const [clock, setClock] = useState<{ now: number } | null>(null)
+  // Tapped one game on Home (?game=<id>): land on that game, lit for a moment, or say it has gone.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('game')
+    if (!id) return
+    window.history.replaceState(window.history.state, '', window.location.pathname)
+    const t = setTimeout(() => {
+      const el = document.getElementById(`game-${id}`)
+      if (!el) { toast('That game has just filled up. Here are the others.', { id: 'game-gone' }); return }
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      el.classList.add('lit-game'); setTimeout(() => el.classList.remove('lit-game'), 2200)
+    }, 250)
+    return () => clearTimeout(t)
+  }, [])
   useEffect(() => {
     const tick = () => setClock({ now: Date.now() })
     tick()
@@ -445,7 +458,7 @@ export default function FindGameList({
                 )
 
               return (
-                <div key={match.id} className="rounded-[20px] p-4" data-testid="open-game" data-fit={fit ?? undefined}
+                <div key={match.id} id={`game-${match.id}`} className="rounded-[20px] p-4 scroll-mt-24" data-testid="open-game" data-fit={fit ?? undefined}
                   style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
                   {/* One line on a computer; on a phone who's in and the button drop to a second line. */}
                   <div className="flex flex-col md:flex-row md:items-center gap-3">

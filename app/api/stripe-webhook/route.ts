@@ -407,7 +407,7 @@ export async function POST(request: Request) {
               duration: `${booking.duration_minutes} min`,
               // Their own share, card and wallet together, not the price of the whole court.
               ...paidWords(owedCents + giftUsed, Number(booking.price_nzd), currencyForRegion(venue?.region)),
-              appUrl: getAppUrl(request),
+              appUrl: getAppUrl(request), bookingId,
               specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, booking.date) : [],
               venueLabel: venue ? `PadelTech · ${venue.name}, ${venue.region}` : 'PadelTech',
               venueName: venue?.name,

@@ -44,7 +44,7 @@ export default function HireToday({ venueSlug, rows }: { venueSlug: string; rows
             <span className="inline-block mt-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: PILL[r.state].bg, color: PILL[r.state].fg }}>{PILL[r.state].text}</span>
           </span>
           {r.state === 'todo' && <button type="button" disabled={busy === r.id} onClick={() => act(r.id, 'out')} className="shrink-0 rounded-full px-3.5 text-[12.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }} data-testid="hire-out">Hand out</button>}
-          {r.state === 'out' && <button type="button" disabled={busy === r.id} onClick={() => act(r.id, 'back')} className="shrink-0 rounded-full px-3.5 text-[12.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="hire-back">Back</button>}
+          {r.state === 'out' && <button type="button" disabled={busy === r.id} onClick={() => act(r.id, 'back')} className="shrink-0 rounded-full px-3.5 text-[12.5px] font-extrabold disabled:opacity-60" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="hire-back">Returned</button>}
           {r.state === 'done' && <button type="button" disabled={busy === r.id} onClick={() => act(r.id, 'undo')} className="shrink-0 text-[12px] font-bold disabled:opacity-60" style={{ color: 'var(--text-muted)' }} data-testid="hire-undo">Undo</button>}
         </div>
       ))}

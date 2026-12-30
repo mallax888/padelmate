@@ -109,7 +109,7 @@ export default function StarterIdeas({ mode, venueSlug, sign, price, running, ru
           <div className="text-[13px] font-extrabold mb-2.5 ml-0.5" style={LABEL}>
             {mode === 'manager' ? `Start here · ${open.length} ideas` : open.length === IDEA_KINDS.length ? 'Start here · 5 ideas' : `Start here · ${open.length} more to try`}
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2 gap-3">
             {open.map(kind => {
               const c = ideaCopy(kind, DEFAULTS[kind], sign, price)
               const asked = waiting.find(w => w.kind === kind)

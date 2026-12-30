@@ -64,6 +64,10 @@ export const isAdminView = (cookieValue: string | null | undefined, platform: bo
 
 export const homePathFor = (mode: ViewMode): string => (mode === 'owner' ? '/admin/money' : mode === 'manager' ? '/admin/today' : '/home')
 
+// The side of the app a club page belongs to, for someone who runs a club; null for player pages and for players.
+export const clubSideFor = (path: string, role: string | null | undefined): ViewMode | null =>
+  !path.startsWith('/admin') || !isManagerRole(role) ? null : isOwnerRole(role) && !path.startsWith('/admin/today') ? 'owner' : 'manager'
+
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
 
 // Browser only.
