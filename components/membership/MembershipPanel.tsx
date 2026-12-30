@@ -17,6 +17,7 @@ import type { SavingsLine } from '@/lib/plan-savings'
 import { NumTile, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
 import PageHero, { HERO_BG, LIME } from '@/components/ui/PageHero'
 import Sheet from '@/components/ui/Sheet'
+import { ask } from '@/components/ui/AskHost'
 import { BallIcon } from '@/components/ui/Icons'
 import PayButton from '@/components/ui/PayButton'
 import { GiftBalances, type WalletLine } from '@/components/gift/GiftWallet'
@@ -28,7 +29,10 @@ export default function MembershipPanel({
   clubName = null,
   savings = null,
   giftLines = [],
+  until = null,
 }: {
+  // The last day of the plan they're on ("12 Jan"), when there is one.
+  until?: string | null
   // Gift credit, per club (gift cards added to this account).
   giftLines?: WalletLine[]
   profile: Profile
@@ -66,12 +70,13 @@ export default function MembershipPanel({
 
   const handleUpgrade = async (tier: string) => {
     if (tier === currentTier) return
+    if (tier === 'casual' && until && !(await ask({ label: 'Your plan', title: 'Switch to Casual now?', body: `Your ${currentMem.name} plan runs until ${until}. It ends by itself then and you won't be charged again. If you switch now you lose the time you have left, and it isn't refunded.`, action: 'Switch to Casual', keep: 'Keep my plan' }))) return
     setUpgrading(true)
     if (tier === 'casual') {
-      const res = await fetch('/api/membership/downgrade', { method: 'POST' })
-      const data = await res.json()
-      if (!res.ok) {
-        toast.error(data.error ?? 'Could not update membership.')
+      const res = await fetch('/api/membership/downgrade', { method: 'POST' }).catch(() => null)
+      const data = await res?.json().catch(() => ({})) ?? {}
+      if (!res?.ok) {
+        toast.error(data.error ?? 'Could not switch your plan. Check your connection and try again.')
       } else {
         toast.success('Switched to Casual.')
         router.refresh()
@@ -83,10 +88,10 @@ export default function MembershipPanel({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ planKey: tier }),
-    })
-    const data = await res.json()
-    if (!res.ok || !data.url) {
-      toast.error(data.error ?? 'Could not start checkout — please try again.')
+    }).catch(() => null)
+    const data = await res?.json().catch(() => ({})) ?? {}
+    if (!res?.ok || !data.url) {
+      toast.error(data.error ?? 'Could not open the payment page. Check your connection and try again.')
       setUpgrading(false)
       return
     }
@@ -121,7 +126,7 @@ export default function MembershipPanel({
     <div style={{ userSelect: 'none' }}>
       {/* Current plan in the big blue header, with credits and booking window as two tiles */}
       <PageHero testId="plan-hero" kicker="Your plan" title={[currentMem.name]}
-        lead={`${currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book ${BOOK_AHEAD_WEEKS} weeks ahead`}>
+        lead={`${currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book ${BOOK_AHEAD_WEEKS} weeks ahead${until ? ` · until ${until}` : ''}`}>
         <span className="sr-only" data-testid="current-plan-name">{currentMem.name}</span>
         {showCredits && (
           <div className="grid grid-cols-2 gap-2.5">

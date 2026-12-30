@@ -28,6 +28,7 @@ import { markHirePaid } from '@/lib/hire-server'
 import { claimPaidSeat } from '@/lib/first-come-server'
 import { finishPaidChange } from '@/lib/change-booking'
 import { addCredit, tellWallet } from '@/lib/wallet-server'
+import { buyPlan } from '@/lib/club-plans'
 
 export async function POST(request: Request) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
@@ -80,26 +81,20 @@ export async function POST(request: Request) {
     const paidCurrency = (session.currency ?? 'nzd') as CurrencyCode
 
     if (type === 'membership' && userId && tier) {
-      // Re-setting the same tier on a retried delivery is harmless (unlike
-      // credits, there's nothing to double-apply), so no dedup guard needed.
-      await supabase.from('profiles').update({ membership_tier: tier }).eq('id', userId)
+      // Once per payment, however often Stripe tells us; a second payment for the same plan goes back (lib/club-plans.ts).
+      const bought = await buyPlan(supabase, { userId, tier, sessionId: session.id })
+      if (bought === 'done') return NextResponse.json({ received: true })
+      if (bought === 'twice') {
+        const back = session.payment_intent ? await refundIntent(session.payment_intent, session.id) : false, money = formatPrice(amountPaid, paidCurrency)
+        await supabase.from('notifications').insert({ user_id: userId, type: 'refund:/membership', message: `Your plan was already paid for, so your second payment ${back ? `of ${money} is being refunded to your card.` : `needs to come back to you. We're refunding your ${money} and will be in touch.`}` })
+        return NextResponse.json({ received: true })
+      }
       // membership_subscriptions previously just sat there unused -- the
       // tier flag on profiles never expired on its own, so a one-time "1
       // month" payment silently granted the discount forever. Recording a
       // real started_at/ends_at here is what the expiry cron (see
       // /api/cron/expire-memberships) checks to actually lapse it after a
-      // month, same as any other subscription. Any previous subscription
-      // row for this user is superseded by this new payment.
-      const startedAt = new Date()
-      const endsAt = new Date(startedAt)
-      endsAt.setMonth(endsAt.getMonth() + 1)
-      await supabase.from('membership_subscriptions').insert({
-        user_id: userId,
-        tier,
-        status: 'active',
-        started_at: startedAt.toISOString(),
-        ends_at: endsAt.toISOString(),
-      })
+      // month, same as any other subscription.
       const { data: member } = await supabase.from('profiles').select('full_name, nickname').eq('id', userId).single()
       await syncReceiveMoneyToXero(supabase, appUrl, {
         amount: amountPaid,

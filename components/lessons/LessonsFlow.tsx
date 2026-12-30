@@ -3,6 +3,7 @@
 // booking with the coach on it, paid on the usual blue PAY button.
 import { whyNot } from '@/lib/why'
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import ClubPicker from '@/components/ui/ClubPicker'
 import PayButton from '@/components/ui/PayButton'
@@ -21,6 +22,7 @@ const endOf = (time: string, mins: number) => { const m = parseInt(time.slice(0,
 export default function LessonsFlow({ clubs, club, clubName, coaches, today, currency, cancelLine }: {
   clubs: TreeClub[]; club: string; clubName: string; coaches: Coach[]; today: string; currency: CurrencyCode; cancelLine: string
 }) {
+  const router = useRouter()
   const [coach, setCoach] = useState<Coach | null>(null)
   const [mins, setMins] = useState<number>(60)
   const [date, setDate] = useState(today)
@@ -52,8 +54,9 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
       body: JSON.stringify({ bookingId: b.bookingId, courtName: `Lesson with ${coach.name} — ${b.courtName}`, date: dayLabel(date).long, time: `${time} — ${endOf(time, mins)}` }) }).catch(() => null)
     const c = co ? await co.json().catch(() => ({})) : {}
     if (c.url) { window.location.href = c.url; return }
-    toast.error(c.error ?? 'Could not open the payment. Your lesson is held for 20 minutes: pay from My bookings.')
-    setBusy(false)
+    // The coach and court are held for them, so they pay from My bookings rather than booking again.
+    toast.error(`${c.error ?? 'The payment page didn’t open.'} Your lesson is held for you: tap Finish paying to try again.`, { duration: 8000 })
+    router.push(`/mybookings?open=${b.bookingId}`)
   }
 
   if (step === 'list') return (

@@ -1,4 +1,5 @@
 import NativeAppBridge from '@/components/ui/NativeAppBridge'
+import CameBack from '@/components/ui/CameBack'
 import type { Metadata, Viewport } from 'next'
 import SamsungTip from '@/components/ui/SamsungTip'
 import { inter, manrope } from '@/app/fonts'
@@ -67,6 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className={`${inter.className} ${inter.variable} ${manrope.variable}`}>
         <ClubsRegistry clubs={newClubs} />
         <NativeAppBridge />
+        <CameBack />
         <ThemeProvider defaultTheme="system" enableSystem>
           <ThemeColorSync />
           <AuthProvider session={session}>

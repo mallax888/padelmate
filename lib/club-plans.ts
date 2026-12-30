@@ -2,13 +2,15 @@
 // and lib/plan-rules.ts): reading a club's plans, saving and removing them, giving a
 // plan to a member for free, and the figures on the owner's screen. Prices are
 // always taken from here on the server, never from the browser.
+import { createHash } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getVenue } from '@/lib/venues'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { formatDate } from '@/lib/utils'
 import { allRows } from '@/lib/paged'
+import { withLink } from '@/lib/notify-links'
 import {
-  defaultPlans, effectivePlans, isBuiltIn, monthlyIncome, slugKey, validateGrantEnd, validatePlanInput,
+  defaultPlans, effectivePlans, isBuiltIn, monthlyIncome, planOf, slugKey, tierLabel, validateGrantEnd, validatePlanInput,
   type Plan, type PlanInput, type PlanRow,
 } from '@/lib/plan-rules'
 
@@ -181,4 +183,43 @@ export async function planStats(admin: Admin, venueSlug: string, plans: Plan[], 
   }
   const paidMembers = plans.filter(p => p.key !== 'casual').reduce((n, p) => n + Math.max(0, (counts[p.key] ?? 0) - (granted[p.key] ?? 0)), 0)
   return { counts, granted, paidMembers, income: monthlyIncome(plans, counts, granted), givenAway: Math.round(givenAway) }
+}
+
+// Two payment pages can be open at once, each for up to 32 minutes. A second payment for the same plan this soon after
+// the first is one of those, not a renewal.
+const SAME_PURCHASE_MS = 45 * 60_000
+// The record's id comes from the payment, so Stripe telling us twice can't make two.
+const planId = (sessionId: string): string => { const h = createHash('sha256').update(`plan:${sessionId}`).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}` }
+
+// A plan has been paid for: a month from now, or a month on from the end of the same plan if there is time left on it.
+// 'done' means this payment is already recorded; 'twice' means it should go back.
+export async function buyPlan(admin: Admin, input: { userId: string; tier: string; sessionId: string }, nowMs: number = Date.now()): Promise<'on' | 'done' | 'twice'> {
+  const db: any = admin, id = planId(input.sessionId)
+  const { data: rows } = await db.from('membership_subscriptions').select('*').eq('user_id', input.userId).eq('tier', input.tier).eq('status', 'active')
+  const { data: seen } = await db.from('membership_subscriptions').select('id').eq('id', id).maybeSingle()
+  if (seen) return 'done'
+  const live = ((rows ?? []) as any[]).filter(r => r.ends_at && Date.parse(r.ends_at) > nowMs)
+  if (live.some(r => !r.granted_by && nowMs - Date.parse(r.created_at) < SAME_PURCHASE_MS)) return 'twice'
+  const ends = new Date(Math.max(nowMs, ...live.map(r => Date.parse(r.ends_at))))
+  ends.setMonth(ends.getMonth() + 1)
+  const { error } = await db.from('membership_subscriptions').insert({ id, user_id: input.userId, tier: input.tier, status: 'active', started_at: new Date(nowMs).toISOString(), ends_at: ends.toISOString() })
+  if (error?.code === '23505') return 'done'
+  if (error) console.error('Could not record a paid plan', input.userId, error)
+  await db.from('profiles').update({ membership_tier: input.tier }).eq('id', input.userId)
+  return 'on'
+}
+
+// When the plan someone is on runs out, or null (Casual, or no end recorded).
+export async function planUntil(admin: Admin, userId: string, tier: string | null | undefined, nowMs: number = Date.now()): Promise<string | null> {
+  if (!tier || tier === 'casual') return null
+  const { data } = await (admin as any).from('membership_subscriptions').select('ends_at').eq('user_id', userId).eq('tier', tier).eq('status', 'active').gt('ends_at', new Date(nowMs).toISOString()).order('ends_at', { ascending: false }).limit(1)
+  return data?.[0]?.ends_at ?? null
+}
+
+// A plan has run out and they're back on Casual: tell them, or the first they'd know is a dearer court.
+export async function tellPlanEnded(admin: Admin, userId: string, home: string | null, tier: string): Promise<void> {
+  const db: any = admin
+  const plan = planOf(effectivePlans(home ? await loadPlanRows(db, [home]) : null, home), tier)
+  const message = `Your ${plan.key === tier ? plan.name : tierLabel(tier)} plan${home ? ` at ${getVenue(home).name}` : ''} has ended, so courts are back to the normal price. You can pick it again any time.`
+  await db.from('notifications').insert({ user_id: userId, type: withLink('membership_ended', '/membership'), message })
 }

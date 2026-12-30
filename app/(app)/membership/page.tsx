@@ -5,7 +5,7 @@ import MembershipPanel from '@/components/membership/MembershipPanel'
 import { effectivePlans, planOf } from '@/lib/plan-rules'
 import { planSavings, type SavingsLine } from '@/lib/plan-savings'
 import { timezoneForVenueSlug } from '@/lib/timezone'
-import { loadPlanRows } from '@/lib/club-plans'
+import { loadPlanRows, planUntil } from '@/lib/club-plans'
 import { getVenue, VENUES } from '@/lib/venues'
 import { giftBalances } from '@/lib/gift-cards-server'
 import { syncClubs } from '@/lib/clubs-sync'
@@ -52,11 +52,15 @@ export default async function MembershipPage() {
     }
   }
 
+  // "12 Jan": the last day of the plan they're on, on their club's clock.
+  const ends = await planUntil(createAdminClient(), session!.user.id, (profile as any)?.membership_tier)
+  const until = ends ? new Intl.DateTimeFormat('en-NZ', { timeZone: timezoneForVenueSlug(home), day: 'numeric', month: 'short' }).format(new Date(ends)) : null
+
   const giftLines = (await giftBalances(createAdminClient(), session!.user.id)).map(b => ({ ...b, venueName: getVenue(b.venueSlug).name }))
 
   return (
     <div>
-      <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} giftLines={giftLines} />
+      <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} until={until} giftLines={giftLines} />
     </div>
   )
 }

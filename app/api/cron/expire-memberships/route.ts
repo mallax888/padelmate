@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { clearOldPhotos } from '@/lib/ball-boy-server'
+import { tellPlanEnded } from '@/lib/club-plans'
+import { syncClubs } from '@/lib/clubs-sync'
 
 // Paying for a membership only ever set profiles.membership_tier with no
 // expiry -- membership_subscriptions (started_at/ends_at) was defined in
@@ -20,13 +22,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createAdminClient()
   await clearOldPhotos(supabase).catch(e => console.error('Could not clear old Ball Boy photos', e)) // this job runs once a day
   const now = new Date().toISOString()
 
   const { data: expired, error: findError } = await supabase
     .from('membership_subscriptions')
-    .select('id, user_id')
+    .select('id, user_id, tier')
     .eq('status', 'active')
     .not('ends_at', 'is', null)
     .lt('ends_at', now)
@@ -61,8 +64,10 @@ export async function GET(request: Request) {
       .limit(1)
       .maybeSingle()
     if (latest?.status === 'cancelled') {
-      await supabase.from('profiles').update({ membership_tier: 'casual' }).eq('id', userId)
+      const { data: was } = await supabase.from('profiles').update({ membership_tier: 'casual' }).eq('id', userId).neq('membership_tier', 'casual').select('home_venue_slug').maybeSingle()
+      if (!was) continue // already on Casual by their own choice
       downgraded++
+      await tellPlanEnded(supabase, userId, (was as any).home_venue_slug ?? null, expired.find(s => s.user_id === userId)!.tier).catch(err => console.error('Could not tell a member their plan ended', err))
     }
   }
 

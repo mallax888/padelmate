@@ -14,7 +14,8 @@ import { notifyWaitlistForSlot } from '@/lib/waitlist'
 import { reportMoneyIssue } from '@/lib/report'
 import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
-import { fromMinutes, toMinutes } from '@/lib/venue-hours'
+import { dayHours, fromMinutes, toMinutes } from '@/lib/venue-hours'
+import { loadCoach } from '@/lib/lessons-server'
 import { venueClock } from '@/lib/today'
 import { withLink } from '@/lib/notify-links'
 import { sendPushToUser } from '@/lib/push'
@@ -58,6 +59,13 @@ export async function loadChange(admin: any, bookingId: string): Promise<ChangeI
   }
 }
 
+// Whether a lesson's coach works then, for the whole lesson. Always yes for a game without a coach.
+export async function coachWorks(admin: any, c: ChangeInfo, date: string): Promise<(startMin: number) => boolean> {
+  if (!c.coachId) return () => true
+  const coach = await loadCoach(admin, c.coachId), day = coach?.hours ? dayHours(coach.hours, date) : null
+  return start => !!day && start >= toMinutes(day.open) && start + c.minutes <= (toMinutes(day.close) || 1440)
+}
+
 export type ChangeRow = { start: string; courts: { id: string; cents: number }[] }
 // Every start time on a day with the courts that are free, and what each means for the booker's money.
 export async function changeRows(admin: any, c: ChangeInfo, date: string, nowMs: number): Promise<ChangeRow[]> {
@@ -67,9 +75,10 @@ export async function changeRows(admin: any, c: ChangeInfo, date: string, nowMs:
     loadVenueSettings(admin),
     c.coachId ? admin.from('bookings').select('id, start_time, end_time').eq('coach_id', c.coachId).eq('date', date).in('status', ['pending', 'confirmed']).neq('id', c.id) : Promise.resolve({ data: [] }),
   ])
+  const coachIn = await coachWorks(admin, c, date)
   const coachBusy = ((lessons ?? []) as any[]).map(l => [toMinutes(l.start_time), toMinutes(l.end_time) || 1440])
   return freeSpots({ courtIds: c.courts.map(x => x.id), bookings: (rows ?? []) as any[], week: weekFor(settings, c.slug), date, minutes: c.minutes, moving: { ...c.booking }, today: clock.date, nowMin: clock.minutes + 1 })
-    .filter(r => !coachBusy.some(([from, to]) => from < r.start + c.minutes && to > r.start))
+    .filter(r => coachIn(r.start) && !coachBusy.some(([from, to]) => from < r.start + c.minutes && to > r.start))
     .map(r => ({ start: fromMinutes(r.start), courts: r.free.map(id => ({ id, cents: c.centsFor(id, date, fromMinutes(r.start)) })) }))
 }
 
