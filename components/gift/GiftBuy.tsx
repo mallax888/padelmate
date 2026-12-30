@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import ClubPicker from '@/components/ui/ClubPicker'
+import Glyph from '@/components/ui/Glyph'
 import GiftCardFace from '@/components/gift/GiftCardFace'
 import PayButton from '@/components/ui/PayButton'
 import SidePanelLayout from '@/components/ui/SidePanelLayout'
@@ -61,12 +62,23 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
       <Link href="/wallet" data-testid="gift-got-code" className="rounded-[20px] px-4 flex items-center justify-between gap-3 text-[14.5px] font-extrabold" style={{ minHeight: 52, background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
         <span>Got a code? <span style={{ color: 'var(--brand-primary-text)' }}>Add it in your wallet</span></span><span aria-hidden style={{ color: 'var(--brand-primary-text)' }}>›</span>
       </Link>
+      <section className="hidden lg:flex flex-col rounded-[20px] p-5" data-testid="gift-how" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+        <div className="text-[14px] font-bold" style={{ color: 'var(--text-primary)' }}>How it works</div>
+        <div className="flex-1 flex flex-col justify-evenly gap-4 mt-3">
+          {([['mail', 'We email them the card', 'With your message on it.'], ['gift', 'They tap the button in the email', 'It goes straight into their wallet.'], ['racket', 'They book a court', 'It comes off the price by itself.']] as const).map(([icon, title, sub]) => (
+            <div key={title} className="flex items-center gap-3.5">
+              <span aria-hidden className="shrink-0 grid place-items-center rounded-[14px] text-white" style={{ width: 46, height: 46, background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}><Glyph name={icon} size={21} /></span>
+              <span className="min-w-0"><span className="block text-[14.5px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</span><span className="block text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>{sub}</span></span>
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   )
 
   return (
     <SidePanelLayout anchor="[data-testid=gift-buy-card]" panel={card}>
-    <div className="rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="gift-buy-card">
+    <div className="rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="gift-buy-card" data-panel-end>
     <div data-testid="gift-buy">
       <SheetLabel>For which club</SheetLabel>
       <ClubPicker choices={clubs} current={club} onPick={setClub} className="mb-0" testId="gift-club" />
