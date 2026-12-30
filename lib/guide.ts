@@ -112,7 +112,7 @@ const JOBS: Job[] = [
       { text: 'Open Club settings and tap *Cancellations*', pic: { kind: 'tile', label: 'Cancellations', value: '24 hours', action: 'Change' } },
       { text: 'Pick how long before play it’s free to cancel' },
       { text: 'Pick what happens after that', note: 'It saves by itself.' },
-    ], good: 'A new rule also covers games already booked, so it’s best set once, before you open.', open: { label: 'Open Cancellations', href: '/admin/setup?open=cancellation' } },
+    ], good: 'A new rule is for new bookings. Games already booked keep the rule they were booked under.', open: { label: 'Open Cancellations', href: '/admin/setup?open=cancellation' } },
 
   { id: 'invite-manager', title: 'Invite a manager', group: 'Your people', icon: 'person', sub: 'They get their own log in.', words: 'staff team add employee desk login access',
     steps: [

@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
+import { Note, Rows } from '@/components/ui/PageParts'
+import { LimeButton, OpenRow, Panel } from '@/components/admin/PanelParts'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, type WeekHours } from '@/lib/venue-hours'
 import { initials, type Coach } from '@/lib/lessons'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
@@ -15,7 +17,6 @@ const formOf = (c: Coach): Form => {
   const first = on.length ? c.hours![on[0]]! : { open: '09:00', close: '18:00' }
   return { id: c.id, name: c.name, focus: c.focus ?? '', p30: c.price_30?.toString() ?? '', p60: c.price_60?.toString() ?? '', p90: c.price_90?.toString() ?? '', days: on, from: first.open, to: first.close, active: c.active }
 }
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 
 // `canPrice` false hides prices. Owners and managers both set them now (the owner gets a note when a manager does).
 export default function CoachesSettings({ venueSlug, coaches, currency, canPrice = true }: { venueSlug: string; coaches: Coach[]; currency: CurrencyCode; canPrice?: boolean }) {
@@ -37,21 +38,14 @@ export default function CoachesSettings({ venueSlug, coaches, currency, canPrice
   }
   const money = (n: number | null) => (n == null ? null : formatPrice(n, currency))
   return (
-    <div className="rounded-[20px] p-5" style={card} data-testid="coaches-settings">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Coaches · lessons</span>
-        <button type="button" onClick={() => setForm({ ...blank })} className="text-[12.5px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }} data-testid="coach-add">+ Add a coach</button>
-      </div>
-      {coaches.length === 0
-        ? <p className="text-[13px] mt-2" style={{ color: 'var(--text-muted)' }}>Add your coaches and players can book lessons with them. The court is held for each lesson.</p>
-        : <div className="mt-2">{coaches.map(c => (
-          <button key={c.id} type="button" onClick={() => setForm(formOf(c))} className="w-full flex items-center gap-3 py-2.5 text-left" style={{ borderTop: '1px solid var(--border)', opacity: c.active ? 1 : 0.55 }} data-testid="coach-row">
-            <span className="shrink-0 w-9 h-9 rounded-full grid place-items-center text-[12px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>{initials(c.name)}</span>
-            <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold" style={{ color: 'var(--text-primary)' }}>{c.name}{c.active ? '' : ' · off'}</span>
-              <span className="block text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>{[c.focus, c.price_30 == null && c.price_60 == null && c.price_90 == null ? 'No price yet' : canPrice ? [money(c.price_30) && `30 min ${money(c.price_30)}`, money(c.price_60) && `60 min ${money(c.price_60)}`, money(c.price_90) && `90 min ${money(c.price_90)}`].filter(Boolean).join(' · ') : null].filter(Boolean).join(' · ')}</span></span>
-            <span aria-hidden style={{ color: 'var(--text-subtle)' }}>›</span>
-          </button>
-        ))}</div>}
+    <Panel testId="coaches-settings">
+      {coaches.length > 0 && <div className="mb-3"><Rows>{coaches.map(c => (
+        <OpenRow key={c.id} onClick={() => setForm(formOf(c))} dim={!c.active} testId="coach-row" title={<>{c.name}{c.active ? '' : ' · off'}</>}
+          sub={[c.focus, c.price_30 == null && c.price_60 == null && c.price_90 == null ? 'No price yet' : canPrice ? [money(c.price_30) && `30 min ${money(c.price_30)}`, money(c.price_60) && `60 min ${money(c.price_60)}`, money(c.price_90) && `90 min ${money(c.price_90)}`].filter(Boolean).join(' · ') : null].filter(Boolean).join(' · ')}
+          lead={<span aria-hidden className="shrink-0 w-9 h-9 rounded-[11px] grid place-items-center text-[12.5px] font-black text-white" style={{ background: 'linear-gradient(160deg,#3a73dc,#1d3f8d)' }}>{initials(c.name)}</span>} />
+      ))}</Rows></div>}
+      <LimeButton onClick={() => setForm({ ...blank })} testId="coach-add">Add a coach</LimeButton>
+      <Note>Players book lessons with them, and the court is held for each one.</Note>
       {form && (
         <Sheet label="Coaches" title={form.id ? `Edit ${form.name}` : 'Add a coach'} onClose={() => setForm(null)} action={form.id ? 'Save' : 'Add coach'} onAction={save} busy={busy} testId="coach-sheet">
           <SheetLabel>Name</SheetLabel>
@@ -87,6 +81,6 @@ export default function CoachesSettings({ venueSlug, coaches, currency, canPrice
           )}
         </Sheet>
       )}
-    </div>
+    </Panel>
   )
 }

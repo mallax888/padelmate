@@ -35,7 +35,7 @@ try {
   }
   // …and the button the steps name is there when you arrive.
   const there = []; const p = o.page
-  for (const [id, sel] of [['block', 'text="Block a court"'], ['message', 'text=/Write a message/'], ['import', 'text=/Choose a file/'], ['league', 'text="+ New"'], ['ladder', 'text="+ New"'], ['invite-manager', 'text="Send invite"'], ['add-court', 'text=/Add a court/'], ['hours', 'text=/Change/'], ['takings', 'text=/Download/'], ['get-paid', 'text=/Get paid/'], ['cancel-rule', 'text=/Free cancellation until/'], ['budget', '[data-testid=budget-save]'], ['tournament', 'text="Start one"']]) {
+  for (const [id, sel] of [['block', 'text="Block a court"'], ['message', 'text=/Write a message/'], ['import', 'text=/Choose a file/'], ['league', 'text="+ New"'], ['ladder', 'text="+ New"'], ['invite-manager', 'text="Send invite"'], ['add-court', 'text=/Add a court/'], ['hours', 'text=/Change/'], ['takings', 'text=/Download/'], ['get-paid', 'text=/Get paid/'], ['cancel-rule', 'text=/Free to cancel until/'], ['budget', '[data-testid=budget-save]'], ['tournament', 'text="Start one"']]) {
     await visit(p, `/admin/guide/${id}`); await visit(p, await p.getAttribute('[data-testid=guide-open]', 'href')); await p.waitForTimeout(500)
     if (!(await p.locator(sel).filter({ visible: true }).count())) there.push(id)
   }

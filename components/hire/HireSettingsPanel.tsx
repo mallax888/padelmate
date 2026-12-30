@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { Rows } from '@/components/ui/PageParts'
+import { SwitchRow } from '@/components/admin/PanelParts'
 import type { HireSettings } from '@/lib/hire-rules'
 import type { CurrencyCode } from '@/lib/currency'
 
@@ -37,16 +39,7 @@ export default function HireSettingsPanel({ venueSlug, settings, currency }: { v
   return (
     <div className="flex flex-col gap-4" data-testid="hire-settings">
       <p className="text-xs" style={{ color: 'var(--text-muted)' }}>After booking, players can add a racket or a tube of balls and pay for it in the app. Your desk sees what to hand out on Today. The money comes to you with the court.</p>
-      <div className="flex items-center gap-3 rounded-[16px] p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-        <span className="min-w-0">
-          <span className="block text-[14px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Offer hire in the app</span>
-          <span className="block text-[12px]" style={{ color: 'var(--text-muted)' }}>{on ? 'Players see it after booking' : 'Nobody sees it'}</span>
-        </span>
-        <button type="button" role="switch" aria-checked={on} aria-label="Offer hire in the app" onClick={() => setOn(v => !v)} data-testid="hire-switch"
-          className="ml-auto shrink-0 relative rounded-full" style={{ width: 50, height: 30, background: on ? 'var(--brand-primary)' : 'var(--border)' }}>
-          <span aria-hidden className="absolute rounded-full" style={{ top: 3, left: on ? 23 : 3, width: 24, height: 24, background: '#ffffff', transition: 'left .15s' }} />
-        </button>
-      </div>
+      <Rows><SwitchRow title="Offer hire in the app" sub={on ? 'Players see it after booking' : 'Nobody sees it'} on={on} onClick={() => setOn(v => !v)} testId="hire-switch" /></Rows>
       {field('Racket hire, each', racket, setRacket, 'hire-racket-price', { prefix: sign, placeholder: '5.00', hint: 'Leave empty if you don’t hire out rackets.' })}
       {field('Rackets you have', stock, setStock, 'hire-racket-stock', { placeholder: '6', hint: 'We stop offering them when they’re all taken at that time.' })}
       {field('Tube of balls', balls, setBalls, 'hire-balls-price', { prefix: sign, placeholder: '8.00', hint: 'Players keep the balls. Leave empty if you don’t sell them.' })}

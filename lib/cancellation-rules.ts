@@ -14,6 +14,10 @@ export function ruleFromRow(row: { free_hours?: unknown; after_action?: unknown 
   return { freeHours: isFreeHours(row.free_hours) ? row.free_hours : DEFAULT_RULE.freeHours, after: row.after_action === 'keep' ? 'keep' : 'half' }
 }
 
+// The rule a booking was made under, copied onto it by the database (086). One without a copy goes by the club's rule now.
+export const bookingRule = (b: { cancel_hours?: unknown; cancel_after?: unknown } | null | undefined, club: CancellationRule): CancellationRule =>
+  isFreeHours(b?.cancel_hours) ? { freeHours: b!.cancel_hours as number, after: b!.cancel_after === 'keep' ? 'keep' : 'half' } : club
+
 export function validateRule(input: any): { value: Partial<CancellationRule> } | { error: string } {
   const value: Partial<CancellationRule> = {}
   if (input?.freeHours !== undefined) { if (!isFreeHours(input.freeHours)) return { error: 'Choose 2, 6, 12, 24 or 48 hours.' }; value.freeHours = input.freeHours }

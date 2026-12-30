@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { currencySymbol, formatPrice, type CurrencyCode } from '@/lib/currency'
+import { Note, Rows, Section } from '@/components/ui/PageParts'
+import { Panel, Tick } from '@/components/admin/PanelParts'
+import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import { dailyBreakeven, perDayText, type RunningCosts } from '@/lib/running-costs'
 
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 const muted = { color: 'var(--text-muted)' } as const
 const whole = (n: number, currency: CurrencyCode) => formatPrice(n, currency)
 
@@ -33,35 +34,21 @@ export default function RunningCostsSettings({ venueSlug, costs, currency }: { v
   const saveAmount = () => { if (!c || !valid) return; const next = Math.round(typed * 100) / 100; void post({ monthly: next }, ok => { if (ok) setC({ ...c, monthly: next }) }) }
   const daily = valid && typed > 0 ? dailyBreakeven(typed) : 0
 
+  if (!c) return <Panel testId="running-costs-settings" id="running-costs"><Note>Not switched on yet. Run the 042 database change first.</Note></Panel>
   return (
-    <div className="rounded-[20px] p-5 scroll-mt-24" style={card} data-testid="running-costs-settings" id="running-costs">
-      <div className="flex items-center gap-3">
-        <span className="min-w-0">
-          <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Running costs</span>
-          {c && <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{c.monthly > 0 ? `${whole(c.monthly, currency)} a month` : 'Not set'}</span>}
-          <span className="block text-xs mt-0.5" style={muted}>{c ? 'What it costs to open the doors: rent, staff, power, balls. It draws a breakeven line on Reports, so you can see which days made money.' : 'Not switched on yet. Run the 042 database change first.'}</span>
-        </span>
-        <span className="ml-auto self-start shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold" style={{ background: '#4a535d', color: '#fff' }}>owners only</span>
-      </div>
-      {c && (
-        <div className="mt-3 pt-3 grid gap-3" style={{ borderTop: '1px solid var(--border)' }}>
-          <div>
-            <label htmlFor="running-costs-monthly" className="block text-[11px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.1em', color: 'var(--text-subtle)' }}>Monthly running costs</label>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center rounded-xl px-3 flex-1 min-w-0 max-w-[260px]" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
-                <span className="text-sm font-bold mr-1.5" style={muted}>{currencySymbol(currency)}</span>
-                <input id="running-costs-monthly" data-testid="running-costs-input" inputMode="decimal" value={text} placeholder="0" disabled={busy}
-                  onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveAmount() }}
-                  className="w-full min-w-0 bg-transparent text-lg font-extrabold outline-none" style={{ color: 'var(--text-primary)' }} />
-              </div>
-              <button type="button" data-testid="running-costs-save" className="btn btn-primary btn-sm shrink-0" disabled={busy || !valid || !changed} onClick={saveAmount}>{busy ? 'Saving…' : 'Save'}</button>
-            </div>
-            <p className="text-[12px] mt-1.5 leading-relaxed" style={muted} data-testid="running-costs-daily">
-              {!valid ? 'Enter a number, like 9000.' : daily > 0 ? <>That works out at {perDayText(whole(daily, currency))}. PadelTech&apos;s 3% fee is already taken off your takings, so leave it out.</> : 'Leave it empty if you would rather not use the breakeven line.'}
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
+    <Panel testId="running-costs-settings" id="running-costs">
+      <p className="text-[14px] leading-relaxed" style={muted}>Rent, staff, power, balls: what it costs to open the doors.</p>
+      <Section title="Each month">
+        <label className="flex items-center gap-2 rounded-[14px] px-4 mb-3" style={{ minHeight: 52, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+          <span className="text-[19px] font-bold" style={muted}>{currency === 'zar' ? 'R' : '$'}</span>
+          <input id="running-costs-monthly" data-testid="running-costs-input" aria-label="Monthly running costs" inputMode="decimal" value={text} placeholder="0" disabled={busy}
+            onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && valid && changed) saveAmount() }}
+            className="price-figure w-full min-w-0 bg-transparent text-[19px] outline-none" style={{ color: 'var(--text-primary)' }} />
+        </label>
+        <button type="button" data-testid="running-costs-save" className="btn-main btn-main-lime w-full disabled:opacity-60" style={{ borderRadius: 16 }} disabled={busy || !valid || !changed} onClick={saveAmount}>{busy ? 'Saving…' : 'Save'}</button>
+        <Note testId="running-costs-daily">{!valid ? 'Enter a number, like 9000.' : daily > 0 ? <>That works out at {perDayText(whole(daily, currency))}. PadelTech&apos;s 3% fee is already taken off your takings, so leave it out.</> : 'Leave it empty if you would rather not use the breakeven line.'}</Note>
+      </Section>
+      <div className="mt-4"><Rows><Tick>Reports shows which days made money</Tick><Tick>Only investors see this</Tick></Rows></div>
+    </Panel>
   )
 }

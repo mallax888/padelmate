@@ -34,7 +34,7 @@ try {
   ok('…it lasts a year', sql(`select (expires_on - ${T}) between 364 and 367 from gift_cards where redeemed_by = '${alice.id}'`) === 't')
   g = book(); r = await post(p, cancel, { bookingId: g.id }); out = await refunds()
   ok('Cancel in time, to the card: refunded, wallet unchanged', given(out, g.p).length === 1 && r.walletCents === 0 && bal(alice.id) === 8000, JSON.stringify(given(out, g.p)))
-  g = book(); sql(`${R} update bookings set date = ${T}, start_time = '23:00', end_time = '24:00' where id = '${g.id}'`); r = await post(p, cancel, { bookingId: g.id, moneyTo: 'wallet' })
+  g = book(); sql(`${R} update bookings set (date, start_time, end_time) = (select x.d, x.s, x.e from (select ${T} d, time '23:00' s, time '24:00' e, true today union all select ${T} + 1, '05:00', '06:00', false) x where x.today = (extract(hour from now() at time zone 'Pacific/Auckland') < 22)) where id = '${g.id}'`); r = await post(p, cancel, { bookingId: g.id, moneyTo: 'wallet' }) // tonight at 11, or 5 am tomorrow when the test runs after 10 at night
   ok('Cancel late: half, as credit they can spend', r.creditAmount === 40 && bal(alice.id) === 12000, JSON.stringify(r)); wipe()
 
   // ── Change to a cheaper time ──

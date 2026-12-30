@@ -6,7 +6,7 @@ import { reportMoneyIssue } from '@/lib/report'
 import { accountForIntent } from '@/lib/club-payments'
 import { REFUND_APPLICATION_FEE } from '@/lib/connect-rules'
 import { isFree } from '@/lib/cancellation-rules'
-import { loadRule } from '@/lib/cancellation-server'
+import { loadBookingRule } from '@/lib/cancellation-server'
 import { returnGift } from '@/lib/gift-cards-server'
 import { addCredit } from '@/lib/wallet-server'
 import { cardMoney, refundMoney } from '@/lib/booker-money'
@@ -153,8 +153,8 @@ export async function applyCancellationRefund(
     .eq('id', booking.court_id)
     .single()
   const hoursUntil = hoursUntilBooking(booking.date, booking.start_time, court?.venue_slug)
-  // The club's own rule: how long before play is free, and what comes back after that (half as credit by default).
-  const rule = await loadRule(admin, court?.venue_slug)
+  // The rule it was booked under: how long before play is free, and what comes back after that (half as credit by default).
+  const rule = await loadBookingRule(admin, booking.id, court?.venue_slug)
   const fullRefund = options.byStaff === true || options.rain === true || isFree(hoursUntil, rule)
   const lateCredit = rule.after === 'half'
 

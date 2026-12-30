@@ -3,7 +3,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { localDateStr } from '@/lib/utils'
 import { hoursUntilBooking } from '@/lib/timezone'
-import { loadRule } from '@/lib/cancellation-server'
+import { loadBookingRule } from '@/lib/cancellation-server'
 import { hoursWord, isFree } from '@/lib/cancellation-rules'
 import { rainFor, setChoice } from '@/lib/rain-server'
 import { RAIN_FREE } from '@/lib/rain'
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     booking.start_time,
     (booking.courts as any)?.venue_slug,
   )
-  const rule = await loadRule(createAdminClient(), (booking.courts as any)?.venue_slug)
+  const rule = await loadBookingRule(admin, booking.id, (booking.courts as any)?.venue_slug)
   // Rain likely on an outdoor court: moving to a drier time is allowed whatever the notice (checked again here).
   const wet = rain === true ? await rainFor(booking as any) : null
   const rainMove = !!wet && wet.pct >= RAIN_FREE

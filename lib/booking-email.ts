@@ -1,7 +1,7 @@
 // The "booking confirmed" email for a booking paid without a card payment landing (gift credit covered all of it).
 // The webhook sends the same email for card payments.
 import { fmtClockRange } from '@/lib/clock'
-import { loadRule } from '@/lib/cancellation-server'
+import { loadBookingRule } from '@/lib/cancellation-server'
 import { afterText, freeUntilLine } from '@/lib/cancellation-rules'
 import { sendBookingConfirmationEmail } from '@/lib/emails'
 import { formatDate } from '@/lib/utils'
@@ -29,7 +29,7 @@ export async function sendPaidBookingEmail(admin: any, bookingId: string, appUrl
       specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, b.date) : [],
       venueLabel: venue ? `PadelTech · ${venue.name}, ${venue.region}` : 'PadelTech',
       venueName: venue?.name,
-      cancelLine: await loadRule(admin, venueSlug).then(r => `${freeUntilLine(r)}. ${afterText(r)}`).catch(() => undefined),
+      cancelLine: await loadBookingRule(admin, bookingId, venueSlug).then(r => `${freeUntilLine(r)}. ${afterText(r)}`).catch(() => undefined),
     })
   } catch (err) {
     console.error('Failed to send booking confirmation email:', err)
