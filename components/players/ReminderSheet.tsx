@@ -1,5 +1,6 @@
 'use client'
 
+import { SheetHead } from '@/components/ui/Sheet'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -32,13 +33,7 @@ export default function ReminderSheet({ venueSlug, club, count, emailReady, onCl
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Send the reminder" data-testid="reminder-sheet" style={{ background: 'rgba(0,0,0,0.55)' }} onClick={() => !busy && onClose()}>
       <div className="w-full max-w-md rounded-t-[26px] sm:rounded-[26px] p-5 pb-7 max-h-[92vh] overflow-y-auto" style={{ background: 'var(--bg-surface)', border: '1px solid var(--brand-primary)' }} onClick={e => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-[20px] font-extrabold" style={{ color: 'var(--text-primary)' }}>Send the reminder</h2>
-            <p className="text-[12.5px] mt-0.5 mb-3" style={{ color: 'var(--text-muted)' }}>{count} {count === 1 ? 'person was' : 'people were'} invited over a week ago and have not joined.</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-lg px-2" style={{ color: 'var(--text-subtle)' }}>✕</button>
-        </div>
+        <div className="mb-4"><SheetHead title="Send the reminder" sub={<>{count} {count === 1 ? 'person was' : 'people were'} invited over a week ago and have not joined.</>} onClose={onClose} /></div>
         <div className="rounded-2xl p-4" style={{ background: '#fff', color: '#1a1f24' }} data-testid="reminder-preview">
           <h3 className="text-[16px] font-extrabold mb-1" style={{ border: 0, padding: 0, color: '#1a1f24' }}>{copy.heading}</h3>
           <p className="text-[13.5px] leading-relaxed">{copy.intro}</p>

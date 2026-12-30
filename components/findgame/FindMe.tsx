@@ -82,7 +82,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
     window.scrollTo({ top: 0 })
   }
   const stop = async () => {
-    if (!(await ask({ label: 'Find me a game', title: 'Stop looking for a game?', body: 'You can start again any time.', action: 'Stop looking', keep: 'Keep looking' }))) return
+    if (!(await ask({ title: 'Stop looking for a game?', body: 'You can start again any time.', action: 'Stop looking', keep: 'Keep looking' }))) return
     await fetch('/api/find-game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'stop' }) })
     setMine({ state: 'none' }); setPicked(new Set())
     toast.success('Stopped looking. Come back any time.')
@@ -280,7 +280,7 @@ function ClubSheet({ clubs, home, area, picked, onToggle, onClose }: { clubs: Cl
         style={{ maxHeight: '86dvh', background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 -20px 50px rgba(0,0,0,.4)' }}>
         <div className="px-4 pt-3 pb-3">
           <div aria-hidden className="mx-auto mb-3 rounded-full md:hidden" style={{ width: 40, height: 5, background: 'var(--border-strong, var(--border))' }} />
-          <div className="text-[19px] font-black mb-3" style={{ color: 'var(--text-primary)' }}>Add clubs</div>
+          <h2 className="page-title mb-3" style={{ fontSize: 24 }}>Add clubs</h2>
           <label className="flex items-center gap-2 rounded-full px-4" style={{ minHeight: 46, background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             <input value={q} onChange={e => setQ(e.target.value)} placeholder={area.country && !everywhere ? `Search clubs in ${area.country}` : 'Search clubs or towns'} aria-label="Search clubs or towns" data-testid="fmg-club-search"
@@ -290,7 +290,7 @@ function ClubSheet({ clubs, home, area, picked, onToggle, onClose }: { clubs: Cl
         <div className="px-4 overflow-y-auto flex-1">
           {groups.map(g => (
             <div key={g.label} data-testid="fmg-sheet-group">
-              <div className="text-[10.5px] font-black uppercase mb-1 mt-3 first:mt-0" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>{g.label}</div>
+              <div className="text-[13.5px] font-bold mb-1 mt-3 first:mt-0" style={{ color: 'var(--text-muted)' }}>{g.label}</div>
               {g.rows.map(c => {
             const on = picked.includes(c.slug)
             return (

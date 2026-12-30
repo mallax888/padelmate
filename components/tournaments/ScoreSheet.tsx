@@ -27,7 +27,7 @@ export default function ScoreSheet({ m, busy, onSave, onClose }: { m: ScoreFor; 
     </div>
   )
   return (
-    <Sheet label={`${m.court} · ${m.heading}`} title={m.edit ? 'Correct the score' : 'Final score'} onClose={onClose} action={busy ? 'Saving…' : m.edit ? 'Save correction' : 'Save score'} onAction={save} busy={busy} testId="score-sheet">
+    <Sheet title={m.edit ? 'Correct the score' : 'Final score'} sub={`${m.court} · ${m.heading}`} onClose={onClose} action={busy ? 'Saving…' : m.edit ? 'Save correction' : 'Save score'} onAction={save} busy={busy} testId="score-sheet">
       <div className="mt-3 [&>*+*]:border-t [&>*]:border-[var(--border)]">{row(m.side1, a, setA, 1)}{row(m.side2, b, setB, 2)}</div>
       {problem && <p role="alert" className="text-[13.5px] mt-1" style={{ color: 'var(--brand-crimson)' }}>{problem}</p>}
       {m.liveHref && <a href={m.liveHref} className="block text-center text-[14px] font-extrabold py-3 mt-1" style={{ color: 'var(--label-blue)' }} data-testid="score-live">Score it point by point instead ›</a>}

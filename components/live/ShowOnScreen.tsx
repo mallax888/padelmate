@@ -1,4 +1,5 @@
 'use client'
+import { SheetHead } from '@/components/ui/Sheet'
 import { useEffect, useState } from 'react'
 import Glyph from '@/components/ui/Glyph'
 import { ActionRow } from '@/components/ui/BoardBits'
@@ -31,18 +32,18 @@ export default function ShowOnScreen({ tournamentId, className = '', icon = fals
         <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Show on a screen" onClick={() => setOpen(false)}>
           <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,.5)' }} />
           <div className="relative w-full sm:max-w-[440px] rounded-t-[24px] sm:rounded-[24px] p-5 flex flex-col gap-4" style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', maxHeight: '92vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()} data-testid="screen-sheet">
-            <div className="flex items-center justify-between"><div className="text-[19px] font-black">Show on a screen</div><button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-[22px] leading-none px-2" style={{ color: 'var(--text-muted)' }}>×</button></div>
+            <SheetHead title="Show on a screen" onClose={() => setOpen(false)} />
             <div className="rounded-2xl p-4" style={{ background: 'var(--bg-raised)' }}>
-              <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>1 · ON THE TV&apos;S BROWSER</div>
+              <div className="text-[14.5px] font-bold">1. On the TV&apos;s browser</div>
               <div className="text-[14px] mt-1">Go to <b>{host}/tv</b> and type:</div>
               <div className="text-[40px] font-black tracking-[0.25em] text-center mt-2" data-testid="screen-code">{code}</div>
             </div>
             <div className="rounded-2xl p-4 flex items-center gap-4" style={{ background: 'var(--bg-raised)' }}>
               <div className="shrink-0 rounded-xl p-2" style={{ width: 112, height: 112, background: '#fff' }} data-testid="screen-qr" dangerouslySetInnerHTML={{ __html: svg }} />
-              <div className="text-[13.5px]"><div className="text-[11px] font-extrabold mb-1" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>2 · TABLET OR LAPTOP</div>Scan this with its camera to open the live screen.</div>
+              <div className="text-[13.5px]"><div className="text-[14.5px] font-bold mb-1">2. On a tablet or laptop</div>Scan this with its camera to open the live screen.</div>
             </div>
             <div className="rounded-2xl p-4 text-[13.5px]" style={{ background: 'var(--bg-raised)' }}>
-              <div className="text-[11px] font-extrabold mb-1" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>3 · CAST FROM THIS PHONE</div>
+              <div className="text-[14.5px] font-bold mb-1">3. Cast from this phone</div>
               Open the screen here, then use <b>Screen Mirroring</b> (iPhone) or <b>Cast</b> in Chrome&apos;s menu (Android) to send it to the TV.
             </div>
             <div className="grid grid-cols-2 gap-2">

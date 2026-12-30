@@ -114,7 +114,7 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
       </section>
 
       {open === 'fill' && ahead && (
-        <Sheet label="Next 7 days" title="Times worth filling" sub="The most worth filling first: what the free courts could earn, less what usually sells by itself." cancelText="Close" onClose={() => setOpen(null)} testId="fill-sheet"
+        <Sheet title="Times worth filling" sub="In the next 7 days, the most worth filling first: what the free courts could earn, less what usually sells by itself." cancelText="Close" onClose={() => setOpen(null)} testId="fill-sheet"
           action={canFill > 1 ? `Offer the best ${canFill}` : undefined} onAction={() => setOpen('fillall')}>
           <Facts items={[{ label: 'Still to sell', value: money(ahead.potential), id: 'slots-total' }, { label: 'Empty hours', value: ahead.emptyHours.toLocaleString('en-NZ'), id: 'slots-empty' }, { label: 'Booked', value: `${ahead.peak.sellable + ahead.quiet.sellable > 0 ? Math.round((1 - ahead.emptyHours / (ahead.peak.sellable + ahead.quiet.sellable)) * 100) : 0}%`, id: 'slots-booked' }]} />
           <div className="mt-3"><Box>{best.map(s => slot(s, true))}</Box></div>
@@ -122,11 +122,11 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
         </Sheet>
       )}
       {open === 'fillall' && <FillAllSheet venueSlug={venueSlug} slots={fillable.slice(0, canFill)} onClose={() => setOpen(null)} onSent={() => { setOpen(null); router.refresh() }} />}
-      {open === 'owes' && now !== null && <Sheet label="Unpaid shares" title="Who owes you" cancelText="Close" onClose={() => setOpen(null)} testId="owes-sheet"><div className="mt-3"><WhoOwes venueSlug={venueSlug} rows={unpaidShares} now={now} currency={currency} /></div></Sheet>}
-      {open === 'offers' && offers && <Sheet label="Offers" title="Offers you’ve sent" cancelText="Close" onClose={() => setOpen(null)} testId="offers-sheet"><OffersSent offers={offers} currency={currency} today={today} onChanged={() => router.refresh()} onFill={s => { setOpen(null); setFill(s) }} /></Sheet>}
-      {open === 'waiting' && waitDemand && <Sheet label="Last 14 days" title="Waiting for a full time" cancelText="Close" onClose={() => setOpen(null)} testId="waiting-sheet"><WaitingList demand={waitDemand} /></Sheet>}
+      {open === 'owes' && now !== null && <Sheet title="Who owes you" cancelText="Close" onClose={() => setOpen(null)} testId="owes-sheet"><div className="mt-3"><WhoOwes venueSlug={venueSlug} rows={unpaidShares} now={now} currency={currency} /></div></Sheet>}
+      {open === 'offers' && offers && <Sheet title="Offers you’ve sent" cancelText="Close" onClose={() => setOpen(null)} testId="offers-sheet"><OffersSent offers={offers} currency={currency} today={today} onChanged={() => router.refresh()} onFill={s => { setOpen(null); setFill(s) }} /></Sheet>}
+      {open === 'waiting' && waitDemand && <Sheet title="Waiting for a full time" sub="In the last 14 days." cancelText="Close" onClose={() => setOpen(null)} testId="waiting-sheet"><WaitingList demand={waitDemand} /></Sheet>}
       {open === 'members' && (
-        <Sheet label="Members" title="Are they staying?" cancelText="Close" onClose={() => setOpen(null)} testId="members-sheet">
+        <Sheet title="Are your members staying?" cancelText="Close" onClose={() => setOpen(null)} testId="members-sheet">
           <Facts items={[{ label: 'New in these dates', value: String(b.newMembers.value), id: 'members-new' }, { label: 'On a plan now', value: String(b.activeMembers), id: 'members-active' }, { label: 'Still playing', value: b.retention === null ? '—' : `${b.retention}%`, id: 'members-stay' }]} />
           <p className="text-[12.5px] mt-2 px-0.5" style={muted}>{b.retention === null ? 'Still playing shows once people have been with you for 60 days.' : 'Still playing: people who joined 60 or more days ago and booked in the last 30.'}</p>
           <Head>Drifting away</Head>
@@ -137,7 +137,7 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
         </Sheet>
       )}
       {open === 'weeks' && (
-        <Sheet label="Bookings" title={range.days <= 7 ? 'Day by day' : 'Week by week'} cancelText="Close" onClose={() => setOpen(null)} testId="weeks-sheet">
+        <Sheet title={range.days <= 7 ? 'Bookings, day by day' : 'Bookings, week by week'} cancelText="Close" onClose={() => setOpen(null)} testId="weeks-sheet">
           <div className="space-y-2.5 mt-4" data-testid="trend">
             {b.trend.map((t, i) => (
               <div key={i} className="flex items-center gap-3"><span className="shrink-0 text-[13px] font-bold" style={{ width: 74, ...muted }}>{t.label === 'This week' ? t.label : range.days <= 7 ? t.label : `To ${t.label}`}</span>

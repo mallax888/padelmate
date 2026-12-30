@@ -53,7 +53,7 @@ export default function SkillEditor({
     <>
       <DetailRow icon="trend" name="Level" value={level} onClick={() => setEditing(true)} testId="edit-level" />
       {editing && (
-        <Sheet label="Your details" title="Your level" sub="A best guess is fine. After your first recorded match, your results set it." onClose={() => setEditing(false)} action="Save" onAction={handleSave} busy={saving} testId="level-sheet">
+        <Sheet title="Your level" sub="A best guess is fine. After your first recorded match, your results set it." onClose={() => setEditing(false)} action="Save" onAction={handleSave} busy={saving} testId="level-sheet">
           <div className="flex flex-col gap-2 mt-4" role="radiogroup" aria-label="Your level">
             {SKILL_LEVELS.map(l => (
               <button key={l.value} type="button" role="radio" aria-checked={selected === l.value} onClick={() => setSelected(l.value)} data-testid={`level-${l.value}`}

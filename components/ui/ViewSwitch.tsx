@@ -94,7 +94,7 @@ export default function ViewSwitch({ mode, modes = ['player', 'manager'], onNavi
           <div className="relative w-full max-w-md rounded-t-[26px] px-3 pt-3"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', paddingBottom: 'calc(18px + env(safe-area-inset-bottom))' }}>
             <div className="mx-auto mb-3" style={{ width: 42, height: 4, borderRadius: 4, background: 'var(--text-subtle)', opacity: 0.6 }} />
-            <div className="px-2.5 pb-2 text-[17px] font-extrabold" style={{ color: 'var(--text-primary)' }}>View the app as</div>
+            <h2 className="page-title px-2.5 pb-2.5" style={{ fontSize: 24 }}>View the app as</h2>
             {list}
           </div>
         </div>

@@ -349,7 +349,7 @@ export default function TournamentHub({
       )}
 
       {ending && (
-        <Sheet label="End tournament" title={`End ${t.name}?`} onClose={() => setEnding(null)} action={ending === 'busy' ? 'Ending…' : 'End it'} onAction={endNow} busy={ending === 'busy'} cancelText="Keep it going" testId="end-sheet">
+        <Sheet title={`End ${t.name}?`} onClose={() => setEnding(null)} action={ending === 'busy' ? 'Ending…' : 'End it'} onAction={endNow} busy={ending === 'busy'} cancelText="Keep it going" testId="end-sheet">
           <ul className="mt-4 space-y-2.5 text-[14px]" style={{ color: 'var(--text-primary)' }}>
             <li className="flex gap-2.5"><span aria-hidden className="pt-0.5"><Glyph name="trophy" /></span><span>Final standings use the <b>matches already scored</b>.</span></li>
             {endWhat.unplayed > 0 && <li className="flex gap-2.5"><span aria-hidden className="pt-0.5"><Glyph name="cross" /></span><span>{endWhat.unplayed} unplayed {endWhat.unplayed === 1 ? 'match is' : 'matches are'} dropped.</span></li>}

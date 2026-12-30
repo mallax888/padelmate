@@ -1,5 +1,5 @@
 'use client'
-// One frame for every pop-up: a small blue label, a plain question, the choices, then Cancel (grey, left) and the
+// One frame for every pop-up: a title in the pages' own lettering, the choices, then Cancel (grey, left) and the
 // action (lime, right) saying exactly what it will do. Centred on a computer; slides up from the bottom on a phone.
 import { whyNot } from '@/lib/why'
 import { useEffect, type ReactNode } from 'react'
@@ -10,8 +10,28 @@ const PILL = { background: 'var(--bg-surface)', border: '1px solid var(--border)
 
 export function SheetLabel({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="text-[11.5px] font-black uppercase mt-5 mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>
-      {children}{hint && <span className="normal-case font-semibold ml-1.5" style={{ letterSpacing: 0 }}>{hint}</span>}
+    <div className="mt-5 mb-2" style={{ color: 'var(--text-primary)' }}>
+      <h3 className="inline text-[15.5px] font-bold">{children}</h3>{hint && <span className="text-[12.5px] font-medium ml-1.5" style={{ color: 'var(--text-muted)' }}>{hint}</span>}
+    </div>
+  )
+}
+
+export function SheetClose({ onClose, testId, disabled }: { onClose: () => void; testId?: string; disabled?: boolean }) {
+  return (
+    <button type="button" onClick={onClose} disabled={disabled} aria-label="Close" data-testid={testId} className="shrink-0 inline-flex items-center justify-center rounded-full" style={{ width: 38, height: 38, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+      <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  )
+}
+// The title, a quiet line under it, and Close: the top of every pop-up, the ones with a frame of their own included.
+export function SheetHead({ title, sub, onClose, closeTestId, busy }: { /** Leave out when the content says it in its own big words. */ title?: string; sub?: ReactNode; onClose: () => void; closeTestId?: string; busy?: boolean }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0 pt-1">
+        {title && <h2 className={`page-title ${/[?!.…]$/.test(title.trim()) ? 'is-question' : ''}`} style={{ fontSize: 24, lineHeight: 1.15 }}>{title}</h2>}
+        {sub && <div className="text-[13.5px] mt-1.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</div>}
+      </div>
+      <SheetClose onClose={onClose} testId={closeTestId} disabled={busy} />
     </div>
   )
 }
@@ -25,8 +45,8 @@ export function Choice({ on, onClick, children, testId, lime = false }: { on: bo
   )
 }
 
-export default function Sheet({ label, title, sub, showTitle = true, onClose, children, action, onAction, busy = false, disabled = false, why, cancelText = 'Cancel', onCancel, stack = false, phoneOnly = false, testId }: {
-  label: string; title: string; /** A quiet line under the title. */ sub?: ReactNode; /** false when the content says it in its own big words. */ showTitle?: boolean; onClose: () => void; children: ReactNode
+export default function Sheet({ title, sub, showTitle = true, onClose, children, action, onAction, busy = false, disabled = false, why, cancelText = 'Cancel', onCancel, stack = false, phoneOnly = false, testId }: {
+  title: string; /** A quiet line under the title. */ sub?: ReactNode; /** false when the content says it in its own big words. */ showTitle?: boolean; onClose: () => void; children: ReactNode
   /** Leave out for a pop-up that only shows something: it gets one button. */ action?: string; onAction?: () => void; /** When the grey button does more than close. */ onCancel?: () => void; /** Two full-width buttons, for long words. */ stack?: boolean; /** Not on a computer, where the same thing shows in the page. */ phoneOnly?: boolean; busy?: boolean; disabled?: boolean; /** What's missing: a tap on the greyed-out button says it. */ why?: string | false | null; cancelText?: string; testId?: string
 }) {
   useEffect(() => {
@@ -42,15 +62,7 @@ export default function Sheet({ label, title, sub, showTitle = true, onClose, ch
       <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId}
         className="sheet-panel w-full sm:max-w-[560px] max-h-[92vh] overflow-y-auto rounded-t-[22px] sm:rounded-[22px] p-5 sm:p-6"
         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 30px 60px rgba(0,0,0,.45)', paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>{label}</div>
-            {showTitle && <div className="text-[20px] font-black mt-1 leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</div>}
-            {sub && <div className="text-[13.5px] mt-1.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</div>}
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="shrink-0 inline-flex items-center justify-center rounded-[11px] text-[15px] font-black"
-            style={{ width: 34, height: 34, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>✕</button>
-        </div>
+        <SheetHead title={showTitle ? title : undefined} sub={sub} onClose={onClose} />
         {children}
         {/* Pinned to the bottom of the pop-up, so the buttons are always in reach on a phone however long it is. */}
         <div className={`grid ${action && !stack ? 'grid-cols-[1fr_2fr] gap-3' : 'grid-cols-1 gap-2.5'} mt-6 sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-1`} style={{ background: 'var(--bg-surface)' }}>

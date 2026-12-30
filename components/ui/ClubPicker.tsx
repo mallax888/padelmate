@@ -2,6 +2,7 @@
 // Choosing a club when you look after more than one: a slim pill with the club's badge, its name, city and country.
 // Tapping it opens "Switch club": the country first (flags), then its cities, then its clubs as cards. A sheet from
 // the bottom on a phone, a pop-up in the middle on a computer. Used on every owner and front desk page with clubs.
+import { SheetHead, SheetLabel } from '@/components/ui/Sheet'
 import { rememberAdminClub } from '@/lib/admin-club'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
@@ -9,7 +10,6 @@ import { clubTree, placeOf, type TreeClub } from '@/lib/club-tree'
 import { VENUES } from '@/lib/venues'
 
 const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } as const
-const SECTION = { letterSpacing: '0.14em', color: 'var(--text-muted)' } as const
 // Each club keeps the same badge colour everywhere.
 const BADGES = ['linear-gradient(150deg,#3b82f6,#1d3f8d)', 'linear-gradient(150deg,#14b8a6,#0f5f6b)', 'linear-gradient(150deg,#8b5cf6,#43308f)', 'linear-gradient(150deg,#f59e0b,#9a4d06)', 'linear-gradient(150deg,#ec4899,#8a1f56)']
 // By the club's place in the app's list, so clubs next to each other never share a colour.
@@ -90,13 +90,9 @@ export default function ClubPicker({ choices, current, hrefPrefix, onPick, class
             className="sheet-panel w-full sm:max-w-[520px] max-h-[88vh] overflow-y-auto rounded-t-[26px] sm:rounded-[24px] px-4 sm:px-5 pt-2.5 sm:pt-5"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 30px 60px rgba(0,0,0,.45)', paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
             <div aria-hidden className="sm:hidden mx-auto mb-3 rounded-full" style={{ width: 40, height: 5, background: 'var(--border)' }} />
-            <div className="flex items-center justify-between gap-3">
-              <div className="text-[20px] font-black" style={{ color: 'var(--text-primary)' }}>Switch club</div>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="shrink-0 inline-flex items-center justify-center rounded-[11px] text-[15px] font-black"
-                style={{ width: 34, height: 34, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>✕</button>
-            </div>
+            <SheetHead title="Switch club" onClose={() => setOpen(false)} />
 
-            <div className="text-[11px] font-black uppercase mt-4 mb-2 ml-0.5" style={SECTION}>Country</div>
+            <SheetLabel>Country</SheetLabel>
             <div className="flex gap-1 p-1 rounded-full overflow-x-auto" style={{ background: 'var(--bg-base)' }}>
               {tree.map(c => (
                 <button key={c.name} type="button" onClick={() => { setCountry(c.name); setCity(c.cities[0].name) }} aria-pressed={c.name === shownCountry.name} data-testid={`picker-country-${c.name}`}
@@ -107,7 +103,7 @@ export default function ClubPicker({ choices, current, hrefPrefix, onPick, class
               ))}
             </div>
 
-            <div className="text-[11px] font-black uppercase mt-4 mb-2 ml-0.5" style={SECTION}>City</div>
+            <SheetLabel>City</SheetLabel>
             <div className="flex flex-wrap gap-2">
               {shownCountry.cities.map(t => (
                 <button key={t.name} type="button" onClick={() => setCity(t.name)} aria-pressed={t.name === shownCity?.name} data-testid={`picker-city-${t.name}`}
@@ -118,7 +114,7 @@ export default function ClubPicker({ choices, current, hrefPrefix, onPick, class
               ))}
             </div>
 
-            <div className="text-[11px] font-black uppercase mt-4 mb-2 ml-0.5" style={SECTION}>Club</div>
+            <SheetLabel>Club</SheetLabel>
             <div className="flex flex-col gap-2">
               {(shownCity?.clubs ?? []).map(k => {
                 const on = k.slug === current

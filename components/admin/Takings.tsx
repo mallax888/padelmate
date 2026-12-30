@@ -140,9 +140,9 @@ export default function Takings({ rows, creditTransactions, venueSlug, clubName,
         </div>
       </section>
 
-      {open === 'players' && <Sheet label="Top players" title="Who spends the most" cancelText="Close" onClose={() => setOpen(null)} testId="players-sheet"><div className="mt-4"><Box>{s.topMembers.map(player)}</Box></div></Sheet>}
+      {open === 'players' && <Sheet title="Who spends the most" cancelText="Close" onClose={() => setOpen(null)} testId="players-sheet"><div className="mt-4"><Box>{s.topMembers.map(player)}</Box></div></Sheet>}
       {open === 'gift' && (
-        <Sheet label="Wallet and gift cards" title="Paid before they play" cancelText="Close" onClose={() => setOpen(null)} testId="gift-sheet">
+        <Sheet title="Wallet and gift cards" sub="Paid before they play." cancelText="Close" onClose={() => setOpen(null)} testId="gift-sheet">
           {gift ? <div data-testid="report-gift-cards">
             <Facts items={[{ label: `Sold, ${gift.soldCount} ${gift.soldCount === 1 ? 'card' : 'cards'}`, value: exact(gift.soldCents / 100), id: 'gift-sold' }, { label: `Used on ${gift.usedBookings} ${gift.usedBookings === 1 ? 'booking' : 'bookings'}`, value: exact(gift.usedCents / 100), id: 'gift-used' }]} />
             <div className="mt-2"><Facts items={[{ label: 'Still owed as court time', value: exact(gift.owedCents / 100), id: 'gift-owed', owed: gift.owedCents > 0 }]} /></div>
@@ -153,14 +153,14 @@ export default function Takings({ rows, creditTransactions, venueSlug, clubName,
         </Sheet>
       )}
       {open === 'left' && be && (
-        <Sheet label="Running costs" title={be.countedDays === 0 ? 'Not a full day yet' : be.left >= 0 ? 'You covered your costs' : 'Costs were higher'} sub={be.countedDays === 0 ? 'This shows once a full day of these dates has finished.' : `${be.madeDays} of ${be.countedDays} ${be.countedDays === 1 ? 'day' : 'days'} made money${be.todayInRange ? ', not counting today' : ''}.`} cancelText="Close" onClose={() => setOpen(null)} testId="left-sheet">
+        <Sheet title={be.countedDays === 0 ? 'Running costs: not a full day yet' : be.left >= 0 ? 'You covered your costs' : 'Costs were higher'} sub={be.countedDays === 0 ? 'This shows once a full day of these dates has finished.' : `${be.madeDays} of ${be.countedDays} ${be.countedDays === 1 ? 'day' : 'days'} made money${be.todayInRange ? ', not counting today' : ''}.`} cancelText="Close" onClose={() => setOpen(null)} testId="left-sheet">
           <Facts items={[{ label: 'Taken', value: whole(be.taken), id: 'report-be-taken' }, { label: 'Costs', value: whole(be.costs), id: 'report-be-costs' }, { label: 'Left', value: `${be.left < 0 ? '−' : ''}${whole(Math.abs(be.left))}`, id: 'report-be-left' }]} />
           <div className="flex items-center justify-between gap-3 mt-4 px-0.5"><span><span className="block text-[15px] font-extrabold" style={main}>Line on the chart</span><span className="block text-[12.5px]" style={muted}>What a day costs to run, {whole(be.daily)}</span></span><Toggle on={lineOn} label="Line on the chart" onClick={() => void flip()} /></div>
           <Link href={`/admin/setup?venue=${encodeURIComponent(venueSlug)}#running-costs`} className="inline-flex items-center text-[14px] font-extrabold mt-1" style={{ minHeight: 44, color: 'var(--label-blue)' }} data-testid="report-costs-edit">Change your running costs ›</Link>
         </Sheet>
       )}
       {downloading && (
-        <Sheet label="Download" title="What do you need?" onClose={onDownloaded} testId="download-sheet" busy={busy} action={busy ? 'Preparing…' : kind === 'xlsx' ? 'Download Excel' : kind === 'pdf' ? 'Make the PDF' : 'Download the list'} onAction={() => void download()} why={kind === 'csv' && s.bookings === 0 ? 'No bookings in these dates' : undefined}>
+        <Sheet title="What do you want to download?" onClose={onDownloaded} testId="download-sheet" busy={busy} action={busy ? 'Preparing…' : kind === 'xlsx' ? 'Download Excel' : kind === 'pdf' ? 'Make the PDF' : 'Download the list'} onAction={() => void download()} why={kind === 'csv' && s.bookings === 0 ? 'No bookings in these dates' : undefined}>
           <PeriodChoices value={period} onPick={onPeriod} />
           <div className="mt-3" role="radiogroup" aria-label="Kind of file"><Box>
             {([['xlsx', 'Excel', 'Every booking, for your accountant'], ['pdf', 'PDF', 'One clean page to print or save'], ['csv', 'Plain list (CSV)', 'For Xero and other tools']] as const).map(([k, t, d]) => (

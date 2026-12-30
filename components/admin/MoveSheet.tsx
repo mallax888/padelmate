@@ -23,7 +23,7 @@ export default function MoveSheet({ booking, who, courts, bookings, week, today,
   const go = (d: string) => { setDate(d); setPicked(bestFor(d)); setEarly(false) }
   const name = (id: string) => courts.find(c => c.id === id)?.name ?? 'Court'
   return (
-    <Sheet label="Move game" title="Tap a court" sub={`${who} · now ${name(booking.court_id)}, ${booking.date === date ? '' : `${short(booking.date)}, `}${fmtClockRange(booking.start_time, booking.end_time)}`} onClose={onClose} testId="move-game" busy={busy}
+    <Sheet title="Tap a court to move it" sub={`${who} · now ${name(booking.court_id)}, ${booking.date === date ? '' : `${short(booking.date)}, `}${fmtClockRange(booking.start_time, booking.end_time)}`} onClose={onClose} testId="move-game" busy={busy}
       action={busy ? 'Moving…' : picked ? `${date === booking.date ? '' : `${short(date)}, `}${name(picked.court)}, ${fmtClock(fromMinutes(picked.start))}` : 'Move'} disabled={!picked} why={!picked && 'Tap a free court first'}
       onAction={() => picked && onMove({ date, start: fromMinutes(picked.start), courtId: picked.court })}>
       <DayPills near={near} date={date} min={today} onPick={go} testId="move-game-day" />
@@ -32,7 +32,7 @@ export default function MoveSheet({ booking, who, courts, bookings, week, today,
           {!early && later.length > 0 && sooner.length > 0
             ? <button type="button" onClick={() => setEarly(true)} className="text-[13px] font-extrabold" style={{ minHeight: 40, color: 'var(--label-blue)' }}>Earlier times ›</button>
             : null}
-          <div className="flex justify-between text-[10.5px] font-extrabold uppercase pb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}><span>Start</span><span>Free courts</span></div>
+          <div className="flex justify-between text-[13px] font-bold pb-1.5" style={{ color: 'var(--text-muted)' }}><span>Start</span><span>Free courts</span></div>
           {show.map(r => (
             <div key={r.start} className="flex items-center gap-2 py-2" style={{ borderTop: '1px solid var(--border)' }} data-testid="move-game-row">
               <span className="flex-1 min-w-0">

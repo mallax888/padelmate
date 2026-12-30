@@ -95,7 +95,7 @@ export default function PasskeySetup() {
     <>
       <DetailRow icon="lock" name="Face or fingerprint" value={loading ? '…' : passkeys.length ? 'On' : 'Off'} onClick={() => setOpen(true)} testId="edit-passkey" />
       {open && (
-        <Sheet label="Your details" title="Face or fingerprint" sub="Log in with your face or fingerprint instead of a password. Set it up on each phone or computer you use." onClose={() => setOpen(false)} cancelText="Close"
+        <Sheet title="Face or fingerprint" sub="Log in with your face or fingerprint instead of a password. Set it up on each phone or computer you use." onClose={() => setOpen(false)} cancelText="Close"
           action={registering ? 'Follow the prompt…' : passkeys.length > 0 ? 'Add this device' : 'Set it up'} onAction={handleRegister} why={registering && 'Follow the prompt on your screen'} testId="passkey-sheet">
           {passkeys.length > 0 && (
             <div className="mt-4 rounded-[16px] px-4" style={{ background: 'var(--bg-raised)' }}>

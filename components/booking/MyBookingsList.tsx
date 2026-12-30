@@ -420,7 +420,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
   const lastDate = seriesDates(r.start_date, r.weeks)[r.weeks - 1]
 
   const stop = async () => {
-    if (!(await ask({ label: 'Regular booking', title: 'Stop this regular?', body: 'Weeks you have not paid for yet are let go. Weeks you paid for in advance, a day or more away, are refunded to your card. Other paid weeks stay booked.', action: 'Stop the regular', keep: 'Keep it' }))) return
+    if (!(await ask({ title: 'Stop this regular?', body: 'Weeks you have not paid for yet are let go. Weeks you paid for in advance, a day or more away, are refunded to your card. Other paid weeks stay booked.', action: 'Stop the regular', keep: 'Keep it' }))) return
     setStopping(true)
     try {
       const res = await fetch('/api/regulars/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id }) })
@@ -543,7 +543,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
         </>
       )}
       {sheet && (
-        <Sheet label="Weekly regular" title="Skip a week" sub="The court goes back on sale and anyone waiting for it is told. You keep your regular." onClose={() => { setSheet(false); setSkipId(null) }} cancelText="Keep all" testId="skip-week"
+        <Sheet title="Skip a week" sub="The court goes back on sale and anyone waiting for it is told. You keep your regular." onClose={() => { setSheet(false); setSkipId(null) }} cancelText="Keep all" testId="skip-week"
           action={skippable.find(w => w.bookingId === skipId) ? `Skip ${fmtShort(skippable.find(w => w.bookingId === skipId)!.date)}` : 'Skip a week'} disabled={!skipId} why={!skipId && 'Pick the week to skip first'}
           onAction={() => { const id = skipId!; setSheet(false); setSkipId(null); onSkip(id) }}>
           <div role="radiogroup" aria-label="Which week" className="rounded-[18px] px-3.5 mt-4" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
@@ -811,7 +811,7 @@ function MyBookingsListInner({
       setCancelAsk(null)
       if (!picked) return
       moneyTo = picked
-    } else if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: policy, action: 'Cancel booking', keep: 'Keep it' }))) return
+    } else if (!(await ask({ title: 'Cancel this booking?', body: policy, action: 'Cancel booking', keep: 'Keep it' }))) return
     setCancelling(id)
     const res = await fetch('/api/cancel-booking', {
       method: 'POST',
@@ -863,7 +863,7 @@ function MyBookingsListInner({
   return (
     <div>
       {cancelAsk && (
-        <Sheet label="Cancel booking" title="Cancel this booking?" onClose={() => cancelAsk.resolve(null)} cancelText="Keep it" action="Cancel booking" onAction={() => cancelAsk.resolve(cancelTo)} testId="cancel-money">
+        <Sheet title="Cancel this booking?" onClose={() => cancelAsk.resolve(null)} cancelText="Keep it" action="Cancel booking" onAction={() => cancelAsk.resolve(cancelTo)} testId="cancel-money">
           <p className="text-[14px] mt-3 leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-muted)' }}>{cancelAsk.body}</p>
           <MoneyBack to={cancelTo} onPick={setCancelTo} club={cancelAsk.club} />
         </Sheet>

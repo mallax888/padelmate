@@ -28,7 +28,7 @@ export function useInviteMate(info: InviteInfo | null) {
   }
   const close = () => setOpen(false)
   const sheet = open && info ? (
-    <Sheet label="Invite a mate" title={seat?.free === false ? 'Send them their spot' : 'Bring a mate along'} onClose={close} action="Done" onAction={close} testId="invite-mate-sheet">
+    <Sheet title={seat?.free === false ? 'Send them their spot' : 'Bring a mate along'} onClose={close} action="Done" onAction={close} testId="invite-mate-sheet">
       <p className="text-[14px] mt-3" style={{ color: 'var(--text-muted)' }}>
         {busy ? 'Making your link…'
           : error ? error

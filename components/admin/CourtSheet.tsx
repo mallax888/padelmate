@@ -47,7 +47,7 @@ export default function CourtSheet({ court, courts, venueSlug, sign, manager, on
     let edit = court ? await saveFor('/api/admin/courts/edit', { courtId: court.id, ...changed }) : null
     // Down for a tournament or league: their call.
     if (edit?.d.confirm) {
-      if (!(await ask({ label: 'Close court', title: `Close ${court!.name} anyway?`, body: `${edit.error} Its games there will need another court.`, action: 'Close court', keep: 'Keep it open' }))) { setBusy(false); return }
+      if (!(await ask({ title: `Close ${court!.name} anyway?`, body: `${edit.error} Its games there will need another court.`, action: 'Close court', keep: 'Keep it open' }))) { setBusy(false); return }
       edit = await saveFor('/api/admin/courts/edit', { courtId: court!.id, ...changed, anyway: true })
     }
     const error = edit ? edit.error : await save('/api/admin/courts', { venueSlug, courts: [{ name: name.trim(), type: kind, isIndoor: indoor, pricePerHour: p, pricePerHourPeak: k }] })
@@ -57,8 +57,8 @@ export default function CourtSheet({ court, courts, venueSlug, sign, manager, on
     router.refresh(); onClose()
   }
   return (
-    <Sheet label={court ? 'Court' : 'Add a court'} title={court ? court.name : 'A new court players can book'} onClose={onClose} testId="court-sheet" busy={busy} action={busy ? 'Saving…' : court ? 'Save court' : `Add ${name.trim() || 'court'}`} onAction={go} why={why}
-      sub={court && !naming ? <button type="button" onClick={() => setNaming(true)} data-testid="court-rename" className="text-[14px] font-extrabold" style={{ minHeight: 32, color: 'var(--label-blue)' }}>Rename</button> : undefined}>
+    <Sheet title={court ? court.name : 'Add a court'} onClose={onClose} testId="court-sheet" busy={busy} action={busy ? 'Saving…' : court ? 'Save court' : `Add ${name.trim() || 'court'}`} onAction={go} why={why}
+      sub={court && !naming ? <button type="button" onClick={() => setNaming(true)} data-testid="court-rename" className="text-[14px] font-extrabold" style={{ minHeight: 32, color: 'var(--label-blue)' }}>Rename</button> : court ? undefined : 'Players can book it as soon as you add it.'}>
       {naming && <><SheetLabel>Name</SheetLabel><input type="text" className="input" maxLength={40} value={name} onChange={e => setName(e.target.value)} data-testid="court-name" aria-label="Court name" /></>}
       <div className="grid grid-cols-2 gap-2.5 mt-4">
         <Price label="Off-peak, an hour" sign={sign} value={price} onChange={setPrice} from={0} placeholder="Price" testId="court-price" />

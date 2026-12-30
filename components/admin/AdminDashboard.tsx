@@ -388,7 +388,7 @@ export default function AdminDashboard({
   })
 
   const cancelBooking = async (id: string): Promise<boolean> => {
-    if (!(await ask({ label: 'Cancel booking', title: 'Cancel this booking?', body: 'If it was paid, the player is refunded in full, because the club is cancelling.', action: 'Cancel booking', keep: 'Keep it' }))) return false
+    if (!(await ask({ title: 'Cancel this booking?', body: 'If it was paid, the player is refunded in full, because the club is cancelling.', action: 'Cancel booking', keep: 'Keep it' }))) return false
     const res = await fetch('/api/admin/cancel-booking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -643,7 +643,7 @@ export default function AdminDashboard({
         const range = fromT.slice(-2) === toT.slice(-2) ? `${fromT.slice(0, -3)}–${toT}` : `${fromT}–${toT}`
         const allDay = blockForm.minutes === (blockBounds.lastHour - blockBounds.firstHour) * 60 && blockForm.time === blockSlots[0]
         return (
-          <Sheet label="Block a court" title="Close a court for a while" onClose={() => setShowBlock(false)} testId="block-sheet"
+          <Sheet title="Close a court for a while" onClose={() => setShowBlock(false)} testId="block-sheet"
             action={court ? `Block ${court.name} · ${allDay ? 'all day' : range}` : 'Pick a court'} onAction={blockCourt} why={!court && 'Pick a court first'}>
             <SheetLabel>Court</SheetLabel>
             <div className="flex flex-wrap gap-2.5">

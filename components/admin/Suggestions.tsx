@@ -188,7 +188,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
       </p>
 
       {confirm && confirm.test && (
-        <Sheet label="Price test" title={confirm.title} action="Start the 4-week test" busy={busy === confirm.key} testId="test-confirm"
+        <Sheet title={confirm.title} action="Start the 4-week test" busy={busy === confirm.key} testId="test-confirm"
           onClose={() => setConfirm(null)}
           onAction={async () => { if (await call('POST', '/api/admin/price-tests', { key: confirm.key }, 'Test started. Players see the new price from today.', confirm.key)) setConfirm(null) }}>
           <p className="text-[14px] mt-4 leading-relaxed" style={{ color: 'var(--text-muted)' }}>

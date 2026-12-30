@@ -7,6 +7,7 @@ import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
 import { Note, Rows } from '@/components/ui/PageParts'
 import { LimeButton, OpenRow, Panel } from '@/components/admin/PanelParts'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, type WeekHours } from '@/lib/venue-hours'
+import { fmtClock } from '@/lib/clock'
 import { initials, type Coach } from '@/lib/lessons'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 
@@ -47,7 +48,7 @@ export default function CoachesSettings({ venueSlug, coaches, currency, canPrice
       <LimeButton onClick={() => setForm({ ...blank })} testId="coach-add">Add a coach</LimeButton>
       <Note>Players book lessons with them, and the court is held for each one.</Note>
       {form && (
-        <Sheet label="Coaches" title={form.id ? `Edit ${form.name}` : 'Add a coach'} onClose={() => setForm(null)} action={form.id ? 'Save' : 'Add coach'} onAction={save} busy={busy} testId="coach-sheet">
+        <Sheet title={form.id ? `Edit ${form.name}` : 'Add a coach'} onClose={() => setForm(null)} action={form.id ? 'Save' : 'Add coach'} onAction={save} busy={busy} testId="coach-sheet">
           <SheetLabel>Name</SheetLabel>
           <input className="input" value={form.name} onChange={e => set('name', e.target.value)} maxLength={60} placeholder="Sam Rivera" aria-label="Coach name" data-testid="coach-name" />
           <SheetLabel>What they teach</SheetLabel>
@@ -70,9 +71,9 @@ export default function CoachesSettings({ venueSlug, coaches, currency, canPrice
           </div>
           <SheetLabel>Hours</SheetLabel>
           <div className="flex items-center gap-2">
-            <select className="input" value={form.from} onChange={e => set('from', e.target.value)} aria-label="From">{TIME_CHOICES.map(t => <option key={t}>{t}</option>)}</select>
+            <select className="input" value={form.from} onChange={e => set('from', e.target.value)} aria-label="From">{TIME_CHOICES.map(t => <option key={t} value={t}>{t === '24:00' ? 'midnight' : fmtClock(t)}</option>)}</select>
             <span style={{ color: 'var(--text-muted)' }}>to</span>
-            <select className="input" value={form.to} onChange={e => set('to', e.target.value)} aria-label="To">{TIME_CHOICES.map(t => <option key={t}>{t}</option>)}</select>
+            <select className="input" value={form.to} onChange={e => set('to', e.target.value)} aria-label="To">{TIME_CHOICES.map(t => <option key={t} value={t}>{t === '24:00' ? 'midnight' : fmtClock(t)}</option>)}</select>
           </div>
           {form.id && (
             <label className="flex items-center gap-2 mt-4 text-[13.5px] font-bold" style={{ color: 'var(--text-primary)' }}>

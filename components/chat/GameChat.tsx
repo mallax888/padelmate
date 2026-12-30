@@ -404,7 +404,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
           <button type="button" aria-label="Close" className="absolute inset-0" onClick={() => setConfirmDel(null)} style={{ background: 'rgba(5,8,12,.6)' }} />
           <div className="sheet-panel relative w-full md:max-w-[400px] rounded-t-[24px] md:rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
             <div aria-hidden className="mx-auto mb-4 rounded-full md:hidden" style={{ width: 40, height: 5, background: 'var(--border-strong, var(--border))' }} />
-            <h3 className="text-[18px] font-black" style={{ color: 'var(--text-primary)' }}>Delete this message?</h3>
+            <h2 className="page-title is-question" style={{ fontSize: 24 }}>Delete this message?</h2>
             <p className="text-[13.5px] mt-1 mb-4 leading-snug" style={{ color: 'var(--text-muted)' }}>&ldquo;{confirmDel.body.length > 80 ? confirmDel.body.slice(0, 80) + '…' : confirmDel.body}&rdquo; will be removed for everyone in this chat.</p>
             <button type="button" onClick={() => remove(confirmDel)} disabled={busy === 'delete'} data-testid="chat-delete-confirm"
               className="w-full rounded-full text-[15px] font-black" style={{ minHeight: 50, background: '#e5484d', color: '#fff' }}>Delete for everyone</button>

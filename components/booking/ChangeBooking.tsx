@@ -67,7 +67,7 @@ export default function ChangeBooking({ bookingId, venueName, currency, today, s
   }
 
   if (step === 'money' && picked) return (
-    <Sheet label={choose ? `${money(-cents / 100)} back` : `${money(cents / 100)} more`} title={choose ? 'Where should it go?' : 'Pay the difference'} sub={`${label} is ${choose ? `${money(-cents / 100)} cheaper` : `${money(cents / 100)} more than you paid`}.`}
+    <Sheet title={choose ? `Where should ${money(-cents / 100)} go?` : `Pay the ${money(cents / 100)} difference`} sub={`${label} is ${choose ? `${money(-cents / 100)} cheaper` : `${money(cents / 100)} more than you paid`}.`}
       onClose={onClose} onCancel={() => setStep('pick')} cancelText="Back" busy={busy} testId="change-money" {...(choose ? { action: 'Change booking', onAction: () => void go() } : {})}>
       {choose
         ? <MoneyBack to={to} onPick={setTo} club={venueName} partCard={(day?.cardCents ?? 0) < -cents ? money((day?.cardCents ?? 0) / 100) : null} />
@@ -87,7 +87,7 @@ export default function ChangeBooking({ bookingId, venueName, currency, today, s
   )
 
   return (
-    <Sheet label="Change booking" title="Tap a court" sub={day ? `Now ${court(day.now.courtId)}, ${shortDay(day.now.date)}, ${fmtClockRange(day.now.start, fromMinutes(toMinutes(day.now.start) + day.minutes))}` : venueName} onClose={onClose} testId="change-booking" busy={busy}
+    <Sheet title="Tap a court to move it" sub={day ? `Now ${court(day.now.courtId)}, ${shortDay(day.now.date)}, ${fmtClockRange(day.now.start, fromMinutes(toMinutes(day.now.start) + day.minutes))}` : venueName} onClose={onClose} testId="change-booking" busy={busy}
       action={busy ? 'Changing…' : picked ? label : 'Change'} disabled={!picked} why={!picked && 'Tap a free court first'}
       onAction={() => { if (!picked) return; if (picked.cents > 0 || (picked.cents < 0 && (day?.cardCents ?? 0) > 0)) setStep('money'); else void go('wallet') }}>
       <DayPills near={near} date={date} min={today} max={last} onPick={setDate} testId="change-day" />
@@ -96,7 +96,7 @@ export default function ChangeBooking({ bookingId, venueName, currency, today, s
         : rows.length === 0 ? <p className="text-[13.5px] mt-5" style={MUTED}>No court is free for {day.minutes} minutes that day. Try another day.</p> : (
         <div className="mt-4" data-testid="change-list">
           {!early && later.length > 0 && sooner > 0 && <button type="button" onClick={() => setEarly(true)} className="text-[13px] font-extrabold" style={{ minHeight: 40, color: 'var(--label-blue)' }}>Earlier times ›</button>}
-          <div className="flex justify-between text-[10.5px] font-extrabold uppercase pb-1.5" style={{ letterSpacing: '0.12em', ...MUTED }}><span>Start</span><span>Free courts</span></div>
+          <div className="flex justify-between text-[13px] font-bold pb-1.5" style={MUTED}><span>Start</span><span>Free courts</span></div>
           {show.map(r => {
             const w = words(r)
             return (

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import Sheet from '@/components/ui/Sheet'
 
-export type AskOptions = { label: string; title: string; body?: string; action: string; keep?: string }
+export type AskOptions = { title: string; body?: string; action: string; keep?: string }
 type Pending = AskOptions & { resolve: (yes: boolean) => void }
 
 let show: ((p: Pending) => void) | null = null
@@ -23,7 +23,7 @@ export default function AskHost() {
   if (!p) return null
   const finish = (yes: boolean) => { p.resolve(yes); setP(null) }
   return (
-    <Sheet label={p.label} title={p.title} action={p.action} cancelText={p.keep ?? 'Go back'} testId="ask" onClose={() => finish(false)} onAction={() => finish(true)}>
+    <Sheet title={p.title} action={p.action} cancelText={p.keep ?? 'Go back'} testId="ask" onClose={() => finish(false)} onAction={() => finish(true)}>
       {p.body && <p className="text-[14px] mt-3 leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-muted)' }} data-testid="ask-body">{p.body}</p>}
     </Sheet>
   )

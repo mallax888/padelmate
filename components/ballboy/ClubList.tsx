@@ -75,7 +75,7 @@ export default function ClubList({ lines, open, club, base }: { lines: ListLine[
       </div>
 
       {job && (
-        <Sheet label={kindLabel(job.kind)} title={job.title} sub={job.scope === 'padeltech' ? job.club : job.urgent && !closed ? 'People can’t play' : undefined} onClose={close} testId="bb-sheet" cancelText="Close"
+        <Sheet title={job.title} sub={[kindLabel(job.kind), job.scope === 'padeltech' ? job.club : job.urgent && !closed ? 'people can’t play' : null].filter(Boolean).join(' · ')} onClose={close} testId="bb-sheet" cancelText="Close"
           action={closed ? undefined : busy === 'sorted' ? 'Saving…' : 'It’s sorted'} onAction={() => act('sorted')} busy={!!busy}>
           <div className="flex items-center gap-2 text-[14px] font-bold mt-3" style={{ color: 'var(--text-primary)' }} data-testid="bb-sheet-status">
             <span aria-hidden className="rounded-full" style={{ width: 9, height: 9, background: DOT[job.status] }} />

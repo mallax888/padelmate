@@ -187,7 +187,7 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
                 <p className="text-[13.5px] mt-3" style={QUIET}>{v.me.paid ? "When the league starts you'll get your first match, already booked." : v.me.payer ? `Pay the ${entry} entry and your pair is in.` : `${v.me.partner} entered you both but hasn't paid the entry yet.`}</p>
                 {!v.me.paid && v.me.payer && <button type="button" className="w-full rounded-full mt-3 text-[16px] font-extrabold disabled:opacity-60" style={{ ...LIME, minHeight: 50 }} disabled={busy === 'enter'} data-testid="league-finish-pay" onClick={() => call('enter', { action: 'enter' })}>{busy === 'enter' ? 'Opening…' : 'Finish paying'}</button>}
                 <button type="button" className="text-[13.5px] font-extrabold" style={{ minHeight: 44, color: 'var(--label-blue)' }} disabled={busy === 'withdraw'} data-testid="league-withdraw"
-                  onClick={async () => { if (await ask({ label: 'League', title: `Leave ${v.name}?`, body: !v.me.paid ? 'Nothing has been paid, so there is nothing to refund.' : v.free ? `${v.me.partner} will be told.` : `${v.me.partner} will be told. The ${entry} entry is refunded in full to ${v.me.payer ? 'your' : `${v.me.partner}'s`} card.`, action: 'Leave the league', keep: 'Stay in' })) call('withdraw', { action: 'withdraw' }, "You've left the league.") }}>Leave the league</button>
+                  onClick={async () => { if (await ask({ title: `Leave ${v.name}?`, body: !v.me.paid ? 'Nothing has been paid, so there is nothing to refund.' : v.free ? `${v.me.partner} will be told.` : `${v.me.partner} will be told. The ${entry} entry is refunded in full to ${v.me.payer ? 'your' : `${v.me.partner}'s`} card.`, action: 'Leave the league', keep: 'Stay in' })) call('withdraw', { action: 'withdraw' }, "You've left the league.") }}>Leave the league</button>
               </section>
             ) : (
               <section className="p-4" style={CARD} data-testid="league-enter">
@@ -244,13 +244,13 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
       )}
 
       {subOpen && v.next && (
-        <Sheet label="Can't make it?" title="Send someone in your place" sub="They play this match for your pair. It goes in their bookings and the match chat." onClose={() => setSubOpen(false)} testId="league-sub-sheet">
+        <Sheet title="Send someone in your place" sub="They play this match for your pair. It goes in their bookings and the match chat." onClose={() => setSubOpen(false)} testId="league-sub-sheet">
           <div className="mt-4"><PlayerPicker label="Search for a player" testId="league-sub" busy={busy === 'sub'} idle="Send them" cta={p => `Send ${p.nickname || p.full_name}`}
             onPick={p => call('sub', { action: 'sub', matchId: v.next!.id, subId: p.id }, `${p.nickname || p.full_name} is playing in your place.`).then(d => { if (d) setSubOpen(false) })} /></div>
         </Sheet>
       )}
       {setting && (
-        <Sheet label={`${setting.court} · Round ${setting.round}`} title="Who won?" onClose={() => setSetting(null)} testId="league-result-sheet">
+        <Sheet title="Who won?" sub={`${setting.court} · Round ${setting.round}`} onClose={() => setSetting(null)} testId="league-result-sheet">
           <div className="flex flex-col gap-2 mt-4">{([['1', and(setting.team1)], ['2', and(setting.team2)], ['draw', 'A draw']] as const).map(([w, l]) => (
             <button key={w} type="button" className="w-full text-left rounded-[15px] px-4 text-[15.5px] font-bold disabled:opacity-60" style={{ minHeight: 54, background: 'var(--bg-raised)', border: '1px solid var(--border)', ...MAIN }}
               disabled={busy === 'result'} onClick={() => call('result', { action: 'result', matchId: setting.id, winner: w }, 'Result saved.').then(d => { if (d) setSetting(null) })} data-testid={`league-set-${w}`}>{l}</button>

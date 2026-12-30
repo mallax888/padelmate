@@ -277,7 +277,7 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
       </div>
 
       {callOff && (
-        <Sheet label="Ladder" title="Call off this match?" sub={`${callOff.name} will be told. Nobody moves, and you can challenge again any time.`} action="Call it off" cancelText="Keep it" onClose={() => setCallOff(null)}
+        <Sheet title="Call off this match?" sub={`${callOff.name} will be told. Nobody moves, and you can challenge again any time.`} action="Call it off" cancelText="Keep it" onClose={() => setCallOff(null)}
           onAction={() => { const id = callOff.id; setCallOff(null); handleCancel(id, 'Match called off') }} testId="call-off-sheet"><span /></Sheet>
       )}
 

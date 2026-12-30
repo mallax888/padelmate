@@ -1,5 +1,6 @@
 'use client'
 
+import { SheetHead, SheetLabel } from '@/components/ui/Sheet'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -9,6 +10,9 @@ const field = { minHeight: 44, background: 'var(--bg-raised)', border: '1px soli
 
 // Owner: put a member on one of the club's plans for free until a date, or back on
 // Casual. The server checks the owner, the member's club and the date again.
+// "Alice Booker" becomes "Alice’s", "James" becomes "James’".
+const possessive = (name: string) => { const first = name.trim().split(' ')[0] || 'their'; return `${first}${/s$/i.test(first) ? '’' : '’s'}` }
+
 export default function MemberPlanDialog({ member, plans, onClose }: {
   member: { id: string; name: string; tier: string }
   plans: Plan[]
@@ -40,24 +44,18 @@ export default function MemberPlanDialog({ member, plans, onClose }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(5,10,18,0.6)' }} role="dialog" aria-modal="true" aria-label="Change plan" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(5,10,18,0.6)' }} role="dialog" aria-modal="true" aria-label={`Change ${possessive(member.name)} plan`} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="w-full max-w-sm sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>Change plan</div>
-            <div className="text-lg font-extrabold mt-1" style={{ color: 'var(--text-primary)' }}>{member.name}</div>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-xl leading-none px-2" style={{ color: 'var(--text-muted)' }}>×</button>
-        </div>
+        <SheetHead title={`Change ${possessive(member.name)} plan`} onClose={onClose} />
 
-        <label htmlFor="mp-plan" className="block text-[11px] font-extrabold uppercase mt-4 mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Plan</label>
+        <label htmlFor="mp-plan" className="block"><SheetLabel>Plan</SheetLabel></label>
         <select id="mp-plan" value={planKey} onChange={e => setPlanKey(e.target.value)} className="w-full rounded-xl px-3 text-sm font-semibold" style={field}>
           {plans.map(p => <option key={p.key} value={p.key}>{p.key === 'casual' ? 'Casual (no plan)' : `${p.name}${p.active ? '' : ' (not offered)'}`}</option>)}
         </select>
 
         {!casual && (
           <>
-            <label htmlFor="mp-end" className="block text-[11px] font-extrabold uppercase mt-4 mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Free until</label>
+            <label htmlFor="mp-end" className="block"><SheetLabel>Free until</SheetLabel></label>
             <input id="mp-end" type="date" min={tomorrow} value={endsOn} onChange={e => setEndsOn(e.target.value)} className="w-full rounded-xl px-3 text-sm font-semibold" style={field} />
           </>
         )}

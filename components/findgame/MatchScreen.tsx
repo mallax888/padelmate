@@ -47,7 +47,7 @@ export default function MatchScreen({ matchId, justPaid }: { matchId: string; ju
     toast.error(r?.error ?? 'Could not open payment. Please try again.')
   }
   const out = async () => {
-    if (!(await ask({ label: 'Your game', title: 'Can\u2019t make this one?', body: 'We\u2019ll let the others know, and keep looking for you at your other times.', action: 'I can\u2019t make it', keep: 'Go back' }))) return
+    if (!(await ask({ title: 'Can\u2019t make this one?', body: 'We\u2019ll let the others know, and keep looking for you at your other times.', action: 'I can\u2019t make it', keep: 'Go back' }))) return
     setBusy(true)
     const r = await fetch('/api/find-game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'out', matchId }) }).then(x => x.json()).catch(() => null)
     setBusy(false)
