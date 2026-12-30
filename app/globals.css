@@ -573,10 +573,6 @@ html { scrollbar-gutter: stable; }
 /* Sidebar: the light/dark and bell buttons up by the logo sit in soft rounded tiles */
 .sidebar-icon-btn button { width: 34px; height: 34px; border-radius: 11px !important; background: var(--bg-raised) !important; color: var(--text-primary) !important; display: inline-flex; align-items: center; justify-content: center; }
 
-/* Book a court, How long?: the minutes sit in the same blue tile as the dates, everywhere (time is always blue). */
-.len-tile { background: linear-gradient(160deg, #3a73dc, #1d3f8d); color: #ffffff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 14px rgba(11,30,74,0.35); }
-.len-tile .len-lbl { color: #cfe0ff; }
-
 /* Pages with the sidebar have Ball Boy in it; the floating chat button is only for pages without one. */
 body.has-sidebar .support-chat-float { display: none !important; }
 

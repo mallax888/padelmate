@@ -1,13 +1,15 @@
 'use client'
 
 import { whyNot } from '@/lib/why'
+import Glyph from '@/components/ui/Glyph'
 import { courtLayout, courtNumber, type ListedPosition } from '@/lib/court-pick'
 
-// "Which court?" on Book a court. Any court first and already chosen, then one big tile for every court laid out the way
-// the courts really sit at the club. A court someone else holds at that time is greyed out and cannot be tapped.
-const FACE = 'linear-gradient(160deg, #2c5fc4, #1d3f8d)'
+// "Which court?" on Book a court. Any court first and already chosen, then a tile for every court: up to four in one row,
+// more laid out the way they really sit at the club. A court someone else holds at that time is greyed out.
+const FACE = 'linear-gradient(160deg, #3a78de, #1f4497)', PICKED = 'linear-gradient(120deg, #2f6fd6, #1f4a9c)'
+const Check = () => <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 
-export type PickableCourt = { id: string; name: string }
+export type PickableCourt = { id: string; name: string; type?: string | null }
 
 export default function CourtPicker({ courts, listed, freeIds, priceLabel, timeLabel, pickedId, onPick, onContinue }: {
   courts: PickableCourt[]
@@ -19,24 +21,25 @@ export default function CourtPicker({ courts, listed, freeIds, priceLabel, timeL
   onPick: (courtId: string | null) => void
   onContinue: () => void
 }) {
-  const layout = courtLayout(courts, listed)
+  const sat = courtLayout(courts, listed)
+  const layout = courts.length <= 4 ? { ...sat, cols: courts.length, cells: sat.cells.map((c, i) => ({ ...c, col: i, row: 0 })) } : sat
+  // The kind of court is worth a word only where the courts differ.
+  const kinds = new Set(courts.map(c => c.type ?? '')).size > 1
   const picked = pickedId ? courts.find(c => c.id === pickedId) ?? null : null
-  const tight = layout.cols >= 3
   return (
-    <div className="flex flex-col gap-3.5 animate-fade-in" data-testid="court-picker">
+    <div className="flex flex-col gap-2.5 animate-fade-in" data-testid="court-picker">
       <button type="button" onClick={() => onPick(null)} aria-pressed={!picked} data-testid="court-any"
-        className="flex items-center gap-3.5 rounded-[20px] px-4 py-3 text-left"
-        style={picked ? { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' } : { background: 'var(--today-block-bg)', border: '1px solid transparent', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }}>
-        <span className="flex items-center justify-center shrink-0 font-black text-[16px]" aria-hidden
-          style={{ width: 48, height: 48, borderRadius: 15, background: FACE, color: '#ffffff', fontSize: 22 }}>A</span>
+        className="flex items-center gap-3 rounded-[20px] px-3.5 py-3 text-left"
+        style={picked ? { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' } : { background: PICKED, border: '1px solid transparent', color: '#ffffff' }}>
+        <span aria-hidden className="shrink-0 grid place-items-center rounded-[13px] text-[21px]" style={{ width: 42, height: 42, background: picked ? 'var(--bg-raised)' : 'rgba(255,255,255,.18)' }}><Glyph name="grid" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-extrabold">Any court</span>
-          <span className="block text-[12.5px]" style={{ color: picked ? 'var(--text-muted)' : 'var(--today-block-fg)' }}>We pick a free one for you</span>
+          <span className="block text-[15.5px] font-extrabold leading-tight">Any court</span>
+          <span className="block text-[12.5px] mt-0.5" style={{ color: picked ? 'var(--text-muted)' : '#dbe7fb' }}>We pick a free one for you</span>
         </span>
-        {!picked && <span className="text-[16px] font-extrabold shrink-0" aria-hidden>✓</span>}
+        {!picked && <Check />}
       </button>
 
-      <div className="grid gap-3" data-testid="court-grid" data-layout={layout.fromVenue ? 'venue' : 'order'}
+      <div className="grid gap-2" data-testid="court-grid" data-layout={layout.fromVenue ? 'venue' : 'order'}
         style={{ gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))` }}>
         {layout.cells.map(({ court, col, row }) => {
           const free = freeIds.has(court.id)
@@ -48,30 +51,21 @@ export default function CourtPicker({ courts, listed, freeIds, priceLabel, timeL
           return (
             <button key={court.id} type="button" {...whyNot(!free && `${court.name} is already booked at that time`, () => onPick(court.id))} aria-pressed={on}
               data-testid={`court-tile-${num ?? court.name}`} data-court={court.name} data-free={free ? 'yes' : 'no'}
-              className={`relative flex rounded-[20px] ${tight ? 'flex-col items-center justify-center text-center gap-1.5 p-2.5' : 'items-center gap-3 text-left p-3'}`}
+              className="relative flex flex-col items-center text-center rounded-[16px] px-0.5 pt-2.5 pb-2"
               style={{
-                gridColumn: col + 1, gridRow: row + 1, minHeight: tight ? 96 : 72,
-                background: on ? 'var(--today-block-bg)' : 'var(--bg-surface)', color: on ? 'var(--today-block-fg)' : 'var(--text-primary)',
-                border: on ? '1px solid transparent' : '1px solid var(--border)', boxShadow: on ? 'var(--today-block-shadow)' : 'none',
-                opacity: free ? 1 : 0.42, cursor: free ? 'pointer' : 'not-allowed',
+                gridColumn: col + 1, gridRow: row + 1, background: on ? PICKED : free ? 'var(--bg-surface)' : 'transparent', color: on ? '#ffffff' : 'var(--text-primary)',
+                border: on ? '1px solid transparent' : `1px ${free ? 'solid' : 'dashed'} var(--border)`, cursor: free ? 'pointer' : 'not-allowed',
               }}>
-              {/* The court number in its tile, with Free / Taken beside it; three or more across, stacked under it, so nothing is cut off on a phone. */}
-              <span className="flex items-center justify-center font-black shrink-0" aria-hidden
-                style={{ width: tight ? 40 : 48, height: tight ? 40 : 48, borderRadius: tight ? 12 : 14, background: !free ? 'var(--bg-raised)' : on ? FACE : '#ffffff', color: !free ? 'var(--text-subtle)' : on ? '#ffffff' : '#1d3f8d', fontSize: short.length > 2 ? 15 : tight ? 20 : 24, boxShadow: free ? '0 2px 0 rgba(0,0,0,0.2)' : 'none' }}>{short}</span>
-              <span className={tight ? 'min-w-0 w-full' : 'min-w-0 flex-1'}>
-                {ownName && <span className={`block font-extrabold truncate ${tight ? 'text-[13px]' : 'text-[15px]'}`}>{court.name}</span>}
-                <span className={`block font-bold leading-tight ${ownName ? 'text-[12.5px]' : 'text-[14px]'}`} style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>
-                  {free ? 'Free' : tight ? 'Taken' : `Taken at ${timeLabel}`}
-                </span>
-              </span>
-              {on && <span className={`text-[16px] font-extrabold shrink-0 ${tight ? 'absolute top-2 right-3' : ''}`} aria-hidden>✓</span>}
+              <span aria-hidden className="grid place-items-center font-black shrink-0 rounded-[13px]" style={{ width: 44, height: 44, fontSize: short.length > 2 ? 15 : 20, ...(on ? { background: '#ffffff', color: '#1d3f8d' } : free ? { background: FACE, color: '#ffffff' } : { background: 'var(--bg-raised)', color: 'var(--text-subtle)' }) }}>{short}</span>
+              {ownName && <span className="block w-full text-[12.5px] font-extrabold leading-tight mt-1.5">{court.name}</span>}
+              <span className="block text-[11px] font-bold leading-tight mt-1.5 whitespace-nowrap" style={{ letterSpacing: '-0.01em', color: on ? '#dbe7fb' : free ? 'var(--text-muted)' : 'var(--text-subtle)' }}>{!free ? 'Taken' : kinds && court.type ? court.type : 'Free'}</span>
+              <span className="sr-only">{free ? '' : ` at ${timeLabel}`}</span>
             </button>
           )
         })}
       </div>
 
-      <button type="button" onClick={onContinue} data-testid="court-continue" className="w-full rounded-2xl py-3.5 text-[16px] font-extrabold"
-        style={{ background: '#d4f53c', color: '#17240a', minHeight: 52 }}>
+      <button type="button" onClick={onContinue} data-testid="court-continue" className="btn-main">
         {picked ? `Continue with ${picked.name}` : 'Continue'}
       </button>
     </div>

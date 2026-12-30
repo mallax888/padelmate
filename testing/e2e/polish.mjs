@@ -49,7 +49,7 @@ try {
   await sp.getByRole('button', { name: /^10:00 am/ }).click(); await sp.waitForSelector('[data-testid=court-picker]')
   const tiles = await sp.locator('[data-testid^=court-tile-]').evaluateAll(els => els.map(e => ({ t: e.innerText.replace(/\s+/g, ' '), cut: [...e.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).textOverflow === 'ellipsis') })))
   ok('Court tiles: nothing cut off', tiles.length > 0 && tiles.every(x => !x.cut && !/…/.test(x.t)), JSON.stringify(tiles))
-  ok('…the number, then Free or Taken (no "Court 1" repeating the number)', tiles.every(x => /^\d+ (Free|Taken)/.test(x.t)), tiles.map(x => x.t).join(' | '))
+  ok('…the number, then the kind of court, Free or Taken (no "Court 1" repeating the number)', tiles.every(x => /^\d+ (Free|Taken|Glass-backed|Open-sided|Doubles|Singles)$/.test(x.t.trim().replace(/ at .*/, ''))), tiles.map(x => x.t).join(' | '))
 
   // ── Analytics utilisation ──
   await visit(p, `/admin?tab=analytics&venue=${CLUB}`)
