@@ -5,21 +5,19 @@ import { liveClubSlugs } from '@/lib/live-clubs'
 import { getVenue, VENUES } from '@/lib/venues'
 import { venueClock } from '@/lib/today'
 import { christmasFor, normalGiftCode } from '@/lib/gift-cards'
-import { giftBalances, giftClubsOff } from '@/lib/gift-cards-server'
+import { giftClubsOff } from '@/lib/gift-cards-server'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import PageHero from '@/components/ui/PageHero'
 import GiftBuy from '@/components/gift/GiftBuy'
 import GiftShare from '@/components/gift/GiftShare'
 import GiftCardFace from '@/components/gift/GiftCardFace'
-import { AddGiftCode, GiftBalances } from '@/components/gift/GiftWallet'
 
 export const metadata = { title: 'Gift cards' }
-import SidePanelLayout, { PanelCard } from '@/components/ui/SidePanelLayout'
 export const dynamic = 'force-dynamic'
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null
 
-// Gift cards: give padel (buy one for a friend), the gift credit you have, and a box to add a card by its code.
+// Gift cards: buy one and send it to a mate. Adding a card by its code, and what you have, are on Padel Wallet.
 export default async function GiftPage({ searchParams }: { searchParams?: { [key: string]: string | string[] | undefined } }) {
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/gift')
@@ -47,21 +45,9 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
     : { data: null }
   const justBought = sent && sent.buyer_id === session!.user.id ? sent : null
 
-  const balances = (await giftBalances(admin, session!.user.id)).map(b => ({ ...b, venueName: getVenue(b.venueSlug).name }))
-
   return (
     <div>
       <PageHero kicker="Gift cards" title={['Give', 'padel']} lead="A gift card to play at a club. Lasts 3 years." />
-      <SidePanelLayout anchor="[data-testid=gift-buy-card]" panel={<>
-        <PanelCard title="Your Padel Wallet" testId="gift-wallet">
-          {balances.length
-            ? <GiftBalances lines={balances} />
-            : <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>None yet. When someone gives you padel, it shows here and comes off your bookings at that club.</p>}
-        </PanelCard>
-        <PanelCard title="Have a gift card code?">
-          <AddGiftCode />
-        </PanelCard>
-      </>}>
       {justBought && (
         <div className="rounded-[18px] p-4 mb-5" data-testid="gift-bought" style={{ background: 'var(--brand-green-muted)', border: '1px solid rgba(34,176,108,.45)' }}>
           <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
@@ -79,12 +65,8 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
         </p>
       )}
       {clubs.length > 0
-        // The buying form sits in a card like everything else, and ends level with the side column.
-        ? <div className="rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="gift-buy-card" data-panel-end>
-            <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
-          </div>
+        ? <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
         : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No club is selling gift cards right now.</p>}
-      </SidePanelLayout>
     </div>
   )
 }

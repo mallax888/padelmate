@@ -13,8 +13,8 @@ const CHIP: Record<string, React.CSSProperties> = {
   lime: { background: '#d4f53c', color: '#17240a' }, green: { background: 'var(--brand-green-muted)', color: 'var(--brand-green)' },
   muted: { background: 'var(--bg-raised)', color: 'var(--text-muted)' }, blue: { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' },
 }
-export function BookRow({ label, value, muted, eyebrow, title, sub, price, chip, picked, dim, you, onClick, testid, extra }: {
-  label: string; value: ReactNode; muted?: boolean; eyebrow?: string; title: string; sub?: string; price?: ReactNode; chip?: RowChip; picked?: boolean; dim?: boolean
+export function BookRow({ label, value, unit, muted, eyebrow, title, sub, price, chip, picked, dim, you, onClick, testid, extra }: {
+  /** The small word over the number; `unit` puts one under it instead ("9.0" over "km"). */ label?: string; value: ReactNode; unit?: string; muted?: boolean; eyebrow?: string; title: string; sub?: string; price?: ReactNode; chip?: RowChip; picked?: boolean; dim?: boolean
   /** Your city (or club): a lime edge, so it stands out at the top of the list. */ you?: boolean
   onClick: () => void; testid?: string; extra?: Record<string, string | number | undefined>
 }) {
@@ -26,8 +26,9 @@ export function BookRow({ label, value, muted, eyebrow, title, sub, price, chip,
       onMouseEnter={e => { if (!on) e.currentTarget.style.borderColor = 'var(--brand-primary)' }} onMouseLeave={e => { if (!on) e.currentTarget.style.borderColor = you ? 'var(--lime-text)' : 'var(--border)' }}>
       <span aria-hidden className="shrink-0 flex flex-col items-center justify-center"
         style={{ width: 52, height: 52, borderRadius: 16, color: '#ffffff', background: muted ? 'linear-gradient(160deg, #3a4150, #2b313c)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
-        <span className="font-black" style={{ fontSize: 9.5, color: '#cfe0ff' }}>{label}</span>
-        <span className="font-black leading-none" style={{ fontSize: String(value).length > 2 ? 15 : 22 }}>{value}</span>
+        {label && <span className="font-black" style={{ fontSize: 9.5, color: '#cfe0ff' }}>{label}</span>}
+        <span className="font-black leading-none" style={{ fontSize: unit ? (String(value).length > 3 ? 16 : 20) : String(value).length > 2 ? 15 : 22 }}>{value}</span>
+        {unit && <span className="font-black leading-none mt-1" style={{ fontSize: 11, color: '#cfe0ff' }}>{unit}</span>}
       </span>
       <span className="min-w-0 flex-1">
         {eyebrow && <span className="block text-[12px] font-extrabold" style={{ color: on ? 'var(--today-block-fg)' : 'var(--text-muted)' }}>{eyebrow}</span>}

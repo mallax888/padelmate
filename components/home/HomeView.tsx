@@ -191,7 +191,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 </div>
               )}
             </div>
-            {next.courts?.venue_slug && <GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} />}
+            {next.courts?.venue_slug && <GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} end={next.end_time} indoor={next.courts.is_indoor} />}
             {usual && usualDate ? (
               <Link href={usualLink(usual, usualDate)} data-testid="usual-card" className="rounded-[20px] p-4 flex flex-col justify-between gap-2 min-h-[104px]" style={{ background: BALL, color: INK }}>
                 <span className="text-[12.5px] font-extrabold" style={{ opacity: 0.8 }}>Book your usual</span>
@@ -236,7 +236,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
               </div>
             </div>
           </section>
-          {next.courts?.venue_slug && <div className="hidden md:block"><GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} /></div>}
+          {next.courts?.venue_slug && <div className="hidden md:block"><GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} end={next.end_time} indoor={next.courts.is_indoor} /></div>}
         </>
       ) : (
         <NoGameHome facts={noGame} usual={usual && usualDate ? { href: usualLink(usual, usualDate), text: `Book your usual · ${usualWhen}` } : null} />

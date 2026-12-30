@@ -9,11 +9,11 @@ const day = n => sql(`select to_char((now() at time zone 'Pacific/Auckland')::da
 const ymd = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(day)
 
 // The stand-in forecast: fine everywhere, until the test turns on rain from 7pm on the game day.
-let wetDay = -1
+let wetDay = -1, wetFrom = 19
 const stub = http.createServer((req, res) => {
   const H = { time: [], temperature_2m: [], precipitation_probability: [], weather_code: [], wind_speed_10m: [], is_day: [] }
   ymd.slice(0, 8).forEach((d, i) => { for (let h = 0; h < 24; h++) {
-    const wet = i === wetDay && h >= 19
+    const wet = i === wetDay && h >= wetFrom
     H.time.push(`${d}T${String(h).padStart(2, '0')}:00`); H.temperature_2m.push(wet ? 16.2 : 21.4); H.precipitation_probability.push(wet ? 80 : 10)
     H.weather_code.push(wet ? 61 : 2); H.wind_speed_10m.push(12.3); H.is_day.push(h >= 6 && h < 21 ? 1 : 0)
   } })
@@ -35,8 +35,8 @@ sql(`update courts set is_indoor = false where id = '${court}'`)
 const b = await chromium.launch()
 const s = await open(b, who, devices['iPhone SE']); const p = s.page
 const api = q => p.evaluate(async u => (await fetch(u)).json(), `/api/weather?club=${CLUB}&${q}`)
-let j = await api(`date=${ymd[1]}&time=18:00`)
-ok('Forecast for tomorrow comes back', j.state === 'ok' && j.hours?.length === 4 && j.hours[j.at]?.time === '18:00', JSON.stringify(j).slice(0, 200))
+let j = await api(`date=${ymd[1]}&time=18:00&end=19:30`)
+ok('Forecast for tomorrow comes back: the two hours being played', j.state === 'ok' && j.hours?.length === 2 && j.hours[j.at]?.time === '18:00', JSON.stringify(j).slice(0, 200))
 ok('…rounded, with rain and wind', j.hours?.[j.at]?.temp === 21 && j.hours?.[j.at]?.rain === 10 && j.hours?.[j.at]?.wind === 12)
 ok('…and the link is MetService for Auckland', j.link?.href === 'https://www.metservice.com/towns-cities/locations/auckland' && j.link?.label === 'MetService')
 j = await api(`date=${ymd[8]}&time=18:00`)
@@ -49,6 +49,8 @@ const card = p.locator('[data-testid=game-weather]:visible')
 await card.waitFor({ timeout: 10000 }).catch(() => {})
 ok('Outdoor game: the weather card shows on Home', await card.count() === 1)
 ok('…with "Great padel weather"', (await p.locator('[data-testid=weather-verdict]:visible').innerText().catch(() => '')) === 'Great padel weather')
+ok('…for the day and time of the game', /^\w{3} \d{1,2} \w{3} · 6:00 to 7:30 pm$/.test(await p.locator('[data-testid=weather-when]:visible').innerText().catch(() => '')), await p.locator('[data-testid=weather-when]:visible').innerText().catch(() => ''))
+ok('…with a drawn picture, not an emoji', await p.locator('[data-testid=weather-temp]:visible svg').count() === 2 && !/\p{Extended_Pictographic}/u.test(await card.innerText()))
 ok('…and the three tiles', /21°/.test(await p.locator('[data-testid=weather-temp]:visible').innerText()) && /10%/.test(await p.locator('[data-testid=weather-rain]:visible').innerText()) && /12/.test(await p.locator('[data-testid=weather-wind]:visible').innerText()))
 const fits = await card.evaluate(c => { const r = c.getBoundingClientRect(); return [...c.querySelectorAll('*')].every(e => { const q = e.getBoundingClientRect(); return q.width === 0 || (q.left >= r.left - 0.5 && q.right <= r.right + 0.5) }) && document.documentElement.scrollWidth <= innerWidth })
 ok('…everything (Full forecast too) sits inside the card on a small phone', fits)
@@ -62,7 +64,14 @@ await visit(p2, '/home')
 await p2.locator('[data-testid=game-weather]:visible').waitFor({ timeout: 10000 }).catch(() => {})
 ok('Rain coming in turns the line orange', (await p2.locator('[data-testid=game-weather]:visible').getAttribute('data-tone')) === 'warn')
 ok('…and the rain tile shows the wettest hour of the game', /80%/.test(await p2.locator('[data-testid=weather-rain]:visible').innerText()) && /Likely/.test(await p2.locator('[data-testid=weather-rain]:visible').innerText()))
-ok('…and says when', (await p2.locator('[data-testid=weather-verdict]:visible').innerText().catch(() => '')) === 'Rain likely at 7 pm')
+ok('…and says it is during the game', (await p2.locator('[data-testid=weather-verdict]:visible').innerText().catch(() => '')) === 'Rain likely during your game')
+
+// Rain that only starts after the game has nothing to do with this booking.
+wetFrom = 20
+const s3 = await open(b, who, devices['iPhone SE']); const p3 = s3.page
+await visit(p3, '/home')
+await p3.locator('[data-testid=game-weather]:visible').waitFor({ timeout: 10000 }).catch(() => {})
+ok('Rain after the game ends: still great padel weather, 10%, no options to move it', (await p3.locator('[data-testid=weather-verdict]:visible').innerText().catch(() => '')) === 'Great padel weather' && /10%/.test(await p3.locator('[data-testid=weather-rain]:visible').innerText()) && await p3.locator('[data-testid=weather-rain-actions]:visible').count() === 0)
 
 sql(`update courts set is_indoor = true where id = '${court}'`)
 await visit(p, '/home')

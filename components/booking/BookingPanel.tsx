@@ -26,8 +26,8 @@ export default function BookingPanel({ game: g, look }: { game: PanelGame; /** T
               </span>
             )}
             <div className="min-w-0">
-              <div className="text-[26px] font-black leading-[1.05]" style={{ letterSpacing: '-0.03em' }} data-testid="panel-day">{g.day ?? 'Pick a day'}<span style={{ color: LIME }}>.</span></div>
-              <div className="text-[13.5px] mt-1.5" style={{ color: '#dbe7ff' }}>{g.club ?? 'Pick a club first'}</div>
+              <div className="text-[26px] font-black leading-[1.05]" style={{ letterSpacing: '-0.03em' }} data-testid="panel-day">{!g.club ? 'Pick a club' : g.day ?? 'Pick a day'}<span style={{ color: LIME }}>.</span></div>
+              {g.club && <div className="text-[13.5px] mt-1.5" style={{ color: '#dbe7ff' }}>{g.club}</div>}
             </div>
           </div>
         </div>

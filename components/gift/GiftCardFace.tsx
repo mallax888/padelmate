@@ -9,7 +9,7 @@ export default function GiftCardFace({ amount, club, code, small = false }: { am
       <div className="leading-none mt-2 price-figure" style={{ fontSize: small ? 30 : 40 }}>{amount}</div>
       <div className="text-[14px] font-semibold mt-1.5" style={{ opacity: 0.92 }}>to play at {club}</div>
       {code && <div className="mt-4 text-[14px] font-bold" style={{ fontFamily: 'ui-monospace, Menlo, monospace', letterSpacing: '0.08em' }}>{code}</div>}
-      <span aria-hidden className="absolute text-[54px]" style={{ right: 14, bottom: 4, opacity: 0.22 }}><Glyph name="racket" /></span>
+      <span aria-hidden className="absolute text-[54px]" style={{ right: 14, top: 2, opacity: 0.22 }}><Glyph name="racket" /></span>
     </div>
   )
 }

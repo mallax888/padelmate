@@ -24,10 +24,11 @@ ok('Cover: Player, Manager and Owner all fit on the screen', bottoms.b.length ==
 const a = await open(b, 'alice', dev); const p = a.page
 const v = await visit(p, '/mybookings'); await p.waitForTimeout(600)
 const oneLine = sel => p.evaluate(s => [...document.querySelectorAll(s)].map(e => Math.round(e.getBoundingClientRect().height)), sel)
-const rowTimes = await oneLine('[data-testid=booking-row] span.text-\\[19px\\], [data-testid=regular-toggle] span.text-\\[18px\\]')
+const rowTimes = await oneLine('[data-testid=booking-row] span.text-\\[19px\\]')
 ok('Every booking time is on one line', rowTimes.length >= 3 && rowTimes.every(h => h < 34), JSON.stringify(rowTimes))
 const chips = await p.locator('[data-testid=booking-chip]').allTextContents()
 ok('Pay-by chips are short ("Due Sat"), not the full date', chips.some(c => /^Due /.test(c)) && !chips.some(c => /^Pay by/.test(c)), chips.join(' | '))
+await p.locator('[data-testid=booking-row]').filter({ has: p.locator('[data-testid=booking-weekly]') }).first().click(); await p.locator('[data-testid=regular-week]').first().waitFor()
 const tiles = await p.evaluate(() => [...document.querySelectorAll('[data-testid=regular-series]')].flatMap(c => [...c.querySelectorAll('[data-testid=regular-week]')].slice(0, 4)).map(t => ({ top: Math.round(t.getBoundingClientRect().top), over: [...t.children].some(x => x.scrollWidth > t.clientWidth) })))
 ok('Weekly card: four weeks across, and every word fits its tile', tiles.length >= 4 && tiles[0].top === tiles[3].top && tiles.every(t => !t.over), JSON.stringify(tiles))
 await p.locator('[data-testid=booking-row]').first().click(); await p.waitForTimeout(700)

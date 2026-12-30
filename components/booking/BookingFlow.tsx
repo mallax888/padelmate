@@ -1036,23 +1036,6 @@ export default function BookingFlow({
     confirm:  { title: 'Confirm booking', subtitle: date ? formatDate(date) : '' },
   }
 
-  if (nearOpen) {
-    const courtCounts: Record<string, number> = {}
-    for (const c of courts) { const slug = (c as any).venue_slug as string; courtCounts[slug] = (courtCounts[slug] ?? 0) + 1 }
-    return (
-      <div className="w-full">
-      {header}
-      <NearMe venues={LIVE_VENUES} courtCounts={courtCounts} settings={venueSettings} offers={offers} homeSlug={homeSlug}
-        onClose={() => setNearOpen(false)}
-        onFallback={() => { setNearOpen(false); setVenue(null); setDate(null); setTime(null); setStep(whereStart()) }}
-        onPick={v => {
-          setCountry(COUNTRIES.find(c => c.regions.includes(v.region))?.name ?? null); setRegion(v.region); setVenue(v)
-          setDate(null); setCourtTypeFilter(null); setTime(null); setStep('date'); setNearOpen(false); playSelectionSound()
-        }} />
-      </div>
-    )
-  }
-
   // ---------------------------------------------------------------- the prompt flow
   // One question at a time, read straight down. Answered questions fold into a one-line card with
   // a Change link; the open question sits under them with its choices; what is still to come is
@@ -1111,11 +1094,11 @@ export default function BookingFlow({
 
   // The open question: its name, which one it is, then the choices. No box around it; the choices are cards already.
   // `back` is only for moving between the three Where screens.
-  const askCard = (children: React.ReactNode, o: { title: string; subtitle?: string; back?: boolean }) => (
+  const askCard = (children: React.ReactNode, o: { title: string; subtitle?: React.ReactNode; back?: boolean; /** Leave out for the step before. */ onBack?: () => void; no?: number }) => (
     <div className="animate-fade-in pt-1" data-testid="open-question" data-panel-end>
       <div className="flex items-center gap-3 mb-3.5">
         {o.back && (
-          <button onClick={() => { goBack(); playBackSound() }} aria-label="Back"
+          <button type="button" onClick={() => { (o.onBack ?? goBack)(); playBackSound() }} aria-label="Back"
             className="w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0"
             style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1125,7 +1108,7 @@ export default function BookingFlow({
           <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{o.title}</h2>
           {o.subtitle && <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{o.subtitle}</div>}
         </div>
-        <span className="shrink-0 text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}><span className="sr-only">Question </span>{promptNo} of {groups.length}</span>
+        <span className="shrink-0 text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}><span className="sr-only">Question </span>{o.no ?? promptNo} of {groups.length}</span>
       </div>
       {children}
     </div>
@@ -1151,6 +1134,31 @@ export default function BookingFlow({
     const now = venueClock(venue.slug, Date.now())
     return { title: dayWords(panelDate), closed: !day, shape: day && busyDays?.venue === venue.slug ? dayShape(busyDays.rows, panelDate, ids, toMinutes(day.open), toMinutes(day.close), panelDate === now.date ? now.minutes : null) : null }
   })()
+
+  // Clubs near you: the Where question answered another way, in the same frame as every other step.
+  if (nearOpen) {
+    const courtCounts: Record<string, number> = {}
+    for (const c of courts) { const slug = (c as any).venue_slug as string; courtCounts[slug] = (courtCounts[slug] ?? 0) + 1 }
+    return (
+      <div className="book-bright w-full" data-testid="book-column">
+        {header}
+        <SidePanelLayout panel={<div className="hidden lg:flex flex-col gap-4"><BookingPanel game={{ club: null, day: null, length: null, time: null, court: null, price: null, from: null, each: null }} look={null} /></div>}>
+          <div className="flex gap-1.5 mb-5">
+            {groups.map((g, i) => <div key={g} className="h-1 flex-1 rounded-full" style={{ background: i === 0 ? 'var(--lime-text)' : 'rgba(128,128,128,0.35)' }} />)}
+          </div>
+          <div data-panel-anchor>
+            <NearMe venues={LIVE_VENUES} courtCounts={courtCounts} settings={venueSettings} offers={offers} homeSlug={homeSlug}
+              frame={(children, o) => askCard(children, { ...o, back: true, onBack: () => setNearOpen(false), no: 1 })}
+              onFallback={() => { setNearOpen(false); setVenue(null); setDate(null); setTime(null); setStep(whereStart()) }}
+              onPick={v => {
+                setCountry(COUNTRIES.find(c => c.regions.includes(v.region))?.name ?? null); setRegion(v.region); setVenue(v)
+                setDate(null); setCourtTypeFilter(null); setTime(null); setStep('date'); setNearOpen(false); playSelectionSound()
+              }} />
+          </div>
+        </SidePanelLayout>
+      </div>
+    )
+  }
 
   return (
     <div className="book-bright w-full" data-testid="book-column">

@@ -28,6 +28,7 @@ await p.goto(`${BASE}/auth/login?with=email`); await p.fill('#login-email', EMAI
 await p.waitForURL(u => !u.pathname.startsWith('/auth'), { timeout: 30000 })
 await visit(p, `/players/${id}`)
 ok('Own profile: a Delete my account link', await p.locator('[data-testid=delete-account-link]').count() === 1)
+ok('…in Your account, the last thing on the page, under Sign out', await p.evaluate(() => { const a = document.querySelector('[data-testid=your-account]'), d = document.querySelector('[data-testid=your-details]'), t = e => e.getBoundingClientRect().top; return !!(a && d) && t(a) > t(d) && a.parentElement.lastElementChild === a && t(a.querySelector('[data-testid=profile-sign-out]')) < t(a.querySelector('[data-testid=delete-account-link]')) }))
 await visit(p, '/delete-account')
 await p.locator('[data-testid=delete-blocked], [data-testid=delete-form]').first().waitFor({ timeout: 8000 })
 ok('An upcoming game: asked to cancel it first', /1 upcoming game/.test(await p.locator('[data-testid=delete-blocked]').innerText().catch(() => '')))
