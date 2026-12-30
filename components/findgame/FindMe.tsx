@@ -5,6 +5,7 @@
 import { whyNot } from '@/lib/why'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ask } from '@/components/ui/AskHost'
 import toast from 'react-hot-toast'
 import { PARTS, PART_LABEL, PART_WINDOW, GAME_MINUTES, MIN_LEAD_MINUTES, type Part, type Kind, type Slot } from '@/lib/find-game'
 
@@ -81,7 +82,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
     window.scrollTo({ top: 0 })
   }
   const stop = async () => {
-    if (!confirm('Stop looking for a game?')) return
+    if (!(await ask({ label: 'Find me a game', title: 'Stop looking for a game?', body: 'You can start again any time.', action: 'Stop looking', keep: 'Keep looking' }))) return
     await fetch('/api/find-game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'stop' }) })
     setMine({ state: 'none' }); setPicked(new Set())
     toast.success('Stopped looking. Come back any time.')

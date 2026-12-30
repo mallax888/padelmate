@@ -31,9 +31,10 @@ const benDel = await bn.page.evaluate(async id => (await fetch(`/api/profile/pho
 ok("Another player cannot remove Alice's photo", benDel === 403 && !!sql(`select avatar_url from profiles where id = '${PEOPLE.alice.id}'`), String(benDel))
 
 const d = await open(b, 'desk'); const dp = d.page
-dp.on('dialog', x => x.accept())
+let plainPopUps = 0; dp.on('dialog', x => { plainPopUps++; x.dismiss() })
 await visit(dp, `/players/${PEOPLE.alice.id}`)
-await dp.locator('[data-testid=team-remove-photo]').click(); await dp.waitForTimeout(1500)
+await dp.locator('[data-testid=team-remove-photo]').click(); await dp.click('[data-testid=ask] [data-testid=sheet-action]'); await dp.waitForTimeout(1500)
+ok('Removing a photo asks in the app\'s own pop-up', plainPopUps === 0)
 ok('The club team can remove it, and Alice is told', sql(`select coalesce(avatar_url, 'none') from profiles where id = '${PEOPLE.alice.id}'`) === 'none'
   && sql(`select count(*) from notifications where type = 'photo_removed:/players/${PEOPLE.alice.id}' and user_id = '${PEOPLE.alice.id}'`) === '1')
 

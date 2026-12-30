@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Glyph from '@/components/ui/Glyph'
 import Sheet from '@/components/ui/Sheet'
 import { useRouter } from 'next/navigation'
+import { ask } from '@/components/ui/AskHost'
 import toast from 'react-hot-toast'
 
 const SIDE = 400
@@ -76,7 +77,7 @@ export function RemovePlayerPhoto({ userId }: { userId: string }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   async function go() {
-    if (!window.confirm('Remove this player’s photo? They will be told.')) return
+    if (!(await ask({ label: 'Photo', title: 'Remove this photo?', body: 'The player is told.', action: 'Remove photo', keep: 'Keep it' }))) return
     setBusy(true)
     const res = await fetch(`/api/profile/photo?userId=${encodeURIComponent(userId)}`, { method: 'DELETE' }).catch(() => null)
     setBusy(false)

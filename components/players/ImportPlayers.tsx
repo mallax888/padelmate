@@ -58,6 +58,10 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
   const validEmails = useMemo(() => Array.from(new Set(effective.map(r => r.email).filter(isEmail))), [effective])
   const cls = useMemo(() => classify(effective, { profiles: new Map(Array.from(onPm).map(e => [e, 'x'])), contacts: imported }), [effective, onPm, imported])
 
+  // The rows that came in wrong stay on screen while they're being typed: "jo@example.co" is already an email on the way to
+  // "jo@example.co.nz", and the box must not vanish under the person's fingers.
+  const toFix = useMemo(() => mapped.rows.filter(r => !isEmail(r.email)), [mapped])
+
   // Ask the server which of these emails are already on PadelTech or already imported, after the owner stops changing things.
   useEffect(() => {
     if (step !== 'check' || validEmails.length === 0) return
@@ -208,16 +212,17 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
               </div>) })}
           </div>
 
-          {cls.invalid.length > 0 && (
+          {toFix.length > 0 && (
             <div className="mt-4" data-testid="invalid-list">
               <div className="text-[13px] font-extrabold mb-2" style={{ color: 'var(--text-primary)' }}>Fix these emails, or leave them out</div>
-              {cls.invalid.slice(0, 20).map(r => (
+              {toFix.slice(0, 20).map(r => (
                 <div key={r.line} data-testid="invalid-row" className="flex items-center gap-2 mb-2">
                   <span className="w-28 sm:w-40 truncate text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>{r.name}</span>
                   <input defaultValue={r.email} onChange={e => setFixes(f => ({ ...f, [r.line]: e.target.value }))} placeholder="name@email.com" aria-label={`Email for ${r.name}`} data-testid="invalid-input" inputMode="email" className="flex-1 min-w-0 rounded-[12px] px-3 py-2 text-[13px]" style={field} />
+                  {isEmail(normEmail(fixes[r.line] ?? '')) && <span className="text-[13px] font-extrabold shrink-0" style={{ color: 'var(--go-text)' }} data-testid="invalid-fixed">✓ Fixed</span>}
                 </div>
               ))}
-              {cls.invalid.length > 20 && <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>and {cls.invalid.length - 20} more. They are left out.</p>}
+              {toFix.length > 20 && <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>and {toFix.length - 20} more. They are left out.</p>}
             </div>
           )}
           {error && <p role="alert" data-testid="import-error" className="text-[13px] mt-3" style={{ color: 'var(--brand-crimson)' }}>{error}</p>}

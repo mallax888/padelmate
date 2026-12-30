@@ -50,8 +50,9 @@ export async function importContacts(admin: Admin, slug: string, rows: ContactRo
   const toRow = (r: MappedRow, extra: Record<string, unknown>) => ({ venue_slug: slug, name: r.name, email: r.email, phone: r.phone, last_played: r.lastPlayed, imported_by: importedBy, ...extra })
   const inserts = [...c.ready.map(r => toRow(r, { status: 'imported' })), ...c.onPadelmate.map(r => toRow(r, { status: 'joined', user_id: r.userId }))]
   for (const part of chunks(inserts, 500)) {
-    const { error } = await admin.from('club_contacts').insert(part)
-    if (error) throw new Error('Could not save the players: ' + error.message)
+    // Two people importing the same list at once: whoever is second skips the ones already saved.
+    const { error } = await admin.from('club_contacts').upsert(part, { onConflict: 'venue_slug,email', ignoreDuplicates: true })
+    if (error) { console.error('Could not save imported players', error); throw new Error('Could not save the players. Please try again.') }
   }
   return { added: c.ready.length, linked: c.onPadelmate.length, alreadyImported: c.alreadyImported.length, duplicates: c.duplicates, invalid: c.invalid.length }
 }

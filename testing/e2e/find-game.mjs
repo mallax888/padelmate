@@ -107,8 +107,9 @@ ok('The game page says it\'s off, with "We\'re still looking for you"', await p.
 
 // 6. Stop looking; strangers can't open someone else's game.
 await visit(p, '/find-a-game/me'); await p.waitForSelector('[data-testid=fmg-looking]')
-p.once('dialog', d => d.accept())
-await p.locator('[data-testid=fmg-stop]').click(); await p.waitForSelector('[data-testid=fmg-form]')
+await p.locator('[data-testid=fmg-stop]').click(); await p.waitForSelector('[data-testid=ask]')
+ok('Stop looking asks in the app\'s own pop-up', /Stop looking for a game\?/.test(await p.locator('[data-testid=ask]').innerText()))
+await p.click('[data-testid=sheet-action]'); await p.waitForSelector('[data-testid=fmg-form]')
 ok('Stop looking goes back to the grid', sql(`select count(*) from game_requests where user_id = '${PEOPLE.alice.id}' and status = 'looking'`) === '0')
 const own = await open(b, 'owner')
 const peek = await own.page.request.get(`${BASE}/api/find-game?match=${match}`)

@@ -4,6 +4,7 @@
 // all four have paid it's "Game on" and the chat opens. If someone can't make it, it says so kindly.
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ask } from '@/components/ui/AskHost'
 import toast from 'react-hot-toast'
 import Avatar from '@/components/ui/Avatar'
 import PayButton from '@/components/ui/PayButton'
@@ -45,7 +46,7 @@ export default function MatchScreen({ matchId, justPaid }: { matchId: string; ju
     toast.error(r?.error ?? 'Could not open payment. Please try again.')
   }
   const out = async () => {
-    if (!confirm('Can\u2019t make this one? We\u2019ll let the others know and keep looking for you at your other times.')) return
+    if (!(await ask({ label: 'Your game', title: 'Can\u2019t make this one?', body: 'We\u2019ll let the others know, and keep looking for you at your other times.', action: 'I can\u2019t make it', keep: 'Go back' }))) return
     setBusy(true)
     const r = await fetch('/api/find-game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'out', matchId }) }).then(x => x.json()).catch(() => null)
     setBusy(false)
