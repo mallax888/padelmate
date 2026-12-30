@@ -663,14 +663,14 @@ export default function AdminDashboard({
             <div className="flex flex-wrap gap-2">
               <Choice on={blockForm.date === today[0]} onClick={() => setBlockForm(f => ({ ...f, date: today[0] }))} testId="block-today">Today</Choice>
               <Choice on={blockForm.date === today[1]} onClick={() => setBlockForm(f => ({ ...f, date: today[1] }))} testId="block-tomorrow">Tomorrow</Choice>
-              <label className="rounded-full px-4 min-h-[40px] inline-flex items-center gap-2 text-[13.5px] font-extrabold"
+              <label className="rounded-full px-3 min-h-[40px] inline-flex items-center gap-1.5 text-[13.5px] font-extrabold"
                 style={!today.includes(blockForm.date) ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
                 Pick a day
-                <input type="date" value={blockForm.date} onChange={e => e.target.value && setBlockForm(f => ({ ...f, date: e.target.value }))} className="bg-transparent border-0 outline-none text-[13px]" style={{ color: 'inherit' }} data-testid="block-date" />
+                <input type="date" value={blockForm.date} onChange={e => e.target.value && setBlockForm(f => ({ ...f, date: e.target.value }))} className="bg-transparent border-0 outline-none text-[13px]" style={{ color: 'inherit', width: 116 }} data-testid="block-date" />
               </label>
             </div>
-            <div className="flex flex-wrap gap-2 mt-2.5">
-              {blockSlots.map(t => <Choice key={t} on={blockForm.time === t} onClick={() => setBlockForm(f => ({ ...f, time: t }))} testId="block-time">{fmtClock(t)}</Choice>)}
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 mt-2">
+              {blockSlots.map(t => <Choice key={t} cell on={blockForm.time === t} onClick={() => setBlockForm(f => ({ ...f, time: t }))} testId="block-time">{fmtClock(t)}</Choice>)}
             </div>
             <SheetLabel>How long</SheetLabel>
             <div className="flex flex-wrap gap-2">

@@ -38,10 +38,10 @@ export function SheetHead({ title, sub, onClose, closeTestId, busy }: { /** Leav
 
 // A pill choice: white when picked, or lime on the pages with the big blue header (`lime`).
 export const LIME_PICKED = { background: 'rgba(212,245,60,.16)', color: 'var(--text-primary)', border: '1.5px solid var(--lime-text)' } as const
-export function Choice({ on, onClick, children, testId, lime = false }: { on: boolean; onClick: () => void; children: ReactNode; testId?: string; lime?: boolean }) {
+export function Choice({ on, onClick, children, testId, lime = false, cell = false }: { on: boolean; onClick: () => void; children: ReactNode; testId?: string; lime?: boolean; /** Fills its place in a grid (a list of times). */ cell?: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} data-testid={testId}
-      className="rounded-full px-4 min-h-[40px] text-[13.5px] font-extrabold whitespace-nowrap" style={on ? (lime ? LIME_PICKED : PICKED) : PILL}>{children}</button>
+      className={`rounded-full font-extrabold whitespace-nowrap ${cell ? 'w-full px-1 min-h-[38px] text-[13px]' : 'px-4 min-h-[40px] text-[13.5px]'}`} style={on ? (lime ? LIME_PICKED : PICKED) : PILL}>{children}</button>
   )
 }
 
