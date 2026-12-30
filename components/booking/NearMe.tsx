@@ -1,9 +1,10 @@
 'use client'
 
 import { PinIcon } from '@/components/ui/Icons'
-import Glyph from '@/components/ui/Glyph'
-import { whyNot } from '@/lib/why'
-import { useState } from 'react'
+import { BookRow } from '@/components/booking/BookCards'
+import { SURFACE } from '@/components/ui/PageParts'
+import { Fragment, useState, type ReactNode } from 'react'
+import toast from 'react-hot-toast'
 import type { Venue } from '@/lib/venues'
 import type { OfferLite } from '@/lib/offer-rules'
 import { CLOSED_SHORT, isOpenForBooking, type VenueSettingsMap } from '@/lib/venue-settings'
@@ -14,19 +15,18 @@ type Phase = 'ask' | 'locating' | 'list' | 'denied'
 type Filter = 'all' | 'deal' | 'open'
 const SHOWN = 8
 
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-
 // "Clubs near you". The phone's position is read once, here, and used only to sort the
 // list: it is held in this component's state and never sent anywhere or stored.
-export default function NearMe({ venues, courtCounts, settings, offers, homeSlug, onPick, onFallback, onClose }: {
+// `frame` is the booking step's own heading, back arrow and "1 of 8" (BookingFlow), so this looks like every other step.
+export default function NearMe({ venues, courtCounts, settings, offers, homeSlug, frame, onPick, onFallback }: {
   venues: Venue[]
   courtCounts: Record<string, number>
   settings: VenueSettingsMap
   offers: OfferLite[]
   homeSlug: string | null
+  frame: (children: ReactNode, o: { title: string; subtitle?: ReactNode }) => JSX.Element
   onPick: (v: Venue) => void
   onFallback: () => void
-  onClose: () => void
 }) {
   const [phase, setPhase] = useState<Phase>('ask')
   const [pos, setPos] = useState<LatLng | null>(null)
@@ -54,94 +54,73 @@ export default function NearMe({ venues, courtCounts, settings, offers, homeSlug
   const rows = pool.filter(r => filter === 'all' || (filter === 'deal' ? !!r.deal : r.bookable))
   const shown = all || filter !== 'all' ? rows : rows.slice(0, SHOWN)
 
-  const wrap = (children: React.ReactNode) => (
-    <div className="animate-fade-in" data-testid="near-me">
-      <button type="button" onClick={onClose} className="text-xs font-bold mb-4" style={{ color: 'var(--brand-primary-text)' }}>← Back</button>
-      {children}
-    </div>
+  const line = (label: string, onClick: () => void, testId: string) => (
+    <button type="button" onClick={onClick} data-testid={testId} className="near-line w-full flex items-center justify-between gap-3 text-left text-[14.5px] font-extrabold" style={{ minHeight: 50, color: 'var(--brand-primary-text)' }}>
+      <span>{label}</span><span aria-hidden>›</span>
+    </button>
   )
+  const lines = (...rows: (JSX.Element | false)[]) => <div className="rounded-[20px] px-4 mt-3.5 divide-y divide-[var(--border)]" style={SURFACE}>{rows.map((r, i) => r && <Fragment key={i}>{r}</Fragment>)}</div>
+  const cityInstead = line('Pick a city instead', onFallback, 'near-city')
 
-  if (phase === 'ask' || phase === 'locating' || phase === 'denied') {
-    return (
-      wrap(<>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Find a club near you</h2>
-        <div className="rounded-2xl p-5 mt-4" style={card}>
-          {phase === 'denied' ? (
-            <>
-              <div className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>We couldn&apos;t get your location</div>
-              <p className="text-sm mt-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>You may have said no, or your phone has location switched off. You can allow it in your browser&apos;s settings and try again, or pick a country and city instead.</p>
-            </>
-          ) : (
-            <>
-              <div className="text-base font-bold" style={{ color: 'var(--text-primary)' }}><span className="inline-flex items-center gap-1.5"><PinIcon size={15} />Use your location?</span></div>
-              <p className="text-sm mt-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                We&apos;ll use it once, on your phone, to put the closest clubs first. <b style={{ color: 'var(--text-primary)' }}>We don&apos;t save it or share it.</b>
+  if (phase !== 'list') {
+    const denied = phase === 'denied'
+    return frame(
+      <div data-testid="near-me">
+        <div className="rounded-[20px] p-5" style={SURFACE}>
+          <div className="flex items-start gap-3.5">
+            <span aria-hidden className="shrink-0 grid place-items-center rounded-[16px] text-white" style={{ width: 52, height: 52, background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}><PinIcon size={24} /></span>
+            <div className="min-w-0">
+              <div className="text-[17px] font-black leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{denied ? <>We couldn&apos;t get your location</> : 'Use your location?'}</div>
+              <p className="text-[13.5px] mt-1.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {denied ? <>You may have said no, or your phone has location switched off. You can allow it in your browser&apos;s settings and try again, or pick a city instead.</>
+                  : <>We&apos;ll use it once, on your phone, to put the closest clubs first. <b style={{ color: 'var(--text-primary)' }}>We don&apos;t save it or share it.</b></>}
               </p>
-            </>
-          )}
-          <button type="button" onClick={locate} disabled={phase === 'locating'} className="w-full rounded-xl py-3 mt-4 text-sm font-extrabold disabled:opacity-60" style={{ background: '#d4f53c', color: '#17240a' }}>
-            {phase === 'locating' ? 'Finding clubs near you…' : phase === 'denied' ? 'Try again' : 'Use my location'}
+            </div>
+          </div>
+          <button type="button" onClick={locate} disabled={phase === 'locating'} data-testid="near-locate" className="btn-main btn-main-lime w-full mt-4 disabled:opacity-60" style={{ borderRadius: 14, minHeight: 48 }}>
+            {phase === 'locating' ? 'Finding clubs near you…' : denied ? 'Try again' : 'Use my location'}
           </button>
-          <button type="button" onClick={onFallback} className="w-full py-2.5 mt-1.5 text-sm font-bold" style={{ color: 'var(--text-muted)' }}>Choose a country and city instead</button>
         </div>
-      </>)
-    )
+        {lines(cityInstead)}
+      </div>, { title: 'Find a club near you' })
   }
 
-  return (
-    wrap(<>
-      <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{far ? 'Clubs near you' : `Clubs within ${NEAR_RADIUS_KM} km`}</h2>
-      <div className="text-xs mt-0.5 flex items-center gap-1.5" style={{ color: 'var(--text-subtle)' }}>
-        <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--brand-green)', display: 'inline-block' }} />
-        Using your current location ·{' '}
-        <button type="button" onClick={() => { setPos(null); setPhase('ask') }} className="font-bold" style={{ color: 'var(--link-change)' }}>Change</button>
-      </div>
-
-      <div className="flex gap-2 mt-3.5 mb-3 flex-wrap" role="group" aria-label="Filter clubs">
-        {([['all', 'All'], ['deal', 'Deals'], ['open', 'Open for booking']] as [Filter, string][]).map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className="rounded-full px-3 py-1.5 text-xs font-extrabold"
-            style={filter === k ? { background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' } : { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>{label}</button>
-        ))}
-      </div>
-
-      <div className="space-y-2.5">
-        {shown.map(r => (
-          <button key={r.slug} type="button" data-testid="near-club"
-            {...whyNot(!r.bookable && `${r.v.name} isn't taking bookings on PadelTech yet`, () => onPick(r.v))} className="w-full text-left rounded-2xl p-3.5 flex gap-3 items-start" style={{ ...card, opacity: r.bookable ? 1 : 0.55, cursor: r.bookable ? 'pointer' : 'not-allowed' }}>
-            <span className="shrink-0 w-[54px] text-center rounded-xl py-2" style={{ background: 'var(--bg-raised)' }}>
-              {r.km !== null && r.precise ? (
-                <><b className="block text-[17px]" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', color: 'var(--text-primary)' }}>{formatKm(r.km)}</b><span className="text-[10.5px]" style={{ color: 'var(--text-subtle)' }}>km</span></>
-              ) : (
-                <><b className="flex justify-center"><PinIcon size={15} /></b><span className="text-[10px] leading-tight block px-0.5" style={{ color: 'var(--text-subtle)' }}>In {r.v.region}</span></>
-              )}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{r.v.name}</span>
-              <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{r.v.address.split(',').slice(0, 2).join(',')}</span>
-              <span className="flex flex-wrap gap-1.5 mt-2">
-                {r.bookable
-                  ? <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-green-muted)', color: 'var(--brand-green)' }}>Open for booking</span>
-                  : <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--bg-raised)', color: 'var(--text-subtle)' }}>{(r as any).switchedOff ? CLOSED_SHORT : 'Courts coming soon'}</span>}
-                {r.deal && <span data-testid="near-deal" className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--busy-amber)' }}><Glyph name="tag" /> {dealLabel(r.deal, today)}</span>}
-                {r.slug === homeSlug && <span className="text-[10.5px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>Your club</span>}
-              </span>
-            </span>
-          </button>
-        ))}
+  // The filters show only when they'd change the list: a deal on somewhere, or a club that isn't taking bookings yet.
+  const filters: [Filter, string][] = [['all', 'All'], ...(pool.some(r => r.deal) ? [['deal', 'Deals'] as [Filter, string]] : []), ...(pool.some(r => r.bookable) && pool.some(r => !r.bookable) ? [['open', 'Open for booking'] as [Filter, string]] : [])]
+  const further = !far && ranked.length > nearby.length
+  return frame(
+    <div data-testid="near-me">
+      {filters.length > 1 && (
+        <div className="flex gap-2 mb-3 flex-wrap" role="group" aria-label="Filter clubs">
+          {filters.map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className="rounded-full px-4 text-[13px] font-extrabold" style={{ minHeight: 40, ...(filter === k ? { background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' } : { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }) }}>{label}</button>
+          ))}
+        </div>
+      )}
+      <div className="grid gap-3" data-testid="near-list">
+        {shown.map(r => {
+          const known = r.km !== null && r.precise, mine = r.slug === homeSlug, street = r.v.address.split(',').slice(0, 2).join(',')
+          const deal = r.deal ? dealLabel(r.deal, today) : null
+          return (
+            <BookRow key={r.slug} testid="near-club" extra={{ 'data-club': r.slug }} value={known ? formatKm(r.km as number) : <PinIcon size={20} />} unit={known ? 'km' : undefined} muted={!r.bookable} dim={!r.bookable} you={mine}
+              eyebrow={mine && deal ? 'Your club' : undefined} title={r.v.name} sub={!r.bookable ? (r.switchedOff ? CLOSED_SHORT : 'Courts coming soon') : known ? street : `In ${r.v.region}, ${street}`}
+              chip={deal ? { text: deal, kind: 'green' } : mine ? { text: 'Your club', kind: 'lime' } : undefined}
+              onClick={() => { if (r.bookable) onPick(r.v); else toast.error(`${r.v.name} isn't taking bookings on PadelTech yet`) }} />
+          )
+        })}
         {shown.length === 0 && (
-          <div className="text-sm py-6 text-center" data-testid="none-nearby" style={{ color: 'var(--text-muted)' }}>
+          <div className="rounded-[20px] px-4 py-5 text-[14px] leading-relaxed" data-testid="none-nearby" style={{ ...SURFACE, color: 'var(--text-muted)' }}>
             {filter === 'deal' ? 'No deals on right now.' : filter === 'open' ? `No clubs open for booking within ${NEAR_RADIUS_KM} km.` : `No clubs within ${NEAR_RADIUS_KM} km of you.`}
-            {!far && <button type="button" data-testid="show-further" onClick={() => setFar(true)} className="block w-full mt-3 font-bold" style={{ color: 'var(--brand-primary-text)' }}>Show the nearest clubs anyway</button>}
           </div>
         )}
       </div>
-      {!all && filter === 'all' && rows.length > SHOWN && (
-        <button type="button" onClick={() => setAll(true)} className="w-full py-3 mt-2 text-sm font-bold" style={{ color: 'var(--brand-primary-text)' }}>Show all {rows.length} clubs</button>
+      {lines(
+        !all && filter === 'all' && rows.length > SHOWN && line(`Show all ${rows.length} clubs`, () => setAll(true), 'near-all'),
+        further && line(shown.length === 0 ? 'Show the nearest clubs anyway' : 'Show clubs further away', () => setFar(true), 'show-further'),
+        cityInstead,
       )}
-      {!far && shown.length > 0 && ranked.length > nearby.length && (
-        <button type="button" data-testid="show-further" onClick={() => setFar(true)} className="w-full py-3 mt-1 text-sm font-bold" style={{ color: 'var(--brand-primary-text)' }}>Show clubs further away</button>
-      )}
-      <button type="button" onClick={onFallback} className="w-full py-3 mt-1 text-sm font-bold" style={{ color: 'var(--text-muted)' }}>Choose a country and city instead</button>
-    </>)
-  )
+    </div>, {
+      title: far ? 'Clubs near you' : `Clubs within ${NEAR_RADIUS_KM} km`,
+      subtitle: <>Using your location · <button type="button" onClick={() => { setPos(null); setPhase('ask') }} className="font-extrabold" style={{ color: 'var(--link-change)' }}>Change</button></>,
+    })
 }

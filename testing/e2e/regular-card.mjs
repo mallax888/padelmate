@@ -1,6 +1,6 @@
-// A weekly run of games on My bookings: every week as a dated tile that says Played, Not played, To play, To pay or
-// Later, one line saying what's next, and two buttons: pay just the next week (blue) or every week left. Opening it
-// shows Skip a week and Stop these games.
+// Weekly games on My bookings: each is a row like any other, saying whether it's paid with a quiet "Weekly" under it.
+// Opening one shows the run: every week as a dated tile (Played, Not played, To play, To pay or Later), Pay all for the
+// weeks left, Skip a week and Stop these games.
 import { chromium, devices, open, visit, ok, done, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
@@ -15,38 +15,49 @@ const ids = [0, 1, 2, 3].map(i => pick(sql(`set session_replication_role = repli
 const b = await chromium.launch()
 const a = await open(b, 'alice'); const p = a.page
 await visit(p, '/mybookings')
-const card = p.locator('[data-testid=regular-series]').first()
-ok('The card says which day and time, on which court, and the price to pay', await card.locator('[data-testid=booking-court]').count() === 1 && /\w+days, 1:00 pm/.test(await card.textContent()) && /\$44\.00/.test(await card.textContent()))
+const rowOf = (pg, id) => pg.locator(`#booking-${id} [data-testid=booking-row]`), openedOf = (pg, id) => pg.locator(`#booking-${id} [data-testid=booking-open]`)
+const under = async (pg, id) => [await rowOf(pg, id).locator('[data-testid=booking-chip]').innerText(), await rowOf(pg, id).locator('[data-testid=booking-weekly]').innerText()].map(t => t.trim()).join(' / ')
+await rowOf(p, ids[0]).waitFor()
+ok('Every weekly game is one row in the list, with no separate weekly card', await p.locator('[data-testid=regular-series]').count() === 0 && (await Promise.all(ids.map(id => rowOf(p, id).count()))).every(n => n === 1))
+ok('A paid weekly game says Paid, with Weekly under it', await under(p, ids[0]) === 'Paid / Weekly', await under(p, ids[0]))
+ok('An unpaid one says when to pay by, with Weekly under it', /^Due .+ \/ Weekly$/.test(await under(p, ids[1])), await under(p, ids[1]))
+ok('The last of the run says so', /\/ Weekly, last one$/.test(await under(p, ids[3])), await under(p, ids[3]))
+const grey = await rowOf(p, ids[0]).evaluate(r => { const w = r.querySelector('[data-testid=booking-weekly]'), c = r.querySelector('[data-testid=booking-chip]'); return { same: getComputedStyle(w).color === getComputedStyle([...r.querySelectorAll('span')].find(s => s.children.length === 0 && /90 min/.test(s.textContent))).color, svg: w.querySelectorAll('svg').length, below: w.getBoundingClientRect().top >= c.getBoundingClientRect().bottom - 1 } })
+ok('…in the same grey as the club and length, under Paid, with no arrows', grey.same && grey.svg === 0 && grey.below, JSON.stringify(grey))
+await rowOf(p, ids[0]).click()
+const card = openedOf(p, ids[0]).locator('[data-testid=regular-series]'); await card.waitFor()
 const words = c => c.locator('[data-testid=week-status]').allInnerTexts().then(a => a.map(t => t.trim()).join())
+ok('Opened: it says which day and time it repeats', /^Every \w+day, 1:00 pm/.test((await card.innerText()).trim()), await card.innerText())
 ok('Every week is a dated tile that says where it stands', await words(card) === 'To play,To pay,Later,Later' && (await card.locator('[data-testid=regular-week]').allInnerTexts()).every(t => /^\d+ \w{3}/.test(t.trim())), await words(card))
 const line = (await card.locator('[data-testid=regular-next]').innerText()).trim()
-ok('One line says what is next, and what to pay by when', /^Next: \w{3} \d+ \w{3}, paid\. Pay for \d+ \w{3} by .+\.$/.test(line), line)
-const next = (await card.locator('[data-testid=regular-pay-next]').textContent()) ?? ''
-ok('A small blue Pay button with the next week\'s price, on the weeks line', /^Pay \$44\.00$/.test(next.trim()), next)
-ok('Beside it, Pay all pays every week left', ((await card.locator('[data-testid=pay-all-due]').textContent()) ?? '').trim() === 'Pay all 3 · $132.00')
-ok('Weekly games are in the list (not off to the side)', await p.evaluate(() => { const r = document.querySelector('[data-testid=regulars]'); const row = document.querySelector('[data-testid=booking-row]'); return !!r && !!row && Math.abs(r.getBoundingClientRect().left - row.getBoundingClientRect().left) < 4 }))
-ok('Skip and Stop are tucked away until it is opened', await card.getByText('Stop these games').count() === 0 && await card.getByText('Skip a week').count() === 0)
-await card.locator('[data-testid=regular-toggle]').click()
-ok('Opened: Skip a week and Stop these games', await card.getByText('Skip a week').count() === 1 && await card.getByText('Stop these games').count() === 1)
+ok('One line says which other week to pay for, and by when', /^Pay for \w{3} \d+ \w{3} by .+ to keep it\.$/.test(line), line)
+ok('Pay all pays every week left', ((await card.locator('[data-testid=pay-all-due]').textContent()) ?? '').trim() === 'Pay all 3 · $132.00')
+ok('Skip a week and Stop these games are inside', await card.getByText('Skip a week').count() === 1 && await card.getByText('Stop these games').count() === 1)
+await openedOf(p, ids[0]).locator('[data-testid=booking-close]').click(); await rowOf(p, ids[1]).click()
+ok('A week still to pay: its own Pay button, and no second line about it', await openedOf(p, ids[1]).locator('[data-testid=booking-pay]').count() === 1 && await openedOf(p, ids[1]).locator('[data-testid=regular-next]').count() === 0)
 const req = p.waitForRequest(r => r.url().includes('/api/create-checkout'))
-await card.locator('[data-testid=regular-pay-next]').click()
+await openedOf(p, ids[1]).locator('[data-testid=booking-pay]').click()
 const body = JSON.parse((await req).postData() ?? '{}')
-ok('Paying the next week opens payment for that week only', body.bookingId === ids[1], JSON.stringify(body))
+ok('Paying a week opens payment for that week only', body.bookingId === ids[1], JSON.stringify(body))
 ok('No page errors', a.errors.length === 0, a.errors.join(' | '))
 
 const ph = await open(b, 'alice', devices['iPhone SE'])
 const v = await visit(ph.page, '/mybookings')
-ok('Phone: fits the screen, with both pay buttons', !v.wide && await ph.page.locator('[data-testid=regular-series] [data-testid=pay-all-due]').count() === 1)
+const tight = await ph.page.evaluate(() => [...document.querySelectorAll('[data-testid=booking-row]')].flatMap(r => { const a = r.querySelector('[data-testid=booking-open-arrow]').getBoundingClientRect(), w = r.querySelector('[data-testid=booking-weekly]'); return w && w.getBoundingClientRect().right > a.left ? [w.textContent] : [] }))
+await rowOf(ph.page, ids[0]).click(); await ph.page.locator('[data-testid=regular-series]').waitFor()
+ok('Phone: “Weekly, last one” fits beside the arrow, and the opened game fits the screen', !v.wide && tight.length === 0 && await ph.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tight.join())
 
 // Part way through: two weeks gone by (one played, one skipped), one paid for and still to come. It's the last.
 clean()
 const old = pick(sql(`insert into regulars (user_id, venue_slug, court_type, start_time, duration_minutes, start_date, weeks) values ('${PEOPLE.alice.id}', 'auckland-takapuna', 'regular-card', '13:00', 90, current_date - 18, 4) returning id`))
 for (const [i, st] of [[0, 'confirmed'], [1, 'cancelled'], [3, 'confirmed']]) sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, regular_id, stripe_payment_id)
   values ('${PEOPLE.alice.id}', '${court}', current_date - 18 + ${i * 7}, '13:00', '14:30', 90, '${st}', 44, 'card', 'regular-card', '${old}', 'pi_old_${i}')`)
-await visit(ph.page, '/mybookings')
-const run = ph.page.locator('[data-testid=regular-series]').first(), say = (await run.locator('[data-testid=regular-next]').innerText()).trim()
+const last = sql(`select id from bookings where regular_id = '${old}' and date >= current_date`)
+await visit(ph.page, '/mybookings'); await rowOf(ph.page, last).waitFor()
+ok('One left: “Paid / Weekly, last one”', await under(ph.page, last) === 'Paid / Weekly, last one', await under(ph.page, last))
+await rowOf(ph.page, last).click(); const run = openedOf(ph.page, last).locator('[data-testid=regular-series]'); await run.waitFor()
 ok('Which weeks were played and which are left: Played, Not played, Not played, To play', await words(run) === 'Played,Not played,Not played,To play', await words(run))
-ok('…and it says which is next, and that it is the last, with the offer to keep going', /^Next: \w{3} \d+ \w{3}, paid\.$/.test(say) && /Your last game is \d+ \w{3}/.test(await run.locator('[data-testid=keep-going]').innerText()), say)
+ok('…and that this is the last, with the offer to keep going', /^This is your last one\. Keep the same time and court/.test((await run.locator('[data-testid=keep-going]').innerText()).trim()), await run.locator('[data-testid=keep-going]').innerText())
 // Straight after booking there's no Book button beside "You're booked!"; closing that brings it back.
 await visit(ph.page, '/mybookings?payment=success')
 ok('Just booked: "You\'re booked!" shows, with no Book button beside it', await ph.page.locator('[data-testid=booked-celebration]').count() === 1 && await ph.page.locator('[data-testid=new-booking]').count() === 0)

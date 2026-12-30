@@ -14,7 +14,7 @@ const scan = async (who, list, opts = { ...devices['iPhone SE'], colorScheme: 'd
     try { await page.goto('http://localhost:3000' + path, { waitUntil: 'networkidle', timeout: 20000 }) } catch {}
     await page.waitForTimeout(500)
     // open every closed booking row so inner screens are swept too
-    if (path === '/mybookings') { for (const el of await page.$$('[data-testid=booking-row], [data-testid=joined-row], [data-testid=regular-toggle]')) { await el.click().catch(() => {}); await page.waitForTimeout(150) } }
+    if (path === '/mybookings') { for (const el of await page.$$('[data-testid=booking-row], [data-testid=joined-row]')) { await el.click().catch(() => {}); await page.waitForTimeout(150) } }
     const r = await page.evaluate(() => {
       const vis = e => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden'
       const res = { emoji: [], pills: [], icons: [] }

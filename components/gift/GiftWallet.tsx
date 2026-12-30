@@ -1,35 +1,10 @@
 'use client'
-// Your gift credit, per club, and a box to add a card by its code. Shown on Gift cards and Membership & credits.
+// The box that adds a gift card by its code. Shown on Padel Wallet.
 import { whyNot } from '@/lib/why'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { formatPrice, currencyForVenueSlug } from '@/lib/currency'
-
-export type WalletLine = { venueSlug: string; venueName: string; cents: number; expiresOn: string | null }
-
-const niceDate = (iso: string) => new Intl.DateTimeFormat('en-NZ', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'))
-
-export function GiftBalances({ lines }: { lines: WalletLine[] }) {
-  if (!lines.length) return null
-  return (
-    <div className="grid gap-2.5" data-testid="gift-balances">
-      {lines.map(l => (
-        <div key={l.venueSlug} className="rounded-[16px] p-4 flex items-center justify-between gap-3" data-testid="gift-balance"
-          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-          <div className="min-w-0">
-            <div className="text-[13px] font-extrabold" style={{ color: 'var(--text-muted)' }}>Padel Wallet</div>
-            <div className="text-[15px] font-bold mt-0.5 truncate" style={{ color: 'var(--text-primary)' }}>{l.venueName}</div>
-            {l.expiresOn && <div className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Valid until {niceDate(l.expiresOn)}</div>}
-          </div>
-          <div className="shrink-0 text-[24px]" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 800, color: 'var(--brand-green)' }}>
-            {formatPrice(l.cents / 100, currencyForVenueSlug(l.venueSlug))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
 
 export function AddGiftCode() {
   const router = useRouter()

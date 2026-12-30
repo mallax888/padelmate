@@ -1,5 +1,5 @@
 'use client'
-// "Keep it going": on a weekly run's card from the day after its first game, four more at the same time and court. The
+// "Keep it going": inside a weekly booking from the day after the run's first game, four more at the same time and court. The
 // pop-up shows the four dates and what each costs, says which are taken, and takes no money.
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -15,7 +15,7 @@ const dayMonth = (d: string) => new Intl.DateTimeFormat('en-NZ', { timeZone: 'UT
 const join = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 const WHY: Record<WeekReason, string> = { taken: 'Taken', closed: 'Closed', peak_cap: 'Peak full', past: 'Gone' }
 
-export default function KeepGoing({ run, lastGame, currency, startOpen = false }: { run: RunLite & { id: string; duration_minutes: number }; /** The last game they have. */ lastGame: string; currency: CurrencyCode; /** They came from the alert. */ startOpen?: boolean }) {
+export default function KeepGoing({ run, lastGame, endsHere = false, over = false, currency, startOpen = false }: { run: RunLite & { id: string; duration_minutes: number }; /** The last game they have. */ lastGame: string; /** The booking it's shown in is that last game. */ endsHere?: boolean; /** …and it has been played. */ over?: boolean; currency: CurrencyCode; /** They came from the alert. */ startOpen?: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [offer, setOffer] = useState<{ weeks: Week[]; friends: string[] } | null>(null)
@@ -50,9 +50,8 @@ export default function KeepGoing({ run, lastGame, currency, startOpen = false }
   }
 
   return (
-    <div className="-mx-4 px-4 mt-4 pt-3.5" style={{ borderTop: '1px solid var(--border)' }} data-testid="keep-going">
-      <div className="text-[15.5px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>Your last game is {dayMonth(lastGame)}</div>
-      <p className="text-[13.5px] mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>Keep the same time and court before someone else books it.</p>
+    <div className="mt-3" data-testid="keep-going">
+      <p className="text-[13.5px] leading-snug" style={{ color: 'var(--text-muted)' }}>{endsHere ? 'This is your last one.' : `Your last game ${over ? 'was' : 'is'} ${dayMonth(lastGame)}.`} Keep the same time and court before someone else books it.</p>
       <button type="button" onClick={() => setOpen(true)} data-testid="keep-going-open" className="w-full rounded-[13px] mt-3 text-[14.5px] font-black" style={{ minHeight: 46, background: 'rgba(212,245,60,.14)', border: '1.5px solid var(--lime-text)', color: 'var(--text-primary)' }}>Keep it going</button>
       {open && (
         <Sheet title="Keep it going" sub={`4 more ${weekdayPlural(run.start_date)} at ${fmtClock(run.start_time)}, ${durationLabel(run.duration_minutes)}`} onClose={() => { if (!busy) setOpen(false) }} cancelText={free.length || !offer ? 'Not now' : 'Close'} testId="keep-sheet"

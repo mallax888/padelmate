@@ -10,7 +10,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import HireCard, { PickupLine } from '@/components/hire/HireCard'
-import { BallIcon, WalletIcon, PinIcon, RacketIcon, RepeatIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
+import { BallIcon, WalletIcon, PinIcon, RacketIcon, StatusDot, type DotKind } from '@/components/ui/Icons'
 import Sheet, { LIME_PICKED } from '@/components/ui/Sheet'
 import MoneyBack, { type MoneyTo } from '@/components/wallet/MoneyBack'
 import { venueClock } from '@/lib/today'
@@ -213,7 +213,7 @@ const MiniCourt = ({ name, muted }: { name: string | null | undefined; muted?: b
 }
 
 // Price and status sit in one fixed-width column on every closed row, so the status dots line up down the page.
-const STATUS_COL = 72
+const STATUS_COL = 92
 
 const longDate = (dateStr: string) => { const p = dateParts(dateStr); return `${p.weekday} ${p.day} ${p.month}` }
 
@@ -393,9 +393,10 @@ const fmtPayBy = (iso: string, tz: string) => new Intl.DateTimeFormat('en-NZ', {
 // Short form for the list chips: "Due Wed" this week, "Due 2 Jan" further out.
 const fmtDueShort = (iso: string, tz: string) => 'Due ' + new Intl.DateTimeFormat('en-NZ', Date.parse(iso) - Date.now() < 6 * 864e5 ? { timeZone: tz, weekday: 'short' } : { timeZone: tz, day: 'numeric', month: 'short' }).format(new Date(iso))
 
-// One card per weekly regular: the slot, how much of it is booked, each week to
-// come, and the two things a player does with it -- skip a week, or stop.
-function RegularCard({ series: r, bookings, shares, onSkip, prepayOn = false, keepOff = false, keepNow = false }: { series: RegularSeries; bookings: BookingWithCourt[]; /** Everyone splitting any of their bookings. */ shares: OutgoingSplit[]; onSkip: (bookingId: string) => void; prepayOn?: boolean; /** The club has switched weekly games off. */ keepOff?: boolean; /** Open "Keep it going" straight away: they tapped the alert. */ keepNow?: boolean }) {
+// The weekly part of a booking, shown when it is opened: every week of the run as a dated tile, what is still to pay,
+// "Keep it going", and the two things a player does with a run: skip a week, or stop. In the list a weekly game is a row
+// like any other.
+function WeeklyPart({ series: r, bookings, gameId = null, shares, onSkip, prepayOn = false, keepOff = false, keepNow = false }: { series: RegularSeries; /** The booking this is shown in. */ gameId?: string | null; bookings: BookingWithCourt[]; /** Everyone splitting any of their bookings. */ shares: OutgoingSplit[]; onSkip: (bookingId: string) => void; prepayOn?: boolean; /** The club has switched weekly games off. */ keepOff?: boolean; /** Open "Keep it going" straight away: they tapped the alert. */ keepNow?: boolean }) {
   const router = useRouter()
   const [sheet, setSheet] = useState(false)
   const [skipId, setSkipId] = useState<string | null>(null)
@@ -408,10 +409,7 @@ function RegularCard({ series: r, bookings, shares, onSkip, prepayOn = false, ke
   const rows = weekRows(r, bookings.filter(b => b.regular_id === r.id) as any, tz, nowMs)
   const coming = upcomingWeeks(rows)
   const skippable = coming.filter(w => w.bookingId && (w.kind === 'paid' || w.kind === 'due') && canSkipWeek(w.date, r.start_time, tz, nowMs, skipHours(w.bookingId)))
-  const club = VENUES.find(v => v.slug === r.venue_slug)?.name ?? r.venue_slug
   const startLabel = r.start_time.slice(0, 5)
-  const endMin = Number(startLabel.slice(0, 2)) * 60 + Number(startLabel.slice(3, 5)) + r.duration_minutes
-  const endLabel = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`
 
   const stop = async () => {
     if (!(await ask({ title: 'Stop these games?', body: 'Weeks you have not paid for yet are let go. Weeks you paid for in advance, a day or more away, are refunded to your card. Other paid weeks stay booked.', action: 'Stop these games', keep: 'Keep them' }))) return
@@ -447,22 +445,12 @@ function RegularCard({ series: r, bookings, shares, onSkip, prepayOn = false, ke
 
   // The first unpaid week is the one to pay next; later unpaid weeks wait their turn.
   const nextDue = dueWeeks[0] ?? null
-  const nextBooking = nextDue ? bookings.find(b => b.id === nextDue.bookingId) ?? null : null
-  const anyBooking = bookings.find(b => b.regular_id === r.id && b.status !== 'cancelled' && coming.some(w => w.bookingId === b.id)) ?? bookings.find(b => b.regular_id === r.id)
   const venue = VENUES.find(v => v.slug === r.venue_slug)
   const currency = currencyForRegion(venue?.region)
   // What each week costs them: their own share when friends are splitting it, the same sum the payment page charges. Weeks
   // can cost different amounts, so "Pay all" adds up the real ones.
   const costCents = (id: string | null | undefined) => { const b = bookings.find(x => x.id === id); return b ? weekCents(Number(b.price_nzd) || 0, shares.filter(x => x.booking_id === b.id && !isFreeSeat(x)).length) : 0 }
-  const nextCents = costCents(nextDue?.bookingId), allCents = dueWeeks.reduce((n, w) => n + costCents(w.bookingId), 0)
-  const paidCount = rows.filter(w => w.kind === 'paid' || (w.kind === 'past' && w.bookingId)).length
-  const [open, setOpen] = useState(false)
-  const [paying, setPaying] = useState<string | null>(null)
-  const payWeek = async (bookingId: string | null) => {
-    const b = bookings.find(x => x.id === bookingId)
-    if (!b) return
-    setPaying(b.id); await startCheckout(b); setPaying(null)
-  }
+  const allCents = dueWeeks.reduce((n, w) => n + costCents(w.bookingId), 0)
   // Every week as a dated tile that says what happened or what's left: Played, Not played, To play (paid), To pay (the
   // next one owed) or Later.
   const tile = (w: WeekRow): { word: string; look: 'done' | 'gone' | 'play' | 'pay' | 'later' } =>
@@ -479,26 +467,15 @@ function RegularCard({ series: r, bookings, shares, onSkip, prepayOn = false, ke
   }
   const dayMonth = (date: string) => fmtShort(date).replace(/^\S+ /, ''), dayWord = (date: string) => fmtShort(date).replace(',', '')
   const payByWord = (iso: string) => fmtDueShort(iso, tz).replace('Due ', 'by ')
-  // The one line under the weeks: which game is next, and what to pay before when.
-  const toCome = coming.filter(w => w.bookingId), next = toCome[0] ?? null
   const keep = !keepOff && canKeepGoing(r, tz, nowMs), lastGame = rows.filter(w => w.bookingId).slice(-1)[0]?.date ?? null
-  const nextLine = next ? <>Next: <b style={{ color: 'var(--text-primary)' }}>{dayWord(next.date)}</b>{next.kind === 'paid' ? ', paid.' : `. Pay${next.payBy ? ` ${payByWord(next.payBy)}` : ' to keep it'}.`}
-    {nextDue && nextDue !== next ? ` Pay for ${dayMonth(nextDue.date)}${nextDue.payBy ? ` ${payByWord(nextDue.payBy)}` : ''}.` : ''}{toCome.length === 1 && !keep ? ' It\u2019s the last one.' : ''}</> : 'No more games to play in this run.'
+  // The ticket above says when this game is to be paid; this line is for a different week that is due first.
+  const payLine = nextDue && nextDue.bookingId !== gameId ? `Pay for ${dayWord(nextDue.date)}${nextDue.payBy ? ` ${payByWord(nextDue.payBy)}` : ''} to keep it.` : null
+  const endsHere = !!lastGame && lastGame === (bookings.find(b => b.id === gameId)?.date ?? null)
 
   return (
-    <div className="rounded-[20px] p-4" id={`run-${r.id}`} data-testid="regular-series" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={`${weekdayPlural(r.start_date)}, ${fmtClock(startLabel)}: skip a week or stop`} className="w-full flex items-center gap-3 text-left" data-testid="regular-toggle">
-        <MiniCourt name={anyBooking?.courts?.name} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[18px] font-black leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{weekdayPlural(r.start_date)}, {fmtClock(startLabel)}</span>
-          <span className="block text-[12.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{[club.split(' ').slice(-1)[0], durationLabel(r.duration_minutes)].join(', ')}</span>
-        </span>
-        <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 32, height: 32, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : undefined }}><path d="M6 9l6 6 6-6"/></svg>
-        </span>
-      </button>
-
-      <div className={`grid grid-cols-4 gap-1.5 mt-3.5 ${r.weeks > 8 ? 'sm:grid-cols-6' : r.weeks > 4 ? 'sm:grid-cols-8' : ''}`} role="list" data-testid="regular-weeks">
+    <div className="rounded-[18px] p-3.5" id={`run-${r.id}`} data-testid="regular-series" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
+      <div className="text-[15px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>Every {weekdayPlural(r.start_date).slice(0, -1)}, {fmtClock(startLabel)}</div>
+      <div className={`grid grid-cols-4 gap-1.5 mt-3 ${r.weeks > 8 ? 'sm:grid-cols-6' : r.weeks > 4 ? 'sm:grid-cols-8' : ''}`} role="list" data-testid="regular-weeks">
         {rows.map(w => {
           const t = tile(w), l = TILE[t.look]
           return (
@@ -511,30 +488,20 @@ function RegularCard({ series: r, bookings, shares, onSkip, prepayOn = false, ke
           )
         })}
       </div>
-      <p className="text-[13.5px] mt-3 leading-snug" style={{ color: 'var(--text-muted)' }} data-testid="regular-next">{nextLine}</p>
-
-      {nextDue && (
-        <div className="flex gap-2 mt-3">
-          {prepayOn && dueWeeks.length > 1 && (
-            <button type="button" onClick={payAll} disabled={payingAll || paying !== null} data-testid="pay-all-due"
-              className="flex-1 rounded-[13px] px-2 text-[13.5px] font-extrabold whitespace-nowrap disabled:opacity-50" style={{ minHeight: 46, color: 'var(--text-primary)', border: '1px solid var(--border)', background: 'var(--bg-raised)' }}>
-              {payingAll ? 'Opening…' : `Pay all ${dueWeeks.length}${allCents > 0 ? ` · ${formatPrice(allCents / 100, currency)}` : ''}`}
-            </button>
-          )}
-          <button type="button" onClick={() => payWeek(nextDue.bookingId)} disabled={paying !== null || payingAll} data-testid="regular-pay-next" aria-label={`Pay for ${fmtShort(nextDue.date)}`}
-            className="flex-1 rounded-[13px] px-3 text-[14.5px] font-black text-white whitespace-nowrap disabled:opacity-50" style={{ minHeight: 46, background: 'var(--brand-primary)' }}>
-            {paying === nextDue.bookingId ? 'Opening…' : `Pay ${nextCents > 0 ? formatPrice(nextCents / 100, currency) : ''}`.trim()}
-          </button>
-        </div>
+      {payLine && <p className="text-[13.5px] mt-3 leading-snug" style={{ color: 'var(--text-muted)' }} data-testid="regular-next">{payLine}</p>}
+      {prepayOn && dueWeeks.length > 1 && (
+        <button type="button" onClick={payAll} disabled={payingAll} data-testid="pay-all-due"
+          className="w-full rounded-[13px] mt-3 px-2 text-[14px] font-extrabold whitespace-nowrap disabled:opacity-50" style={{ minHeight: 46, color: 'var(--text-primary)', border: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
+          {payingAll ? 'Opening…' : `Pay all ${dueWeeks.length}${allCents > 0 ? ` · ${formatPrice(allCents / 100, currency)}` : ''}`}
+        </button>
       )}
-
-      {open && (
+      {keep && lastGame && <KeepGoing run={r} lastGame={lastGame} endsHere={endsHere} over={!coming.some(w => w.bookingId)} currency={currency} startOpen={keepNow} />}
+      {coming.some(w => w.bookingId) && (
         <div className="flex gap-2 mt-3" data-testid="regular-more">
-          <button type="button" {...whyNot(skippable.length === 0 && 'No coming weeks can be skipped right now', () => setSheet(true))} className="flex-1 rounded-[13px] px-2 text-[13.5px] font-extrabold" style={{ minHeight: 46, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Skip a week</button>
-          <button type="button" onClick={stop} disabled={stopping} className="flex-1 rounded-[13px] px-2 text-[13.5px] font-extrabold disabled:opacity-40" style={{ minHeight: 46, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{stopping ? 'Stopping…' : 'Stop these games'}</button>
+          <button type="button" {...whyNot(skippable.length === 0 && 'No coming weeks can be skipped right now', () => setSheet(true))} className="flex-1 rounded-[13px] px-2 text-[13.5px] font-extrabold" style={{ minHeight: 46, background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>Skip a week</button>
+          <button type="button" onClick={stop} disabled={stopping} className="flex-1 rounded-[13px] px-2 text-[13.5px] font-extrabold disabled:opacity-40" style={{ minHeight: 46, background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{stopping ? 'Stopping…' : 'Stop these games'}</button>
         </div>
       )}
-      {keep && lastGame && <KeepGoing run={r} lastGame={lastGame} currency={currency} startOpen={keepNow} />}
       {sheet && (
         <Sheet title="Skip a week" sub="The court goes back on sale and anyone waiting for it is told. You keep your other weeks." onClose={() => { setSheet(false); setSkipId(null) }} cancelText="Keep all" testId="skip-week"
           action={skippable.find(w => w.bookingId === skipId) ? `Skip ${fmtShort(skippable.find(w => w.bookingId === skipId)!.date)}` : 'Skip a week'} disabled={!skipId} why={!skipId && 'Pick the week to skip first'}
@@ -735,6 +702,13 @@ function MyBookingsListInner({
   // One rule line under the list, when these bookings all share a rule.
   const footerRules = Array.from(new Set(upcoming.map(b => JSON.stringify(bookingRule(b as any, rules[(b.courts as any)?.venue_slug ?? ''] ?? DEFAULT_RULE))))).map(x => JSON.parse(x) as CancellationRule)
   const footerRule = footerRules.length > 0 && footerRules.every(x => x.freeHours === footerRules[0].freeHours && x.after === footerRules[0].after) ? footerRules[0] : footerRules.length === 0 ? DEFAULT_RULE : null
+  // Weekly games: each is a row of its own; the run's details open inside it.
+  const runGames = (id: string) => upcoming.filter(b => b.regular_id === id).sort((x, y) => x.date.localeCompare(y.date))
+  const lastOfRun = (b: BookingWithCourt) => { const r = regulars.find(x => x.id === b.regular_id); return !!r && r.weeks > 1 && runGames(r.id).slice(-1)[0]?.id === b.id }
+  const weekly = (r: RegularSeries, gameId: string | null) => <WeeklyPart key={r.id} series={r} gameId={gameId} bookings={bookings} shares={outgoingSplits} onSkip={handleCancel} prepayOn={prepayOn} keepOff={keepOffAt.includes(r.venue_slug)} keepNow={r.id === keepParam && (gameId === null || gameId === keepRow)} />
+  const keepRow = keepParam ? runGames(keepParam)[0]?.id ?? null : null
+  // Every game played, but the slot after them can still be kept for a few days: no row to open, so it has its own card.
+  const keepAlone = regulars.filter(r => runGames(r.id).length === 0 && !keepOffAt.includes(r.venue_slug) && canKeepGoing(r, timezoneForVenueSlug(r.venue_slug), Date.now()))
   const past = bookings.filter(b => b.status === 'cancelled' || hasEnded(b.date, b.end_time, (b.courts as any)?.venue_slug))
   const upcomingJoined = joinedGames.filter(j => j.bookings && !hasEnded(j.bookings.date, j.bookings.end_time, (j.bookings as any).courts?.venue_slug))
   const pastJoined = joinedGames.filter(j => j.bookings && hasEnded(j.bookings.date, j.bookings.end_time, (j.bookings as any).courts?.venue_slug))
@@ -995,15 +969,7 @@ function MyBookingsListInner({
         ))}
       </div>
 
-      {/* Weekly games: in the list with everything else (not off to the side), each with its weeks paid and a small Pay. */}
-      {!showHistory && regulars.length > 0 && (
-        <div className="mb-5" data-testid="regulars">
-          <h2 className="text-[17px] font-bold mb-2 px-0.5" style={{ letterSpacing: '-0.01em', color: 'var(--text-primary)' }}>Weekly games</h2>
-          <div className="space-y-3">
-            {regulars.map(r => <RegularCard key={r.id} series={r} bookings={bookings} shares={outgoingSplits} onSkip={handleCancel} prepayOn={prepayOn} keepOff={keepOffAt.includes(r.venue_slug)} keepNow={r.id === keepParam} />)}
-          </div>
-        </div>
-      )}
+      {!showHistory && keepAlone.length > 0 && <div className="mb-5 space-y-3">{keepAlone.map(r => weekly(r, null))}</div>}
 
       {!showHistory && (
         !hasUpcoming ? (
@@ -1024,7 +990,7 @@ function MyBookingsListInner({
               const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(homeSlug) }).format(now)
               const items = [
                 ...upcoming.map((b, i) => ({ key: b.id, date: b.date, time: b.start_time, node: (
-                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} hire={hire[b.id]} isNext={i === 0} startOpen={openParam === b.id} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} stripeDashboardBase={stripeDashboardBase} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
+                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} hire={hire[b.id]} isNext={i === 0} startOpen={openParam === b.id || b.id === keepRow} run={regulars.find(r => r.id === b.regular_id)} lastOfRun={lastOfRun(b)} weekly={(() => { const r = regulars.find(x => x.id === b.regular_id); return r ? weekly(r, b.id) : null })()} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} stripeDashboardBase={stripeDashboardBase} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
                 ) })),
                 ...upcomingJoined.map(j => ({ key: j.id, date: j.bookings!.date, time: j.bookings!.start_time, node: <div key={j.id} id={`booking-${j.booking_id}`} className="scroll-mt-24"><JoinedGameRow game={j} currentUserId={currentUserId} hire={hire[(j as any).booking_id]} startOpen={openParam === (j as any).booking_id} /></div> })),
               ].sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))
@@ -1063,7 +1029,7 @@ function MyBookingsListInner({
   )
 }
 
-function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, splits = [], bookingWindowDays = 14, stripeDashboardBase, venueSettings = {}, sharesOn = false, hire }: { hire?: HireView; sharesOn?: boolean; startOpen?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; stripeDashboardBase: string; venueSettings?: VenueSettingsMap }) {
+function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, splits = [], bookingWindowDays = 14, stripeDashboardBase, venueSettings = {}, sharesOn = false, hire, run, lastOfRun = false, weekly = null }: { /** The weekly run this game is part of, if it's still going. */ run?: RegularSeries; lastOfRun?: boolean; /** The run's details, for when it's opened. */ weekly?: React.ReactNode; hire?: HireView; sharesOn?: boolean; startOpen?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; stripeDashboardBase: string; venueSettings?: VenueSettingsMap }) {
   const router = useRouter()
   // The court's clock, matching the server -- otherwise the Change
   // button offers itself on bookings the API will refuse, or hides on ones
@@ -1125,11 +1091,11 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
     const unfinished = !past && paymentUnfinished(b)
     const bareCourt = String(b.courts?.name ?? '').replace(/^court\s*/i, '').trim()
     const namedCourt = !(bareCourt.length > 0 && bareCourt.length <= 3)
-    // One chip says the thing worth knowing: friends still owe you, a week is waiting to be paid, it repeats, or it is paid.
+    // One chip says the thing worth knowing: friends still owe you, a week is waiting to be paid, or it is paid. That it's
+    // weekly is a quiet line of its own under it, so it never hides whether the game is paid.
     const chip = unfinished ? { text: 'Not paid yet', kind: 'owe' }
       : unpaidCount > 0 ? { text: `${unpaidCount} to pay`, kind: 'owe' }
       : needsPay ? { text: splits.length > 0 ? 'Pay share' : fmtDueShort(b.pay_by as string, timezoneForVenueSlug((b.courts as any)?.venue_slug)), kind: 'owe' }
-      : b.regular_id ? { text: 'Weekly', kind: 'reg' }
       : b.stripe_payment_id || b.payment_method === 'gift' ? { text: 'Paid', kind: 'paid' } : null
     // Today's game is lit white (the same today as the Board), and says so.
     const isToday = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug((b.courts as any)?.venue_slug) }).format(new Date()) === b.date
@@ -1146,12 +1112,14 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             : <span className="block text-[12px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{longDate(b.date)}</span>}
           <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(b.start_time)}</span>
           <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>
-            {[String(b.courts?.type ?? '').startsWith('Lesson with') ? b.courts?.type : null, namedCourt ? b.courts?.name : null, venue ? venue.name.split(' ').slice(-1)[0] : null, durationLabel(b.duration_minutes)].filter(Boolean).join(' · ')}{splits.length > 0 ? ' · split' : ''}
+            {[String(b.courts?.type ?? '').startsWith('Lesson with') ? b.courts?.type : null, namedCourt ? b.courts?.name : null, venue ? venue.name.split(' ').slice(-1)[0] : null, durationLabel(b.duration_minutes)].filter(Boolean).join(' · ')}{splits.length > 0 && <span className="hidden sm:inline"> · split</span>}
           </span>
+          {splits.length > 0 && <span className="block sm:hidden text-[11.5px]" style={{ color: 'var(--text-muted)' }}>Split</span>}
         </span>
         <span className="shrink-0 flex flex-col items-start gap-1.5" style={{ width: STATUS_COL }} data-testid="booking-status-col">
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</span>
           <span className="flex items-center gap-1">{chip && <StatusDot kind={chip.kind as DotKind} text={chip.text} testId="booking-chip" />}{chatOpenFor(b, past) && <ChatUnread bookingId={b.id} />}</span>
+          {run && <span className="text-[11.5px] sm:text-[12.5px] font-bold leading-tight whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="booking-weekly">{lastOfRun ? 'Weekly, last one' : 'Weekly'}</span>}
         </span>
         <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -1188,7 +1156,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <CourtTile name={b.courts?.name ?? ''} size={66} />
             <div className="min-w-0 flex-1">
               <div className="text-[12.5px] font-extrabold" style={{ color: '#cfe0ff' }}>
-                {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? <> · <span className="inline-flex items-center gap-1 align-middle"><RepeatIcon size={12} />Regular</span></> : ''}
+                {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? ' · Weekly' : ''}
               </div>
               <div className="font-black leading-none whitespace-nowrap mt-1" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
               <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)}{b.courts?.type ? <> · <span className="whitespace-nowrap">{b.courts.type}</span></> : ''}</div>
@@ -1227,6 +1195,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
               </div>
             )
           })()}
+          {!past && weekly && <div className="col-span-2">{weekly}</div>}
           {!past && hire && hire.got.rackets + hire.got.balls > 0 && <div className="col-span-2"><PickupLine gear={gearLine(hire.got)} /></div>}
           {!past && hire?.offer && (addingGear
             ? <div className="col-span-2"><HireCard bookingId={b.id} offer={hire.offer} title={hire.got.rackets + hire.got.balls > 0 ? 'Add more gear' : 'Need gear for this game?'} onSkip={() => setAddingGear(false)} /></div>
@@ -1365,7 +1334,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <div className="text-[12px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{longDate(b.date)}</div>
             <div className="text-[15px]" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 500 }}>
               {b.courts?.name} — {b.courts?.type}
-              {b.regular_id && <span className="ml-2 align-middle text-[10px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}><span className="inline-flex items-center gap-1"><RepeatIcon size={11} />Regular</span></span>}
+              {b.regular_id && <span className="ml-2 align-middle text-[10px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>Weekly</span>}
             </div>
             {venue && (
               <div className={muted ? 'text-xs font-semibold mt-0.5 flex items-center gap-1.5' : 'text-xs font-bold mt-0.5 flex items-center gap-1.5'} style={{ color: muted ? 'var(--text-muted)' : 'var(--brand-primary-text)' }}>

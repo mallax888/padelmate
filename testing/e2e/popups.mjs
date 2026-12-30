@@ -63,7 +63,7 @@ try {
     })(),
     (async () => { // 3 Skip a week
       const p = await who('alice'); await visit(p, '/mybookings'); const card = p.locator('[data-testid=regular-series]', { hasText: /2:00 pm/ }).first()
-      await card.locator('[data-testid=regular-toggle]').click(); await card.getByText('Skip a week').click()
+      await card.getByText('Skip a week').click()
       const x = p.locator('[data-testid=skip-week]'); await x.locator('[data-testid=sheet-action]').evaluate(e => e.click()); await p.waitForTimeout(200); ok('Skip: nothing happens until a week is picked', await x.count() === 1)
       await x.locator('[data-testid=skip-week-row]').nth(1).click()
       await look(p, 'Skip a week', 'skip-week', [/Skip a week/, /Paid/, /Not paid yet/, /Skip \w{3},? \d+/])

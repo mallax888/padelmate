@@ -1,10 +1,13 @@
 'use client'
 // Gift padel: buy a gift card for one club. The club (it opens on your own), how much, who it's for and a message,
 // and when it's emailed. Paid on the blue PAY button, like everything else.
+import Link from 'next/link'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import ClubPicker from '@/components/ui/ClubPicker'
+import GiftCardFace from '@/components/gift/GiftCardFace'
 import PayButton from '@/components/ui/PayButton'
+import SidePanelLayout from '@/components/ui/SidePanelLayout'
 import { Choice, SheetLabel } from '@/components/ui/Sheet'
 import { GIFT_AMOUNTS, GIFT_MAX, GIFT_MIN, tidyEmail, validGiftAmount } from '@/lib/gift-cards'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
@@ -47,7 +50,23 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
     setBusy(false)
   }
 
+  // Beside the form on a computer: the card as it will arrive, filling in as they go.
+  const card = (
+    <>
+      <section className="hidden lg:block rounded-[20px] p-5" data-panel-free data-testid="gift-preview" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+        <div className="text-[14px] font-bold mb-3" style={{ color: 'var(--text-primary)' }}>What {toName.trim() || 'they'} {toName.trim() ? 'gets' : 'get'}</div>
+        <GiftCardFace amount={amount !== null ? formatPrice(amount, currency) : '–'} club={clubs.find(c => c.slug === club)?.name ?? 'the club'} />
+        {message.trim() && <p className="text-[14px] mt-3 leading-snug break-words" style={{ color: 'var(--text-primary)' }}>“{message.trim()}”</p>}
+      </section>
+      <Link href="/wallet" data-testid="gift-got-code" className="rounded-[20px] px-4 flex items-center justify-between gap-3 text-[14.5px] font-extrabold" style={{ minHeight: 52, background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+        <span>Got a code? <span style={{ color: 'var(--brand-primary-text)' }}>Add it in your wallet</span></span><span aria-hidden style={{ color: 'var(--brand-primary-text)' }}>›</span>
+      </Link>
+    </>
+  )
+
   return (
+    <SidePanelLayout anchor="[data-testid=gift-buy-card]" panel={card}>
+    <div className="rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="gift-buy-card">
     <div data-testid="gift-buy">
       <SheetLabel>For which club</SheetLabel>
       <ClubPicker choices={clubs} current={club} onPick={setClub} className="mb-0" testId="gift-club" />
@@ -86,5 +105,7 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
         <PayButton amount={amount !== null ? formatPrice(amount, currency) : null} onClick={pay} busy={busy} testId="gift-pay" />
       </div>
     </div>
+    </div>
+    </SidePanelLayout>
   )
 }
