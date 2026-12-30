@@ -38,7 +38,7 @@ import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, describeWeek, fromMinut
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const sectionLabel = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
+const sectionLabel = { color: 'var(--label-blue)' } as const
 
 export type SetupClub = { slug: string; name: string; region: string; status: 'new' | 'ready' | 'live' }
 type CourtRow = { id: string; name: string; type: string; pricePerHour: number; pricePerHourPeak: number | null }
@@ -225,7 +225,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     <div key={key} className="flex items-center gap-3.5 rounded-[20px] px-4 py-3.5" data-testid={`answered-${key}`} style={{ ...card }}>
       <span className="flex items-center justify-center rounded-full shrink-0 text-[13px] font-extrabold" style={{ width: 26, height: 26, background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }} aria-hidden>✓</span>
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>{label}</div>
+        <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-subtle)' }}>{label}</div>
         <div className="text-[15px] font-bold sm:truncate" style={{ color: 'var(--text-primary)' }}>{value}</div>
       </div>
       {onChange && <button type="button" onClick={onChange} className="text-[13px] font-bold shrink-0" style={{ color: 'var(--link-change)' }} aria-label={`Change ${label}`}>Change</button>}
@@ -233,7 +233,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   )
   const ask = (title: string, subtitle: string | undefined, children: React.ReactNode) => (
     <div className="rounded-[20px] p-5 sm:p-6" data-testid="open-question" style={{ ...card, border: '1.5px solid var(--brand-primary)', boxShadow: '0 0 0 4px var(--brand-primary-muted)' }}>
-      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--brand-primary-text)' }}>Question {order.indexOf(eff) + 1} of {order.length}</div>
+      <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>Question {order.indexOf(eff) + 1} of {order.length}</div>
       <h2 className="text-xl font-extrabold mt-0.5" style={{ color: 'var(--text-primary)' }}>{title}</h2>
       {subtitle && <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>}
       <div className="flex flex-col [&>*:first-child]:mt-4">{children}</div>
@@ -275,7 +275,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   const courtsBody = <>        <div className="flex gap-2.5 mt-4">
           {([['Price per hour', price, setPrice, '48'], ['Peak price', peak, setPeak, 'same']] as const).map(([label, val, set, ph]) => (
             <label key={label} className="flex-1 block">
-              <span className="block text-[11px] font-extrabold uppercase mb-1.5" style={sectionLabel}>{label}</span>
+              <span className="block text-[12.5px] font-extrabold mb-1.5" style={sectionLabel}>{label}</span>
               <span className="flex items-center gap-1.5 rounded-xl px-3.5" style={inputStyle}>
                 <span style={{ color: 'var(--text-subtle)' }}>{symbol}</span>
                 <input inputMode="decimal" value={val} onChange={e => set(e.target.value.replace(/[^0-9.]/g, ''))} placeholder={ph}
@@ -292,7 +292,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         )}
         {courts.length > 0 && (
           <>
-            <div className="text-[11px] font-extrabold uppercase mt-5 mb-2 px-0.5" style={sectionLabel}>Courts added</div>
+            <div className="text-[12.5px] font-extrabold mt-5 mb-2 px-0.5" style={sectionLabel}>Courts added</div>
             <div className="rounded-[20px] overflow-hidden" style={card}>
               {courts.map(c => (
                 <Link key={c.id} href={`/admin/courts?venue=${encodeURIComponent(venue.slug)}`} className="flex items-center gap-3 px-3.5 py-3" style={{ minHeight: 64, borderBottom: '1px solid var(--border)' }}>

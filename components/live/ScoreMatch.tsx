@@ -158,14 +158,14 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
     <div className="max-w-[480px] mx-auto flex flex-col gap-3" data-testid="score-match">
       <div className="flex items-center justify-between gap-3">
         <div className="text-[17px] font-black" style={{ color: 'var(--text-primary)' }} data-testid="score-title">{title}</div>
-        <span className="text-[10.5px] font-extrabold rounded-full px-2.5 py-1 shrink-0" style={{ background: pill === 'DONE' ? 'var(--bg-raised)' : '#e5484d', color: pill === 'DONE' ? 'var(--text-muted)' : '#fff', letterSpacing: '0.08em' }}>{pill === 'DONE' ? pill : `● ${pill}`}</span>
+        <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1 shrink-0" style={{ background: pill === 'Done' ? 'var(--bg-raised)' : '#e5484d', color: pill === 'Done' ? 'var(--text-muted)' : '#fff' }}>{pill === 'Done' ? pill : `● ${pill}`}</span>
       </div>
       {body}
       <Link href={`/tournaments/${tournamentId}/live`} className="text-center text-[13px] font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="score-follow">Leaderboard and courts ›</Link>
     </div>
   )
 
-  if (!court && !state.rounds.some(r => r.matches.some(m => m.matchId === matchId))) return shell('Court', 'DONE', (
+  if (!court && !state.rounds.some(r => r.matches.some(m => m.matchId === matchId))) return shell('Court', 'Done', (
     <div className="rounded-[20px] p-4 text-[14px]" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="score-gone">This match isn&apos;t in the tournament any more. The round may have been drawn again.</div>
   ))
 
@@ -174,11 +174,11 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
     const left = state.courts.filter(c => !c.done).length
     const mineNext = state.courts.find(c => !c.done && c.ids.some(i => state.mine.includes(i))) ?? null
     const others = !mineNext && state.manage ? state.courts.filter(c => !c.done) : []
-    return shell(court ? `${court.court} · Round ${court.round} done` : `Round ${state.round}`, 'DONE', (
+    return shell(court ? `${court.court} · Round ${court.round} done` : `Round ${state.round}`, 'Done', (
       <>
         {court && (
           <div className="text-center rounded-[20px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="score-final">
-            <div className="text-[12px] font-extrabold" style={{ color: 'var(--text-muted)', letterSpacing: '0.1em' }}>FINAL</div>
+            <div className="text-[13px] font-extrabold" style={{ color: 'var(--text-muted)',  }}>Final</div>
             <div className="text-[52px] font-black leading-none mt-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.03em' }}>{court.score.a} – {court.score.b}</div>
             <div className="text-[13.5px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{court.score.a === court.score.b ? 'A draw' : `${and(court.score.a > court.score.b ? court.t1 : court.t2)} win`}</div>
             {court.done && state.manage && !fixing && (
@@ -208,7 +208,7 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
           </div>
         ) : (
           <div className="rounded-[20px] p-4" style={{ background: 'var(--bg-surface)', border: '1.5px solid var(--lime)' }} data-testid="score-next">
-            <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>ROUND {state.round} IS READY</div>
+            <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-muted)' }}>Round {state.round} is ready</div>
             {mineNext ? (
               <>
                 <div className="text-[16px] font-extrabold mt-1" style={{ color: 'var(--text-primary)' }}>{mineNext.court} · {and(mineNext.t1)} vs {and(mineNext.t2)}</div>
@@ -233,7 +233,7 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
   const done = isComplete(s, target)
   if (done && keepOn.current) keepOn.current = false
   const played = s.a + s.b
-  return shell(`${court.court} · Round ${court.round} of ${state.totalRounds}`, mode === 'voice' && listening ? 'LISTENING' : 'LIVE', (
+  return shell(`${court.court} · Round ${court.round} of ${state.totalRounds}`, mode === 'voice' && listening ? 'Listening' : 'Live', (
     <>
       {may && (state.scoring === 'both' || state.scoring === 'voice' || mode === 'voice') && (
         <div className="flex gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="group" aria-label="How to score">
@@ -264,9 +264,9 @@ export default function ScoreMatch({ tournamentId, matchId }: { tournamentId: st
       ) : (
         <>
           <div className="flex justify-around text-center">
-            <div><div className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>{and(court.t1).toUpperCase()}</div><div className="text-[58px] font-black leading-none" style={{ color: 'var(--text-primary)' }} data-testid="score-1">{s.a}</div></div>
+            <div><div className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>{and(court.t1)}</div><div className="text-[58px] font-black leading-none" style={{ color: 'var(--text-primary)' }} data-testid="score-1">{s.a}</div></div>
             <div className="self-center text-2xl" style={{ color: 'var(--text-muted)' }}>–</div>
-            <div><div className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>{and(court.t2).toUpperCase()}</div><div className="text-[58px] font-black leading-none" style={{ color: 'var(--text-primary)' }} data-testid="score-2">{s.b}</div></div>
+            <div><div className="text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>{and(court.t2)}</div><div className="text-[58px] font-black leading-none" style={{ color: 'var(--text-primary)' }} data-testid="score-2">{s.b}</div></div>
           </div>
           {heard && (
             <div className="rounded-2xl px-3 py-2.5 text-[14px]" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="voice-heard">

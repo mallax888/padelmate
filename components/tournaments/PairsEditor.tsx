@@ -43,7 +43,7 @@ export default function PairsEditor({
   return (
     <section className="rounded-2xl p-4 space-y-3" style={card} data-testid="pairs-editor">
       <div>
-        <h2 className="text-sm font-extrabold uppercase tracking-wide" style={{ color: 'var(--text-primary)' }}>Pairs ({draft.length})</h2>
+        <h2 className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>Pairs ({draft.length})</h2>
         <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
           {odd ? 'You have an odd number of players, so one has no partner. Add or remove one.' : usesSeeds ? 'The first pair is seed 1 and gets the easiest draw. Move pairs up or down to change the seeding.' : 'Everyone plays every other pair once.'}
         </p>

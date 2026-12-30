@@ -258,7 +258,7 @@ export default function MembershipPanel({
                 boxShadow: isSelected ? 'inset 0 0 0 999px rgba(212,245,60,.12), var(--shadow-float)' : 'var(--shadow-float)',
               }}
             >
-              <NumTile top="PACK" big={pack.sessions} size={44} />
+              <NumTile top="Pack" big={pack.sessions} size={44} />
               <div className="font-black text-[15px] mt-2" style={{ color: 'var(--text-primary)' }}>
                 {formatPrice(localPriceFromNzd(pack.priceNzd, memberCurrency), memberCurrency)}
               </div>

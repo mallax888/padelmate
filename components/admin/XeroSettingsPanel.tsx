@@ -96,7 +96,7 @@ export default function XeroSettingsPanel() {
   }
 
   const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
-  const LABEL = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
+  const LABEL = { color: 'var(--label-blue)' } as const
   const XeroTile = () => (
     <span aria-hidden className="inline-flex items-center justify-center rounded-[14px] text-white text-[19px] font-black" style={{ width: 46, height: 46, background: '#13b5ea' }}>X</span>
   )
@@ -147,7 +147,7 @@ export default function XeroSettingsPanel() {
     <div className="space-y-5" data-testid="xero-connected">
       <div className="rounded-[20px] p-5 md:p-6 text-white" style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)', boxShadow: '0 14px 30px rgba(29,63,141,.28)' }}>
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }}>Xero</span>
+          <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-black" style={{ background: '#fff', color: '#0f151c',  }}>Xero</span>
           <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-extrabold" style={{ background: 'rgba(34,176,108,.28)', color: '#c4f7dc' }}>● Connected</span>
         </div>
         <div className="text-[24px] md:text-[26px] font-black mt-3">{status.tenantName}</div>
@@ -157,7 +157,7 @@ export default function XeroSettingsPanel() {
       </div>
 
       <div>
-        <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={LABEL}>Bank account for each currency</div>
+        <div className="text-[13px] font-extrabold mb-2.5 ml-0.5" style={LABEL}>Bank account for each currency</div>
         <div className="rounded-[20px] overflow-hidden" style={card}>
           {accountRow('NZD', 'New Zealand', bankAccountId, setBankAccountId, 'Choose an account')}
           {accountRow('AUD', 'Australia', bankAccountIdAud, setBankAccountIdAud, "None: Australian payments aren't sent")}
@@ -169,7 +169,7 @@ export default function XeroSettingsPanel() {
       </div>
 
       <div>
-        <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={LABEL}>Income is coded to</div>
+        <div className="text-[13px] font-extrabold mb-2.5 ml-0.5" style={LABEL}>Income is coded to</div>
         <div className="rounded-[20px] p-5" style={card}>
           <select className="input text-sm" value={revenueCode} onChange={e => setRevenueCode(e.target.value)} data-testid="xero-revenue">
             <option value="">Choose an income account</option>

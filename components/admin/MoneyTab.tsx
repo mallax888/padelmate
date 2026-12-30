@@ -50,7 +50,7 @@ export default function MoneyTab({ clubs, venueSlug, clubName, currency, tab: t,
 
       {/* The money for the period, in the same blue card as a player's game ticket; the period switch sits on it. */}
       <section className="rounded-[24px] p-5 lg:p-6 mb-4 text-white" data-testid="money-hero" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', boxShadow: 'var(--shadow-float)' }}>
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>{t.period === 'today' ? 'Today so far' : t.period === 'week' ? 'This week so far' : 'This month so far'}</div>
+        <div className="text-[12.5px] font-extrabold" style={{ color: '#cfe0ff' }}>{t.period === 'today' ? 'Today so far' : t.period === 'week' ? 'This week so far' : 'This month so far'}</div>
         <div className="font-black leading-none mt-1.5 price-figure" style={{ fontSize: 44, letterSpacing: '-0.03em', color: '#ffffff' }} data-testid="money-hero-amount">{money(t.money)}</div>
         <div className="text-[14px] font-bold mt-2" style={{ color: '#dbe6ff' }}>taken · {money(t.prevMoney)} {t.prevLabel}</div>
         <div role="group" aria-label="Period" className="grid gap-2 mt-4 lg:max-w-[420px]" style={{ gridTemplateColumns: `repeat(${PERIODS.length}, minmax(0, 1fr))` }} data-testid="money-periods">

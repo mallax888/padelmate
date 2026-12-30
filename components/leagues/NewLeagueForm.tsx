@@ -8,7 +8,7 @@ import { slotsOf, DAYS } from '@/lib/leagues'
 
 type Court = { id: string; name: string; venue_slug: string }
 const CARD: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 18 }
-const LABEL = 'text-[11px] font-black uppercase mb-2 block'
+const LABEL = 'text-[12.5px] font-black mb-2 block'
 const TIMES = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`) // 06:00 - 22:00
 const pretty = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}` }
 
@@ -19,7 +19,7 @@ function Chip({ on, onClick, children, testId }: { on: boolean; onClick: () => v
   )
 }
 
-const KEY: React.CSSProperties = { letterSpacing: '0.12em', color: 'var(--text-muted)' }
+const KEY: React.CSSProperties = { color: 'var(--text-muted)' }
 const WINDOWS = [['18:00', '21:00'], ['19:00', '22:00'], ['17:00', '20:00']] as const
 const initials = (n: string) => n.replace(/^Pacific Padel\s+/i, 'P ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 

@@ -231,7 +231,7 @@ export default function JoinInvite({ token, state, preview, signedIn, isOwnBooki
             </div>
           ) : preview && (
             <>
-              <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--brand-primary-text)' }}>You&apos;re invited</div>
+              <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>You&apos;re invited</div>
               <div className="text-[26px] leading-tight font-extrabold mt-1.5" style={{ ...display, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
                 {organiser} saved you a spot
               </div>
@@ -297,7 +297,7 @@ function SpotTicket({ preview, spots, organiser }: { preview: InvitePreview; spo
   const empty = Math.max(0, spots.total + 1 - spots.names.length)
   return (
     <div className="rounded-[18px] p-4" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }} data-testid="fc-ticket">
-      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>{preview.dateLabel} · {organiser}&apos;s game</div>
+      <div className="text-[12.5px] font-extrabold" style={{ color: '#cfe0ff' }}>{preview.dateLabel} · {organiser}&apos;s game</div>
       <div className="font-black leading-none mt-1" style={{ fontSize: 34, letterSpacing: '-0.03em' }}>{preview.startLabel}</div>
       <div className="text-[12.5px] font-bold mt-1" style={{ color: '#cfe0ff' }}>{preview.timeLabel} · {preview.courtName} · {preview.venueName}</div>
       <div className="grid grid-cols-4 gap-1.5 mt-3">

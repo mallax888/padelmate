@@ -136,7 +136,7 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
         {myEntry ? (
           <div className="flex items-end gap-4 mt-3" data-testid="my-rank">
             <div>
-              <div className="text-[12px] font-extrabold uppercase" style={{ color: '#dbe7ff', letterSpacing: '0.06em' }}>Your rank</div>
+              <div className="text-[13px] font-extrabold" style={{ color: '#dbe7ff',  }}>Your rank</div>
               <div className="text-[52px] font-black leading-none">{myEntry.position}<span className="text-[18px] font-extrabold" style={{ color: '#dbe7ff' }}> of {total}</span></div>
             </div>
             <div className="text-[13px] pb-1.5" style={{ color: '#dbe7ff' }}>

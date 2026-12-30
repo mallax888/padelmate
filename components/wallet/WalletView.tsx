@@ -22,7 +22,7 @@ const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)
 const nice = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-NZ', { timeZone: iso.length === 10 ? 'UTC' : 'Pacific/Auckland', ...o }).format(new Date(iso.length === 10 ? iso + 'T00:00:00Z' : iso))
 // "Dec 2029", or the day itself once it is close.
 const until = (iso: string) => nice(iso, Date.parse(iso) - Date.now() < 60 * 86400000 ? { day: 'numeric', month: 'short' } : { month: 'short', year: 'numeric' })
-const head = 'text-[11.5px] font-extrabold uppercase'
+const head = 'text-[13px] font-extrabold'
 
 export default function WalletView({ clubs, history, mates }: { clubs: Club[]; history: WalletEntry[]; mates: Mate[] }) {
   const router = useRouter(), params = useSearchParams()
@@ -48,7 +48,7 @@ export default function WalletView({ clubs, history, mates }: { clubs: Club[]; h
     <div className="lg:grid lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
       <div>
         <section className="rounded-[24px] p-5 text-white" style={{ background: HERO_BG, boxShadow: 'var(--shadow-float)' }} data-testid="wallet-hero">
-          <h1 className={head} style={{ letterSpacing: '0.14em', color: '#cfe0ff', border: 'none', padding: 0, fontFamily: 'inherit' }}>Padel Wallet</h1>
+          <h1 className={head} style={{ color: '#cfe0ff', border: 'none', padding: 0, fontFamily: 'inherit' }}>Padel Wallet</h1>
           <div className="text-[56px] font-black leading-none mt-2" style={{ letterSpacing: '-0.03em' }} data-testid="wallet-balance">{money(club.cents, club.currency)}<span style={{ color: LIME }}>.</span></div>
           <div className="text-[14px] mt-1.5" style={{ color: '#dbe7ff' }}>{club.name}{club.cents > 0 && club.expiresOn ? ` · good until ${until(club.expiresOn)}` : ''}</div>
           <div className={`grid gap-2.5 mt-4 ${club.cents >= 100 ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -65,7 +65,7 @@ export default function WalletView({ clubs, history, mates }: { clubs: Club[]; h
         )}
         {others.length > 0 && (
           <div className="mt-5" data-testid="wallet-others">
-            <div className={head} style={{ letterSpacing: '0.12em', ...MUTED }}>Other clubs</div>
+            <div className={head} style={{ ...MUTED }}>Other clubs</div>
             {others.map(c => (
               <button key={c.slug} type="button" onClick={() => { setSlug(c.slug); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="w-full flex items-center justify-between gap-3 rounded-[16px] px-4 py-3 mt-2 text-left" style={CARD}>
                 <span className="min-w-0"><span className="block text-[15px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</span>{c.cents > 0 && c.expiresOn && <span className="block text-[12.5px]" style={MUTED}>Good until {until(c.expiresOn)}</span>}</span>
@@ -76,7 +76,7 @@ export default function WalletView({ clubs, history, mates }: { clubs: Club[]; h
         )}
       </div>
       <div>
-        <div className={`${head} mt-6 lg:mt-1 mb-1`} style={{ letterSpacing: '0.12em', ...MUTED }}>What happened</div>
+        <div className={`${head} mt-6 lg:mt-1 mb-1`} style={{ ...MUTED }}>What happened</div>
         {history.length === 0
           ? <p className="text-[13.5px] leading-relaxed" style={MUTED}>Nothing yet. Gift cards, packs and money back from bookings show here, and so does every game you spend them on.</p>
           : <div data-testid="wallet-history">{history.map((h, k) => {

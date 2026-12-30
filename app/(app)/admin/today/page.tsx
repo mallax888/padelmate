@@ -81,7 +81,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { ven
         <h1 className="page-title">Today</h1>
         {owner ? (
           <div className="rounded-[20px] p-6 mt-4 text-white" data-testid="welcome-setup" style={{ background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}>
-            <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>Welcome{firstName ? `, ${firstName}` : ''}</div>
+            <div className="text-[12.5px] font-extrabold" style={{ color: '#cfe0ff' }}>Welcome{firstName ? `, ${firstName}` : ''}</div>
             <h2 className="text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em' }}>{clubName ? `Let's get ${clubName} ready for bookings` : "Let's get your club ready for bookings"}</h2>
             <p className="text-sm mt-2" style={{ color: '#dbe7ff' }}>None of your clubs have courts set up yet. It takes about five minutes, and today&apos;s bookings will show here as soon as you are done.</p>
             <ol className="mt-4 flex flex-col gap-2 text-[14px] font-bold">

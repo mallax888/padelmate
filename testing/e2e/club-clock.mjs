@@ -32,6 +32,16 @@ try {
   const nzLong = new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', day: 'numeric', month: 'long' }).format(new Date())
   ok("Takings: the period runs to the club's today", range.replace(/\s+/g, ' ') === nzLong.replace(/\s+/g, ' '), `${range} vs ${nzLong}`)
 
+  // A phone a whole day behind the club, whatever the hour: Close a court and Play still go by the club's day.
+  const samoa = { viewport: { width: 1280, height: 900 }, timezoneId: 'Pacific/Pago_Pago' }, d = await open(b, 'desk', samoa), Q = t => `[data-testid=${t}]`
+  await visit(d.page, `/admin?tab=board&venue=${CLUB}`); await d.page.locator(Q('block-a-court')).first().click(); await d.page.locator(Q('block-sheet')).waitFor()
+  const day = d.page.locator(`${Q('block-sheet')} input[type=date]`), picked = async t => (await d.page.locator(Q(t)).getAttribute('aria-pressed')) === 'true', next = new Date(Date.parse(`${nz}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)
+  ok("Close a court: Today is the club's today, on a phone a day behind", await day.inputValue() === nz && await picked('block-today'), `${await day.inputValue()} vs ${nz}`)
+  await d.page.click(Q('block-tomorrow')); ok('…and Tomorrow the day after', await day.inputValue() === next && await picked('block-tomorrow'), await day.inputValue())
+  sql(`set session_replication_role = replica; insert into open_matches (booking_id, organizer_id, venue_slug, court_id, date, start_time, end_time, skill_min, skill_max, notes) select id, user_id, '${CLUB}', court_id, date, start_time, end_time, 0, 7, 'club-clock' from bookings where notes = 'club-clock'`)
+  const g = await open(b, 'alice', samoa); await visit(g.page, '/find-a-game?tab=open'); const said = await g.page.getByText(/Today at Pacific Padel Takapuna/).first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false)
+  ok("Play: tonight's game at the club says Today", said, (await g.page.locator('main').innerText()).replace(/\n/g, ' ').slice(0, 300))
+
   // One club taking bookings, no home club: straight to "When?".
   // Only Takapuna taking bookings for this check (other tests switch more clubs on); put them back after.
   liveBefore = sql(`select string_agg(venue_slug, ',') from venue_settings where is_live and venue_slug <> '${CLUB}'`)
@@ -42,9 +52,9 @@ try {
   ok('One club taking bookings: a player with no home club starts at "When?"', await n.page.locator('[data-testid=date-tile]').count() > 0 && !/Choose a city/.test(await n.page.locator('main').innerText()))
   await visit(n.page, '/players')
   ok('Players list: each row says games or New player, and points are labelled', /(\d+ games?|New player)/.test(await n.page.locator('[data-testid=players-list]').innerText()) && /pts/.test(await n.page.locator('[data-testid=players-list]').innerText()))
-  ok('No page errors', [p, o, n].every(x => x.errors.length === 0), [...p.errors, ...o.errors, ...n.errors].join(' | '))
+  ok('No page errors', [p, o, n, d, g].every(x => x.errors.length === 0), [...p.errors, ...o.errors, ...n.errors, ...d.errors, ...g.errors].join(' | '))
 } finally {
-  sql(`update profiles set home_venue_slug = '${CLUB}' where id = '${PEOPLE.ben.id}'; delete from bookings where notes = 'club-clock'`)
+  sql(`update profiles set home_venue_slug = '${CLUB}' where id = '${PEOPLE.ben.id}'; delete from open_matches where notes = 'club-clock'; delete from bookings where notes = 'club-clock'`)
   if (liveBefore) sql(`update venue_settings set is_live = true where venue_slug in (${liveBefore.split(',').map(x => `'${x}'`).join(',')})`)
 }
 await done(b)

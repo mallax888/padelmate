@@ -115,7 +115,7 @@ export default function LessonsFlow({ clubs, club, clubName, coaches, today, cur
     <div data-testid="lessons-pay">
       <div className="rounded-[22px] p-4 flex items-center gap-3.5 text-white" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
         <span className="shrink-0 w-14 h-14 rounded-full grid place-items-center text-[17px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>{initials(coach.name)}</span>
-        <span className="min-w-0"><span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfdcff' }}>Private lesson · {dayLabel(date).long}</span>
+        <span className="min-w-0"><span className="block text-[12.5px] font-extrabold" style={{ color: '#cfdcff' }}>Private lesson · {dayLabel(date).long}</span>
           <span className="block leading-none mt-1" style={{ fontFamily: 'var(--font-display), Manrope, sans-serif', fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em' }}>{time ? fmtClock(time) : ''}</span>
           <span className="block text-[13px] font-bold mt-1" style={{ color: '#cfdcff' }}>with {coach.name} · {mins} min</span></span>
       </div>

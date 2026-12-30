@@ -50,7 +50,7 @@ export default function AuthShell({ title, subtitle, centered = false, back, clu
         style={{ background: 'radial-gradient(120% 90% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)' }}>
         <Link href="/" aria-label="PadelTech home"><BrandMark size={18} onBlue /></Link>
         <div className="mt-auto">
-          {club && <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }} data-testid="auth-club-pill">{club}</span>}
+          {club && <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-black" style={{ background: '#fff', color: '#0f151c',  }} data-testid="auth-club-pill">{club}</span>}
           <div className="text-[40px] lg:text-[46px] font-black leading-[1.05] mt-4" style={{ letterSpacing: '-0.02em' }}>{forClubs ? <>Your club,<br /><span style={{ color: 'var(--lime)' }}>full.</span></> : <>Your next game<br />is 30 seconds away.</>}</div>
           <div className="flex flex-col gap-3 mt-7">
             {(forClubs ? CLUB_REASONS : REASONS).map(([i, t]) => (
@@ -100,9 +100,9 @@ export function JoiningTicket({ club }: { club: string }) {
     <div className="flex items-center gap-3 rounded-[18px] px-3.5 py-3 mb-3.5" data-testid="joining-ticket"
       style={{ background: 'linear-gradient(160deg, rgba(47,111,214,.30), rgba(29,63,141,.18))', border: '1px solid var(--border)' }}>
       <span className="shrink-0 flex flex-col items-center justify-center text-white font-black" style={{ width: 40, height: 40, borderRadius: 12, background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
-        <span style={{ fontSize: 7, letterSpacing: '0.1em', color: '#cfe0ff' }}>CLUB</span><span className="leading-none text-[15px]">{initials}</span>
+        <span style={{ fontSize: 7, color: '#cfe0ff' }}>Club</span><span className="leading-none text-[15px]">{initials}</span>
       </span>
-      <span><span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--label-blue)' }}>You&apos;re joining</span><b className="text-[15px]">{club}</b></span>
+      <span><span className="block text-[12.5px] font-extrabold" style={{ color: 'var(--label-blue)' }}>You&apos;re joining</span><b className="text-[15px]">{club}</b></span>
     </div>
   )
 }

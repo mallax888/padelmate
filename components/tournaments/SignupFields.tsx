@@ -23,7 +23,7 @@ export default function SignupFields({ value: f, onChange, perCourt }: { value: 
   const set = (p: Partial<SignupForm>) => onChange({ ...f, ...p })
   return (
     <div className="rounded-[18px] px-4 py-2" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="signup-fields">
-      <div className="text-[11px] font-extrabold uppercase pt-2" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>Sign-ups</div>
+      <div className="text-[12.5px] font-extrabold pt-2" style={{ color: 'var(--text-muted)' }}>Sign-ups</div>
       <div className={row} style={line}><span className="text-[14px] font-semibold" style={{ color: 'var(--text-primary)' }}>Players can join themselves</span><Toggle on={f.signupOpen} onChange={v => set({ signupOpen: v })} label="Players can join themselves" testId="signup-open" /></div>
       {f.signupOpen && (
         <>

@@ -233,7 +233,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
         <div style={{ maxHeight: 420, overflowY: 'auto' }}>
           {groups.map(([label, rows]) => rows.length > 0 && (
             <div key={label}>
-              <div className="px-4 pt-2.5 pb-1.5 text-[11.5px] font-black uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>{label}</div>
+              <div className="px-4 pt-2.5 pb-1.5 text-[13px] font-black" style={{ color: 'var(--label-blue)' }}>{label}</div>
               {rows.map(n => {
                 const k = kindOf(n.type), isNew = freshIds.has(n.id)
                 return (

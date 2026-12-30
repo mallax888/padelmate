@@ -75,7 +75,7 @@ function FormatCard({ id, name, blurb, note, tag, on, disabled, badge, onClick, 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[15.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>{name}</span>
         <span className="flex flex-wrap gap-1.5">
-          {badge && <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--text-primary)' }}>{badge}</span>}
+          {badge && <span className="text-[11.5px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--text-primary)' }}>{badge}</span>}
           {tag && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: tag.ok ? 'var(--brand-green-muted)' : 'var(--brand-crimson-muted)', color: tag.ok ? 'var(--brand-green)' : 'var(--brand-crimson)' }}>{tag.text}</span>}
         </span>
       </div>
@@ -227,7 +227,7 @@ export default function NewTournamentForm({
                   onPick={slug => { if (slug !== venueSlug) { setVenueSlug(slug); setCourts([]) } }} />
               </div>
               <div className="sm:col-span-2">
-                <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Day</div>
+                <div className="text-[12.5px] font-extrabold mb-2" style={{ color: 'var(--text-muted)' }}>Day</div>
                 <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" data-testid="day-pills" style={{ scrollbarWidth: 'none' }}>
                   {nextDays.map(d => {
                     const on = d.iso === date
@@ -247,14 +247,14 @@ export default function NewTournamentForm({
               </>)}
             </div>
             <div>
-              <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Start time</div>
+              <div className="text-[12.5px] font-extrabold mb-2" style={{ color: 'var(--text-muted)' }}>Start time</div>
               <div className="flex flex-wrap gap-1.5" data-testid="start-pills">
                 {START_TIMES.map(t => <Chip key={t} on={signup.startTime === t} onClick={() => setSignup(s => ({ ...s, startTime: t }))} data-testid={`start-${t}`}>{clock(t)}</Chip>)}
               </div>
             </div>
             {venue && (
               <div>
-                <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Courts</div>
+                <div className="text-[12.5px] font-extrabold mb-2" style={{ color: 'var(--text-muted)' }}>Courts</div>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {theirCourts.length === 0 && <Link href="/admin/setup" className="col-span-full text-[13.5px] font-bold" style={{ color: 'var(--label-blue)' }}>Add this club’s courts first ›</Link>}
                   {theirCourts.map((c, i) => {
@@ -330,7 +330,7 @@ export default function NewTournamentForm({
               <div className="flex flex-col gap-4">
                 {(['social', 'comp'] as const).map(g => (
                   <div key={g}>
-                    <h3 className="text-xs font-bold uppercase tracking-wide mb-2" style={{ color: 'var(--text-muted)' }}>{GROUP_LABEL[g]}</h3>
+                    <h3 className="text-xs font-bold mb-2" style={{ color: 'var(--text-muted)' }}>{GROUP_LABEL[g]}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {FORMATS.filter(f => f.group === g).map(f => {
                         const can = usable(f.id)
@@ -432,7 +432,7 @@ export default function NewTournamentForm({
         {step === 'players' && (
           <AskCard {...open('players')} subtitle="Add club members and guests. You can add more once it is created.">
             <div className="flex items-baseline justify-between">
-              <h3 className="text-sm font-extrabold uppercase tracking-wide" style={{ color: 'var(--text-primary)' }}>Players ({rosterCount})</h3>
+              <h3 className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>Players ({rosterCount})</h3>
               {isPairFormat(format) && <span className="text-xs" style={{ color: odd ? 'var(--brand-crimson)' : 'var(--text-muted)' }}>{odd ? 'Odd number: one has no partner' : `${Math.floor(rosterCount / 2)} pairs`}</span>}
             </div>
             <div>

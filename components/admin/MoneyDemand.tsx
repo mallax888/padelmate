@@ -17,17 +17,17 @@ import type { WaitDemand } from '@/lib/waitlist-rules'
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const MAX_ROWS = 12
 const LIME = { background: '#d4f53c', color: '#17240a' } as const
-const WK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+const WK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 // A small blue tile for a date, like the court tile on a booking: SAT / 24 / OCT.
 function DateTile({ date, month = false }: { date: string; month?: boolean }) {
   const d = new Date(`${date}T12:00:00Z`)
   return (
     <span aria-hidden className="shrink-0 inline-flex flex-col items-center justify-center text-white text-center" style={{ width: 52, height: 52, borderRadius: 15, background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}>
-      <span style={{ fontSize: 9, letterSpacing: '0.1em', fontWeight: 700, lineHeight: 1.1 }}>{WK[d.getUTCDay()]}</span>
+      <span style={{ fontSize: 10.5, fontWeight: 700, lineHeight: 1.1 }}>{WK[d.getUTCDay()]}</span>
       <span style={{ fontSize: 20, fontWeight: 800, lineHeight: 1 }}>{d.getUTCDate()}</span>
-      {month && <span style={{ fontSize: 9, letterSpacing: '0.1em', fontWeight: 700, lineHeight: 1.1 }}>{MON[d.getUTCMonth()]}</span>}
+      {month && <span style={{ fontSize: 10.5, fontWeight: 700, lineHeight: 1.1 }}>{MON[d.getUTCMonth()]}</span>}
     </span>
   )
 }

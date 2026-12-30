@@ -24,7 +24,7 @@ const wi = (k: 'temp' | 'rain' | 'wind') => ({ width: 12, height: 12, viewBox: '
 const Thermo = () => <svg {...wi('temp')}><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" /></svg>
 const Drop = () => <svg {...wi('rain')}><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z" /></svg>
 const Wind = () => <svg {...wi('wind')}><path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2" /></svg>
-const label = 'flex items-center gap-1 text-[10.5px] font-extrabold uppercase'
+const label = 'flex items-center gap-1 text-[12px] font-extrabold'
 
 function FullForecast({ link }: { link: Link }) {
   return (
@@ -84,17 +84,17 @@ export default function GameWeather({ club, date, time, indoor, bookingId, kept 
       </div>
       <div className="grid grid-cols-3 gap-2 p-3">
         <div style={tile} data-testid="weather-temp">
-          <div className={label} style={{ letterSpacing: '0.08em' }}><Thermo />Temp</div>
+          <div className={label}><Thermo />Temp</div>
           <div className="flex items-center gap-1.5 mt-1 text-[22px] font-black leading-none"><span aria-hidden className="text-[18px]">{look.icon}</span>{h.temp}°</div>
           <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{look.word}</div>
         </div>
         <div style={tile} data-testid="weather-rain">
-          <div className={label} style={{ letterSpacing: '0.08em' }}><Drop />Rain</div>
+          <div className={label}><Drop />Rain</div>
           <div className="mt-1 text-[22px] font-black leading-none">{rain}%</div>
           <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{rainWord(rain, h.code)}</div>
         </div>
         <div style={tile} data-testid="weather-wind">
-          <div className={label} style={{ letterSpacing: '0.08em' }}><Wind />Wind</div>
+          <div className={label}><Wind />Wind</div>
           <div className="mt-1 text-[22px] font-black leading-none">{h.wind}</div>
           <div className="text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>km/h · {windWord(h.wind).replace(' wind', '')}</div>
         </div>

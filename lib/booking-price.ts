@@ -99,6 +99,10 @@ export async function verifyAndCorrectBookingPrice(
   // friends on it still owe.
   const paid = !!booking.stripe_payment_id || (!!booking.payment_method && booking.payment_method !== 'card')
   if (paid) return { verifiedPrice: Number(booking.price_nzd), userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id, paid }
+  // A held game (a week of a weekly run, or a spot found by Find me a game) was made and priced by our own server, never
+  // the browser, and can wait weeks to be paid: it keeps the price it was booked at, whatever the club changes since.
+  const { data: held } = await (admin as any).from('bookings').select('pay_by').eq('id', bookingId).maybeSingle()
+  if (held?.pay_by) return { verifiedPrice: Number(booking.price_nzd), userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id, paid }
   const { price: verifiedPrice, offerKept } = pricer.priceAt(pricer.court, booking.date, booking.start_time)
   if (verifiedPrice !== Number(booking.price_nzd)) await admin.from('bookings').update({ price_nzd: verifiedPrice }).eq('id', bookingId)
   // An offer that did not end up applying is dropped, so results never count it.

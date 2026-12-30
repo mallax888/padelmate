@@ -35,7 +35,7 @@ export default function ClubCalculator() {
   return (
     <ClubShell wide="xl" back={{ href: '/', label: 'Back' }}>
       <div className="rounded-[22px] p-4 sm:p-6" style={clubCard} data-testid="club-calculator">
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>For club owners</div>
+        <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-subtle)' }}>For club owners</div>
         <h1 className="text-[22px] sm:text-[26px] font-black mt-1 leading-tight" style={{ color: 'var(--text-primary)' }}>What could PadelTech earn your club?</h1>
         <p className="text-[13.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Move the sliders. Nothing is saved or sent.</p>
 
@@ -51,7 +51,7 @@ export default function ClubCalculator() {
 
           <div>
             <div className="rounded-[20px] p-5" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff' }} data-testid="calc-answer">
-              <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: '#d6e4ff' }}>{ahead ? "Extra for your club, after PadelTech's fee" : "With no extra bookings, PadelTech's fee costs"}</div>
+              <div className="text-[12.5px] font-extrabold" style={{ color: '#d6e4ff' }}>{ahead ? "Extra for your club, after PadelTech's fee" : "With no extra bookings, PadelTech's fee costs"}</div>
               <div className="text-[38px] sm:text-[44px] font-black leading-none mt-2" style={{ letterSpacing: '-0.03em' }} data-testid="calc-extra-month">{ahead ? '+' : ''}{nzd(r.extraAfterFee)} <span className="text-[15px] font-bold" style={{ color: '#d6e4ff' }}>a month</span></div>
               <div className="text-[14px] font-bold mt-2" style={{ color: '#d6e4ff' }} data-testid="calc-extra-year">{ahead ? `About ${nzd(r.extraYear)} more a year` : `${nzd(-r.extraYear)} a year. Move "How much fuller" to see where it pays off.`}</div>
             </div>

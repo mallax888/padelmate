@@ -68,16 +68,6 @@ export function localDateStr(d: Date = new Date()): string {
   return `${y}-${m}-${day}`
 }
 
-export function getNextNDates(n: number): string[] {
-  const dates: string[] = []
-  const now = new Date()
-  for (let i = 0; i < n; i++) {
-    const d = new Date(now)
-    d.setDate(now.getDate() + i)
-    dates.push(localDateStr(d))
-  }
-  return dates
-}
 export function generateTimeSlots(
   openHour = 7,
   closeHour = 22,

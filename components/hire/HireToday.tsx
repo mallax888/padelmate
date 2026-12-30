@@ -32,7 +32,7 @@ export default function HireToday({ venueSlug, rows }: { venueSlug: string; rows
   return (
     <section className="rounded-[20px] overflow-hidden mb-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="hire-today">
       <div className="flex items-center gap-2 px-3.5 pt-3.5 pb-2">
-        <span className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Hire today</span>
+        <span className="text-[13px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Hire today</span>
         <span className="ml-auto text-[12px] font-bold" style={{ color: 'var(--text-muted)' }}>{left === 0 ? 'All handed out' : `${left} to hand out`}</span>
       </div>
       {rows.map(r => (

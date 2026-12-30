@@ -25,12 +25,12 @@ export function CompeteHead({ at, action }: { at: (typeof TABS)[number][0]; acti
 
 type Tile = { top: string; big: ReactNode; /** A third line: the month, for a date. */ under?: string }
 export function DayTile({ top, big, under, white = false }: Tile & { white?: boolean }) {
-  const small = { letterSpacing: '0.08em', color: white ? '#667085' : '#cfe0ff' }
+  const small = { color: white ? '#667085' : '#cfe0ff' }
   return (
     <span className="shrink-0 inline-flex flex-col items-center justify-center rounded-[15px]" style={{ width: 54, height: under ? 60 : 54, lineHeight: 1, ...(white ? { background: '#fff', color: '#1d3f8d' } : { background: TILE, color: '#fff' }) }}>
-      <span className="font-black uppercase" style={{ fontSize: top.length > 4 ? 8 : 10, ...small }}>{top}</span>
+      <span className="font-black" style={{ fontSize: top.length > 4 ? 8 : 10, ...small }}>{top}</span>
       <span className="font-black" style={{ fontSize: 22, margin: under ? '3px 0' : '4px 0 0' }}>{big}</span>
-      {under && <span className="font-black uppercase" style={{ fontSize: 9.5, ...small }}>{under}</span>}
+      {under && <span className="font-black" style={{ fontSize: 9.5, ...small }}>{under}</span>}
     </span>
   )
 }
@@ -46,7 +46,7 @@ export function NextCard({ href, kicker, tile, title, line, faces = [], count, f
 }) {
   return (
     <Link href={href} data-testid={testId} className="block rounded-[24px] p-[18px] sm:p-6" style={{ background: HERO_BG, color: '#fff', boxShadow: 'var(--shadow-float)' }}>
-      <div className="text-[11px] font-black uppercase" style={{ letterSpacing: '0.15em', color: '#cfe0ff' }}>{kicker}</div>
+      <div className="text-[12.5px] font-black" style={{ color: '#cfe0ff' }}>{kicker}</div>
       <div className="flex items-center gap-4 mt-3">
         <DayTile {...tile} white />
         <div className="min-w-0 flex-1">
@@ -97,7 +97,7 @@ export function RowCard({ href, tile, title, line, extra, status, tone = 'off', 
 }
 
 export function CompeteLabel({ children }: { children: ReactNode }) {
-  return <div className="text-[11.5px] font-black uppercase mb-2.5 ml-0.5" style={{ letterSpacing: '0.13em', color: 'var(--label-blue)' }}>{children}</div>
+  return <div className="text-[13px] font-black mb-2.5 ml-0.5" style={{ color: 'var(--label-blue)' }}>{children}</div>
 }
 
 // Nothing on yet: say what will show here, and give a player something to do now.

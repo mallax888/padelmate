@@ -10,7 +10,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { getInitials, localDateStr } from '@/lib/utils'
+import { getInitials } from '@/lib/utils'
+import { addDaysStr, venueClock } from '@/lib/today'
 import { skillLabelForRating } from '@/lib/skill-levels'
 import {
   joinWarning, levelFit, levelNumber, qualityOf, QUALITY_LABEL, spreadOf, suggestTeams,
@@ -110,11 +111,11 @@ function LevelDetails({ players, counts, youIfJoin }: { players: DetailPlayer[];
       })}
       {teams && (
         <div className="mt-2.5 pt-2.5" style={{ borderTop: '1px solid var(--border)' }}>
-          <div className="text-[10px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--label-blue, var(--brand-primary-text))' }}>Teams if everyone plays</div>
+          <div className="text-[11.5px] font-extrabold mb-1.5" style={{ color: 'var(--label-blue, var(--brand-primary-text))' }}>Teams if everyone plays</div>
           <div className="grid grid-cols-2 gap-2">
             {[teams.a, teams.b].map((team, i) => (
               <div key={i} className="rounded-[12px] p-2.5 text-xs" style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)' }}>
-                <div className="text-[10px] font-extrabold uppercase" style={{ color: 'var(--label-blue, var(--brand-primary-text))', letterSpacing: '0.12em' }}>Team {i + 1}</div>
+                <div className="text-[11.5px] font-extrabold" style={{ color: 'var(--label-blue, var(--brand-primary-text))',  }}>Team {i + 1}</div>
                 {team.map(p => <div key={p.id} className="flex justify-between mt-1"><span>{p.name}</span><b>{levelNumber(p.rating)}</b></div>)}
                 <div className="mt-1.5 pt-1.5 font-bold" style={{ borderTop: '1px solid var(--border)', color: 'var(--brand-primary-text)' }}>Average {(i === 0 ? teams.avgA : teams.avgB).toFixed(2).replace(/0$/, '')}</div>
               </div>
@@ -197,12 +198,9 @@ export default function FindGameList({
   // a hydration warning; until this is set, days are labelled by their date and
   // nothing is hidden for having started, and then it fills in. Ticks each
   // minute so a game drops off the list when it starts.
-  const [clock, setClock] = useState<{ now: number; today: string; tomorrow: string } | null>(null)
+  const [clock, setClock] = useState<{ now: number } | null>(null)
   useEffect(() => {
-    const tick = () => {
-      const d = new Date()
-      setClock({ now: d.getTime(), today: localDateStr(d), tomorrow: localDateStr(new Date(d.getTime() + 24 * 60 * 60 * 1000)) })
-    }
+    const tick = () => setClock({ now: Date.now() })
     tick()
     const id = setInterval(tick, 60 * 1000)
     return () => clearInterval(id)
@@ -363,7 +361,7 @@ export default function FindGameList({
       const mine = (match.open_match_players ?? []).find(p => p.player_id === currentUserId)
       const involved = match.organizer_id === currentUserId || mine?.status === 'accepted'
       if (starts <= clock.now && !(involved && ends > clock.now)) return false
-      if (todayOnly && match.date !== clock.today) return false
+      if (todayOnly && match.date !== venueClock(match.venue_slug, clock.now).date) return false
     }
     if (myClubOnly && match.venue_slug !== homeVenueSlug) return false
     if (fitsOnly && fitOf(match) !== 'fits') return false
@@ -378,7 +376,12 @@ export default function FindGameList({
     || a.start_time.localeCompare(b.start_time))
 
   // The tile has the date; today and tomorrow are said in words as well.
-  const near = (date: string) => (clock && date === clock.today ? 'Today at ' : clock && date === clock.tomorrow ? 'Tomorrow at ' : '')
+  // By the club's own date, not the phone's: a game at an Auckland club is "today" when it's today in Auckland.
+  const near = (m: OpenMatch) => {
+    if (!clock) return ''
+    const today = venueClock(m.venue_slug, clock.now).date
+    return m.date === today ? 'Today at ' : m.date === addDaysStr(today, 1) ? 'Tomorrow at ' : ''
+  }
 
   const ratingOf = (r: unknown): number | null => (r !== null && r !== undefined && Number.isFinite(Number(r)) ? Number(r) : null)
   const detailPlayers = (m: OpenMatch): DetailPlayer[] => (m.open_match_players ?? [])
@@ -389,7 +392,7 @@ export default function FindGameList({
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3.5">
-        <h2 id="open-heading" className="text-[11.5px] font-black uppercase ml-0.5" style={{ letterSpacing: '0.13em', color: 'var(--label-blue)', border: 0, padding: 0 }}>{ordered.length} {ordered.length === 1 ? 'open game' : 'open games'}</h2>
+        <h2 id="open-heading" className="text-[13px] font-black ml-0.5" style={{ color: 'var(--label-blue)', border: 0, padding: 0 }}>{ordered.length} {ordered.length === 1 ? 'open game' : 'open games'}</h2>
         <div className="flex flex-wrap gap-2" data-testid="open-play-filters">
           {viewerRating !== null && <FilterChip on={fitsOnly} onClick={() => setFitsOnly(v => !v)}>Fits my level</FilterChip>}
           {homeVenueSlug && <FilterChip on={myClubOnly} onClick={() => setMyClubOnly(v => !v)}>My club</FilterChip>}
@@ -449,7 +452,7 @@ export default function FindGameList({
                     </div>
                     <span className="text-[12px] font-black rounded-full px-2.5 py-1.5 shrink-0 whitespace-nowrap" title={rangeText} style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{isOrganizer ? 'Your game' : rangeText === 'All levels' ? 'All levels' : `Level ${lv(match.skill_min)}–${lv(match.skill_max)}`}</span>
                   </div>
-                  <div className="text-[13px] mt-3 leading-snug" style={{ color: 'var(--text-muted)' }}>{near(match.date)}{venue.name}{match.match_type === 'competitive' ? <> · <b style={{ color: 'var(--text-primary)' }}>Competitive</b></> : ''}</div>
+                  <div className="text-[13px] mt-3 leading-snug" style={{ color: 'var(--text-muted)' }}>{near(match)}{venue.name}{match.match_type === 'competitive' ? <> · <b style={{ color: 'var(--text-primary)' }}>Competitive</b></> : ''}</div>
                   {match.notes && <div className="text-[13px] font-semibold italic mt-1 truncate" style={{ color: 'var(--text-primary)' }}>&ldquo;{match.notes}&rdquo;</div>}
                   <div className="flex items-center gap-1.5 text-[13px] font-extrabold mt-1.5" style={{ color: 'var(--text-primary)' }}>
                     {fit && !isOrganizer && <span className="inline-flex items-center gap-1.5" data-testid="fit"><span aria-hidden className="rounded-full" style={{ width: 9, height: 9, background: FIT_DOT[fit] }} />{FIT_LABEL[fit]} ·</span>}
@@ -475,7 +478,7 @@ export default function FindGameList({
                   {/* Pending requests: only the organiser sees these, right on the card. */}
                   {isOrganizer && pendingPlayers.length > 0 && (
                     <div className="rounded-[16px] p-3 mt-3" style={{ background: 'var(--bg-raised)' }}>
-                      <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--label-blue, var(--brand-primary-text))' }}>
+                      <div className="text-[12.5px] font-extrabold mb-2" style={{ color: 'var(--label-blue, var(--brand-primary-text))' }}>
                         {pendingPlayers.length} pending request{pendingPlayers.length > 1 ? 's' : ''}
                       </div>
                       {pendingPlayers.map(p => (

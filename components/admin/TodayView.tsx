@@ -23,7 +23,7 @@ import HireToday, { type DeskHireRow } from '@/components/hire/HireToday'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const sectionLabel = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
+const sectionLabel = { color: 'var(--label-blue)' } as const
 
 export type TodayViewProps = {
   venueSlug: string
@@ -144,7 +144,7 @@ export default function TodayView(p: TodayViewProps) {
   const aside = (
     <>
       <div>
-        <div className="text-[11.5px] font-extrabold uppercase mb-2 px-0.5" style={sectionLabel}>Needs attention</div>
+        <div className="text-[13px] font-extrabold mb-2 px-0.5" style={sectionLabel}>Needs attention</div>
       <div>
         {attention.length > 0 ? attention : (
           <div className="px-3.5 py-4 text-sm rounded-2xl" style={{ ...card, color: 'var(--text-muted)' }}>All clear. Nothing needs your attention right now.</div>
@@ -164,7 +164,7 @@ export default function TodayView(p: TodayViewProps) {
         )}
         {p.checkIn && p.checkIn.late.length > 0 && <div className="mb-3"><NotCheckedIn games={p.checkIn.late} /></div>}
         {p.hire && p.hire.length > 0 && <HireToday venueSlug={p.venueSlug} rows={p.hire} />}
-        <div className="text-[11.5px] font-extrabold uppercase mb-2 px-0.5" style={sectionLabel}>Next up</div>
+        <div className="text-[13px] font-extrabold mb-2 px-0.5" style={sectionLabel}>Next up</div>
       <div className="rounded-[20px] overflow-hidden" style={{ ...card, background: 'var(--today-grad), var(--bg-surface)', border: '1px solid var(--today-edge)' }} data-testid="next-up">
         {s.nextUp.length === 0 ? (
           <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No more bookings today.</div>

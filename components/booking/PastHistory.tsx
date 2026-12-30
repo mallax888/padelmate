@@ -8,7 +8,7 @@ const TICKET = 'linear-gradient(160deg, #2c5fc4, #1d3f8d)'
 const dateParts = (date: string) => {
   const d = new Date(date + 'T12:00:00Z')
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', ...o }).format(d)
-  return { weekday: f({ weekday: 'short' }).toUpperCase(), day: f({ day: 'numeric' }), month: f({ month: 'short' }).toUpperCase() }
+  return { weekday: f({ weekday: 'short' }), day: f({ day: 'numeric' }), month: f({ month: 'short' }) }
 }
 const currencyOf = (slug: string | null) => currencyForRegion(VENUES.find(v => v.slug === slug)?.region)
 
@@ -38,7 +38,7 @@ export default function PastHistory({ own, joinedPaid, unpaid, refunded, year }:
       )}
       {months.map(m => (
         <section key={m.key} data-testid="past-month">
-          <h3 className="text-[10.5px] font-extrabold uppercase mt-5 mb-2 px-0.5" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{m.label}</h3>
+          <h3 className="text-[12px] font-extrabold mt-5 mb-2 px-0.5" style={{ color: 'var(--text-subtle)' }}>{m.label}</h3>
           <div className="space-y-2.5">
             {m.items.map(it => {
               const d = dateParts(it.date)

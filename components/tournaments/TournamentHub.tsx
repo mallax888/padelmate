@@ -376,7 +376,7 @@ export default function TournamentHub({
         return (
           <div className="rounded-[20px] p-4" style={{ background: 'var(--bg-surface)', border: `1px solid ${now ? 'rgba(212,245,60,.55)' : 'var(--border)'}`, boxShadow: 'var(--shadow-float)' }} data-testid="your-match">
             <div className="flex items-center gap-3">
-              <NumTile top="COURT" big={n ?? '–'} size={48} />
+              <NumTile top="Court" big={n ?? '–'} size={48} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[13px] font-extrabold" style={{ color: now ? 'var(--lime-text)' : 'var(--label-blue)' }}>{now ? (r.later ? 'You’re on next' : 'You’re on now') : `Your next match · ${headingOf(myNext)}`}</span>
                 <span className="block text-[17px] font-black leading-snug" style={{ color: 'var(--text-primary)' }}>{mineName}</span>

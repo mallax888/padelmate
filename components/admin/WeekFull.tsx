@@ -70,7 +70,7 @@ export function StillOpen({ times, offer, onDay }: { times: OpenTime[]; offer: {
   const router = useRouter(), [sheet, setSheet] = useState(false), show = times.slice(0, 4), more = times.length - show.length
   return (
     <section className="rounded-[20px] px-4 py-3.5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }} data-testid="week-still-open">
-      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Still open</div>
+      <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Still open</div>
       {show.map((t, k) => (
         <button key={`${t.date}${t.court}`} type="button" onClick={() => onDay(t.date)} className="flex items-center gap-2 w-full text-left py-2.5" style={{ borderTop: k ? '1px solid var(--border)' : 'none', minHeight: 44 }}>
           <span className="flex-1 min-w-0 flex items-center gap-2 text-[13.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}><StatusDot kind="reg" text="" />{t.day} · {t.court}</span>

@@ -51,7 +51,7 @@ export default function OwnerWelcome({ venue, initialRunBy, bankOn, bankDone, ma
 
   return (
     <div className="w-full max-w-[520px] mx-auto" data-testid="owner-welcome" data-step={step}>
-      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Set up {venue.name} · {at + 1} of {steps.length}</div>
+      <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-subtle)' }}>Set up {venue.name} · {at + 1} of {steps.length}</div>
       <div className="flex gap-1.5 mt-2 mb-5" aria-hidden>{steps.map((s, i) => <i key={s} className="h-[5px] flex-1 rounded-full" style={{ background: i <= at ? 'var(--lime)' : 'var(--bg-raised)' }} />)}</div>
 
       {step === 'who' && <>

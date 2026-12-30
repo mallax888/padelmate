@@ -87,7 +87,7 @@ export default function Takings({ rows, creditTransactions, venueSlug, clubName,
     <div className="grid gap-x-6 lg:grid-cols-[1.15fr_1fr]">
       <section className="flex flex-col">
         <div className="rounded-[20px] px-4 pt-3.5 pb-3 text-white" style={{ background: 'linear-gradient(140deg,#2f6fd6,#1c418f)' }} data-testid="report-kpi-revenue">
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#dbe7ff' }}>Taken</div>
+          <div className="text-[12.5px] font-extrabold" style={{ color: '#dbe7ff' }}>Taken</div>
           <div className="text-[36px] font-black leading-tight" style={{ letterSpacing: '-0.03em' }} data-testid="taken-total">{whole(s.revenue)}</div>
           <div className="text-[13px] font-bold" style={{ color: '#dbe7ff' }} data-testid="report-delta">{s.revenue === 0 && was.revenue === 0 ? 'Nothing taken in these dates or the ones before' : `${words(took, whole(was.revenue))}${took.dir === 'up' || took.dir === 'down' ? ` on the ${range.days} days before` : ''}`}</div>
           {s.revenue > 0 && <>

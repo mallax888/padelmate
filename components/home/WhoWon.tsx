@@ -60,7 +60,7 @@ export function WhoWonCard({ game }: { game: GameToRecord }) {
 
   return (
     <div className="rounded-[20px] p-4" style={CARD} data-testid="who-won">
-      <div className="text-[11px] font-black uppercase" style={{ letterSpacing: '0.12em', color: 'var(--lime-tag)' }}>How did it go?</div>
+      <div className="text-[12.5px] font-black" style={{ color: 'var(--lime-tag)' }}>How did it go?</div>
       <div className="text-[17px] font-black mt-0.5" style={{ color: 'var(--text-primary)' }}>{game.when} · {game.court}</div>
       <div className="text-[13.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Tap the side that won. It counts once another player says yes.</div>
       <div className="grid grid-cols-2 gap-2 mt-3"><Side n={1} t={team1} /><Side n={2} t={team2} /></div>

@@ -294,7 +294,7 @@
     box-shadow: 0 0 0 2px var(--brand-primary-muted);
   }
   .label {
-    @apply block text-xs font-bold uppercase tracking-wide mb-1.5 select-none;
+    @apply block text-[13px] font-bold mb-1.5 select-none;
     color: var(--text-primary);
   }
   /* Log in, sign up and forgot password: bigger, rounder boxes that light up blue while you type. */
@@ -542,7 +542,7 @@ html { scrollbar-gutter: stable; }
   .bd-chip { background: var(--mb-hex) !important; border: 1px solid var(--mb-hex) !important; color: #ffffff !important; border-radius: 99px !important; font-weight: 800 !important; text-decoration: none; }
   .dark .bd-chip { background: var(--mb-soft) !important; }
   .bd-mgrid { gap: 8px; padding: 20px; background: var(--board-card); border: 1px solid var(--border) !important; border-radius: 20px !important; box-shadow: var(--shadow-float); overflow: visible !important; }
-  .bd-mhead { background: transparent !important; border: 0 !important; color: var(--text-muted) !important; letter-spacing: 0.12em !important; text-transform: uppercase; font-size: 10px !important; }
+  .bd-mhead { background: transparent !important; border: 0 !important; color: var(--text-muted) !important; font-size: 11.5px !important; }
   .bd-mcell { background: var(--board-cell) !important; border: 0 !important; border-radius: 14px; }
   .bd-mcell[data-over="true"] { background: var(--brand-primary-muted) !important; }
   .bd-todaynum { background: var(--today-block-bg) !important; color: var(--today-block-fg) !important; box-shadow: var(--today-block-shadow); }

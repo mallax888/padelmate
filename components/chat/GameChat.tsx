@@ -314,7 +314,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
           const sameRun = !newDay && prev && prev.kind !== 'update' && prev.by?.id === m.by?.id && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60000
           return (
             <div key={m.id}>
-              {newDay && <div className="text-center text-[11.5px] font-extrabold uppercase my-3" style={{ letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{dayHeading(m.at)}</div>}
+              {newDay && <div className="text-center text-[13px] font-extrabold my-3" style={{ color: 'var(--text-muted)' }}>{dayHeading(m.at)}</div>}
               <Message m={m} sameRun={!!sameRun} open={openMsg === m.id} onToggle={() => setOpenMsg(openMsg === m.id ? null : m.id)}
                 onReport={() => act('report', '/api/chat/message', 'POST', { id: m.id, action: 'report' }, 'Thanks. The club has been told.').then(() => setOpenMsg(null))}
                 onVote={(yes) => act('vote', '/api/chat/message', 'POST', { id: m.id, yes })} onPay={payShare} busy={busy} member={me.member}
@@ -440,7 +440,7 @@ function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, me
     const r = m.rematch
     return (
       <div className="my-2 p-4" style={{ ...CARD, borderColor: 'var(--brand-primary)' }} data-testid="chat-rematch">
-        <div className="text-[11px] font-black uppercase" style={{ letterSpacing: '0.1em', color: 'var(--label-blue)' }}>{m.mine ? 'You asked' : `${m.by?.name ?? 'Someone'} asked`}</div>
+        <div className="text-[12.5px] font-black" style={{ color: 'var(--label-blue)' }}>{m.mine ? 'You asked' : `${m.by?.name ?? 'Someone'} asked`}</div>
         <div className="text-[17px] font-black mt-0.5" style={{ color: 'var(--text-primary)' }}>Same time next week?</div>
         <div className="text-[13.5px]" style={{ color: 'var(--text-muted)' }}>{r.day}</div>
         <div className="text-[13px] mt-2" style={{ color: 'var(--text-primary)' }} data-testid="chat-rematch-tally">

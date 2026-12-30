@@ -108,7 +108,7 @@ export default function RainOptions(p: Props) {
         <section className="flex flex-col gap-2" data-testid="rain-options">
           <p className="text-[13px] px-1" style={{ color: 'var(--text-muted)' }}>Pick what suits your group. Everyone in the game is told.</p>
           {p.choice === 'keep' && <p className="text-[12.5px] font-bold px-1" data-testid="rain-kept" style={{ color: 'var(--text-primary)' }}>You're keeping it for now. We'll check again 3 hours before.</p>}
-          <Option testid="rain-indoor" icon="house" best={!!p.indoor} tag={p.indoor ? 'FREE' : undefined}
+          <Option testid="rain-indoor" icon="house" best={!!p.indoor} tag={p.indoor ? 'Free' : undefined}
             title="Move indoors" sub={p.indoor ? `${p.indoor.name} (indoor) is free at ${fmtClock(b.start)} · same price` : `No indoor court is free at ${fmtClock(b.start)}`}
             disabled={!p.indoor || !!busy} onClick={p.indoor ? () => void act('indoor') : undefined} />
           <Option testid="rain-drier" icon="clock" title="Pick a drier time" sub={p.dryDate ? `${weekday(p.dryDate)} looks dry at ${fmtClock(b.start)}` : 'Choose another day or time'} disabled={!!busy} onClick={() => setMoving(true)} />

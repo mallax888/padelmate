@@ -56,7 +56,7 @@ export default function ManagerMoney({ clubs, venueSlug, clubName, currency, tab
       <div className="mt-4">{clubs.length > 1 ? <ClubPicker choices={clubs} current={venueSlug} hrefPrefix={`/admin/money?p=${t.period}&venue=`} /> : <p className="text-[13px] font-bold mb-3" style={quiet}>{clubName}</p>}</div>
 
       <section className="rounded-[24px] p-5 lg:p-6 text-white" data-testid="money-hero" style={{ background: HERO_BG, boxShadow: 'var(--shadow-float)' }}>
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>{t.period === 'today' ? 'Taken today' : t.period === 'week' ? 'Taken this week' : 'Taken this month'}</div>
+        <div className="text-[12.5px] font-extrabold" style={{ color: '#cfe0ff' }}>{t.period === 'today' ? 'Taken today' : t.period === 'week' ? 'Taken this week' : 'Taken this month'}</div>
         <div className="leading-none mt-1.5 price-figure" style={{ fontSize: 'clamp(38px, 12vw, 48px)', letterSpacing: '-0.03em', color: '#ffffff' }} data-testid="money-hero-amount">{money(t.money)}</div>
         {(compared || extra) && <div className="text-[13.5px] font-bold mt-2" style={{ color: '#dbe6ff' }} data-testid="money-compared">{compared}{extra && <span data-testid="money-hire">{compared ? ' · ' : ''}plus {extra}</span>}</div>}
         {budget && (
