@@ -11,7 +11,7 @@ const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)
 const ROW = { background: 'var(--bg-base)', border: '1px solid var(--border)' } as const
 const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' } as const
 const PILL = { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
-const LABEL = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
+const LABEL = { color: 'var(--label-blue)' } as const
 const GREEN = '#22b06c', LIME = '#d4f53c'
 
 export type GettingStartedProps = { venueSlug: string; clubName: string; owner: boolean; steps: StartStep[]; tips: DeskTip[] }
@@ -50,7 +50,7 @@ export default function GettingStarted({ venueSlug, clubName, owner, steps, tips
 
   return (
     <section className="rounded-[22px] p-5 sm:p-6 mt-5 w-full max-w-[760px]" style={CARD} data-testid="getting-started">
-      <div className="text-[11.5px] font-extrabold uppercase" style={LABEL}>Getting started</div>
+      <div className="text-[13px] font-extrabold" style={LABEL}>Getting started</div>
       <h2 className="text-[22px] sm:text-[24px] font-black leading-tight mt-1" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
         {owner ? `Get ${clubName} ready` : `Your shift at ${clubName}`}
       </h2>

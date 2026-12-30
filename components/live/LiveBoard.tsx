@@ -35,7 +35,7 @@ function CourtCard({ c, link }: { c: LiveState['courts'][number]; link?: string 
   const lead = c.score.a === c.score.b ? 0 : c.score.a > c.score.b ? 1 : 2
   const body = (
     <div className="rounded-2xl px-3.5 py-3" data-testid="live-court" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-      <div className="font-extrabold text-[11px]" style={{ letterSpacing: '0.12em', opacity: 0.75 }}>{c.court.toUpperCase()} · {c.done ? 'FINAL' : c.started ? 'LIVE' : 'STARTING'}</div>
+      <div className="font-extrabold text-[12.5px]" style={{ opacity: 0.75 }}>{c.court} · {c.done ? 'Final' : c.started ? 'Live' : 'Starting'}</div>
       {([[c.t1, c.score.a, 1], [c.t2, c.score.b, 2]] as const).map(([n, pts, k]) => (
         <div key={k} className="flex justify-between items-center text-[15px] font-bold mt-1">
           <span className="truncate">{pair(n as [string, string])}</span>
@@ -111,7 +111,7 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
         <div className="flex items-center gap-1.5 shrink-0">
           <ReadOutsButton a={a} />
           {state.manage && <ShowOnScreen tournamentId={state.id} icon />}
-          <span className="text-[10.5px] font-extrabold rounded-full px-2.5 py-1 shrink-0" data-testid="live-pill" style={{ background: state.status === 'in_progress' ? '#e5484d' : 'var(--bg-raised)', color: state.status === 'in_progress' ? '#fff' : 'var(--text-muted)', letterSpacing: '0.08em' }}>{state.status === 'in_progress' ? '● LIVE' : state.status === 'completed' ? 'FINISHED' : 'SOON'}</span>
+          <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1 shrink-0" data-testid="live-pill" style={{ background: state.status === 'in_progress' ? '#e5484d' : 'var(--bg-raised)', color: state.status === 'in_progress' ? '#fff' : 'var(--text-muted)' }}>{state.status === 'in_progress' ? '● Live' : state.status === 'completed' ? 'Finished' : 'Soon'}</span>
         </div>
       </div>
       <ReadOutsBar a={a} />
@@ -137,7 +137,7 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
           <h2 className="hidden lg:block text-[16px] font-black px-1">Rounds</h2>
           {state.rounds.map(r => (
             <div key={r.round} className="rounded-2xl p-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-              <div className="text-[11px] font-extrabold mb-1" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>ROUND {r.round}</div>
+              <div className="text-[12.5px] font-extrabold mb-1" style={{ color: 'var(--text-muted)' }}>Round {r.round}</div>
               {r.matches.map((m, i) => <div key={i} className="flex justify-between text-[13.5px] py-0.5"><span className="truncate">{m.court}: {pair(m.t1)} vs {pair(m.t2)}</span><span className="font-bold tabular-nums shrink-0 ml-2">{m.done ? `${m.a ?? 0} – ${m.b ?? 0}` : 'On now'}</span></div>)}
             </div>
           ))}

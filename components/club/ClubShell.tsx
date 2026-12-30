@@ -13,7 +13,7 @@ export default function ClubShell({ children, wide = false, back = { href: '/', 
         <div className="mb-6 text-center">
           <Link href="/" className="inline-flex items-center justify-center gap-2.5" aria-label="PadelTech for clubs">
             <Logo height={64} />
-            <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-subtle)' }}>for clubs</span>
+            <span className="text-xs font-semibold" style={{ color: 'var(--text-subtle)' }}>for clubs</span>
           </Link>
         </div>
         {children}

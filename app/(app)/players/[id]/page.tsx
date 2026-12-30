@@ -154,7 +154,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
             {player.avatar_url && !isOwnProfile && canRemovePhoto && <RemovePlayerPhoto userId={player.id} />}
           </span>
           <div className="min-w-0">
-            <div className="text-[10.5px] sm:text-[11px] font-black uppercase leading-snug" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }} data-testid="player-sub">
+            <div className="text-[12px] sm:text-[12.5px] font-black leading-snug" style={{ color: '#cfe0ff' }} data-testid="player-sub">
               {[player.member_number != null ? `Member #${player.member_number}` : null, since2 ? `since ${since2}` : null].filter(Boolean).join(' · ')}
             </div>
             <h1 className="font-bold mt-1.5 break-words" style={{ fontSize: `clamp(${shown.length > 16 ? 21 : 26}px, 7.4vw, 40px)`, lineHeight: 1.06, letterSpacing: '-0.025em', color: '#fff', border: 'none', padding: 0 }}>{shown}<span style={{ color: LIME }}>.</span></h1>
@@ -235,7 +235,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
           )}
           {form.length > 1 && (
             <div className={`${card} px-4 py-3 flex items-center gap-2`} style={cardStyle} data-testid="player-form">
-              <span className="flex-1 text-[12px] font-extrabold uppercase" style={{ color: 'var(--text-muted)', letterSpacing: '0.06em' }}>Last {form.length} {form.length === 1 ? 'game' : 'games'}</span>
+              <span className="flex-1 text-[13px] font-extrabold" style={{ color: 'var(--text-muted)',  }}>Last {form.length} {form.length === 1 ? 'game' : 'games'}</span>
               {form.map((x, i) => (
                 <span key={i} className="inline-flex items-center justify-center rounded-lg text-[12px] font-black" style={{ width: 26, height: 26, ...(x === 'W' ? { background: 'var(--brand-green-muted)', color: 'var(--go-text)' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)' }) }}>{x}</span>
               ))}

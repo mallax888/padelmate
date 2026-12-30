@@ -14,7 +14,7 @@ import { clubTint, clubShort, initials } from '@/components/club/ClubSwitcher'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const sectionLabel = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
+const sectionLabel = { color: 'var(--text-subtle)' } as const
 
 type Role = 'admin' | 'staff'
 type Member = { id: string; name: string; email: string; role: Role; scope: TeamScope; scopeLabel: string; isMe: boolean; seesMoney?: boolean; clubs?: string[] }
@@ -248,8 +248,8 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           </span>
           <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' ? (m.seesMoney ? ' · Sees the money' : ' · No money') : ''}</span>
         </span>
-        <span className="ml-auto shrink-0 text-[10.5px] font-extrabold uppercase px-2.5 py-1 rounded-full whitespace-nowrap"
-          style={{ letterSpacing: '0.04em', ...(m.role === 'admin'
+        <span className="ml-auto shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap"
+          style={{ ...(m.role === 'admin'
             ? { background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)', border: '1px solid var(--brand-primary)' }
             : { background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }) }}>{ROLE_TEXT[m.role].pill}</span>
         <span aria-hidden className="text-lg" style={{ color: 'var(--text-subtle)', visibility: m.isMe || (asManager && m.role === 'admin') ? 'hidden' : 'visible' }}>›</span>
@@ -270,7 +270,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
       <div className="hidden lg:grid grid-cols-[minmax(0,1fr)_380px] gap-4 mb-4">
         <div className={`${tile} text-white`} style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }} data-testid="role-owners">
           <div className="min-w-0">
-            <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', opacity: 0.8 }}>INVESTORS</div>
+            <div className="text-[12.5px] font-extrabold" style={{ opacity: 0.8 }}>Investors</div>
             <div className="flex items-baseline gap-2 mt-1"><span className="text-[44px] font-extrabold leading-none">{owners.length}</span><span className="text-base font-bold" style={{ color: '#ffffff', opacity: 0.9 }}>{owners.length === 1 ? 'person' : 'people'}</span></div>
             <div className="text-[13px] mt-1.5" style={{ opacity: 0.85 }}>Everything, including profit and settings</div>
           </div>
@@ -278,7 +278,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
         </div>
         <div className={tile} style={{ background: 'linear-gradient(160deg, var(--bg-raised), var(--bg-surface))', border: '1px solid var(--border)' }} data-testid="role-desk">
           <div className="min-w-0">
-            <div className="text-[11px] font-extrabold" style={{ letterSpacing: '0.14em', color: 'var(--text-muted)' }}>MANAGERS</div>
+            <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-muted)' }}>Managers</div>
             <div className="flex items-baseline gap-2 mt-1"><span className="text-[44px] font-extrabold leading-none" style={{ color: 'var(--text-primary)' }}>{desk.length}</span><span className="text-base font-bold" style={{ color: 'var(--text-muted)' }}>{desk.length === 1 ? 'person' : 'people'}</span></div>
             <div className="text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk' : 'Runs the club and sees the takings'}</div>
           </div>
@@ -293,7 +293,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
 
       {/* computer: everyone in one card */}
       <div className="hidden lg:flex lg:flex-col lg:flex-1 rounded-[20px] overflow-hidden" style={card} data-testid="team-everyone">
-        <div className="text-[11px] font-extrabold uppercase px-5 pt-5 pb-1" style={sectionLabel}>Everyone on your team</div>
+        <div className="text-[12.5px] font-extrabold px-5 pt-5 pb-1" style={sectionLabel}>Everyone on your team</div>
         {[...owners, ...desk].map(m => <Row key={m.id} m={m} />)}
         {desk.length === 0 && <div className="px-5 py-4 text-sm" style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>No managers yet. They run the club and see the takings.</div>}
         {invites.map(i => (
@@ -303,7 +303,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
               <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{i.email}</span>
               <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{ROLE_TEXT[i.role].title} · {i.scopeLabel} · {daysLeft(i.expiresAt) === 0 ? 'expires today' : `expires in ${daysLeft(i.expiresAt)} ${daysLeft(i.expiresAt) === 1 ? 'day' : 'days'}`}</span>
             </span>
-            <span className="ml-auto shrink-0 text-[10.5px] font-extrabold uppercase px-2.5 py-1 rounded-full whitespace-nowrap" style={{ letterSpacing: '0.04em', background: 'var(--brand-yellow-muted)', color: 'var(--text-primary)' }}>Invite sent</span>
+            <span className="ml-auto shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--text-primary)' }}>Invite sent</span>
             <button type="button" onClick={() => copyInviteLink(i.id)} className="shrink-0 text-xs font-bold px-1" style={{ color: 'var(--brand-primary-text)' }} data-testid="copy-invite-link">Copy link</button>
             <button type="button" onClick={() => resendInvite(i.id, i.email)} className="shrink-0 text-xs font-bold px-1" style={{ color: 'var(--brand-primary-text)' }} data-testid="resend-invite">Resend</button>
             <button type="button" onClick={() => cancelInvite(i.id)} className="shrink-0 text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }} data-testid="cancel-invite-row">Cancel</button>
@@ -318,10 +318,10 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
         + Add team member
       </button>
 
-      <div className="text-[11px] font-extrabold uppercase mt-6 mb-2 px-0.5" style={sectionLabel}>Investors</div>
+      <div className="text-[12.5px] font-extrabold mt-6 mb-2 px-0.5" style={sectionLabel}>Investors</div>
       <div className="rounded-[20px] overflow-hidden" style={card}>{owners.length > 0 ? owners.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>Only investors can see the other investors.</div>}</div>
 
-      <div className="text-[11px] font-extrabold uppercase mt-6 mb-2 px-0.5" style={sectionLabel}>Managers</div>
+      <div className="text-[12.5px] font-extrabold mt-6 mb-2 px-0.5" style={sectionLabel}>Managers</div>
       <div className="rounded-[20px] overflow-hidden" style={card}>{desk.length > 0 ? desk.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No managers yet. Add someone above.</div>}</div>
 
       <p className="text-xs mt-3 px-1 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>

@@ -115,14 +115,14 @@ export function clock(t: string): string {
 export type IdeaCopy = { tag: string; title: string; why: string; detail: string }
 export function ideaCopy(kind: IdeaKind, s: IdeaSettings, sign: string, price?: number | null): IdeaCopy {
   switch (kind) {
-    case 'welcome': return { tag: 'WELCOME', title: 'Free drink with a first booking', why: 'New players come back when the first visit feels special.', detail: 'The desk sees "First visit" on Today' }
+    case 'welcome': return { tag: 'Welcome', title: 'Free drink with a first booking', why: 'New players come back when the first visit feels special.', detail: 'The desk sees "First visit" on Today' }
     case 'happy_hour': {
       const p = s.percent ?? 20, start = s.start ?? '13:00', end = s.end ?? plusHours(start, 2)
       const off = price ? ` · ${sign}${price} → ${sign}${price + happyHourChange(price, p)} an hour` : ''
-      return { tag: 'HAPPY HOUR', title: `${p}% off weekdays, ${clock(start)} – ${clock(end)}`, why: 'Fills your quietest hours while the club is new.', detail: `Mon–Fri${off}` }
+      return { tag: 'Happy hour', title: `${p}% off weekdays, ${clock(start)} – ${clock(end)}`, why: 'Fills your quietest hours while the club is new.', detail: `Mon–Fri${off}` }
     }
-    case 'last_minute': return { tag: 'LAST-MINUTE DEALS', title: `${s.percent ?? 30}% off courts booked in the last ${s.hours ?? LAST_MINUTE_HOURS} hours`, why: 'A court still empty that close to the time would earn nothing. This fills it.', detail: 'Players get an alert for free courts' }
-    case 'bring_friend': return { tag: 'BRING A FRIEND', title: `${sign}${s.credit ?? 10} credit each for a new player`, why: 'Your keenest players bring the next ones in.', detail: 'Paid after the friend\'s first game' }
-    case 'weekly': return { tag: 'WEEKLY REGULARS', title: 'Offer a weekly slot to repeat players', why: 'They booked the same time twice. Lock it in every week.', detail: 'Each player gets one friendly note' }
+    case 'last_minute': return { tag: 'Last-minute deals', title: `${s.percent ?? 30}% off courts booked in the last ${s.hours ?? LAST_MINUTE_HOURS} hours`, why: 'A court still empty that close to the time would earn nothing. This fills it.', detail: 'Players get an alert for free courts' }
+    case 'bring_friend': return { tag: 'Bring a friend', title: `${sign}${s.credit ?? 10} credit each for a new player`, why: 'Your keenest players bring the next ones in.', detail: 'Paid after the friend\'s first game' }
+    case 'weekly': return { tag: 'Weekly regulars', title: 'Offer a weekly slot to repeat players', why: 'They booked the same time twice. Lock it in every week.', detail: 'Each player gets one friendly note' }
   }
 }

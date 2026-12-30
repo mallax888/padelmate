@@ -75,7 +75,7 @@ export function PanelCard({ title, children, testId }: { title: string; children
   return (
     <section className="rounded-[20px] p-5 flex flex-col gap-2.5" data-testid={testId}
       style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{title}</div>
+      <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-subtle)' }}>{title}</div>
       {children}
     </section>
   )

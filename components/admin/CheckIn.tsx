@@ -48,7 +48,7 @@ export function NotCheckedIn({ games }: { games: LateGame[] }) {
     <div className="flex flex-col gap-2" data-testid="not-checked-in">
       {games.map(g => (
         <div key={g.id} className="rounded-[20px] p-4" style={{ background: 'rgba(245,158,11,.10)', border: '1px solid rgba(245,158,11,.35)' }}>
-          <div className="text-[11px] font-black uppercase" style={{ letterSpacing: '0.12em', color: 'var(--busy-amber)' }}>Not checked in</div>
+          <div className="text-[12.5px] font-black" style={{ color: 'var(--busy-amber)' }}>Not checked in</div>
           <div className="text-[16px] font-black mt-0.5" style={{ color: 'var(--text-primary)' }}>{fmtClock(g.start)} · {g.courtName}{g.bookerName ? ` · ${g.bookerName}` : ''}</div>
           <div className="text-[13.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Started {g.minutesAgo} minute{g.minutesAgo === 1 ? '' : 's'} ago. Mark as a no-show?</div>
           <div className="grid grid-cols-2 gap-2 mt-3">

@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
 const byName = (a: PageCourt, b: PageCourt) => a.name.localeCompare(b.name, undefined, { numeric: true })
 const card: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)' }
-const LABEL = 'text-[11.5px] font-extrabold uppercase'
+const LABEL = 'text-[13px] font-extrabold'
 
 // A club's own booking page, the one behind its link and QR code. Open to anyone, no account needed to look.
 export default async function ClubLinkPage({ params }: { params: { slug: string } }) {
@@ -84,9 +84,9 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
 
   const hero = (
     <div className="rounded-[26px] p-6 md:p-8" style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)', color: '#fff', boxShadow: '0 14px 30px rgba(29,63,141,.30)' }}>
-      <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }} data-testid="club-link-name">{venue.name}</span>
+      <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-black" style={{ background: '#fff', color: '#0f151c',  }} data-testid="club-link-name">{venue.name}</span>
       {open && (
-        <div className="flex items-center gap-2 mt-4 text-[11.5px] font-black uppercase" style={{ letterSpacing: '0.08em', color: state.open ? '#9ff5cb' : '#dbe7ff' }} data-testid="club-link-open">
+        <div className="flex items-center gap-2 mt-4 text-[13px] font-black" style={{ color: state.open ? '#9ff5cb' : '#dbe7ff' }} data-testid="club-link-open">
           <span className="rounded-full" style={{ width: 8, height: 8, background: state.open ? '#22b06c' : '#9aa6b3', boxShadow: state.open ? '0 0 0 4px rgba(34,176,108,.28)' : 'none' }} />
           {state.line}
         </div>
@@ -110,7 +110,7 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
 
   const freeTimes = (
     <div data-testid="club-link-free">
-      <div className={LABEL} style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', margin: '0 0 10px 2px' }}>Free today</div>
+      <div className={LABEL} style={{ color: 'var(--label-blue)', margin: '0 0 10px 2px' }}>Free today</div>
       {free.length > 0 ? (
         <div className="grid grid-cols-3 gap-2">
           {free.map(f => {
@@ -143,12 +143,12 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
 
   const steps = (
     <div>
-      <div className={LABEL} style={{ letterSpacing: '0.14em', color: 'var(--label-blue)', margin: '0 0 10px 2px' }}>How it works</div>
+      <div className={LABEL} style={{ color: 'var(--label-blue)', margin: '0 0 10px 2px' }}>How it works</div>
       <div className="rounded-[20px] px-4 py-1.5" style={card}>
         {how.map(([n, t, s], i) => (
           <div key={n} className="flex items-center gap-3 py-2.5" style={i < how.length - 1 ? { borderBottom: '1px solid var(--border)' } : undefined}>
             <span className="shrink-0 flex flex-col items-center justify-center text-white font-black" style={{ width: 38, height: 38, borderRadius: 12, background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)' }}>
-              <span style={{ fontSize: 7, letterSpacing: '0.1em', color: '#cfe0ff' }}>STEP</span><span className="leading-none text-[16px]">{n}</span>
+              <span style={{ fontSize: 7, color: '#cfe0ff' }}>Step</span><span className="leading-none text-[16px]">{n}</span>
             </span>
             <span><b className="text-[14.5px] block">{t}</b><span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{s}</span></span>
           </div>
@@ -226,8 +226,8 @@ async function ComingSoonPage({ slug, states }: { slug: string; states: Record<s
         <div className="mb-3"><BackLink /></div>
         <div className="flex items-center justify-between mb-4"><BrandMark size={13} /></div>
         <div className="rounded-[26px] p-6" style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(127,176,255,.35), transparent 55%), linear-gradient(160deg, #2f6fd6, #1d3f8d)', color: '#fff', boxShadow: '0 14px 30px rgba(29,63,141,.30)' }}>
-          <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }}>{venue.name}</span>
-          <div className="flex items-center gap-2 mt-4 text-[11.5px] font-black uppercase" style={{ letterSpacing: '0.08em', color: '#fde68a' }}>
+          <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-black" style={{ background: '#fff', color: '#0f151c',  }}>{venue.name}</span>
+          <div className="flex items-center gap-2 mt-4 text-[13px] font-black" style={{ color: '#fde68a' }}>
             <span className="rounded-full" style={{ width: 8, height: 8, background: '#f59e0b' }} />Coming soon to PadelTech
           </div>
           <h1 className="text-[30px] leading-[1.08] font-black mt-2" style={{ border: 0, padding: 0, letterSpacing: '-0.02em', color: '#fff' }}>Booking here<br />opens soon.</h1>
@@ -236,7 +236,7 @@ async function ComingSoonPage({ slug, states }: { slug: string; states: Record<s
         <SoonSignup slug={slug} name={venue.name} signedIn={!!session} waiting={waiting} />
         {nearby.length > 0 && (
           <>
-            <div className={`${LABEL} mt-6 mb-2.5 ml-0.5`} style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Book now, nearby</div>
+            <div className={`${LABEL} mt-6 mb-2.5 ml-0.5`} style={{ color: 'var(--label-blue)' }}>Book now, nearby</div>
             <div className="flex flex-col gap-2.5">
               {nearby.map(v => (
                 <Link key={v.slug} href={`/c/${v.slug}`} className="flex items-center gap-3.5 rounded-[20px] p-4" style={card} data-testid="soon-nearby">

@@ -14,7 +14,7 @@ import { HERO_BG } from '@/components/ui/PageHero'
 import StarterIdeas, { type RunningIdea } from '@/components/admin/StarterIdeas'
 import type { IdeaKind } from '@/lib/ideas'
 
-const LABEL = { letterSpacing: '0.14em', color: 'var(--label-blue)' } as const
+const LABEL = { color: 'var(--label-blue)' } as const
 const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 const TAGS: Record<Suggestion['kind'], { bg: string; fg: string }> = {
   quiet: { bg: 'rgba(59,130,246,.16)', fg: 'var(--label-blue)' },
@@ -101,7 +101,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
 
       <StarterIdeas mode="owner" venueSlug={venueSlug} sign={sign} {...starter} />
 
-      <div className="text-[11.5px] font-extrabold uppercase mt-8 mb-2.5 ml-0.5" style={LABEL}>From your bookings</div>
+      <div className="text-[13px] font-extrabold mt-8 mb-2.5 ml-0.5" style={LABEL}>From your bookings</div>
       {!ready && (
         <p className="text-sm mb-4 rounded-2xl px-4 py-3" style={{ ...CARD, color: 'var(--text-muted)' }} data-testid="suggestions-not-ready">
           Trying a price needs the database update 050. The suggestions below are ready to read in the meantime.
@@ -120,7 +120,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
           {suggestions.map(s => (
             <div key={s.key} className="rounded-[22px] p-5 sm:p-6 flex flex-col" style={CARD} data-testid={`suggestion-${s.kind}`}>
               <div className="flex items-center justify-between gap-3">
-                <span className="rounded-full px-3 py-1 text-[11px] font-black uppercase" style={{ letterSpacing: '0.12em', background: TAGS[s.kind].bg, color: TAGS[s.kind].fg }}>{s.tag}</span>
+                <span className="rounded-full px-3 py-1 text-[12.5px] font-black" style={{ background: TAGS[s.kind].bg, color: TAGS[s.kind].fg }}>{s.tag}</span>
                 {s.biggest && <span className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-muted)' }}>Biggest gain</span>}
               </div>
               <div className="text-[20px] sm:text-[22px] font-black mt-3 leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>{s.title}</div>
@@ -150,7 +150,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
 
       {tests.length > 0 && (
         <section className="mt-7" data-testid="tests">
-          <div className="text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5" style={LABEL}>Trying now</div>
+          <div className="text-[13px] font-extrabold mb-2.5 ml-0.5" style={LABEL}>Trying now</div>
           <div className="flex flex-col gap-3">
             {tests.map(t => {
               const chip = t.state === 'kept' ? { text: 'Kept', bg: 'rgba(59,130,246,.16)', fg: 'var(--label-blue)' }
@@ -158,7 +158,7 @@ export default function Suggestions({ clubs, venueSlug, clubName, ready, enough,
                 : { text: `Week ${t.week} of 4`, bg: 'rgba(34,176,108,.16)', fg: GREEN }
               return (
                 <div key={t.id} className="rounded-[20px] px-5 py-4 flex flex-wrap items-center gap-x-5 gap-y-2" style={CARD} data-testid="test-row">
-                  <span className="rounded-full px-3 py-1 text-[11px] font-black uppercase whitespace-nowrap" style={{ letterSpacing: '0.12em', background: chip.bg, color: chip.fg }} data-testid="test-state">{chip.text}</span>
+                  <span className="rounded-full px-3 py-1 text-[12.5px] font-black whitespace-nowrap" style={{ background: chip.bg, color: chip.fg }} data-testid="test-state">{chip.text}</span>
                   <span className="text-[17px] font-black flex-1 min-w-[200px]" style={{ color: 'var(--text-primary)' }}>{t.title}</span>
                   {t.fillBefore != null && t.fillNow != null && (
                     <span className="text-[13.5px] font-bold whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>Full: {t.fillBefore}% → <b style={{ color: t.fillNow >= t.fillBefore ? GREEN : '#ef6b6b' }}>{t.fillNow}%</b></span>

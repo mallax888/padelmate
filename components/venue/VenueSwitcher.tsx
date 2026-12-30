@@ -56,7 +56,7 @@ export default function VenueSwitcher({
 
   return (
     <div className="mb-5">
-      <h2 className="text-xs font-medium uppercase tracking-wide mb-3"
+      <h2 className="text-xs font-medium mb-3"
         style={{ color: 'var(--text-muted)' }}>
         Choose a venue
       </h2>
@@ -133,7 +133,7 @@ export default function VenueSwitcher({
               ) : (
                 Object.entries(grouped).map(([region, venues]) => (
                   <div key={region}>
-                    <div className="px-4 py-2 text-[10px] font-medium uppercase tracking-widest"
+                    <div className="px-4 py-2 text-[11.5px] font-medium"
                       style={{ color: 'var(--text-subtle)', background: 'var(--bg-raised)' }}>
                       {region}
                     </div>

@@ -17,7 +17,7 @@ type Mine =
   | { state: 'offered'; matchId: string }
 
 const addDays = (date: string, n: number) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
-const dayShort = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-NZ', { weekday: 'short', timeZone: 'UTC' }).toUpperCase()
+const dayShort = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-NZ', { weekday: 'short', timeZone: 'UTC' })
 const dayNum = (date: string) => Number(date.slice(8, 10))
 const toMin = (t: string) => parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3, 5), 10)
 const CLUB_TINTS = ['#7c4dff', '#10a37f', '#e5482c', '#f5b400', '#2f70cc']
@@ -109,7 +109,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
           <div className="text-[13px]" style={{ color: 'var(--text-muted)' }}>{mine.others === 1 ? 'player at your level is' : 'players at your level are'} free at the same times</div>
         </> : <div className="text-[13.5px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>You&apos;re one of the first to look at these times. Ticking a few more makes a game come together sooner.</div>}
       </div>
-      <div className="text-left text-[11px] font-extrabold uppercase mt-5 mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Your times</div>
+      <div className="text-left text-[12.5px] font-extrabold mt-5 mb-2" style={{ color: 'var(--text-muted)' }}>Your times</div>
       <div className="flex flex-wrap gap-1.5 text-left">
         {mine.labels.map(l => <span key={l} className="rounded-full px-3 py-1.5 text-[12.5px] font-bold" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{l}</span>)}
       </div>
@@ -130,7 +130,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
       <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-10 lg:items-start">
       <div>
       <div className="flex items-center justify-between mt-5 mb-2.5">
-        <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>When are you free?</span>
+        <span className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-muted)' }}>When are you free?</span>
         <div className="flex rounded-full p-[3px]" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} role="tablist">
           {(['This week', 'Next'] as const).map((l, i) => (
             <button key={l} type="button" role="tab" aria-selected={week === i} onClick={() => setWeek(i as 0 | 1)} data-testid={`fmg-week-${i}`}
@@ -145,7 +145,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
           const isToday = d === today
           return [
             <div key={d} className="flex flex-col items-center justify-center rounded-[11px] leading-none" style={{ height: 'var(--fmg-h, 40px)', background: isToday ? 'var(--lime)' : 'var(--bg-surface)', border: `1px solid ${isToday ? 'var(--lime)' : 'var(--border)'}`, color: isToday ? '#14181d' : 'var(--text-primary)' }}>
-              <span className="text-[9.5px] font-black" style={{ letterSpacing: '0.06em', color: isToday ? '#3b4a00' : 'var(--text-muted)' }}>{isToday ? 'TODAY' : dayShort(d)}</span>
+              <span className="text-[11px] font-black" style={{ color: isToday ? '#3b4a00' : 'var(--text-muted)' }}>{isToday ? 'Today' : dayShort(d)}</span>
               <span className="text-[15px] font-black mt-0.5">{dayNum(d)}</span>
             </div>,
             ...PARTS.map(p => {
@@ -165,7 +165,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
       <div>
       {/* Where: your nearby clubs as chips (home club picked). Everything else is behind "More clubs", a search sheet. */}
       <div className="flex items-baseline justify-between mt-6 lg:mt-7 mb-2.5">
-        <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Where</span>
+        <span className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-muted)' }}>Where</span>
         {homeClub && <span className="text-[12px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>Near {shortName(homeClub.name)}</span>}
       </div>
       <div className="flex flex-wrap gap-2" data-testid="fmg-clubs">
@@ -190,7 +190,7 @@ export default function FindMe({ today, nowMinutes, clubs: rawClubs, home, level
       </div>
 
       {/* Game: two cards with an icon and one line each. */}
-      <div className="text-[11px] font-extrabold uppercase mt-6 mb-2.5" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Game</div>
+      <div className="text-[12.5px] font-extrabold mt-6 mb-2.5" style={{ color: 'var(--text-muted)' }}>Game</div>
       <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Game">
         {(['friendly', 'competitive'] as Kind[]).map(k => {
           const on = kind === k

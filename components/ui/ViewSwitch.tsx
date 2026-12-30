@@ -82,7 +82,7 @@ export default function ViewSwitch({ mode, modes = ['player', 'manager'], onNavi
         style={{ background: 'linear-gradient(135deg,#1e3a8a,#2563eb)', color: '#fff', boxShadow: '0 8px 22px -8px rgba(37,99,235,.7)' }}>
         <span className="inline-flex items-center justify-center rounded-[11px] shrink-0" style={{ width: 34, height: 34, background: 'rgba(255,255,255,.16)' }}><Icon m={mode} size={18} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'rgba(255,255,255,.72)' }}>Viewing as</span>
+          <span className="block text-[11.5px] font-extrabold" style={{ color: 'rgba(255,255,255,.72)' }}>Viewing as</span>
           <span className="block text-[15px] font-black leading-tight" data-testid="view-current">{SWITCH_LABEL[mode]}</span>
         </span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden

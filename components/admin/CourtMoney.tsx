@@ -17,7 +17,7 @@ export function GlowRing({ row }: { row: CourtRevenueRow }) {
       <circle cx={s / 2} cy={s / 2} r={r} fill="none" strokeWidth={w} style={{ stroke: 'var(--board-cell-strong, rgba(127,140,155,0.18))' }} />
       {f > 0 && <circle cx={s / 2} cy={s / 2} r={r} fill="none" strokeWidth={w} stroke={`url(#${id}-g)`} strokeDasharray={`${f} ${L}`} strokeLinecap="round" transform={`rotate(-90 ${s / 2} ${s / 2})`} filter={`url(#${id}-f)`} />}
       <text x="50%" y="50%" textAnchor="middle" fontSize="21" fontWeight="900" style={{ fill: 'var(--text-primary)' }}>{pct}%</text>
-      <text x="50%" y="65%" textAnchor="middle" fontSize="9.5" fontWeight="800" letterSpacing="1" style={{ fill: 'var(--text-muted)' }}>SOLD</text>
+      <text x="50%" y="65%" textAnchor="middle" fontSize="9.5" fontWeight="800" letterSpacing="1" style={{ fill: 'var(--text-muted)' }}>Sold</text>
     </svg>
   )
 }

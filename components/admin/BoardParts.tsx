@@ -31,7 +31,7 @@ export function CourtHead({ name }: { name: string }) {
   const n = /^Court\s+(\d+)$/i.exec(name.trim())?.[1]
   return (
     <span className="block text-center leading-none font-black min-w-0" style={{ color: 'var(--text-primary)' }}>
-      {n ? <><span className="block text-[9px] md:text-[10px]" style={{ letterSpacing: '0.1em', color: 'var(--text-muted)' }}>COURT</span><span className="block text-[16px] md:text-[18px] mt-1">{n}</span></> : <span className="block text-[12px] md:text-[14px] truncate py-1.5">{name}</span>}
+      {n ? <><span className="block text-[10.5px] md:text-[11.5px]" style={{ color: 'var(--text-muted)' }}>Court</span><span className="block text-[16px] md:text-[18px] mt-1">{n}</span></> : <span className="block text-[13px] md:text-[14px] truncate py-1.5">{name}</span>}
     </span>
   )
 }

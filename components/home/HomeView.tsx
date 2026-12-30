@@ -30,7 +30,7 @@ const TAG = 'inline-flex items-center gap-1.5 text-[12.5px] font-extrabold white
 const Dot = ({ c }: { c: string }) => <span aria-hidden className="rounded-full shrink-0" style={{ width: 8, height: 8, background: c }} />
 
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const label = { letterSpacing: '0.14em', color: 'var(--text-subtle)' } as const
+const label = { color: 'var(--text-subtle)' } as const
 const SOFT = '#cfe0ff'
 const TICKET = 'linear-gradient(160deg, #2c5fc4, #1d3f8d)'
 const BALL = '#d4f53c'
@@ -139,7 +139,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
 
       {notices.map(n => (
         <div key={n.id} data-testid="club-notice" className="rounded-[20px] p-4" style={{ border: '1px solid var(--brand-primary)', background: 'linear-gradient(160deg, var(--brand-primary-muted), var(--bg-surface))' }}>
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--brand-primary-text)' }}>From {n.club} · {n.age}</div>
+          <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>From {n.club} · {n.age}</div>
           <div className="text-[17px] font-extrabold mt-1.5" style={{ color: 'var(--text-primary)' }}>{n.title}</div>
           {n.body && <div className="text-sm mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>{n.body}</div>}
         </div>
@@ -156,7 +156,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 <div className="flex items-center gap-4 px-5 pt-5 pb-5">
                   <CourtTile name={next.courts?.name ?? 'Court'} size={72} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-extrabold uppercase whitespace-nowrap truncate" style={{ letterSpacing: '0.12em', color: SOFT }}>Next game · {dateParts(next.date).short}</div>
+                    <div className="text-[12.5px] font-extrabold whitespace-nowrap truncate" style={{ color: SOFT }}>Next game · {dateParts(next.date).short}</div>
                     <h2 className="font-black leading-none" style={{ fontSize: 38, letterSpacing: '-0.03em', color: '#ffffff' }}>{fmtClock(next.start_time)}</h2>
                     <div className="text-[14px] font-bold mt-1.5" style={{ color: SOFT }}>until {fmtUntil(next.start_time, next.end_time ?? next.start_time)}{next.duration_minutes ? ` · ${next.duration_minutes} min` : ''}</div>
                     {nextVenue && <div className="text-[13.5px] font-extrabold mt-1.5 truncate" style={{ color: '#ffffff' }} data-testid="next-game-club"><span className="inline-flex items-center gap-1.5 max-w-full"><PinIcon size={13} /><span className="truncate">{nextVenue.name}</span></span></div>}
@@ -194,7 +194,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
             {next.courts?.venue_slug && <GameWeather bookingId={next.id} kept={rainKept} club={next.courts.venue_slug} date={next.date} time={next.start_time} indoor={next.courts.is_indoor} />}
             {usual && usualDate ? (
               <Link href={usualLink(usual, usualDate)} data-testid="usual-card" className="rounded-[20px] p-4 flex flex-col justify-between gap-2 min-h-[104px]" style={{ background: BALL, color: INK }}>
-                <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', opacity: 0.8 }}>Book your usual</span>
+                <span className="text-[12.5px] font-extrabold" style={{ opacity: 0.8 }}>Book your usual</span>
                 <span className="text-[19px] font-black leading-tight">{usualWhen} · {usual.courtName} →</span>
                 <span className="text-[12px] font-bold">{formatPrice(usual.price, usualCur)} · tap to rebook</span>
                 <span className="sr-only">{venueName(usual.venueSlug)}. Pick the time on {dateParts(usualDate).short}.</span>
@@ -214,11 +214,11 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
             <div className="relative flex flex-wrap items-center gap-6 p-6 xl:px-7">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 mb-4 w-0 min-w-full" data-testid="kickoff-row">
-                  <span className="text-[14px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>Next game · {dateParts(next.date).short} · {next.courts?.name ?? 'Court'}{nextVenue ? <> · <span style={{ color: '#ffffff' }} data-testid="next-game-club-desktop">{nextVenue.name}</span></> : null}</span>
+                  <span className="text-[14px] font-extrabold" style={{ color: SOFT }}>Next game · {dateParts(next.date).short} · {next.courts?.name ?? 'Court'}{nextVenue ? <> · <span style={{ color: '#ffffff' }} data-testid="next-game-club-desktop">{nextVenue.name}</span></> : null}</span>
                   <span className="text-[14px] font-black rounded-full px-3.5 py-1.5 whitespace-nowrap" style={{ background: BALL, color: INK }}>{fmtClock(next.start_time)} – {fmtUntil(next.start_time, next.end_time ?? next.start_time)}{next.duration_minutes ? ` · ${next.duration_minutes} min` : ''}</span>
                 </div>
                 {/* "Kick-off in" sits right above the numbers it describes (the line above says what and where). */}
-                <div className="text-[11.5px] font-black uppercase mb-2" style={{ letterSpacing: '0.14em', color: SOFT }} data-testid="kickoff-label">Kick-off in</div>
+                <div className="text-[13px] font-black mb-2" style={{ color: SOFT }} data-testid="kickoff-label">Kick-off in</div>
                 <GameCountdown startMs={startsAtMs(next)} nowMs={nowMs} />
                 <div className="flex flex-wrap gap-2 mt-4">
                   <ChatButton bookingId={next.id} onTicket minHeight={38} testId="home-chat-desktop" />
@@ -248,7 +248,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
           {games.length > 0 && (
             <section data-testid="open-games">
               <div className="flex items-baseline justify-between mb-2.5 px-0.5">
-                <h3 className="text-[11px] font-extrabold uppercase" style={label}>Games you can join</h3>
+                <h3 className="text-[12.5px] font-extrabold" style={label}>Games you can join</h3>
                 <Link href="/find-a-game" className="text-xs font-bold" style={{ color: 'var(--brand-primary-text)' }}>See all →</Link>
               </div>
               <div className="md:hidden grid grid-cols-1 gap-4">
@@ -259,7 +259,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                   return (
                     <Link key={g.id} href="/find-a-game" className="rounded-[20px] p-4 flex items-center gap-3.5" style={card}>
                       <span className="shrink-0 flex flex-col items-center justify-center rounded-[15px]" style={{ width: 52, height: 52, background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }} aria-hidden>
-                        <span className="text-[8px] font-black" style={{ letterSpacing: '0.12em' }}>LEVEL</span>
+                        <span className="text-[8px] font-black">Level</span>
                         <span className="text-[13px] font-black leading-none mt-0.5">{levelText(g.skill_min, g.skill_max)}</span>
                       </span>
                       <span className="min-w-0 flex-1">
@@ -285,7 +285,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                   return (
                     <Link key={g.id} href="/find-a-game" className="flex items-center gap-4 px-4 py-3.5" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}>
                       <span className="shrink-0 w-[150px] text-[13.5px] font-black whitespace-nowrap" style={{ color: 'var(--brand-primary-text)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontVariantNumeric: 'tabular-nums' }}>
-                        {word.toUpperCase()}{/^(Tonight|Today|Tomorrow)$/.test(word) ? ' ' : ' · '}{fmtClock(g.start_time)}
+                        {word}{/^(Tonight|Today|Tomorrow)$/.test(word) ? ' ' : ' · '}{fmtClock(g.start_time)}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[14.5px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
                         {where || 'Open game'} <span className="font-semibold" style={{ color: 'var(--text-subtle)' }}>· Level {levelText(g.skill_min, g.skill_max)}</span>
@@ -305,7 +305,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
           {later.length > 0 && (
             // On a computer it stretches to end level with the right-hand column (Your month and the cards under it).
             <section className="hidden md:flex md:flex-col xl:flex-1" data-testid="coming-up">
-              <h3 className="text-[11px] font-extrabold uppercase mb-2.5 px-0.5" style={label}>Coming up</h3>
+              <h3 className="text-[12.5px] font-extrabold mb-2.5 px-0.5" style={label}>Coming up</h3>
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-stretch flex-1">
                 <div className="rounded-[20px] overflow-hidden flex flex-col" style={card}>
                   {later.map((b, i) => {
@@ -317,7 +317,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                       <Link key={b.id} href="/mybookings" className={`${later.length >= 3 ? 'flex-1 ' : ''}flex items-center gap-3.5 px-4 py-2.5`} style={{ minHeight: 68, borderTop: i ? '1px solid var(--border)' : 'none' }}>
                         <span data-testid="coming-up-date" className="shrink-0 rounded-[12px] text-center text-white" style={{ width: 48, padding: '5px 0 6px', lineHeight: 1.05, background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}
                           aria-label={dateParts(b.date).short}>
-                          <span className="block text-[10.5px] font-black uppercase" style={{ letterSpacing: '0.08em', color: '#cfe0ff' }}>{dateParts(b.date).weekday}</span>
+                          <span className="block text-[12px] font-black" style={{ color: '#cfe0ff' }}>{dateParts(b.date).weekday}</span>
                           <span className="block text-[20px] font-black">{dateParts(b.date).day}</span>
                         </span>
                         <span className="min-w-0 flex-1">
@@ -342,7 +342,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                   )}
                 </div>
                 <div className="rounded-[20px] p-5 flex flex-col" style={card} data-testid="week-panel">
-                  <h4 className="text-[11px] font-extrabold uppercase mb-3 flex items-baseline justify-between gap-2" style={label}><span>This week</span>{weekVenue && <span className="normal-case font-semibold tracking-normal text-[11.5px]" style={{ color: 'var(--text-muted)', letterSpacing: 0 }}>tap a day to book it</span>}</h4>
+                  <h4 className="text-[12.5px] font-extrabold mb-3 flex items-baseline justify-between gap-2" style={label}><span>This week</span>{weekVenue && <span className="normal-case font-semibold tracking-normal text-[13px]" style={{ color: 'var(--text-muted)', letterSpacing: 0 }}>tap a day to book it</span>}</h4>
                   <div className="grid grid-cols-7 gap-1">
                     {weekStrip(todayDate, gameDays).map(d => {
                       const inner = (
@@ -375,7 +375,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
         <div className="flex flex-col gap-4 min-w-0">
           {month && (
             <section data-testid="your-month" className={`order-2 xl:order-1 ${oneRow && !offer && saved <= 0 ? 'xl:flex-1 xl:flex xl:flex-col' : ''}`}>
-              <h3 className="text-[11px] font-extrabold uppercase mb-2.5 px-0.5" style={label}>Your padel</h3>
+              <h3 className="text-[12.5px] font-extrabold mb-2.5 px-0.5" style={label}>Your padel</h3>
               <div className="grid grid-cols-3 gap-4 xl:hidden">
                 {[
                   { n: month.games, t: month.games === 1 ? 'game this month' : 'games this month' },
@@ -396,7 +396,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 ].map(x => (
                   <div key={x.t} className="flex-1 text-center rounded-[14px] px-1.5 pt-3 pb-2.5 flex flex-col justify-center" style={{ background: '#0f1318', border: '1px solid #ffffff12' }}>
                     <b className="block font-black leading-none text-[38px]" style={{ color: BALL, textShadow: '0 0 16px #d4f53c88', fontFamily: 'var(--font-display), Manrope, sans-serif', fontVariantNumeric: 'tabular-nums' }}>{x.n}</b>
-                    <span className="block mt-2 text-[9.5px] font-extrabold uppercase leading-tight" style={{ letterSpacing: '0.12em', color: '#9fb0c0' }}>{x.t}</span>
+                    <span className="block mt-2 text-[11px] font-extrabold leading-tight" style={{ color: '#9fb0c0' }}>{x.t}</span>
                   </div>
                 ))}
               </div>
@@ -408,7 +408,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 {offer && (
                   <Link href="/book?offer=1" data-testid="offer-card" className="rounded-[20px] px-4 py-3.5 flex items-center justify-between gap-3 text-white" style={{ background: 'linear-gradient(160deg, #1f9a5f, #0f5c38)' }}>
                     <span className="min-w-0">
-                      <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', opacity: 0.85 }}>Offer from your club</span>
+                      <span className="block text-[12px] font-extrabold" style={{ opacity: 0.85 }}>Offer from your club</span>
                       <span className="block text-[19px] font-black leading-tight mt-1">{offer.discount_percent}% off {dateParts(offer.date).weekday} {fmtHour(offer.start_time)}</span>
                       <span className="block text-xs mt-1" style={{ opacity: 0.9 }}>Quiet time{offer.venue_slug !== homeSlug ? ` · ${venueName(offer.venue_slug)}` : ''}{endsOn(offer.closes_at) ? ` · ${endsOn(offer.closes_at)}` : ''}</span>
                     </span>
@@ -417,7 +417,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 )}
                 {saved > 0 && (
                   <Link href="/membership" data-testid="saved-card" className="rounded-[20px] px-4 py-3.5 text-white flex flex-col justify-center" style={{ background: TICKET }}>
-                    <span className="block text-[10.5px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>Your membership</span>
+                    <span className="block text-[12px] font-extrabold" style={{ color: SOFT }}>Your membership</span>
                     <span className="block text-[18px] font-black leading-tight mt-1">{member ? 'You\u2019ve' : 'You'} saved {formatPrice(saved, cur)}{clubFilter && clubFilter !== 'all' ? ` at ${(VENUES.find(v => v.slug === clubFilter)?.name ?? '').split(' ').slice(-1)[0]}` : ''} {member ? 'in the last 30 days' : 'as a member'}</span>
                     <span className="block text-xs mt-1" style={{ color: SOFT }}>{member ? 'Your plan discount on court bookings' : 'In the last 30 days. Join again to keep saving ›'}</span>
                   </Link>
@@ -435,7 +435,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
           <Link href="/gift" data-testid="give-padel" className="rounded-[20px] p-4 flex items-center justify-between gap-4 text-white"
             style={{ background: 'radial-gradient(110% 120% at 100% 0%, rgba(212,245,60,.22), transparent 55%), linear-gradient(150deg, #1f9a5f, #0f5f3b)' }}>
             <span className="min-w-0">
-              <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cdeedd' }}>This Christmas</span>
+              <span className="block text-[12.5px] font-extrabold" style={{ color: '#cdeedd' }}>This Christmas</span>
               <span className="block text-[19px] font-black leading-tight mt-1">Gift padel <Glyph name="gift" /></span>
               <span className="block text-[13px] mt-1" style={{ color: '#dff5e9' }}>A gift card{(giftName ?? homeName) ? ` for ${giftName ?? homeName}` : ''}, emailed on Christmas morning.</span>
             </span>

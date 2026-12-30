@@ -19,7 +19,7 @@ export function CourtBadge({ name, testId = 'court-name' }: { name: string; test
   const m = /^Court\s+(\d+)$/i.exec(name.trim())
   return (
     <span data-testid={testId} aria-label={name} className="inline-flex flex-col items-center justify-center text-white shrink-0" style={{ minWidth: 52, height: 46, padding: m ? 0 : '0 10px', borderRadius: 14, background: 'linear-gradient(160deg,#3a73dc,#1d3f8d)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 14px rgba(11,30,74,0.35)', lineHeight: 1 }}>
-      {m ? (<><span style={{ fontSize: 8, letterSpacing: '0.12em', fontWeight: 800, marginBottom: 3 }}>COURT</span><span style={{ fontSize: 20, fontWeight: 800 }}>{m[1]}</span></>) : <span style={{ fontSize: 12, fontWeight: 800 }}>{name}</span>}
+      {m ? (<><span style={{ fontSize: 8, fontWeight: 800, marginBottom: 3 }}>Court</span><span style={{ fontSize: 20, fontWeight: 800 }}>{m[1]}</span></>) : <span style={{ fontSize: 12, fontWeight: 800 }}>{name}</span>}
     </span>
   )
 }
@@ -156,8 +156,8 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
           </div>
 
           <div className="mt-4 lg:mt-0 min-w-0">
-            <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--text-subtle)' }}>{isNow ? 'Rest of today' : `From ${fmtMinutes(at)}`} on {c.name}</div>
-            {isNow && <div className="flex items-center gap-2 mt-2 mb-2" aria-hidden><span className="text-[10.5px] font-black" style={{ color: 'var(--lime-text)' }}>NOW {fmtMinutes(nowMinutes)}</span><span className="flex-1" style={{ height: 2, background: 'var(--lime-text)' }} /></div>}
+            <div className="text-[12.5px] font-extrabold" style={{ color: 'var(--text-subtle)' }}>{isNow ? 'Rest of today' : `From ${fmtMinutes(at)}`} on {c.name}</div>
+            {isNow && <div className="flex items-center gap-2 mt-2 mb-2" aria-hidden><span className="text-[12px] font-black" style={{ color: 'var(--lime-text)' }}>Now {fmtMinutes(nowMinutes)}</span><span className="flex-1" style={{ height: 2, background: 'var(--lime-text)' }} /></div>}
             {items.length === 0 && <div className="py-3 text-[13px]" style={{ color: 'var(--text-muted)' }} data-testid={`court-empty${sfx}`}>{day.finished ? 'The court is closed for today.' : 'Nothing more today: no games and nothing left to sell.'}</div>}
             <div className="flex flex-col gap-2 mt-2" data-testid={`court-agenda${sfx}`}>
               {shown.map(it => {
@@ -225,7 +225,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
         style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', boxShadow: 'var(--shadow-float)', color: '#ffffff',
           ['--text-primary' as any]: '#ffffff', ['--text-muted' as any]: '#d6e4ff', ['--text-subtle' as any]: '#c4d6fb', ['--board-cell' as any]: 'rgba(255,255,255,.18)', ['--go-text' as any]: '#b9f6d6' }}>
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-block text-[11px] font-extrabold uppercase rounded-xl px-3 py-1.5" style={{ letterSpacing: '0.1em', background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }}>{isNow ? `Today so far · ${clock12(nowMinutes)}` : 'Your club at'}</span>
+          <span className="inline-block text-[12.5px] font-extrabold rounded-xl px-3 py-1.5" style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' }}>{isNow ? `Today so far · ${clock12(nowMinutes)}` : 'Your club at'}</span>
           {isNow && none && showMoney && <MoneyBubble kind="gain" size={12} testId="map-soldout">{day.finished ? closedWord : 'Sold out from now'}</MoneyBubble>}
         </div>
         {isNow ? (() => {
@@ -308,7 +308,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
       {/* the courts: each one once, with (owners) its money for the day */}
       <section className="order-2 lg:col-span-2 lg:row-start-2" aria-label="Courts today">
         <div className="flex items-center justify-between gap-3 mb-2.5 px-0.5">
-          <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>Courts today</div>
+          <div className="text-[13px] font-extrabold" style={{ color: 'var(--label-blue)' }}>Courts today</div>
           <span className="lg:hidden text-[12px]" style={{ color: 'var(--text-subtle)' }}>Tap a court for its briefing</span>
           {/* PC: see the courts at another time today, and (owners) switch the cards between the ring and hour columns */}
           <span className="hidden lg:flex items-center gap-1.5 flex-wrap justify-end" data-testid="time-scrub">
@@ -357,7 +357,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
                     <span className="flex items-center gap-3">
                       <CourtBadge name={c.name} />
                       <span className="min-w-0">
-                        <span className="text-[11px] font-black whitespace-nowrap inline-flex items-center gap-1.5" style={{ letterSpacing: '0.08em', color: st.state === 'playing' ? 'var(--go-text)' : 'var(--text-muted)' }} data-testid="court-status">{dot}{st.state === 'playing' ? (isNow ? 'PLAYING NOW' : 'PLAYING') : st.state === 'blocked' ? 'BLOCKED' : isNow ? 'FREE NOW' : 'FREE'}</span>
+                        <span className="text-[12.5px] font-black whitespace-nowrap inline-flex items-center gap-1.5" style={{ color: st.state === 'playing' ? 'var(--go-text)' : 'var(--text-muted)' }} data-testid="court-status">{dot}{st.state === 'playing' ? (isNow ? 'Playing now' : 'Playing') : st.state === 'blocked' ? 'Blocked' : isNow ? 'Free now' : 'Free'}</span>
                         <span className="block text-[14px] font-extrabold truncate mt-0.5" style={{ color: 'var(--text-primary)' }}>
                           {st.state === 'playing' ? (st.who ?? 'Booked') : st.state === 'blocked' ? 'Blocked' : st.next ? (st.next.who ?? 'Next booking') : 'Free'}
                           <span className="font-semibold text-[12.5px]" style={{ color: 'var(--text-muted)' }}> · {st.state === 'playing' || st.state === 'blocked' ? `until ${fmtMinutes(st.until!)}` : st.next ? `next at ${fmtMinutes(st.next.start)}` : 'nothing more today'}</span>
@@ -387,7 +387,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
                   <>
                 <span className="flex items-center justify-between gap-2">
                   <CourtBadge name={c.name} />
-                  <span className="text-[11px] font-black whitespace-nowrap inline-flex items-center gap-1.5" style={{ letterSpacing: '0.08em', color: 'var(--text-primary)' }}>{dot}{st.state === 'playing' ? (isNow ? 'LIVE' : <><span className="sm:hidden">BUSY</span><span className="hidden sm:inline">PLAYING</span></>) : st.state === 'blocked' ? 'BLOCKED' : 'FREE'}</span>
+                  <span className="text-[12.5px] font-black whitespace-nowrap inline-flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>{dot}{st.state === 'playing' ? (isNow ? 'Live' : <><span className="sm:hidden">Busy</span><span className="hidden sm:inline">Playing</span></>) : st.state === 'blocked' ? 'Blocked' : 'Free'}</span>
                 </span>
                 <span className="flex items-center gap-2.5 mt-3 min-h-[38px]">
                   {ringEl(c, 'hidden sm:inline-flex order-last ml-auto')}

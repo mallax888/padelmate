@@ -42,7 +42,7 @@ export default function TellForm({ kind, places, games, team }: { kind: Kind; pl
       <div className="flex items-center gap-2.5">
         <Tile kind={kind} size={58} />
         <div>
-          <div className="text-[11.5px] font-extrabold uppercase" style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>{kindLabel(kind)}</div>
+          <div className="text-[13px] font-extrabold" style={{ color: 'var(--label-blue)' }}>{kindLabel(kind)}</div>
           <h1 className="text-[24px] font-black leading-tight" style={{ border: 'none', padding: 0, letterSpacing: '-0.02em' }}>{ASK[kind]}</h1>
         </div>
       </div>

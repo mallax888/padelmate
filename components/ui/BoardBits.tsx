@@ -16,9 +16,9 @@ export function Hero({ children, testId, className = '' }: { children: ReactNode
   )
 }
 
-// The white pill on a blue card ("AMERICANO", "LADDER", "YOUR PLAN").
+// The white pill on a blue card ("Americano", "Ladder", "Your plan").
 export function Pill({ children, testId }: { children: ReactNode; testId?: string }) {
-  return <span className="inline-block rounded-full px-3 py-1 text-[11px] font-black uppercase" data-testid={testId} style={{ background: '#fff', color: '#0f151c', letterSpacing: '0.08em' }}>{children}</span>
+  return <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-black" data-testid={testId} style={{ background: '#fff', color: '#0f151c',  }}>{children}</span>
 }
 
 // A see-through chip on a blue card.
@@ -29,8 +29,8 @@ export function HeroChip({ children, tone = 'glass', testId }: { children: React
 
 export function SectionLabel({ children, tone = 'blue', className = '' }: { children: ReactNode; tone?: 'blue' | 'amber'; className?: string }) {
   return (
-    <div className={`text-[11.5px] font-extrabold uppercase mb-2.5 ml-0.5 ${className}`}
-      style={{ letterSpacing: '0.14em', color: tone === 'amber' ? 'var(--busy-amber)' : 'var(--label-blue)' }}>{children}</div>
+    <div className={`text-[13px] font-extrabold mb-2.5 ml-0.5 ${className}`}
+      style={{ color: tone === 'amber' ? 'var(--busy-amber)' : 'var(--label-blue)' }}>{children}</div>
   )
 }
 
@@ -64,7 +64,7 @@ export function NumTile({ top, big, size = 44 }: { top: string; big: ReactNode; 
   return (
     <span aria-hidden className="shrink-0 inline-flex flex-col items-center justify-center text-white font-black"
       style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', boxShadow: '0 2px 0 rgba(0,0,0,.2)' }}>
-      <span style={{ fontSize: Math.max(7, size * 0.17), letterSpacing: '0.08em', color: '#cfe0ff' }}>{top}</span>
+      <span style={{ fontSize: Math.max(8.5, size * 0.2), color: '#cfe0ff' }}>{top}</span>
       <span className="leading-none" style={{ fontSize: long ? size * 0.32 : size * 0.44 }}>{big}</span>
     </span>
   )

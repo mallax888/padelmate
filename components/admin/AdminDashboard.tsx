@@ -58,7 +58,7 @@ function CourtTile({ name, plain = false }: { name: string; plain?: boolean }) {
   )
   return (
     <span className="inline-flex flex-col items-center justify-center text-white text-center align-middle" style={{ minWidth: 44, height: 36, padding: m ? 0 : '0 8px', borderRadius: 11, background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}>
-      {m ? (<><span style={{ fontSize: 8, letterSpacing: '0.1em', fontWeight: 700, lineHeight: 1 }}>COURT</span><span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1 }}>{m[1]}</span></>) : <span style={{ fontSize: 11, fontWeight: 800 }}>{name}</span>}
+      {m ? (<><span style={{ fontSize: 8, fontWeight: 700, lineHeight: 1 }}>Court</span><span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1 }}>{m[1]}</span></>) : <span style={{ fontSize: 11, fontWeight: 800 }}>{name}</span>}
     </span>
   )
 }
@@ -524,7 +524,7 @@ export default function AdminDashboard({
           const m = (n: number) => formatPrice(n, cur)
           // On a phone only what has something in it shows; the PC always shows all three.
           const cell = (label: string, id: string, kind: 'gain' | 'loss' | 'none', text: string, alwaysOnPhone = false) => (
-            <div key={id} className={alwaysOnPhone || kind !== 'none' ? undefined : 'hidden md:block'}><div className="text-[11px] font-extrabold uppercase mb-1.5" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>{label}</div>
+            <div key={id} className={alwaysOnPhone || kind !== 'none' ? undefined : 'hidden md:block'}><div className="text-[12.5px] font-extrabold mb-1.5" style={{ color: 'var(--text-subtle)' }}>{label}</div>
               <MoneyBubble kind={kind} size={15} testId={id}>{text}</MoneyBubble></div>
           )
           return (
@@ -656,7 +656,7 @@ export default function AdminDashboard({
                   <button key={c.id} type="button" onClick={() => setBlockForm(f => ({ ...f, courtId: c.id }))} aria-pressed={on} aria-label={c.name} data-testid="block-court"
                     className="inline-flex flex-col items-center justify-center font-black rounded-[16px]"
                     style={{ width: 54, height: 54, ...(on ? { background: '#fff', color: '#0f151c', boxShadow: '0 4px 14px rgba(0,0,0,.25)' } : { background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff' }) }}>
-                    <span className="text-[8.5px]" style={{ letterSpacing: '0.1em', color: on ? '#2f6fd6' : '#cfe0ff' }}>COURT</span>
+                    <span className="text-[10px]" style={{ color: on ? '#2f6fd6' : '#cfe0ff' }}>Court</span>
                     <span className="text-[22px] leading-none">{num}</span>
                   </button>
                 )
@@ -981,7 +981,7 @@ function BoardView({
               <table className="bd-table w-full table-fixed text-sm border-collapse">
                 <thead>
                   <tr>
-                    <th className="bd-th px-3 py-2 text-left whitespace-nowrap" style={{ width: 84, fontSize: 10, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', background: 'var(--bg-raised)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', borderRight: '1px solid var(--border)' }}>Court</th>
+                    <th className="bd-th px-3 py-2 text-left whitespace-nowrap" style={{ width: 84, fontSize: 10, fontWeight: 800, background: 'var(--bg-raised)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)', borderRight: '1px solid var(--border)' }}>Court</th>
                     {weekDates.map(d => (
                       <th key={d} className="bd-th px-2 py-2 whitespace-nowrap text-center" style={{ fontSize: 12, letterSpacing: 0.2, color: 'var(--text-primary)', background: 'var(--bg-raised)', opacity: d === today ? 1 : d < today ? 0.55 : 0.8, fontWeight: d === today ? 800 : 700, borderBottom: '1px solid var(--border)', borderRight: '1px solid var(--border)' }}
                           data-today={d === today ? 'true' : undefined}>
@@ -1252,7 +1252,7 @@ function BoardView({
                           {b.courts?.name} · {fmtClockRange(b.start_time, b.end_time)}
                         </div>
                         <div className="flex items-center gap-2 mt-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full"
+                          <span className="text-[11.5px] font-bold px-2 py-0.5 rounded-full"
                             style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>
                             {b.status}
                           </span>
