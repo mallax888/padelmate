@@ -785,9 +785,18 @@ export default function BookingFlow({
     return `${String(Math.floor(totalMins / 60)).padStart(2, '0')}:${String(totalMins % 60).padStart(2, '0')}`
   }
 
+  // The court this screen is already holding, once Pay has been pressed. Coming back from the payment page and pressing it
+  // again carries on with that one instead of holding a second court.
+  const holding = useRef<{ id: string; key: string } | null>(null)
   const handleConfirm = async () => {
     if (!time || !date || !userId || !duration) return
+    const key = [venue?.slug, date, time, duration, pickedCourtId].join('|')
     setSubmitting(true)
+    if (holding.current?.key === key) {
+      const { data: mine } = await supabase.from('bookings').select('status').eq('id', holding.current.id).maybeSingle()
+      if (mine?.status === 'confirmed') { router.push(`/mybookings?open=${holding.current.id}`); setSubmitting(false); return }
+      holding.current = null
+    }
     const sb = supabase
     const endTime = addHoursDecimal(time, duration)
 
@@ -975,6 +984,7 @@ export default function BookingFlow({
       toast.error((pay.error ?? 'We could not open the payment for every week.') + ' You can pay this week now, and the others from My bookings.')
     }
 
+    holding.current = { id: bookingData.id, key }
     const res = await fetch('/api/create-checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -991,12 +1001,13 @@ export default function BookingFlow({
         // let anyone get charged a quarter price with no one ever billed
         // the rest).
       }),
-    })
-    const { url, error: stripeError } = await res.json()
-    if (stripeError) {
-      toast.error(stripeError)
-    } else {
-      window.location.href = url
+    }).catch(() => null)
+    const { url, error: stripeError } = res ? await res.json().catch(() => ({} as any)) : ({} as any)
+    if (url) window.location.href = url
+    else {
+      // The court is held for them, so they pay for it from My bookings rather than booking another one.
+      toast.error(`${stripeError ?? 'The payment page didn’t open.'} Your court is held for you: tap Finish paying to try again.`, { duration: 8000 })
+      router.push(`/mybookings?open=${bookingData.id}`)
     }
     setSubmitting(false)
   }

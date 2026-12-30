@@ -26,14 +26,14 @@ import { coachFrom, lessonPrice } from '@/lib/lessons'
 // Everything the price depends on, read once: then ask for the price on any court at any time (the booking's own, or
 // anywhere it could move to).
 export type Pricer = {
-  booking: { id: string; court_id: string; date: string; start_time: string; duration_minutes: number; price_nzd: number; user_id: string | null; status: string; stripe_payment_id: string | null }
+  booking: { id: string; court_id: string; date: string; start_time: string; duration_minutes: number; price_nzd: number; user_id: string | null; status: string; stripe_payment_id: string | null; payment_method: string | null }
   court: any; claimedOffer: string | null; lesson: boolean
   priceAt: (court: any, date: string, start: string) => { price: number; offerKept: boolean }
 }
 export async function loadPricer(admin: SupabaseClient<Database>, bookingId: string): Promise<Pricer | null> {
   const { data: booking } = await admin
     .from('bookings')
-    .select('id, court_id, date, start_time, duration_minutes, price_nzd, user_id, status, stripe_payment_id')
+    .select('id, court_id, date, start_time, duration_minutes, price_nzd, user_id, status, stripe_payment_id, payment_method')
     .eq('id', bookingId)
     .single()
   if (!booking) return null
@@ -91,13 +91,17 @@ export async function loadPricer(admin: SupabaseClient<Database>, bookingId: str
 export async function verifyAndCorrectBookingPrice(
   admin: SupabaseClient<Database>,
   bookingId: string,
-): Promise<{ verifiedPrice: number; userId: string | null; status: string; stripePaymentId: string | null } | null> {
+): Promise<{ verifiedPrice: number; userId: string | null; status: string; stripePaymentId: string | null; paid: boolean } | null> {
   const pricer = await loadPricer(admin, bookingId)
   if (!pricer) return null
   const { booking } = pricer
+  // Paid for already: the price is settled. A new court price or a membership change since then must not alter what the
+  // friends on it still owe.
+  const paid = !!booking.stripe_payment_id || (!!booking.payment_method && booking.payment_method !== 'card')
+  if (paid) return { verifiedPrice: Number(booking.price_nzd), userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id, paid }
   const { price: verifiedPrice, offerKept } = pricer.priceAt(pricer.court, booking.date, booking.start_time)
   if (verifiedPrice !== Number(booking.price_nzd)) await admin.from('bookings').update({ price_nzd: verifiedPrice }).eq('id', bookingId)
   // An offer that did not end up applying is dropped, so results never count it.
   if (pricer.claimedOffer && !offerKept) await (admin as any).from('bookings').update({ offer_id: null }).eq('id', bookingId)
-  return { verifiedPrice, userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id }
+  return { verifiedPrice, userId: booking.user_id, status: booking.status, stripePaymentId: booking.stripe_payment_id, paid }
 }

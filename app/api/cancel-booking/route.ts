@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { applyCancellationRefund } from '@/lib/cancellation'
 import { notifyWaitlistForBookings } from '@/lib/waitlist'
 import { postUpdate } from '@/lib/chat-server'
+import { hoursUntilBooking } from '@/lib/timezone'
 
 export async function POST(request: Request) {
   const supabase = createServerClient()
@@ -15,6 +16,12 @@ export async function POST(request: Request) {
   // moneyTo: when it all comes back, the player says whether to their card or to their Padel Wallet.
   const { bookingId, moneyTo } = await request.json()
   const admin = createAdminClient()
+
+  // Once it has started it can't be cancelled, or a game that was played would give half the money back.
+  const { data: found } = await admin.from('bookings').select('date, start_time, courts(venue_slug)').eq('id', bookingId).eq('user_id', session.user.id).maybeSingle()
+  if (found && hoursUntilBooking(found.date, found.start_time, (found as any).courts?.venue_slug) <= 0) {
+    return NextResponse.json({ error: 'This game has already started, so it can\u2019t be cancelled. Please talk to the club.' }, { status: 400 })
+  }
 
   // .neq('status','cancelled') is the guard against double-processing: a
   // second cancel request (double click, retry, two open tabs) finds no row

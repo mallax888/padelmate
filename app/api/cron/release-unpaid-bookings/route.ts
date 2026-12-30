@@ -86,21 +86,32 @@ export async function GET(request: Request) {
   // Padel Wallet: credit held for a change nobody paid for goes back, and credit about to run out is mentioned once.
   try { await dropUnpaidChanges(supabase); await warnExpiringCredit(supabase) } catch (err) { console.error('Wallet step failed:', err) }
 
+  // A game can't stay on the Play page once its booking is gone (one left behind by an older version, say).
+  try {
+    const { data: dead } = await (supabase as any).from('open_matches').select('id, bookings!inner(status)').in('status', ['open', 'full']).eq('bookings.status', 'cancelled').limit(200)
+    if (dead?.length) await supabase.from('open_matches').update({ status: 'cancelled' }).in('id', (dead as any[]).map(d => d.id))
+  } catch (err) { console.error('Could not tidy Open play', err) }
+
   if (!staleBookings || staleBookings.length === 0) {
     return NextResponse.json({ released: 0, regulars, shares, giftsSent })
   }
 
-  const bookingIds = staleBookings.map(b => b.id)
+  const staleIds = staleBookings.map(b => b.id)
 
   const { data: cancelled, error: cancelError } = await supabase
     .from('bookings')
     .update({ status: 'cancelled' })
-    .in('id', bookingIds)
+    .in('id', staleIds)
+    // Still unpaid right now: a payment may have landed since they were listed above.
+    .eq('status', 'confirmed').eq('payment_method', 'card').is('stripe_payment_id', null)
     .select('id')
   if (cancelError) {
     console.error('Failed to release stale bookings:', cancelError)
     return NextResponse.json({ error: cancelError.message }, { status: 500 })
   }
+
+  const bookingIds = (cancelled ?? []).map(b => b.id), gone = new Set(bookingIds)
+  staleBookings = staleBookings.filter(b => gone.has(b.id))
 
   // The booker never paid, but their friends may well have: a split invite
   // goes out the moment the booking is created, and someone can pay their

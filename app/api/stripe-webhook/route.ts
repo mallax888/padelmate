@@ -14,6 +14,7 @@ import { getActiveSpecialsForVenueDate } from '@/lib/specials'
 import { syncReceiveMoneyToXero } from '@/lib/xero'
 import { refundIntent, refundPartial } from '@/lib/cancellation'
 import { applyCoverPayment } from '@/lib/shares'
+import { bookerShareCents } from '@/lib/share-rules'
 import { reportMoneyIssue } from '@/lib/report'
 import { postUpdate } from '@/lib/chat-server'
 import { markEntryPaid } from '@/lib/leagues-server'
@@ -147,7 +148,7 @@ export async function POST(request: Request) {
       for (const slice of slices) {
         const { data: week } = await supabase.from('bookings').update({
           payment_method: 'card', stripe_payment_id: session.payment_intent, paid_cents: slice.cents,
-        } as any).eq('id', slice.bookingId).eq('user_id', userId).is('stripe_payment_id', null).eq('status', 'confirmed').select('id').maybeSingle()
+        } as any).eq('id', slice.bookingId).eq('user_id', userId).is('stripe_payment_id', null).eq('payment_method', 'card').eq('status', 'confirmed').select('id').maybeSingle()
         if (week) { paid++; continue }
         const { data: current } = await supabase.from('bookings').select('stripe_payment_id').eq('id', slice.bookingId).maybeSingle()
         // Already carries this very payment: a retried delivery, nothing to do.
@@ -183,6 +184,11 @@ export async function POST(request: Request) {
       if (split) {
         const payerName = split.profiles?.nickname ?? split.profiles?.full_name ?? 'Someone'
         await postUpdate(supabase, (split as any).booking_id, `${payerName.split(' ')[0]} paid their share ✓`)
+        // The game moved to a cheaper time while they were paying: the difference goes back.
+        const overCents = (Number(session.amount_total) || 0) - Math.round(Number(split.amount_nzd) * 100)
+        if (overCents >= 50 && session.payment_intent && userId && await refundPartial(session.payment_intent, overCents, `over-${session.id}`)) {
+          await supabase.from('notifications').insert({ user_id: userId, type: 'refund:/mybookings', message: `Your game got cheaper while you were paying, so ${formatPrice(overCents / 100, paidCurrency)} is going back to your card.` })
+        }
         // Find me a game: the last share in turns a found game into "Game on".
         await settleGame(supabase, (split as any).booking_id).catch(() => null)
         const { error: notifyError } = await supabase.from('notifications').insert({
@@ -215,16 +221,17 @@ export async function POST(request: Request) {
           .select('status, stripe_payment_id, user_id, booking_id, bookings(status)')
           .eq('id', splitId)
           .maybeSingle()
-        const gone = row && row.stripe_payment_id !== session.payment_intent
-          && (row.status === 'cancelled' || (row as any).bookings?.status === 'cancelled')
-        if (gone) {
-          const back = await refundIntent(String(session.payment_intent), String(row.booking_id))
-          await supabase.from('notifications').insert({
-            user_id: row.user_id,
-            type: 'booking_cancelled:/mybookings',
-            message: back
-              ? 'That game was cancelled before your payment went through, so your ' + formatPrice(amountPaid, paidCurrency) + ' is being refunded to your card.'
-              : 'That game was cancelled before your payment went through. We\'re refunding your ' + formatPrice(amountPaid, paidCurrency) + ' and will be in touch.',
+        // Only the payment that is on the share stays. Any other one goes back: the game or the share was cancelled, or
+        // the share was already paid (two payment pages open at once) or covered by the booker.
+        if (row?.stripe_payment_id !== session.payment_intent) {
+          const back = await refundIntent(String(session.payment_intent), String(row?.booking_id ?? splitId))
+          const paidAlready = row?.status === 'paid' && (row as any).bookings?.status !== 'cancelled'
+          const why = paidAlready ? 'Your share of that game was already paid' : 'That game was cancelled before your payment went through'
+          const money = formatPrice(amountPaid, paidCurrency), who = row?.user_id ?? userId
+          if (who) await supabase.from('notifications').insert({
+            user_id: who,
+            type: paidAlready ? 'refund:/mybookings' : 'booking_cancelled:/mybookings',
+            message: back ? `${why}, so your ${money} is being refunded to your card.` : `${why}. We're refunding your ${money} and will be in touch.`,
           })
         }
       }
@@ -327,6 +334,7 @@ export async function POST(request: Request) {
         stripe_payment_id: session.payment_intent,
       }).eq('id', bookingId)
         .is('stripe_payment_id', null)
+        .eq('payment_method', 'card') // not one that was paid from the Padel Wallet while this page was open
         .eq('status', 'confirmed')
         .select('date, start_time, end_time, duration_minutes, price_nzd, user_id, courts(name, type, venue_slug)')
         .maybeSingle()
@@ -336,22 +344,23 @@ export async function POST(request: Request) {
       if (booking) await askFriendsToPay(supabase, bookingId).catch(e => console.error('Could not ask friends to pay', bookingId, e))
 
       if (!booking) {
-        // Three ways to get here and only one of them is fine: a retried
-        // delivery for a booking already paid (stripe_payment_id set —
-        // nothing to do), the hold having been released before the payment
-        // landed, or the slot having been retaken so the constraints rejected
-        // the update. In the last two the member has paid for a court they
-        // don't have, so give the money back rather than leave them to
-        // discover it on their statement.
+        // Only one way to get here is fine: a retried delivery of the payment
+        // the booking already carries (nothing to do). Otherwise the hold was
+        // released before the payment landed, the slot was retaken so the
+        // constraints rejected the update, or the booking was already paid
+        // (a second payment page, or the Padel Wallet). In all of those the
+        // member has paid for nothing, so give the money back rather than
+        // leave them to discover it on their statement.
         const { data: current } = await supabase
           .from('bookings')
-          .select('user_id, stripe_payment_id')
+          .select('user_id, stripe_payment_id, payment_method, status')
           .eq('id', bookingId)
           .maybeSingle()
 
-        if (!current?.stripe_payment_id && session.payment_intent) {
+        if (session.payment_intent && current?.stripe_payment_id !== session.payment_intent) {
+          const paidAlready = current?.status === 'confirmed' && (!!current.stripe_payment_id || current.payment_method !== 'card')
           const refunded = await refundIntent(session.payment_intent, bookingId)
-          reportMoneyIssue('Payment landed for a booking that no longer holds its slot', {
+          if (!paidAlready || !refunded) reportMoneyIssue(paidAlready ? 'A booking was paid twice and could not be refunded' : 'Payment landed for a booking that no longer holds its slot', {
             bookingId,
             paymentIntent: session.payment_intent,
             refunded,
@@ -360,8 +369,10 @@ export async function POST(request: Request) {
           if (current?.user_id) {
             await supabase.from('notifications').insert({
               user_id: current.user_id,
-              type: 'booking_released',
-              message: refunded
+              type: paidAlready ? 'refund:/mybookings' : 'booking_released',
+              message: paidAlready
+                ? `That game was already paid for, so your second payment of ${formatPrice(amountPaid, paidCurrency)} ${refunded ? 'is being refunded to your card.' : 'needs to come back to you. We could not refund it automatically, so please get in touch and we will sort it out.'}`
+                : refunded
                 ? 'That court was released before your payment went through, so we have refunded you in full. Refunds take a few days to appear on your statement.'
                 : 'That court was released before your payment went through, and we could not refund you automatically. Please get in touch and we will sort it out.',
             })
@@ -374,6 +385,13 @@ export async function POST(request: Request) {
         // payment page paid after a second try without it), the club is short: someone needs to look.
         const giftPromised = Number(session.metadata.giftCents) || 0
         if (giftPromised > 0 && giftUsed < giftPromised) reportMoneyIssue('A booking was paid expecting gift credit that is no longer held', { bookingId, giftPromised, giftUsed })
+        // The game moved to a cheaper time while the payment page was open: they paid the old price, so the difference goes back.
+        const owedCents = bookerShareCents(Number(booking.price_nzd), Number(session.metadata.splitCount) || 1) - giftUsed
+        const overCents = (Number(session.amount_total) || 0) - owedCents
+        if (owedCents > 0 && overCents >= 50 && session.payment_intent && await refundPartial(session.payment_intent, overCents, `over-${session.id}`)) {
+          await (supabase as any).from('bookings').update({ paid_cents: owedCents }).eq('id', bookingId)
+          await supabase.from('notifications').insert({ user_id: booking.user_id, type: 'refund:/mybookings', message: `Your game got cheaper while you were paying, so ${formatPrice(overCents / 100, paidCurrency)} is going back to your card.` })
+        }
         const { data: recipient } = await supabase
           .from('profiles')
           .select('email, full_name, nickname')

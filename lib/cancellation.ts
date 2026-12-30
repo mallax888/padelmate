@@ -137,6 +137,10 @@ export async function applyCancellationRefund(
   // toWallet: the player chose credit over a card refund (only their own money, and only when it all comes back).
   options: { byStaff?: boolean; rain?: boolean; unpaid?: boolean; toWallet?: boolean } = {},
 ): Promise<CancellationResult> {
+  // It is cancelled by now, so no payment can land on it any more. Read how it was paid again: one that landed between
+  // the caller looking and the booking being cancelled has to be given back too.
+  const { data: latest } = await admin.from('bookings').select('stripe_payment_id, payment_method, price_nzd').eq('id', booking.id).maybeSingle()
+  if (latest) booking = { ...booking, stripe_payment_id: latest.stripe_payment_id, payment_method: latest.payment_method ?? booking.payment_method, price_nzd: Number(latest.price_nzd) }
   const isPaid = !!booking.stripe_payment_id || booking.payment_method === 'credits' || booking.payment_method === 'gift'
   // Measured against the court's own clock. Reading the booking's wall time
   // as the server's (UTC on Vercel) put this twelve hours out for NZ, so
@@ -167,9 +171,9 @@ export async function applyCancellationRefund(
   // Everyone who paid a share, refunded in full. Done before the booker's
   // own branch so a failure here still surfaces through refundFailed even
   // when the booker's side succeeds.
-  const { data: paidSplits } = await admin
+  const { data: paidSplits } = await (admin as any)
     .from('booking_splits')
-    .select('id, user_id, stripe_payment_id, amount_nzd')
+    .select('id, user_id, stripe_payment_id, amount_nzd, covered_by')
     .eq('booking_id', booking.id)
     .eq('status', 'paid')
 
@@ -185,7 +189,7 @@ export async function applyCancellationRefund(
         .eq('status', 'paid')
         .select('id')
         .maybeSingle()
-      if (marked) { splitsRefunded++; if (split.user_id) told.push({ id: split.user_id, refunded: Number(split.amount_nzd) || 0 }) }
+      if (marked) { splitsRefunded++; if (split.user_id) told.push({ id: split.user_id, refunded: split.covered_by ? 0 : Number(split.amount_nzd) || 0 }) } // covered: the money goes back to the booker
     } else {
       refundFailed = true
     }
@@ -264,6 +268,12 @@ export async function applyCancellationRefund(
     try { await (admin as any).from('bookings').update({ refund_cents: refund.cents, refund_kind: refund.kind }).eq('id', booking.id) } catch {}
   }
 
+  // Off the Play page, and anyone who joined it there hears about it too.
+  const { data: listed } = await (admin as any).from('open_matches').update({ status: 'cancelled' }).eq('booking_id', booking.id).in('status', ['open', 'full']).select('id')
+  if (listed?.length) {
+    const { data: joined } = await (admin as any).from('open_match_players').select('player_id').in('match_id', listed.map((m: any) => m.id)).eq('status', 'accepted')
+    for (const j of (joined ?? []) as any[]) if (j.player_id && !told.some(t => t.id === j.player_id)) told.push({ id: j.player_id, refunded: 0 })
+  }
   await tellSharePlayers(admin, booking, told, options).catch(() => {})
   // Gear hired for the game comes back in full: it was never used.
   await refundHiresFor(admin, booking.id).catch(err => reportMoneyIssue('Could not refund gear hire for a cancelled game', { bookingId: booking.id, error: String(err) }))
