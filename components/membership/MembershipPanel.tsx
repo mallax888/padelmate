@@ -22,7 +22,6 @@ import Sheet from '@/components/ui/Sheet'
 import { ask } from '@/components/ui/AskHost'
 import { BallIcon } from '@/components/ui/Icons'
 import PayButton from '@/components/ui/PayButton'
-import { GiftBalances, type WalletLine } from '@/components/gift/GiftWallet'
 
 export default function MembershipPanel({
   profile,
@@ -30,7 +29,6 @@ export default function MembershipPanel({
   plans,
   clubName = null,
   savings = null,
-  giftLines = [],
   until = null,
   renewal = null,
   renewed = null,
@@ -42,7 +40,6 @@ export default function MembershipPanel({
   // The last day of the plan they're on ("12 January"), when there is one.
   until?: string | null
   // Gift credit, per club (gift cards added to this account).
-  giftLines?: WalletLine[]
   profile: Profile
   transactions: CreditTransaction[]
   // The plans the member's home club offers, and that club's name.
@@ -179,13 +176,6 @@ export default function MembershipPanel({
         </Section>
       )}
 
-      {giftLines.length > 0 && (
-        <div className="mt-5">
-          <GiftBalances lines={giftLines} />
-          <a href="/wallet" className="inline-block text-[13px] font-bold mt-2" style={{ color: 'var(--brand-primary-text)' }}>Padel Wallet ›</a>
-        </div>
-      )}
-
       {/* The last 30 days in plain sums, and an honest word when another plan would have cost less. */}
       {savings && (
         <Section title="Your last 30 days" testId="plan-savings">
@@ -284,8 +274,7 @@ export default function MembershipPanel({
 
       {/* Transaction history */}
       {transactions.length > 0 && (
-        <div>
-          <SectionLabel>Credit history</SectionLabel>
+        <Section title="Credit history" testId="credit-history">
           <div className="rounded-2xl overflow-hidden"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
             <table className="w-full text-sm">
@@ -319,7 +308,7 @@ export default function MembershipPanel({
               </tbody>
             </table>
           </div>
-        </div>
+        </Section>
       )}
 
       {/* Booking prompt after upgrade */}

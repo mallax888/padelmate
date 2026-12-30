@@ -3,17 +3,18 @@
 
 export type WxHour = { time: string; temp: number; rain: number; code: number; wind: number; day: boolean }
 
-// Open-Meteo's weather codes (WMO), as a picture and a word.
-export function wxLook(code: number, day = true): { icon: string; word: string } {
-  if (code === 0) return day ? { icon: '☀️', word: 'Clear' } : { icon: '🌙', word: 'Clear' }
-  if (code <= 2) return day ? { icon: '⛅', word: 'Partly cloudy' } : { icon: '☁️', word: 'Partly cloudy' }
-  if (code === 3) return { icon: '☁️', word: 'Cloudy' }
-  if (code === 45 || code === 48) return { icon: '🌫️', word: 'Fog' }
-  if (code >= 51 && code <= 57) return { icon: '🌦️', word: 'Drizzle' }
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { icon: '🌧️', word: 'Rain' }
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { icon: '🌨️', word: 'Snow' }
-  if (code >= 95) return { icon: '⛈️', word: 'Thunderstorms' }
-  return { icon: '⛅', word: 'Mixed' }
+// Open-Meteo's weather codes (WMO), as a drawn picture (components/weather/WxIcon.tsx) and a word.
+export type WxPicture = 'sun' | 'moon' | 'suncloud' | 'cloud' | 'fog' | 'rain' | 'snow' | 'storm'
+export function wxLook(code: number, day = true): { icon: WxPicture; word: string } {
+  if (code === 0) return { icon: day ? 'sun' : 'moon', word: 'Clear' }
+  if (code <= 2) return { icon: day ? 'suncloud' : 'cloud', word: 'Partly cloudy' }
+  if (code === 3) return { icon: 'cloud', word: 'Cloudy' }
+  if (code === 45 || code === 48) return { icon: 'fog', word: 'Fog' }
+  if (code >= 51 && code <= 57) return { icon: 'rain', word: 'Drizzle' }
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { icon: 'rain', word: 'Rain' }
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { icon: 'snow', word: 'Snow' }
+  if (code >= 95) return { icon: 'storm', word: 'Thunderstorms' }
+  return { icon: 'suncloud', word: 'Mixed' }
 }
 
 export function windWord(kmh: number): string {
@@ -24,13 +25,12 @@ export function windWord(kmh: number): string {
   return 'Very windy'
 }
 
-// The game's hour and the hours either side (one before, two after), from an hourly list for that day.
-export function around(hours: WxHour[], gameTime: string): { list: WxHour[]; at: number } | null {
-  const h = parseInt(gameTime.slice(0, 2), 10)
-  const i = hours.findIndex(x => parseInt(x.time.slice(0, 2), 10) === h)
-  if (i < 0) return null
-  const from = Math.max(0, i - 1), to = Math.min(hours.length, i + 3)
-  return { list: hours.slice(from, to), at: i - from }
+// The hours a game is played in, from an hourly list for that day: 10:00 to 11:30 is the 10 o'clock and 11 o'clock hours.
+// Never the hours before or after it. Without an end it counts 90 minutes; an end at or past midnight stops with the day.
+const toMins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0) }
+export function gameHours(hours: WxHour[], start: string, end?: string | null): WxHour[] {
+  const from = toMins(start), stop = end ? toMins(end) : from + 90, to = stop > from ? stop : 24 * 60
+  return hours.filter(h => { const at = toMins(h.time); return at + 60 > from && at < to })
 }
 
 const AU_STATE: Record<string, string> = { Sydney: 'nsw', Melbourne: 'vic', Brisbane: 'qld', Perth: 'wa', Adelaide: 'sa' }
@@ -53,16 +53,12 @@ export function rainWord(pct: number, code = 0): string {
   return pct >= 50 ? 'Likely' : pct >= 30 || wetCode(code) ? 'Possible' : 'Unlikely'
 }
 
-// The one-line verdict on top of the card. Looks at the game hour and the hours after it (not the hour before).
+// The one-line verdict on top of the card, about the hours being played and nothing else.
 export type Verdict = { tone: 'good' | 'maybe' | 'warn'; text: string }
-export function padelVerdict(hours: WxHour[], at: number, clock: (t: string) => string): Verdict {
-  const ahead = hours.slice(at)
-  const storm = ahead.find(h => h.code >= 95)
-  if (storm) return { tone: 'warn', text: `Thunderstorms likely at ${clock(storm.time)}` }
-  const wet = ahead.find(h => h.rain >= 50)
-  if (wet) return { tone: 'warn', text: `Rain likely at ${clock(wet.time)}` }
-  if ((hours[at]?.wind ?? 0) >= 30) return { tone: 'warn', text: 'Windy for padel' }
-  const damp = ahead.find(h => h.rain >= 30 || wetCode(h.code))
-  if (damp) return { tone: 'maybe', text: `Might be a shower at ${clock(damp.time)}` }
+export function padelVerdict(game: WxHour[]): Verdict {
+  if (game.some(h => h.code >= 95)) return { tone: 'warn', text: 'Thunderstorms likely during your game' }
+  if (game.some(h => h.rain >= 50)) return { tone: 'warn', text: 'Rain likely during your game' }
+  if (game.some(h => h.wind >= 30)) return { tone: 'warn', text: 'Windy for padel' }
+  if (game.some(h => h.rain >= 30 || wetCode(h.code))) return { tone: 'maybe', text: 'Might be a shower during your game' }
   return { tone: 'good', text: 'Great padel weather' }
 }

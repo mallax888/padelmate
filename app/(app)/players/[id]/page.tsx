@@ -24,6 +24,7 @@ import { isClubLive } from '@/lib/live-clubs'
 import { SectionLabel, cardStyle } from '@/components/ui/BoardBits'
 import { HERO_BG, LIME } from '@/components/ui/PageHero'
 import DetailRow from '@/components/players/DetailRow'
+import AccountRows from '@/components/players/AccountRows'
 import { levelNumber } from '@/lib/matchmaking'
 
 export const metadata = { title: 'Player' }
@@ -289,7 +290,12 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
               </div>
             </div>
           )}
-          {isOwnProfile && <div className="text-center"><Link href="/delete-account" className="text-[14px] font-extrabold min-h-[44px] inline-flex items-center px-5 rounded-full" style={{ color: 'var(--brand-crimson)', border: '1.5px solid var(--brand-crimson)' }} data-testid="delete-account-link">Delete my account</Link></div>}
+          {isOwnProfile && (
+            <div data-testid="your-account">
+              <SectionLabel>Your account</SectionLabel>
+              <div className={`${card} px-4 py-1`} style={cardStyle}><AccountRows /></div>
+            </div>
+          )}
         </div>
       </div>
     </div>
