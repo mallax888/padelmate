@@ -11,9 +11,10 @@ import { getActiveSpecialsForVenueDate } from '@/lib/specials'
 
 // "You paid" on the email is what this player paid (their share when the court is split, card and wallet together), never
 // the price of the whole court; `whole` is only given when the two differ.
-export function paidWords(cents: number, courtPrice: number, currency: Parameters<typeof formatPrice>[1], note?: string): { paid: string; whole?: string } {
+export function paidWords(cents: number, courtPrice: number, currency: Parameters<typeof formatPrice>[1], note?: string): { paid: string; whole?: string; note?: string } {
   return {
-    paid: `${formatPrice(cents / 100, currency)}${note ? ` (${note})` : ''}`,
+    paid: formatPrice(cents / 100, currency),
+    ...(note ? { note } : {}),
     ...(cents < Math.round(courtPrice * 100) ? { whole: formatPrice(courtPrice, currency) } : {}),
   }
 }

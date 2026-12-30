@@ -40,8 +40,8 @@ async function emailReminder(admin: any, b: any, appUrl: string): Promise<void> 
         intro: 'Your game starts in about 2 hours. Here it is at a glance.',
         ticket: {
           kicker: 'In 2 hours',
-          title: `${fmtClockRange(b.start_time, b.end_time)} · ${b.courts?.name ?? 'Your court'}`,
-          sub: venue ? `${venue.name} · ${venue.address}` : undefined,
+          title: `${fmtClockRange(b.start_time, b.end_time)}, ${b.courts?.name ?? 'Your court'}`,
+          sub: venue ? `${venue.name}, ${venue.address}` : undefined,
           people: [me, ...others],
           ...(splits && splits.length ? { rowLabel: unpaid ? 'Still to pay' : "Everyone's paid", rowValue: unpaid ? `${unpaid} ${unpaid === 1 ? 'player' : 'players'}` : `${splits.length + 1} of ${splits.length + 1} ✓`, rowAccent: !unpaid } : {}),
         },
