@@ -78,7 +78,7 @@ export async function POST(request: Request) {
       }
       await settleGift(admin, bookingId)
       await askFriendsToPay(admin, bookingId).catch(e => console.error('Could not ask friends to pay', bookingId, e))
-      await sendPaidBookingEmail(admin, bookingId, getAppUrl(request), 'paid from your Padel Wallet')
+      await sendPaidBookingEmail(admin, bookingId, getAppUrl(request), { cents: shareCents, note: 'paid from your Padel Wallet' })
       return NextResponse.json({ paid: true, url: back ? `${getAppUrl(request)}${back}?paid=1` : `${getAppUrl(request)}/mybookings?payment=success` })
     }
     const unitAmount = shareCents - giftCents
