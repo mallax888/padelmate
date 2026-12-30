@@ -156,24 +156,33 @@ export async function markEntryPaid(admin: any, teamId: string, paymentId: strin
   await tell(admin, [t.player2], 'league_entered', `You're in ${lg?.name ?? 'the league'}`, `${first(ps.get(t.player1))} entered you both in ${lg?.name ?? 'a league'}. The entry is paid.`, `/leagues/${t.league_id}`)
 }
 
-export async function withdraw(admin: any, viewerId: string, leagueId: string): Promise<{ ok: true } | Fail> {
+// Leaving before the league starts: no courts are booked yet, so a paid entry goes back in full to the card it came from.
+export async function withdraw(admin: any, viewerId: string, leagueId: string): Promise<{ ok: true; refunded: boolean } | Fail> {
   if (!isId(leagueId)) return fail(404, "That league can't be found.")
   const { data: lg } = await admin.from('leagues').select('name, venue_slug, status, entry_cents').eq('id', leagueId).maybeSingle()
   if (!lg) return fail(404, "That league can't be found.")
   if (lg.status !== 'signup') return fail(400, 'The league has started. Ask the club if you need to drop out.')
-  const { data: teams } = await admin.from('league_teams').select('id, player1, player2, status').eq('league_id', leagueId).neq('status', 'withdrawn')
+  const { data: teams } = await admin.from('league_teams').select('id, player1, player2, status, stripe_payment_id').eq('league_id', leagueId).neq('status', 'withdrawn')
   const mine = ((teams ?? []) as any[]).find(t => t.player1 === viewerId || t.player2 === viewerId)
   if (!mine) return fail(404, "You're not in this league.")
-  await admin.from('league_teams').update({ status: 'withdrawn' }).eq('id', mine.id)
+  const { data: out } = await admin.from('league_teams').update({ status: 'withdrawn' }).eq('id', mine.id).eq('status', mine.status).select('id').maybeSingle()
+  if (!out) return fail(409, 'Your entry has just changed. Refresh and try again.')
+  // The club pressed Start at the same moment: the matches may have them in, so they stay.
+  const { data: now } = await admin.from('leagues').select('status').eq('id', leagueId).maybeSingle()
+  if (now?.status !== 'signup') {
+    await admin.from('league_teams').update({ status: mine.status }).eq('id', mine.id)
+    return fail(400, 'The league has just started. Ask the club if you need to drop out.')
+  }
+  const paid = mine.status === 'paid' && lg.entry_cents > 0 && !!mine.stripe_payment_id
+  const refunded = paid ? await refundIntent(mine.stripe_payment_id, `league-${mine.id}`) : false
+  const money = formatPrice(lg.entry_cents / 100, currencyForVenueSlug(lg.venue_slug))
   const ps = await profilesOf(admin, [mine.player1, mine.player2])
   const pair = `${first(ps.get(mine.player1))} & ${first(ps.get(mine.player2))}`
   const other = mine.player1 === viewerId ? mine.player2 : mine.player1
   // A partner only hears they're in once the entry is paid, so until then there is nothing to undo.
-  if (mine.status === 'paid') await tell(admin, [other], 'league_withdrawn', `Out of ${lg.name}`, `${first(ps.get(viewerId))} took your pair out of ${lg.name}.`, `/leagues/${leagueId}`)
-  if (mine.status === 'paid' && lg.entry_cents > 0) {
-    await noteOwners(admin, lg.venue_slug, `${pair} left ${lg.name} before it started. They paid ${formatPrice(lg.entry_cents / 100, currencyForVenueSlug(lg.venue_slug))}: refund it in your Stripe account if you agree.`, { type: 'league_withdrawn' })
-  }
-  return { ok: true }
+  if (mine.status === 'paid') await tell(admin, [other], 'league_withdrawn', `Out of ${lg.name}`, `${first(ps.get(viewerId))} took your pair out of ${lg.name}.${refunded ? ` The ${money} entry is being refunded to ${other === mine.player1 ? 'your' : `${first(ps.get(mine.player1))}'s`} card.` : ''}`, `/leagues/${leagueId}`)
+  if (paid) await noteOwners(admin, lg.venue_slug, `${pair} left ${lg.name} before it started. ${refunded ? `Their ${money} entry has been refunded.` : `Their ${money} entry could not be refunded automatically: please refund it in your Stripe account.`}`, { type: 'league_withdrawn' })
+  return { ok: true, refunded }
 }
 
 // ---- Starting: divisions, fixtures and courts ----------------------------------------------------------------
