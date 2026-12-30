@@ -91,8 +91,7 @@ export default function TellForm({ kind, places, games, team }: { kind: Kind; pl
       {kind !== 'idea' && <PhotoPick value={photo} onChange={setPhoto} />}
       {kind === 'player' && <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>If someone is in danger, call the emergency services first.</p>}
       <p className="text-[13.5px] mt-4" style={{ color: 'var(--text-muted)' }}>{input.toPadelTech ? 'Goes straight to PadelTech. We’ll tell you when we answer.' : stop ? 'Goes to the club’s team right now, whatever the time.' : AFTER[kind]}</p>
-      <div className="grid grid-cols-[1fr_2fr] gap-3 mt-4">
-        <button type="button" onClick={() => router.push('/ball-boy')} className="btn-main" style={{ borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }}>Back</button>
+      <div className="mt-4">
         <button type="button" {...whyNot(!busy && why, send)} disabled={busy} className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="bb-send">{busy ? 'Sending…' : 'Send it'}</button>
       </div>
       </div>

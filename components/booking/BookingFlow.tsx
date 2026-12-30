@@ -1,5 +1,7 @@
 'use client'
 
+import { onSteps, useStepBack } from '@/lib/use-step-back'
+import { useBackCloses } from '@/lib/use-back-closes'
 import { PinIcon } from '@/components/ui/Icons'
 import Sheet from '@/components/ui/Sheet'
 import Toggle from '@/components/ui/Toggle'
@@ -755,29 +757,17 @@ export default function BookingFlow({
   }
   const goBack = () => { setStep(stepBefore(step)) }
 
-  // Android/PWA hardware back button support: register each forward step
-  // with browser history so the native back gesture steps back one at a
-  // time instead of exiting the wizard entirely.
-  // The step the flow opens on (it can start past the first ones) is not a step of its own: one Back leaves the page.
-  const stepIndexRef = useRef<number | null>(null)
-  useEffect(() => {
-    const idx = STEPS.indexOf(step)
-    if (stepIndexRef.current !== null && idx > stepIndexRef.current) {
-      window.history.pushState({ ...(window.history.state || {}), padelStep: idx }, '')
-    }
-    stepIndexRef.current = idx
-  }, [step])
-
-  useEffect(() => {
-    const onPopState = () => {
-      // Back from something laid over this step (the notifications panel, a menu) lands on this same step: stay.
-      const s = window.history.state?.padelStep
-      if (typeof s === 'number' && stepIndexRef.current !== null && s >= stepIndexRef.current) return
-      setStep(prev => stepBefore(prev))
-    }
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+  // Back (the button, the phone's own, a swipe) goes to the step before, the three parts of the last step included,
+  // instead of leaving the booking. The step it opens on (it can start past the first ones) is where Back leaves.
+  const STAGES = ['players', 'regular', 'pay'] as const
+  useStepBack(STEPS.indexOf(step) * 10 + (step === 'confirm' ? STAGES.indexOf(confirmStage) : 0), i => {
+    const to = STEPS[Math.floor(i / 10)]
+    if (to === 'confirm') setConfirmStage(STAGES[i % 10])
+    setStep(to); playBackSound()
+  }, nearOpen)
+  useBackCloses(nearOpen, () => setNearOpen(false)) // after the steps: picking a club both closes this and moves on
+  const [stepsBack, setStepsBack] = useState(0)
+  useEffect(() => onSteps(setStepsBack), [])
 
   const addHoursDecimal = (timeStr: string, hrs: number) => {
     const [h, m] = timeStr.split(':').map(Number)
@@ -1547,7 +1537,7 @@ export default function BookingFlow({
           onContinue={() => { setStep('confirm'); playSelectionSound() }} />
       )}
 
-      </>, { title: stepMeta[step].title, subtitle: stepMeta[step].subtitle, back: groupNow === 'where' && whereBack })}
+      </>, { title: stepMeta[step].title, subtitle: stepMeta[step].subtitle, back: groupNow === 'where' && whereBack && stepsBack === 0 })}
 
       {/* STEP: Confirm */}
       {step === 'confirm' && (

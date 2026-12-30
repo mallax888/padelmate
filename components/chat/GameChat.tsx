@@ -197,7 +197,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   if (error) {
     return (
       <div className="max-w-[640px] mx-auto">
-        <div className="mb-4"><BackLink fallback="/mybookings" /></div>
+        <div className="mb-4 hidden md:block"><BackLink fallback="/mybookings" /></div>
         <div className="p-6 text-center" style={CARD} data-testid="chat-error">
           <div className="text-[30px]" aria-hidden><Glyph name="chat" /></div>
           <p className="font-extrabold mt-2" style={{ color: 'var(--text-primary)' }}>{error}</p>

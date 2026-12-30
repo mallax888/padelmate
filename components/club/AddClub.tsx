@@ -7,7 +7,6 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
-import BackLink from '@/components/ui/BackLink'
 import { COPY_ITEMS } from '@/lib/multi-club'
 import { ClubDot, clubShort } from '@/components/club/ClubSwitcher'
 import { PageHead, Section, SURFACE } from '@/components/ui/PageParts'
@@ -55,7 +54,6 @@ export default function AddClub({ ready, clubs, current }: { ready: boolean; clu
   const step = (label: string, sign: string, to: (c: number) => number) => <button type="button" aria-label={label} onClick={() => setCourts(to)} className="grid place-items-center rounded-[12px] text-[20px] font-black" style={{ width: 40, height: 40, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>{sign}</button>
   return (
     <form onSubmit={send} className="w-full pb-6" data-testid="add-club">
-      <div className="mb-3 hidden md:block"><BackLink fallback="/admin/clubs" label="All clubs" /></div>
       <PageHead title="New club" sub="It joins your account, with its own courts, prices and money" />
       {!ready && <p className="text-[14px] mb-3 rounded-[16px] p-3.5" style={{ ...SURFACE, ...quiet }}>Adding clubs isn&apos;t switched on yet.</p>}
       {/* Details, where to start, then the button; on a computer the choices sit beside the details. */}

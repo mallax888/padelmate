@@ -6,7 +6,7 @@ export const metadata = { title: 'Privacy' }
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="28 December 2026">
+    <LegalPage title="Privacy policy">
       <P>{BUSINESS.legalName} (&quot;we&quot;, &quot;us&quot;), trading as {BUSINESS.tradingName}, respects your privacy. This policy explains what personal information we collect, why, who sees it, and your rights. We follow the New Zealand Privacy Act 2020.</P>
 
       <H2>What we collect</H2>

@@ -20,7 +20,7 @@ or to send a new version to the App Store.
 
 ## What you need to do once (in this order)
 
-1. **Apple Developer Program**, joined as Forge Ripple Limited (needs the company's D-U-N-S number).
+1. **Apple Developer Program**, joined as Forge Ripple Holdings Limited (needs the company's D-U-N-S number).
 2. In **Certificates, Identifiers & Profiles → Identifiers**, register the App ID `nz.padeltech.app` and tick
    **Push Notifications**, **Sign in with Apple** and **Associated Domains**.
 3. In **App Store Connect → Apps → +**, create the app: name PadelTech, bundle ID `nz.padeltech.app`, SKU `padeltech`.

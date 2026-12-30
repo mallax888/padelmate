@@ -34,7 +34,7 @@ export function buildChecklist(env: Env, facts: Facts, ticks: Record<string, Tic
   const a = (key: string, title: string, state: 'on' | 'warn' | 'off', detail: string, link?: Item['link']): Item => ({ key, title, detail, link, auto: state })
   return [
     { title: 'Company and money', items: [
-      m('company', 'Register Forge Ripple Limited', 'Companies Office: company name, directors and shareholders.', { href: 'https://www.companiesoffice.govt.nz/', label: 'Companies Office' }),
+      m('company', 'Register Forge Ripple Holdings Limited', 'Companies Office: company name, directors and shareholders.', { href: 'https://www.companiesoffice.govt.nz/', label: 'Companies Office' }),
       m('gst', 'Register for GST', 'With IRD once the company number arrives.', { href: 'https://www.ird.govt.nz/gst', label: 'IRD' }),
       m('bank', 'Open a business bank account', 'In the company’s name, for PadelTech’s fees.'),
       m('stripe-company', 'Stripe account in the company’s name', 'Business details and the new bank account in Stripe.', { href: 'https://dashboard.stripe.com/settings/account', label: 'Stripe' }),
@@ -62,7 +62,7 @@ export function buildChecklist(env: Env, facts: Facts, ticks: Record<string, Tic
       m('repo-private', 'Make the code private on GitHub', 'GitHub → Settings → Danger zone → Change visibility.'),
     ] },
     { title: 'Legal pages', items: [
-      m('terms', 'Terms and privacy name the company', 'Forge Ripple Limited and its address on both pages.', { href: '/terms', label: 'Terms' }),
+      m('terms', 'Terms and privacy name the company', 'Forge Ripple Holdings Limited and its address on both pages.', { href: '/terms', label: 'Terms' }),
       m('refunds', 'Refund policy read through', 'The cancel rules players see match what clubs agreed.'),
       m('club-terms', 'Pilot club has signed the club terms', 'Fees, payouts and who handles refunds.'),
     ] },

@@ -1,10 +1,10 @@
 'use client'
 
+import { useStepBack } from '@/lib/use-step-back'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import BackLink from '@/components/ui/BackLink'
 import { whyNot } from '@/lib/why'
 import { BigFigure, BlueCard, FigureRow, Note, PageHead, Rows, Section, SURFACE, blueWords } from '@/components/ui/PageParts'
 import { INTRO_MAX, emailCopy, cleanIntro, FOOTER_TEXT } from '@/lib/contact-rules'
@@ -39,6 +39,7 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
   // people must not be counted twice.
   const [pendingAtStart] = useState(pending)
   const [step, setStep] = useState<Step>(startAtInvite && pending > 0 ? 'invite' : 'file')
+  useStepBack(step === 'check' ? 1 : 0, () => { setStep('file'); setRaw(null); setError(null) })
   const [fileName, setFileName] = useState('')
   const [raw, setRaw] = useState<{ headers: string[]; rows: RawRow[] } | null>(null)
   const [mapping, setMapping] = useState<Mapping>({ name: null, nameLast: null, email: null, phone: null, lastPlayed: null })
@@ -139,7 +140,6 @@ export default function ImportPlayers({ venueSlug, club, pending, startAtInvite,
     </div>
   )
   const head = (on: number | null) => <>
-    <div className="mb-3 hidden md:block"><BackLink fallback={`/players?venue=${venueSlug}`} label="Players" /></div>
     <PageHead title="Import players" sub={club} />
     {on !== null && bar(on)}
   </>

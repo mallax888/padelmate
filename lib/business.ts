@@ -2,13 +2,13 @@
 // them (company number, address, support email, phone, GST number) and they appear on the pages; nothing is made up in the meantime.
 export const BUSINESS = {
   tradingName: 'PadelTech',
-  legalName: 'Forge Ripple Limited',
+  legalName: 'Forge Ripple Holdings Limited',
   companyNumber: null as string | null,
   address: null as string | null,
   supportEmail: 'support@padeltech.co.nz' as string | null,
   phone: null as string | null,
   gstNumber: null as string | null,
-  lastUpdated: '19 November 2026',
+  lastUpdated: '31 December 2026',
 }
 
 export const LEGAL_LINKS = [
