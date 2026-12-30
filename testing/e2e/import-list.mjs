@@ -15,13 +15,21 @@ try {
   ok('The wrong email is there to fix', await box.count() === 1 && await box.inputValue() === 'jo.kerr@list')
   await box.focus(); await p.keyboard.press('End'); await box.pressSequentially('.test.nz', { delay: 40 }) // "jo.kerr@list.test" is already an email on the way
   ok('Typing it right keeps the box, and says it\'s fixed', await box.count() === 1 && await box.inputValue() === 'jo.kerr@list.test.nz' && await p.locator('[data-testid=invalid-fixed]').count() === 1)
-  await p.waitForTimeout(1200); await p.click('[data-testid=import-continue]'); await p.waitForSelector('[data-testid=import-step-invite]')
+  await p.waitForTimeout(1200); await p.click('[data-testid=import-continue]'); await p.waitForSelector('[data-testid=import-step-invite]'); await p.waitForTimeout(300)
+  ok('The next step starts at the top of the page', await p.evaluate(() => window.scrollY) === 0)
   ok('Saved: three to invite, Alice linked to her account', sql(`select count(*) from club_contacts where venue_slug = '${V}' and status = 'imported' and email like '%list.test%'`) === '3' && sql(`select status from club_contacts where venue_slug = '${V}' and email = '${PEOPLE.alice.email}'`) === 'joined')
   ok('…with the whole email he typed', sql(`select count(*) from club_contacts where email = 'jo.kerr@list.test.nz'`) === '1')
   sql(`update club_contacts set unsubscribed_at = now() where email = 'tom@list.test'`)
+  await visit(p, `/players/import?venue=${V}&step=invite`)
+  await p.click('[data-testid=invite-send]', { force: true }); await p.waitForTimeout(500)
+  ok('Send without the tick: says why, and sends nothing', /gave you their details|Email isn.t set up/.test(await p.locator('body').innerText()) && sql(`select count(*) from club_contacts where venue_slug = '${V}' and invited_at is not null and email like '%list.test%'`) === '0')
+  // A file whose email column has an odd name: it asks which column, then carries on.
+  const odd = '/tmp/odd.csv'; writeFileSync(odd, 'Who,Contact\nMia Ross,mia@list.test\n'); await pick(odd)
+  if (await p.locator('[data-testid=import-need-email]').count()) await p.selectOption('[data-testid=map-email]', { label: 'Contact' })
+  await p.waitForTimeout(1200); ok('An oddly named column can be picked', /mia@list\.test/.test(await p.locator('[data-testid=check-row]').first().innerText()))
   // The same list next month, with one new person.
   await pick(file('two.csv', [...ONE.slice(0, 2), ONE[3], 'Leo,Martin,leo@list.test,2026-12-01']))
-  ok('The same list again: one new, the rest already there', (await p.innerText('[data-testid=sum-ready]')).trim().startsWith('1') && /3 people are already imported/.test(await p.innerText('[data-testid=sum-already]')))
+  ok('The same list again: one new, the rest already there', (await p.innerText('[data-testid=sum-ready]')).trim().startsWith('1') && (await p.innerText('[data-testid=sum-already]')).trim() === '3')
   await p.click('[data-testid=import-continue]'); await p.waitForSelector('[data-testid=import-step-invite]', { timeout: 8000 }).catch(() => {})
   ok('…saves without an error', await p.locator('[data-testid=import-step-invite]').count() === 1 && await p.locator('[data-testid=import-error]').count() === 0)
   ok('…and only the new person is added; nobody else is touched', sql(`select count(*) from club_contacts where venue_slug = '${V}' and email like '%list.test%'`) === '4' && sql(`select unsubscribed_at is not null from club_contacts where email = 'tom@list.test'`) === 't')

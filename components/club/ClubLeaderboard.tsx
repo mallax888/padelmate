@@ -1,16 +1,16 @@
 'use client'
-// All clubs (leaderboard A1): one big total for the week, then every club ranked by money, the top club marked in lime,
+// All clubs (leaderboard A1): one blue card with the week's total, then every club ranked by money,
 // each with how full it was, its games and the change on last week. Tap a club to open it.
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { formatPrice } from '@/lib/currency'
 import type { Ranked } from '@/lib/multi-club'
+import { BigFigure, BlueCard, Note, PageHead, QuietLink, Rows, Section, blueWords } from '@/components/ui/PageParts'
 import { ClubDot, clubShort } from '@/components/club/ClubSwitcher'
 
 type Row = Ranked & { top: boolean }
-const money = (n: number, cur: string) => formatPrice(n, cur.toLowerCase() as any).replace(/\.00$/, '')
+const money = (n: number, cur: string) => formatPrice(n, cur.toLowerCase() as any)
 
 export default function ClubLeaderboard({ ranked, totals, pending }: { ranked: Row[]; totals: { currency: string; money: number; change: number | null }[]; pending: { id: string; name: string; city: string }[] }) {
   const router = useRouter()
@@ -21,61 +21,42 @@ export default function ClubLeaderboard({ ranked, totals, pending }: { ranked: R
     if (!res?.ok) { setBusy(null); toast.error('Could not open that club. Try again.'); return }
     router.push('/admin/money'); router.refresh()
   }
+  const change = (pct: number | null, of = '') => (pct === null ? null : pct === 0 ? `The same${of && ` as ${of}`}` : `${Math.abs(pct)}% ${pct > 0 ? 'more' : 'less'}${of && ` than ${of}`}`)
   return (
     <div className="w-full" data-testid="all-clubs">
-      <div className="text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}>All clubs · this week</div>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-1 mt-0.5" data-testid="all-clubs-total">
-        {totals.map(t => (
-          <div key={t.currency} className="flex items-end gap-3">
-            <span className="text-[40px] font-black leading-none" style={{ letterSpacing: '-0.04em', color: 'var(--text-primary)' }}>{money(t.money, t.currency)}</span>
-            {t.change !== null && <Change pct={t.change} />}
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-2.5 mt-5">
-        {ranked.map((r, i) => (
-          <button key={r.slug} type="button" onClick={() => open(r.slug)} disabled={!!busy} data-testid="rank-row" data-slug={r.slug}
-            className="w-full flex items-center gap-3 rounded-[20px] px-4 py-3.5 text-left transition-opacity disabled:opacity-70"
-            style={r.top
-              ? { background: 'linear-gradient(160deg, rgba(212,245,60,.16), rgba(212,245,60,.03))', border: '1.5px solid rgba(160,190,20,.55)' }
-              : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <span className="text-[22px] font-black w-6 text-center shrink-0" style={{ color: r.top ? 'var(--lime-tag)' : 'var(--text-subtle)' }}>{i + 1}</span>
-            <ClubDot slug={r.slug} name={r.name} size={40} />
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2 flex-wrap">
-                <b className="text-[16px] truncate" style={{ color: 'var(--text-primary)' }}>{clubShort(r.name)}</b>
-                {r.top && <span data-testid="top-club" className="text-[11px] font-black rounded-full px-2 py-0.5" style={{ background: '#d4f53c', color: '#14181d' }}>Top club</span>}
-              </span>
-              <span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{r.full !== null ? `${r.full}% full · ` : ''}{r.games} {r.games === 1 ? 'game' : 'games'}</span>
-            </span>
-            <span className="text-right shrink-0">
-              <span className="block text-[18px] font-black" style={{ color: 'var(--text-primary)' }}>{busy === r.slug ? '…' : money(r.money, r.currency)}</span>
-              {r.change !== null && <Change pct={r.change} small />}
-            </span>
-          </button>
-        ))}
-        {pending.map(p => (
-          <div key={p.id} className="flex items-center gap-3 rounded-[20px] px-4 py-3.5" data-testid="rank-pending" style={{ background: 'var(--bg-surface)', border: '1px dashed var(--border-strong, var(--border))', opacity: 0.7 }}>
-            <span className="w-6 shrink-0" />
-            <span aria-hidden className="shrink-0 rounded-full" style={{ width: 40, height: 40, border: '1.5px dashed var(--border-strong, var(--border))' }} />
-            <span className="min-w-0 flex-1"><b className="text-[16px]" style={{ color: 'var(--text-primary)' }}>{p.name}</b><span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{p.city} · waiting for PadelTech to approve</span></span>
-            <span className="text-[11px] font-black rounded-full px-2 py-0.5" style={{ background: 'rgba(242,140,56,.18)', color: 'var(--busy-amber)' }}>Pending</span>
-          </div>
-        ))}
-      </div>
-      <Link href="/admin/clubs/add" className="inline-flex items-center gap-2 mt-4 text-[14px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }} data-testid="all-clubs-add">+ Add another club</Link>
-      <p className="note-under mt-3">Money in from bookings, this week so far against the same days last week. Prices, settings and payouts are changed one club at a time.</p>
+      <PageHead title="All clubs" sub={`${ranked.length} ${ranked.length === 1 ? 'club' : 'clubs'}${pending.length ? `, ${pending.length} waiting` : ''}`} right={<QuietLink href="/admin/clubs/add" testId="all-clubs-add">Add a club</QuietLink>} />
+      {/* One blue card; clubs in different countries keep their own money, side by side. */}
+      <BlueCard testId="all-clubs-total">
+        <p className="text-[13.5px] font-bold" style={blueWords}>Taken this week so far</p>
+        <div className="flex flex-wrap gap-x-10 gap-y-3">
+          {totals.map(t => (
+            <div key={t.currency}>
+              <BigFigure>{money(t.money, t.currency)}</BigFigure>
+              {t.change !== null && <p className="text-[14px] font-semibold mt-1.5" style={blueWords}>{change(t.change, 'the same days last week')}</p>}
+            </div>
+          ))}
+        </div>
+      </BlueCard>
+      <Section title="Most money first">
+        <Rows>
+          {ranked.map((r, i) => (
+            <button key={r.slug} type="button" onClick={() => open(r.slug)} disabled={!!busy} data-testid="rank-row" data-slug={r.slug} className="w-full flex items-center gap-3 px-3.5 sm:px-4 py-3 text-left disabled:opacity-70" style={{ minHeight: 66 }}>
+              <span className="price-figure text-[15px] w-3.5 text-center shrink-0" style={{ color: 'var(--text-muted)' }}>{i + 1}</span>
+              <ClubDot slug={r.slug} name={r.name} size={38} />
+              <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>{clubShort(r.name)}</span><span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{r.full !== null ? `${r.full}% full, ` : ''}{r.games} {r.games === 1 ? 'game' : 'games'}</span></span>
+              <span className="text-right shrink-0"><span className="block price-figure text-[16px]" style={{ color: 'var(--text-primary)' }}>{busy === r.slug ? '…' : money(r.money, r.currency)}</span>{r.change !== null && <span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{change(r.change)}</span>}</span>
+              <span aria-hidden className="text-[20px] leading-none shrink-0" style={{ color: 'var(--text-subtle)' }}>›</span>
+            </button>
+          ))}
+          {pending.map(p => (
+            <div key={p.id} className="flex items-center gap-3 px-3.5 sm:px-4 py-3" data-testid="rank-pending" style={{ minHeight: 66 }}>
+              <span className="w-3.5 shrink-0" /><span aria-hidden className="shrink-0 rounded-full" style={{ width: 38, height: 38, border: '1.5px dashed var(--text-subtle)' }} />
+              <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>{p.name}</span><span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{p.city}, waiting for PadelTech to approve</span></span>
+            </div>
+          ))}
+        </Rows>
+      </Section>
+      <Note>Money in from bookings. Tap a club to open it; prices, settings and payouts are changed one club at a time.</Note>
     </div>
-  )
-}
-
-function Change({ pct, small = false }: { pct: number; small?: boolean }) {
-  const up = pct >= 0
-  return (
-    <span className={`inline-block font-black ${small ? 'text-[12px] mt-0.5' : 'text-[13px] rounded-full px-2.5 py-1 mb-1'}`}
-      style={{ color: up ? 'var(--lime-tag)' : 'var(--busy-amber)', ...(small ? {} : { background: up ? 'rgba(212,245,60,.16)' : 'rgba(242,140,56,.16)' }) }}>
-      {up ? '▲' : '▼'} {Math.abs(pct)}%{small ? '' : ' on last week'}
-    </span>
   )
 }
