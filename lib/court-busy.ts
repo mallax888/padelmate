@@ -76,5 +76,7 @@ export function dayShape(rows: BusyRow[], date: string, courtIds: string[], open
   for (const m of from) if (free.length < 3 && (free.length === 0 || m - free[free.length - 1] >= 60)) free.push(m)
   return { hours, free, evening: late.length > 0 }
 }
-// The words that go with the bar on each date.
-export const fullWord = (ratio: number): string => (ratio < 0.3 ? 'quiet' : ratio < 0.7 ? 'filling up' : 'nearly full')
+// How many of a date's three pieces are lit: none with nothing booked, then quiet, filling up, nearly full.
+export const fullLevel = (ratio: number): 0 | 1 | 2 | 3 => (ratio <= 0 ? 0 : ratio < 0.3 ? 1 : ratio < 0.7 ? 2 : 3)
+// The words that go with them.
+export const fullWord = (ratio: number): string => ['quiet', 'quiet', 'filling up', 'nearly full'][fullLevel(ratio)]

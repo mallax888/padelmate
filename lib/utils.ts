@@ -107,3 +107,12 @@ export function getInitials(name: string | null): string {
     .toUpperCase()
     .slice(0, 2)
 }
+
+// "90 min", "2 hours": how long a booking is, in words.
+export function durationLabel(mins: number) {
+  if (mins === 30) return '30 min'
+  if (mins === 60) return '60 min'
+  if (mins === 90) return '90 min'
+  if (mins === 120) return '120 min'
+  return mins + ' min'
+}

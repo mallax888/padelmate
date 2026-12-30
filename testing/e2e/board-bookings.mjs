@@ -53,10 +53,10 @@ try {
   ok('Computer: Cancel this booking asks first', at(other).endsWith('confirmed') && await w.locator(Q('ask')).evaluate(e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return e.contains(t) || t.contains(e) }))
   await w.locator(`${Q('ask')} ${Q('sheet-action')}, ${Q('ask')} + * ${Q('sheet-action')}`).first().click().catch(() => w.locator(Q('sheet-action')).last().click()); for (let i = 0; i < 20 && !at(other).endsWith('cancelled'); i++) await w.waitForTimeout(250)
   await w.waitForTimeout(600); ok('…then cancels it and closes', at(other).endsWith('cancelled') && await w.locator(`${Q('booking-details')}:visible`).count() === 0, at(other))
-  // ── Book a court: all three weeks on the first screen
+  // ── Book a court: all four weeks
   await visit(book.page, `/book?club=${C}`); await book.page.locator(Q('date-tile')).first().waitFor()
-  const y = await book.page.locator(`[data-date="${day(20)}"]`).evaluate(e => e.getBoundingClientRect().top)
-  ok('Book a court on a phone: the third week is on the first screen, whatever the date', y <= 667 - 62, `last day starts at ${Math.round(y)}`)
+  const y = await book.page.locator(`[data-date="${day(27)}"]`).evaluate(e => e.getBoundingClientRect().top)
+  ok('Book a court on a phone: the fourth week is on the first screen, whatever the date', y <= 667 - 62, `last day starts at ${Math.round(y)}`)
   ok('No page errors', [phone, wide, owner, book].every(s => s.errors.length === 0), [phone, wide, owner, book].flatMap(s => s.errors).join(' | '))
 } finally { wipe() }
 await done(b)

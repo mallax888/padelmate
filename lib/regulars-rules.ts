@@ -8,7 +8,9 @@ import { overlaps, toMin, hhmm } from '@/lib/waitlist-rules'
 import { isPeakTime } from '@/lib/pricing'
 import { venueInstant } from '@/lib/timezone'
 
-export const WEEK_OPTIONS = [4, 8, 12] as const
+// Weekly games come four at a time, the same four weeks everyone can book ahead. (Runs of 8 and 12 made before that still
+// play out as they are.)
+export const RUN_WEEKS = 4
 export const MAX_ACTIVE_REGULARS = 3
 // An unpaid held week is let go this long before play, and reminded this long
 // before that. A player can skip a week up to MIN_SKIP_HOURS before it starts.
@@ -31,6 +33,30 @@ export const seriesDates = (startDate: string, weeks: number): string[] =>
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays']
 export const weekdayPlural = (date: string): string => WEEKDAYS[new Date(date + 'T12:00:00Z').getUTCDay()]
 export const weekdaySingular = (date: string): string => weekdayPlural(date).slice(0, -1)
+
+// ---------------------------------------------------------- keep it going
+// From the day after the first game of the last four, the slot after the last game is open to everyone, so that's when the
+// player can add four more. It stays on offer until two days before that slot,
+// when it would have to be paid for.
+
+export type RunLite = { start_date: string; weeks: number; start_time: string }
+const localDate = (tz: string, nowMs: number): string => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(nowMs))
+
+// The four dates that would be added.
+export const nextRunDates = (r: RunLite): string[] => seriesDates(addDays(r.start_date, r.weeks * 7), RUN_WEEKS)
+// The first of the last four games.
+export const lastRunStart = (r: RunLite): string => addDays(r.start_date, (r.weeks - RUN_WEEKS) * 7)
+
+export const canKeepGoing = (r: RunLite, tz: string, nowMs: number): boolean => localDate(tz, nowMs) > lastRunStart(r) && !runOver(r, tz, nowMs)
+
+// What the run becomes: the last four and the new four, so it never grows past what a card can show (an old run of 12
+// keeps its length). The games that drop off the front have all been played.
+export const extendedRun = (r: RunLite): { start_date: string; weeks: number } =>
+  r.weeks <= RUN_WEEKS ? { start_date: r.start_date, weeks: r.weeks + RUN_WEEKS } : { start_date: addDays(r.start_date, RUN_WEEKS * 7), weeks: r.weeks }
+
+// A run is over once its games are played and it's too late to hold the slot after them (each game is paid for two days
+// before it's played): it leaves My bookings and frees a place.
+export const runOver = (r: RunLite, tz: string, nowMs: number): boolean => payByFor(nextRunDates(r)[0], r.start_time, tz).getTime() <= nowMs
 
 // ----------------------------------------------------------------- the weeks
 

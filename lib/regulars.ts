@@ -20,9 +20,10 @@ import { reportMoneyIssue } from '@/lib/report'
 import { friendShareCents } from '@/lib/share-rules'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { hhmm } from '@/lib/waitlist-rules'
+import { withLink } from '@/lib/notify-links'
 import {
-  MAX_ACTIVE_REGULARS, MIN_SKIP_HOURS, WEEK_OPTIONS, payByFor, planWeeks, releaseDue, reminderDue, seriesDates, weekdayPlural,
-  type DatedBusy, type WeekReason,
+  MAX_ACTIVE_REGULARS, MIN_SKIP_HOURS, RUN_WEEKS, addDays, canKeepGoing, extendedRun, lastRunStart, nextRunDates, payByFor, planWeeks, releaseDue, reminderDue, runOver, seriesDates, weekdayPlural,
+  type DatedBusy, type PlannedWeek, type WeekReason,
 } from '@/lib/regulars-rules'
 
 type Admin = SupabaseClient<any>
@@ -48,6 +49,69 @@ export async function loadRegularRules(db: any): Promise<RegularRulesMap> {
 
 const numericName = (a: { name?: string }, b: { name?: string }) => String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { numeric: true })
 
+// The courts a run may use on each date, and what it would get.
+type Court = { id: string; name?: string; type?: string | null; price_per_hour: number; price_per_hour_peak: number | null }
+async function planAt(db: any, o: { slug: string; courtType: string | null; favourite: string | null; dates: string[]; startTime: string; durationMin: number; settings: any; peakCap: number | null; nowMs: number }): Promise<PlannedWeek<Court>[] | null> {
+  const tz = timezoneForVenueSlug(o.slug)
+  const { data: venueCourts } = await db.from('courts').select('id, name, type, price_per_hour, price_per_hour_peak, is_active').eq('venue_slug', o.slug).eq('is_active', true)
+  const allCourts = ((venueCourts ?? []) as any[]).sort(numericName)
+  const courts = allCourts.filter(c => (c.type ?? null) === o.courtType)
+  const at = courts.findIndex(c => c.id === o.favourite)
+  if (at > 0) courts.unshift(...courts.splice(at, 1))
+  if (courts.length === 0) return null
+  const { data: busyRows, error } = await db.from('bookings')
+    .select('court_id, date, start_time, duration_minutes, status, regular_id')
+    .in('court_id', allCourts.map(c => c.id)).in('date', o.dates).in('status', ['confirmed', 'blocked'])
+  if (error) throw new Error(`Could not read taken courts: ${error.message}`)
+  const busy: DatedBusy[] = ((busyRows ?? []) as any[]).map(b => ({ court_id: b.court_id, date: b.date, start_time: b.start_time, duration_minutes: b.duration_minutes, regular: !!b.regular_id && b.status === 'confirmed' }))
+  const week = weekFor(o.settings, o.slug)
+  return planWeeks<Court>({
+    dates: o.dates, startTime: o.startTime, durationMin: o.durationMin, courts, busy, peakCap: o.peakCap,
+    hoursFor: d => dayHours(week, d),
+    startsInFuture: d => venueInstant(d, `${o.startTime}:00`, tz).getTime() > o.nowMs,
+  })
+}
+
+async function discountFor(db: any, userId: string, slug: string): Promise<number> {
+  const { data: profile } = await db.from('profiles').select('membership_tier, home_venue_slug').eq('id', userId).maybeSingle()
+  const planRows = profile?.home_venue_slug ? await loadPlanRows(db, [profile.home_venue_slug]) : null
+  return memberDiscount(planRows, { tier: profile?.membership_tier, homeSlug: profile?.home_venue_slug ?? null, bookingSlug: slug })
+}
+
+const endOf = (t: string, mins: number) => { const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) + mins; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00` }
+const weekPrice = (court: Court, date: string, startTime: string, durationMin: number, discount: number, tests: any): number =>
+  parseFloat(computeCourtPrice(court as any, date, startTime, durationMin / 60, discount, tests).toFixed(2))
+
+// Book the planned weeks into a series, each held until its pay-by, shared with the same friends.
+async function bookWeeks(db: any, o: { userId: string; seriesId: string; slug: string; plan: PlannedWeek<Court>[]; skip: string[]; startTime: string; durationMin: number; discount: number; friends: string[] }) {
+  const tz = timezoneForVenueSlug(o.slug), tests = await loadPriceTests(db, [o.slug])
+  const booked: string[] = [], splitWeeks: string[] = [], clashes: { date: string; reason: WeekReason }[] = []
+  for (const p of o.plan) {
+    // Weeks the player chose to skip are simply not booked (and not "taken").
+    if (o.skip.includes(p.date)) continue
+    if (!p.court) { clashes.push({ date: p.date, reason: p.reason as WeekReason }); continue }
+    const price = weekPrice(p.court, p.date, o.startTime, o.durationMin, o.discount, tests)
+    const { data: inserted, error } = await db.from('bookings').insert({
+      user_id: o.userId, court_id: p.court.id, date: p.date, start_time: `${o.startTime}:00`, end_time: endOf(o.startTime, o.durationMin),
+      duration_minutes: o.durationMin, status: 'confirmed', payment_method: 'card', discount_applied: o.discount,
+      price_nzd: price,
+      regular_id: o.seriesId, pay_by: payByFor(p.date, o.startTime, tz).toISOString(),
+    }).select('id').single()
+    // Someone else got that court between our look and our insert: that week is taken.
+    if (error) { clashes.push({ date: p.date, reason: 'taken' }); if (error.code !== '23P01' && error.code !== '23505') console.error('Could not book a regular week', p.date, error); continue }
+    booked.push(p.date)
+    if (o.friends.length > 0 && inserted?.id) {
+      const share = friendShareCents(price, o.friends.length + 1) / 100
+      const { error: splitError } = await db.from('booking_splits').insert(o.friends.map(f => ({
+        booking_id: inserted.id, invited_by: o.userId, user_id: f, amount_nzd: share, status: 'pending',
+      })))
+      if (splitError) console.error('Could not split a regular week', p.date, splitError)
+      else splitWeeks.push(p.date)
+    }
+  }
+  return { booked, clashes, splitWeeks }
+}
+
 export type CreateResult =
   | { ok: true; regularId: string | null; booked: string[]; clashes: { date: string; reason: WeekReason }[] }
   | { ok: false; status: number; error: string }
@@ -59,7 +123,7 @@ const fail = (status: number, error: string): CreateResult => ({ ok: false, stat
 export async function createRegularWeeks(admin: Admin, input: { userId: string; firstBookingId: string; weeks: number; skipDates?: string[]; splitPlayerIds?: string[]; nowMs?: number }): Promise<CreateResult> {
   const nowMs = input.nowMs ?? Date.now()
   const db: any = admin
-  if (!(WEEK_OPTIONS as readonly number[]).includes(input.weeks)) return fail(400, 'Choose 4, 8 or 12 weeks.')
+  if (input.weeks !== RUN_WEEKS) return fail(400, `Weekly games are ${RUN_WEEKS} at a time.`)
 
   const { data: first } = await db.from('bookings')
     .select('id, user_id, court_id, date, start_time, duration_minutes, status, regular_id, courts(id, venue_slug, type)')
@@ -79,32 +143,16 @@ export async function createRegularWeeks(admin: Admin, input: { userId: string; 
   const rules = (await loadRegularRules(db))[slug]
   if (rules && !rules.enabled) return fail(403, 'This club has switched regulars off.')
 
-  const { data: mine, error: mineError } = await db.from('regulars').select('id').eq('user_id', input.userId).eq('status', 'active')
+  const { data: mine, error: mineError } = await db.from('regulars').select('id, venue_slug, start_date, start_time, weeks').eq('user_id', input.userId).eq('status', 'active')
   if (tableMissing(mineError) || columnMissing(mineError)) return fail(503, "Regulars aren't switched on yet.")
   if (mineError) return fail(500, 'Could not set up your regular. Please try again.')
-  if ((mine ?? []).length >= MAX_ACTIVE_REGULARS) return fail(400, `You can have up to ${MAX_ACTIVE_REGULARS} regulars at once. Stop one first.`)
+  // A run that has finished no longer counts.
+  if (((mine ?? []) as any[]).filter(m => !runOver(m, timezoneForVenueSlug(m.venue_slug), nowMs)).length >= MAX_ACTIVE_REGULARS) return fail(400, `You can have up to ${MAX_ACTIVE_REGULARS} regulars at once. Stop one first.`)
 
-  const { data: venueCourts } = await db.from('courts').select('id, name, type, price_per_hour, price_per_hour_peak, is_active').eq('venue_slug', slug).eq('is_active', true)
-  const allCourts = ((venueCourts ?? []) as any[]).sort(numericName)
   const courtType: string | null = first.courts?.type ?? null
-  const courts = allCourts.filter(c => (c.type ?? null) === courtType)
   // The later weeks try the first week's court first, so a regular who chose Court 2 keeps Court 2 whenever it is free.
-  const firstAt = courts.findIndex(c => c.id === first.court_id)
-  if (firstAt > 0) courts.unshift(...courts.splice(firstAt, 1))
-  if (courts.length === 0) return fail(400, 'That club has no courts of that type.')
-
-  const dates = seriesDates(first.date, input.weeks).slice(1)
-  const { data: busyRows } = await db.from('bookings')
-    .select('court_id, date, start_time, duration_minutes, status, regular_id')
-    .in('court_id', allCourts.map(c => c.id)).in('date', dates).in('status', ['confirmed', 'blocked'])
-  const busy: DatedBusy[] = ((busyRows ?? []) as any[]).map(b => ({ court_id: b.court_id, date: b.date, start_time: b.start_time, duration_minutes: b.duration_minutes, regular: !!b.regular_id && b.status === 'confirmed' }))
-
-  const week = weekFor(settings, slug)
-  const plan = planWeeks({
-    dates, startTime, durationMin, courts, busy, peakCap: rules?.peakCap ?? null,
-    hoursFor: d => dayHours(week, d),
-    startsInFuture: d => venueInstant(d, `${startTime}:00`, tz).getTime() > nowMs,
-  })
+  const plan = await planAt(db, { slug, courtType, favourite: first.court_id, dates: seriesDates(first.date, input.weeks).slice(1), startTime, durationMin, settings, peakCap: rules?.peakCap ?? null, nowMs })
+  if (!plan) return fail(400, 'That club has no courts of that type.')
   if (plan.every(p => !p.court || (input.skipDates ?? []).includes(p.date))) {
     return { ok: true, regularId: null, booked: [], clashes: plan.map(p => ({ date: p.date, reason: p.reason as WeekReason })) }
   }
@@ -116,10 +164,7 @@ export async function createRegularWeeks(admin: Admin, input: { userId: string; 
   if (tableMissing(seriesError) || columnMissing(seriesError)) return fail(503, "Regulars aren't switched on yet.")
   if (seriesError || !series) return fail(500, 'Could not set up your regular. Please try again.')
 
-  const { data: profile } = await db.from('profiles').select('membership_tier, home_venue_slug').eq('id', input.userId).maybeSingle()
-  const planRows = profile?.home_venue_slug ? await loadPlanRows(db, [profile.home_venue_slug]) : null
-  const discount = memberDiscount(planRows, { tier: profile?.membership_tier, homeSlug: profile?.home_venue_slug ?? null, bookingSlug: slug })
-  const endOf = (t: string, mins: number) => { const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) + mins; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00` }
+  const discount = await discountFor(db, input.userId, slug)
 
   // Friends who share every week (the "split every week" option): real, other players, at most three.
   const wantFriends = Array.from(new Set((input.splitPlayerIds ?? []).filter(id => typeof id === 'string' && id !== input.userId))).slice(0, 3)
@@ -128,35 +173,7 @@ export async function createRegularWeeks(admin: Admin, input: { userId: string; 
     const { data: found } = await db.from('profiles').select('id').in('id', wantFriends)
     friends = ((found ?? []) as any[]).map(f => f.id as string)
   }
-  const splitWeeks: string[] = []
-
-  const tests = await loadPriceTests(db, [slug])
-  const booked: string[] = []
-  const clashes: { date: string; reason: WeekReason }[] = []
-  // Weeks the player chose to skip are simply not booked (and not "taken").
-  const skip = new Set(input.skipDates ?? [])
-  for (const p of plan) {
-    if (skip.has(p.date)) continue
-    if (!p.court) { clashes.push({ date: p.date, reason: p.reason as WeekReason }); continue }
-    const price = parseFloat(computeCourtPrice(p.court as any, p.date, startTime, durationMin / 60, discount, tests).toFixed(2))
-    const { data: inserted, error } = await db.from('bookings').insert({
-      user_id: input.userId, court_id: p.court.id, date: p.date, start_time: `${startTime}:00`, end_time: endOf(startTime, durationMin),
-      duration_minutes: durationMin, status: 'confirmed', payment_method: 'card', discount_applied: discount,
-      price_nzd: price,
-      regular_id: series.id, pay_by: payByFor(p.date, startTime, tz).toISOString(),
-    }).select('id').single()
-    // Someone else got that court between our look and our insert: that week is taken.
-    if (error) { clashes.push({ date: p.date, reason: 'taken' }); if (error.code !== '23P01' && error.code !== '23505') console.error('Could not book a regular week', p.date, error); continue }
-    booked.push(p.date)
-    if (friends.length > 0 && inserted?.id) {
-      const share = friendShareCents(price, friends.length + 1) / 100
-      const { error: splitError } = await db.from('booking_splits').insert(friends.map(f => ({
-        booking_id: inserted.id, invited_by: input.userId, user_id: f, amount_nzd: share, status: 'pending',
-      })))
-      if (splitError) console.error('Could not split a regular week', p.date, splitError)
-      else splitWeeks.push(p.date)
-    }
-  }
+  const { booked, clashes, splitWeeks } = await bookWeeks(db, { userId: input.userId, seriesId: series.id, slug, plan, skip: input.skipDates ?? [], startTime, durationMin, discount, friends })
 
   await db.from('bookings').update({ regular_id: series.id }).eq('id', first.id)
   if (clashes.length > 0) await db.from('regulars').update({ clash_dates: clashes.map(c => c.date) }).eq('id', series.id)
@@ -183,10 +200,130 @@ export async function createRegularWeeks(admin: Admin, input: { userId: string; 
   }
 
   try {
-    const message = `Your regular is set: ${weekdayPlural(first.date)} at ${startTime}. ${booked.length + 1} of ${input.weeks} weeks are booked. Each week is paid about a week before.`
+    const message = `Your weekly games are set: ${weekdayPlural(first.date)} at ${fmtClock(startTime)}. ${booked.length + 1} of ${input.weeks} are booked. You pay for each at least 2 days before.`
     await db.from('notifications').insert({ user_id: input.userId, type: 'regular_created', message })
   } catch { /* the regular is saved either way */ }
   return { ok: true, regularId: series.id, booked, clashes }
+}
+
+// ------------------------------------------------------------- keep it going
+
+export type KeepWeek = { date: string; price: number | null; reason: WeekReason | null }
+export type KeepOffer = { weeks: KeepWeek[]; friends: string[] }
+type Fail = { ok: false; status: number; error: string }
+const no = (status: number, error: string): Fail => ({ ok: false, status, error })
+
+// Everything needed to add four more games to a run: the run itself, what each date would get, and who shares it.
+async function keepPlan(db: any, o: { userId: string; regularId: string; nowMs: number }) {
+  const { data: series, error } = await db.from('regulars').select('id, user_id, venue_slug, court_type, start_time, duration_minutes, start_date, weeks, clash_dates, status').eq('id', o.regularId).maybeSingle()
+  if (tableMissing(error)) return no(503, "Weekly games aren't switched on yet.")
+  if (!series || series.user_id !== o.userId) return no(404, 'We could not find those weekly games.')
+  if (series.status !== 'active') return no(400, 'Those weekly games were stopped.')
+  const slug: string = series.venue_slug, tz = timezoneForVenueSlug(slug), startTime = hhmm(series.start_time), durationMin: number = series.duration_minutes
+  if (runOver(series, tz, o.nowMs)) return no(400, 'Those weekly games have finished. Book a new one to start again.')
+  if (!canKeepGoing(series, tz, o.nowMs)) return no(400, 'You can add 4 more the day after your first game.')
+  const settings = await loadVenueSettings(db)
+  if (!isOpenForBooking(settings, slug)) return no(400, "This club isn't taking bookings right now.")
+  const rules = (await loadRegularRules(db))[slug]
+  if (rules && !rules.enabled) return no(403, 'This club has switched weekly games off.')
+
+  const { data: rows } = await db.from('bookings').select('id, court_id, date, status').eq('regular_id', series.id).neq('status', 'cancelled')
+  const live = ((rows ?? []) as any[]).sort((a, b) => a.date.localeCompare(b.date))
+  // The court they've had most, the newest first when it's even.
+  const count: Record<string, number> = {}
+  for (const b of live) count[b.court_id] = (count[b.court_id] ?? 0) + 1
+  const favourite = [...live].reverse().map(b => b.court_id as string).sort((a, b) => count[b] - count[a])[0] ?? null
+  const plan = await planAt(db, { slug, courtType: series.court_type ?? null, favourite, dates: nextRunDates(series), startTime, durationMin, settings, peakCap: rules?.peakCap ?? null, nowMs: o.nowMs })
+  if (!plan) return no(400, 'That club has no courts of that type any more.')
+
+  // Friends who share every week of the last four share the new ones too. The first game's friends alone may have been
+  // for that game only, so the later weeks are what counts.
+  const later = live.filter(b => b.date > lastRunStart(series))
+  let friends: string[] = []
+  if (later.length) {
+    const { data: splits } = await db.from('booking_splits').select('booking_id, user_id, status').in('booking_id', later.map(b => b.id)).in('status', ['pending', 'paid'])
+    const on: Record<string, Set<string>> = {}
+    for (const x of (splits ?? []) as any[]) if (x.user_id && x.user_id !== o.userId) (on[x.user_id] ??= new Set()).add(x.booking_id)
+    friends = Object.keys(on).filter(f => on[f].size === later.length).slice(0, 3)
+  }
+  return { ok: true as const, series, slug, tz, startTime, durationMin, plan, friends, played: live.length > 0 }
+}
+
+// What "Keep it going" would add, for the player to look at first.
+export async function keepOffer(admin: Admin, input: { userId: string; regularId: string; nowMs?: number }): Promise<({ ok: true } & KeepOffer) | Fail> {
+  const db: any = admin, k = await keepPlan(db, { ...input, nowMs: input.nowMs ?? Date.now() })
+  if ('error' in k) return k
+  const [discount, tests, names] = await Promise.all([
+    discountFor(db, input.userId, k.slug), loadPriceTests(db, [k.slug]),
+    k.friends.length ? db.from('profiles').select('id, nickname, full_name').in('id', k.friends) : Promise.resolve({ data: [] }),
+  ])
+  return {
+    ok: true, friends: ((names.data ?? []) as any[]).map(f => f.nickname ?? String(f.full_name ?? 'A friend').split(' ')[0]),
+    weeks: k.plan.map(p => ({ date: p.date, reason: p.reason, price: p.court ? weekPrice(p.court, p.date, k.startTime, k.durationMin, discount, tests) : null })),
+  }
+}
+
+// Add the next four games to a run.
+export async function keepGoing(admin: Admin, input: { userId: string; regularId: string; nowMs?: number }): Promise<{ ok: true; booked: string[]; clashes: { date: string; reason: WeekReason }[] } | Fail> {
+  const db: any = admin, k = await keepPlan(db, { ...input, nowMs: input.nowMs ?? Date.now() })
+  if ('error' in k) return k
+  const { series } = k
+  if (k.plan.every(p => !p.court)) return no(409, 'All 4 of those are already booked.')
+  // Claim it first: only one of two taps moves the run on, so nothing is booked twice.
+  const next = extendedRun(series), was = { start_date: series.start_date, weeks: series.weeks }
+  const { data: claimed, error } = await db.from('regulars').update(next).eq('id', series.id).eq('status', 'active').eq('start_date', was.start_date).eq('weeks', was.weeks).select('id').maybeSingle()
+  if (error) return no(500, 'Could not add those games. Please try again.')
+  if (!claimed) return no(409, 'Those games have already been added.')
+
+  const discount = await discountFor(db, input.userId, k.slug)
+  const { booked, clashes, splitWeeks } = await bookWeeks(db, { userId: input.userId, seriesId: series.id, slug: k.slug, plan: k.plan, skip: [], startTime: k.startTime, durationMin: k.durationMin, discount, friends: k.friends })
+  if (booked.length === 0) {
+    await db.from('regulars').update(was).eq('id', series.id)
+    return no(409, 'Someone just booked those times.')
+  }
+  if (clashes.length > 0) await db.from('regulars').update({ clash_dates: [...(series.clash_dates ?? []), ...clashes.map(c => c.date)] }).eq('id', series.id)
+  if (splitWeeks.length > 0) {
+    try {
+      const { data: me } = await db.from('profiles').select('full_name, nickname').eq('id', input.userId).maybeSingle()
+      await db.from('notifications').insert(k.friends.map(f => ({
+        user_id: f, type: 'split_request',
+        message: `${me?.nickname ?? me?.full_name ?? 'Someone'} added ${splitWeeks.length} more weekly ${splitWeeks.length === 1 ? 'game' : 'games'} with you: ${weekdayPlural(series.start_date)} at ${fmtClock(k.startTime)}. Pay any week from My bookings.`,
+      })))
+    } catch { /* the splits are saved either way */ }
+  }
+  return { ok: true, booked, clashes }
+}
+
+const dayMonth = (date: string) => new Intl.DateTimeFormat('en-NZ', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(date + 'T12:00:00Z'))
+
+// The day after the first of someone's last four games, the slot after their run opens to everyone: tell them once, while
+// it's still free. Sent only that day or the next (a job that missed a day), and only once for each four.
+export async function sendKeepGoing(admin: Admin, nowMs: number = Date.now()): Promise<number> {
+  const db: any = admin
+  const since = addDays(new Date(nowMs).toISOString().slice(0, 10), -(12 * 7 + 7))
+  const { data, error } = await db.from('regulars').select('id, user_id, venue_slug, start_time, start_date, weeks').eq('status', 'active').gte('start_date', since)
+  if (error || !data) return 0
+  let sent = 0
+  for (const r of data as any[]) {
+    const tz = timezoneForVenueSlug(r.venue_slug)
+    if (!canKeepGoing(r, tz, nowMs) || canKeepGoing(r, tz, nowMs - 2 * 24 * 3600 * 1000)) continue
+    const type = withLink('regular_keep', `/mybookings?keep=${r.id}&from=${nextRunDates(r)[0]}`)
+    try {
+      const { data: told } = await db.from('notifications').select('id').eq('user_id', r.user_id).eq('type', type).limit(1)
+      if (told?.length) continue
+      const k = await keepPlan(db, { userId: r.user_id, regularId: r.id, nowMs })
+      if ('error' in k) continue
+      const free = k.plan.filter(p => p.court)
+      if (!k.played || free.length === 0) continue
+      const days = weekdayPlural(r.start_date), title = `Keep your ${days}?`
+      const body = `${fmtClock(r.start_time)} on ${dayMonth(free[0].date)} is open to everyone from today. Tap to add ${free.length === 1 ? '1 more game' : `${free.length} more games`}.`
+      const { error: saveError } = await db.from('notifications').insert({ user_id: r.user_id, type, message: `${title} ${body}` })
+      if (saveError) continue
+      await sendPushToUser(admin as any, r.user_id, { title, body, url: `/mybookings?keep=${r.id}` })
+      sent++
+    } catch (err) { console.error('Could not send a keep-it-going alert', r.id, err) }
+  }
+  return sent
 }
 
 // Stop a regular: unpaid weeks still to come are let go (and anyone waiting for

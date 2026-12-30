@@ -46,7 +46,7 @@ for (const [i, st] of [[0, 'confirmed'], [1, 'cancelled'], [3, 'confirmed']]) sq
 await visit(ph.page, '/mybookings')
 const run = ph.page.locator('[data-testid=regular-series]').first(), say = (await run.locator('[data-testid=regular-next]').innerText()).trim()
 ok('Which weeks were played and which are left: Played, Not played, Not played, To play', await words(run) === 'Played,Not played,Not played,To play', await words(run))
-ok('…and it says the next one is the last', /^Next: \w{3} \d+ \w{3}, paid\. It.s the last one\.$/.test(say), say)
+ok('…and it says which is next, and that it is the last, with the offer to keep going', /^Next: \w{3} \d+ \w{3}, paid\.$/.test(say) && /Your last game is \d+ \w{3}/.test(await run.locator('[data-testid=keep-going]').innerText()), say)
 // Straight after booking there's no Book button beside "You're booked!"; closing that brings it back.
 await visit(ph.page, '/mybookings?payment=success')
 ok('Just booked: "You\'re booked!" shows, with no Book button beside it', await ph.page.locator('[data-testid=booked-celebration]').count() === 1 && await ph.page.locator('[data-testid=new-booking]').count() === 0)
