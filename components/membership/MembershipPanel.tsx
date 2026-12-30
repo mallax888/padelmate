@@ -70,7 +70,7 @@ export default function MembershipPanel({
 
   const handleUpgrade = async (tier: string) => {
     if (tier === currentTier) return
-    if (tier === 'casual' && until && !(await ask({ label: 'Your plan', title: 'Switch to Casual now?', body: `Your ${currentMem.name} plan runs until ${until}. It ends by itself then and you won't be charged again. If you switch now you lose the time you have left, and it isn't refunded.`, action: 'Switch to Casual', keep: 'Keep my plan' }))) return
+    if (tier === 'casual' && until && !(await ask({ label: 'Your plan', title: 'Switch to Casual now?', body: `Your ${currentMem.name} plan runs until ${until}. It ends by itself then and you won't be charged again. If you switch now you lose the time you have left, and it isn't refunded.`, action: 'Switch to Casual', keep: 'Keep it' }))) return
     setUpgrading(true)
     if (tier === 'casual') {
       const res = await fetch('/api/membership/downgrade', { method: 'POST' }).catch(() => null)
@@ -126,7 +126,7 @@ export default function MembershipPanel({
     <div style={{ userSelect: 'none' }}>
       {/* Current plan in the big blue header, with credits and booking window as two tiles */}
       <PageHero testId="plan-hero" kicker="Your plan" title={[currentMem.name]}
-        lead={`${currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book ${BOOK_AHEAD_WEEKS} weeks ahead${until ? ` · until ${until}` : ''}`}>
+        lead={`${currentMem.discountPercent > 0 ? `${currentMem.discountPercent}% off courts${clubName ? ` at ${clubName}` : ''}` : 'Normal court prices'} · book ${BOOK_AHEAD_WEEKS} weeks ahead${until ? ` · runs until ${until}` : ''}`}>
         <span className="sr-only" data-testid="current-plan-name">{currentMem.name}</span>
         {showCredits && (
           <div className="grid grid-cols-2 gap-2.5">
