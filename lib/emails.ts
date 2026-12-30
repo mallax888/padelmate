@@ -9,7 +9,8 @@ export async function sendBookingConfirmationEmail({
   date,
   time,
   duration,
-  total,
+  paid,
+  whole,
   appUrl,
   specials = [],
   venueLabel: _venueLabel = 'PadelTech',
@@ -22,7 +23,10 @@ export async function sendBookingConfirmationEmail({
   date: string
   time: string
   duration: string
-  total: string
+  /** What the booker paid themselves: their share when the court is split. */
+  paid: string
+  /** The whole court, only when they paid a share of it. */
+  whole?: string
   appUrl: string
   specials?: Special[]
   venueLabel?: string
@@ -50,8 +54,8 @@ export async function sendBookingConfirmationEmail({
         kicker: venueName ?? 'Your booking',
         title: `${date} · ${time}`,
         sub: `${court.replace(/ — $/, '')} · ${duration}`,
-        rowLabel: 'You paid',
-        rowValue: `${total} ✓`,
+        rowLabel: whole ? `You paid (your share of ${whole})` : 'You paid',
+        rowValue: `${paid} ✓`,
       },
       extraHtml: specialsHtml,
       ctaText: 'See your booking',
