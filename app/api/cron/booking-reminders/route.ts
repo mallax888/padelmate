@@ -132,7 +132,7 @@ export async function GET(request: Request) {
   const ideas = await runIdeaJobs(admin).catch(() => null)
   // Leagues: unplayed matches become draws the Monday after; finished leagues close.
   const leagues = await leagueJobs(admin).catch(() => null)
-  // Find me a game: games whose shares are all paid go ahead, holds that ran out are let go, new games are found.
+  // Find me a game: games whose shares are all paid go ahead, holds that ran out are let go. (Looking for new ones is switched off.)
   const findGame = await findGameJobs(admin).catch(() => null)
   // Rain alerts for outdoor games (database 073; quietly nothing before it's run).
   const rainAlerts = await rainJobs(admin).catch(() => null)

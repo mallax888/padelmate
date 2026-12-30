@@ -5,24 +5,17 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { pairings, readSets, type SetBoxes } from '@/lib/result-entry'
 import type { ClaimToConfirm, GameToRecord } from '@/lib/results-server'
 
 const LIME = '#d4f53c', INK = '#17240a'
 const CARD = { background: 'var(--bg-surface)', border: `2px solid ${LIME}`, boxShadow: 'var(--shadow-float)' } as const
 
-async function send(method: 'POST' | 'PATCH', body: object): Promise<boolean> {
+export async function sendResult(method: 'POST' | 'PATCH', body: object): Promise<boolean> {
   const res = await fetch('/api/results', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
   const d = res ? await res.json().catch(() => ({})) : {}
   if (!res?.ok) { toast.error(d.error ?? 'Could not save that. Please try again.'); return false }
   return true
-}
-
-// Who plays with whom: with four players, "Change teams" steps through the three ways to pair up.
-function pairings(ids: string[]): [string[], string[]][] {
-  const [me, ...rest] = ids
-  if (ids.length === 4) return rest.map(partner => [[me, partner], rest.filter(x => x !== partner)])
-  if (ids.length === 3) return rest.map(partner => [[me, partner], rest.filter(x => x !== partner)])
-  return [[[me], rest.slice(0, 1)]]
 }
 
 export function WhoWonCard({ game }: { game: GameToRecord }) {
@@ -30,7 +23,7 @@ export function WhoWonCard({ game }: { game: GameToRecord }) {
   const options = useMemo(() => pairings(game.players.map(p => p.id)), [game])
   const [pair, setPair] = useState(0)
   const [winner, setWinner] = useState<1 | 2 | null>(null)
-  const [sets, setSets] = useState<{ t1: string; t2: string }[]>([])
+  const [sets, setSets] = useState<SetBoxes[]>([])
   const [busy, setBusy] = useState(false)
   const name = (id: string) => game.players.find(p => p.id === id)?.name ?? 'Player'
   const [team1, team2] = options[pair]
@@ -38,15 +31,16 @@ export function WhoWonCard({ game }: { game: GameToRecord }) {
 
   async function save() {
     if (!winner) { toast.error('Tap the side that won.'); return }
-    const filled = sets.filter(s => s.t1 !== '' || s.t2 !== '').map(s => ({ t1: Number(s.t1), t2: Number(s.t2) }))
+    const score = readSets(sets)
+    if ('error' in score) { toast.error(score.error); return }
     setBusy(true)
-    const ok = await send('POST', { bookingId: game.bookingId, team1, team2, winnerTeam: winner, sets: filled })
+    const ok = await sendResult('POST', { bookingId: game.bookingId, team1, team2, winnerTeam: winner, sets: score.sets })
     setBusy(false)
     if (ok) { toast.success('Sent. It counts once another player says yes.'); router.refresh() }
   }
   async function skip() {
     setBusy(true)
-    if (await send('POST', { skip: true, bookingId: game.bookingId })) router.refresh()
+    if (await sendResult('POST', { skip: true, bookingId: game.bookingId })) router.refresh()
     setBusy(false)
   }
 
@@ -102,7 +96,7 @@ export function ConfirmResult({ claim }: { claim: ClaimToConfirm }) {
   const losers = claim.winnerTeam === 1 ? claim.team2[0] : claim.team1[0]
   async function answer(yes: boolean) {
     setBusy(true)
-    const ok = await send('PATCH', { id: claim.id, yes })
+    const ok = await sendResult('PATCH', { id: claim.id, yes })
     setBusy(false)
     if (ok) { toast.success(yes ? 'Thanks! Rankings are updated.' : `Sent back to ${claim.by}.`); setOpen(false); router.refresh() }
   }

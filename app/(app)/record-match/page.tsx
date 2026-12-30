@@ -2,6 +2,8 @@
 import { keepClubAccountsOut } from '@/lib/club-guard'
 import { createServerClient } from '@/lib/supabase-server'
 import RecordMatchForm from '@/components/matches/RecordMatchForm'
+import WhoWonPage from '@/components/matches/WhoWonPage'
+import { gamesToRecord, oneGame } from '@/lib/results-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { playerGameList } from '@/lib/games-played-server'
 import { isDeleted } from '@/lib/deleted'
@@ -13,12 +15,23 @@ export const metadata = { title: 'Record a match' }
 export default async function RecordMatchPage({
   searchParams,
 }: {
-  searchParams: { bookingId?: string }
+  searchParams: { bookingId?: string; hand?: string }
 }) {
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/record-match')
   const { data: { session } } = await supabase.auth.getSession()
   const userId = session!.user.id
+
+  // Every booked game already knows who played, so a result is a tap on the side that won. Typing the players in is only
+  // for a game that wasn't booked here, or when someone else stepped in (?hand=1).
+  const asked = typeof searchParams.bookingId === 'string' ? searchParams.bookingId : null
+  if (searchParams.hand !== '1') {
+    const admin = createAdminClient() as any
+    const [list, one] = await Promise.all([gamesToRecord(admin, userId).catch(() => null), asked ? oneGame(admin, userId, asked).catch(() => null) : null])
+    const games = [...(one && !(list ?? []).some(g => g.bookingId === one.bookingId) ? [one] : []), ...(list ?? [])]
+    // Nobody else named on that booking: straight to picking them.
+    if (list && !(one && one.players.length < 2)) return <WhoWonPage games={games} first={one?.bookingId ?? null} note={asked && !one ? 'That game already has a result, or it hasn\u2019t finished yet.' : null} />
+  }
 
   const { data: players } = await allRows(supabase
     .from('profiles')
@@ -30,41 +43,43 @@ export default async function RecordMatchPage({
   // known -- the organiser plus whoever took a seat -- so there is no reason to
   // make someone pick those same four names out of the member list again.
   // Without a bookingId this is the blank form exactly as before.
-  let prefill: { label: string; playerIds: string[] } | null = null
+  let prefill: { bookingId: string; label: string; playerIds: string[] } | null = null
 
-  if (searchParams.bookingId) {
-    const { data: booking } = await supabase
+  if (asked) {
+    const { data: booking } = await (createAdminClient() as any)
       .from('bookings')
       .select('id, date, start_time, user_id, courts(name)')
-      .eq('id', searchParams.bookingId)
+      .eq('id', asked)
       .maybeSingle()
 
-    // Only for the person who booked it: someone else's booking is none of
-    // their business, and the roster read below would say who played.
-    if (booking && booking.user_id === userId) {
+    // Only for someone who was in it: anyone else's booking is none of their
+    // business, and the roster read below would say who played.
+    if (booking && (booking.user_id === userId || await oneGame(createAdminClient() as any, userId, asked).catch(() => null))) {
+      const admin = createAdminClient() as any
       const [{ data: splits }, { data: seats }] = await Promise.all([
-        supabase
+        admin
           .from('booking_splits')
           .select('user_id, status')
           .eq('booking_id', booking.id),
-        supabase
+        admin
           .from('open_match_players')
           .select('player_id, status, open_matches!inner(booking_id)')
           .eq('open_matches.booking_id', booking.id),
       ])
 
-      // Organiser first so they land in Team 1, then everyone who actually
+      // Whoever is asking first so they land in Team 1, then everyone who actually
       // held a seat. A withdrawn or declined seat means that person didn't
       // play, so they are left out rather than pre-filled wrongly.
-      const ids: string[] = [booking.user_id]
+      const ids: string[] = Array.from(new Set([userId, booking.user_id]))
       for (const s of (splits ?? []) as any[]) {
-        if (s.user_id && s.status !== 'cancelled' && !ids.includes(s.user_id)) ids.push(s.user_id)
+        if (s.user_id && s.status !== 'cancelled' && s.status !== 'declined' && !ids.includes(s.user_id)) ids.push(s.user_id)
       }
       for (const s of (seats ?? []) as any[]) {
         if (s.player_id && s.status === 'accepted' && !ids.includes(s.player_id)) ids.push(s.player_id)
       }
 
       prefill = {
+        bookingId: booking.id,
         label: `${(booking.courts as any)?.name ?? 'Court'} · ${formatDate(booking.date)} · ${fmtClock(booking.start_time)}`,
         playerIds: ids.slice(0, 4),
       }

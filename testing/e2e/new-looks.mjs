@@ -87,8 +87,8 @@ try {
   // 3 · Play
   await both('/find-a-game', 'play', async (p, k) => {
     const cards = p.locator('[data-testid=open-game]'), mine = cards.filter({ hasText: 'nl-test 05:00' }), t = await text(mine.first())
-    ok(`Play (${k}): Find me a game, and one Start my own`, await p.locator('[data-testid=fmg-card]').count() === 1 && await p.locator('a[href="/book?open=1"]').count() === 1)
-    ok('…a card says when, where, the level and the spots left', /5:00 am[\s\S]*Court[\s\S]*90 min[\s\S]*Level 2\.5–4[\s\S]*Fits you[\s\S]*1 spot left/.test(t), t)
+    ok(`Play (${k}): one button up top, Start a game`, await p.locator('[data-testid=play-hero] a:visible').count() === 1 && await p.locator('a[href="/book?open=1"]:visible').count() === 1)
+    ok('…a card says when, where, the level and the spots left', /5:00 am[\s\S]*Takapuna · Level 2\.5–4 · 90 min[\s\S]*1 spot left[\s\S]*Fits you/.test(t), t)
     if (k === 'ph') { const y = (await cards.first().boundingBox())?.y ?? 999; ok('…and on a small phone the first game shows without scrolling', y < 460, String(y)) }
     const n = await cards.count(), fits = p.locator('[data-testid=open-play-filters] button', { hasText: 'Fits my level' })
     await fits.click(); ok('…Fits my level hides the harder one', await cards.count() < n && await mine.count() === 1); await fits.click()
@@ -97,8 +97,8 @@ try {
   ok('…Join asks the organiser', sql(`select status from open_match_players where match_id = '${near}' and player_id = '${alice.id}'`) === 'pending')
 
   // 4 · Record match
-  await both('/record-match', 'record', async (p, k) => {
-    ok(`Record match (${k}): I'm already on, and the people I play with are there to tap`, await p.locator('[data-testid=seat-0]').getAttribute('data-player') === alice.id && await p.locator(`[data-testid=pick-face][data-player="${X[0].id}"]`).count() === 1)
+  await both('/record-match?hand=1', 'record', async (p, k) => {
+    ok(`Adding a game by hand (${k}): I'm already on, and the people I play with are there to tap`, await p.locator('[data-testid=seat-0]').getAttribute('data-player') === alice.id && await p.locator(`[data-testid=pick-face][data-player="${X[0].id}"]`).count() === 1)
     if (k === 'ph') { const y = await p.locator('[data-testid=flow-continue]').boundingBox(), bar = await p.locator('[data-testid=tab-bar]').boundingBox(); ok('…on a small phone Next is on screen without scrolling', y.y + y.height <= bar.y, `button ends ${Math.round(y.y + y.height)}, bar starts ${Math.round(bar.y)}`) }
   })
   {
@@ -118,12 +118,16 @@ try {
       if (n === 1) await shot(p, 'record-score-ph')
       await p.locator('[data-testid=confirm-set]').click(); await p.waitForTimeout(200)
     }
-    await p.locator('[data-testid=record-match]').click(); await p.waitForURL(u => u.pathname === '/players', { timeout: 15000 }).catch(() => {})
-    const m = sql(`select team1_player1_id || ',' || team1_player2_id || ',' || team2_player1_id || ',' || team2_player2_id || ',' || winner_team from matches where team1_player1_id = '${alice.id}' order by created_at desc limit 1`)
-    ok('…the match is saved with the right four people and winner', m === [alice.id, X[0].id, X[1].id, X[3].id, 1].join(','), m)
+    await p.locator('[data-testid=record-match]').click(); await p.waitForURL(u => u.pathname === '/record-match' && !u.search, { timeout: 15000 }).catch(() => {})
+    const m = sql(`select array_to_string(team1, ',') || ',' || array_to_string(team2, ',') || ',' || winner_team || ',' || status || ',' || (booking_id is null) from result_claims where claimed_by = '${alice.id}' order by created_at desc limit 1`)
+    ok('…it goes to the others with the right four people and winner, and waits for a yes', m === [alice.id, X[0].id, X[1].id, X[3].id, 1, 'waiting', true].join(','), m)
+    ok('…so no match and no points yet', sql(`select count(*) from matches where team1_player1_id = '${alice.id}' and created_at > now() - interval '2 minutes'`) === '0')
+    sql(`delete from result_claims where claimed_by = '${alice.id}' and booking_id is null; delete from notifications where type = 'result_confirm'`)
+    // (as if one of them had said yes)
+    sql(`insert into matches (player1_id, player2_id, winner_id, team1_player1_id, team1_player2_id, team2_player1_id, team2_player2_id, team1_sets, team2_sets, winner_team, score, recorded_by, played_at) values ('${alice.id}', '${X[1].id}', '${alice.id}', '${alice.id}', '${X[0].id}', '${X[1].id}', '${X[3].id}', 2, 0, 1, '6-3 6-3', '${alice.id}', now())`)
   }
   {
-    const p = pc.page; await visit(p, '/record-match'); await p.locator('[data-testid=format] [role=radio]').nth(1).click()
+    const p = pc.page; await visit(p, '/record-match?hand=1'); await p.locator('[data-testid=format] [role=radio]').nth(1).click()
     ok('Singles: one spot a side', await p.locator('[data-testid^=seat-]').count() === 2)
     ok("…and it says why it can't go on yet", /at least one player on each side/.test(await text(p.locator('[data-testid=who-hint]'))))
   }

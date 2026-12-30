@@ -17,7 +17,7 @@ import {
   joinWarning, levelFit, levelNumber, qualityOf, QUALITY_LABEL, spreadOf, suggestTeams,
   RELIABLE_MATCHES, type JoinWarning, type Quality,
 } from '@/lib/matchmaking'
-import { getVenue } from '@/lib/venues'
+import { getVenue, shortClub } from '@/lib/venues'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import Faces from '@/components/ui/Faces'
 import { DayTile, dateTile } from '@/components/compete/Compete'
@@ -380,7 +380,7 @@ export default function FindGameList({
   const near = (m: OpenMatch) => {
     if (!clock) return ''
     const today = venueClock(m.venue_slug, clock.now).date
-    return m.date === today ? 'Today at ' : m.date === addDaysStr(today, 1) ? 'Tomorrow at ' : ''
+    return m.date === today ? ' today' : m.date === addDaysStr(today, 1) ? ' tomorrow' : ''
   }
 
   const ratingOf = (r: unknown): number | null => (r !== null && r !== undefined && Number.isFinite(Number(r)) ? Number(r) : null)
@@ -391,8 +391,11 @@ export default function FindGameList({
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3.5">
-        <h2 id="open-heading" className="text-[13px] font-black ml-0.5" style={{ color: 'var(--label-blue)', border: 0, padding: 0 }}>{ordered.length} {ordered.length === 1 ? 'open game' : 'open games'}</h2>
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h2 id="open-heading" className="text-[17px] font-bold" style={{ color: 'var(--text-primary)', border: 0, padding: 0 }}>Open games</h2>
+        <span className="text-[13px] font-bold" style={{ color: 'var(--text-muted)' }} data-testid="open-count">{ordered.length} {ordered.length === 1 ? 'game' : 'games'}</span>
+      </div>
+      <div className="mt-3 mb-3.5">
         <div className="flex flex-wrap gap-2" data-testid="open-play-filters">
           {viewerRating !== null && <FilterChip on={fitsOnly} onClick={() => setFitsOnly(v => !v)}>Fits my level</FilterChip>}
           {homeVenueSlug && <FilterChip on={myClubOnly} onClick={() => setMyClubOnly(v => !v)}>My club</FilterChip>}
@@ -408,7 +411,7 @@ export default function FindGameList({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start">
+      <div className="grid grid-cols-1 gap-3" data-list>
             {ordered.map(match => {
               const allPlayers = match.open_match_players ?? []
               const acceptedPlayers = allPlayers.filter(p => p.status === 'accepted')
@@ -435,7 +438,7 @@ export default function FindGameList({
                 ) : (
                   <button type="button" aria-label={isFull ? 'Match full' : 'Request to join'} data-testid="join"
                     className="rounded-full px-5 text-[13.5px] font-black shrink-0 disabled:opacity-50"
-                    style={isFull ? { minHeight: 40, background: 'var(--bg-raised)', color: 'var(--text-primary)' } : { minHeight: 42, background: LIME, color: '#17240a' }}
+                    style={isFull ? { minHeight: 40, background: 'var(--bg-raised)', color: 'var(--text-primary)' } : { minHeight: 42, background: 'var(--brand-primary)', color: '#fff' }}
                     disabled={isFull || loading === match.id + '-request'} onClick={() => tryJoin(match)}>
                     {loading === match.id + '-request' ? '…' : isFull ? 'Full' : 'Join'}
                   </button>
@@ -444,36 +447,28 @@ export default function FindGameList({
               return (
                 <div key={match.id} className="rounded-[20px] p-4" data-testid="open-game" data-fit={fit ?? undefined}
                   style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-                  <div className="flex items-center gap-3">
-                    <DayTile {...dateTile(match.date)} />
-                    <div className="min-w-0 flex-1" data-testid="game-time">
-                      <div className="text-[18px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{fmtClock(match.start_time)}</div>
-                      <div className="text-[13px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{match.courts?.name} · {minutesOf(match)} min</div>
+                  {/* One line on a computer; on a phone who's in and the button drop to a second line. */}
+                  <div className="flex flex-col md:flex-row md:items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <DayTile {...dateTile(match.date)} />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[18px] font-black leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }} data-testid="game-time">{fmtClock(match.start_time)}{near(match)}</div>
+                        <div className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{shortClub(venue.name)} · {isOrganizer ? 'Your game' : rangeText === 'All levels' ? 'All levels' : `Level ${lv(match.skill_min)}–${lv(match.skill_max)}`} · <span className="whitespace-nowrap">{minutesOf(match)} min</span>{match.match_type === 'competitive' ? ' · Competitive' : ''}</div>
+                        {match.notes && <div className="text-[13px] font-semibold italic mt-1 truncate" style={{ color: 'var(--text-primary)' }}>&ldquo;{match.notes}&rdquo;</div>}
+                      </div>
                     </div>
-                    <span className="text-[12px] font-black rounded-full px-2.5 py-1.5 shrink-0 whitespace-nowrap" title={rangeText} style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>{isOrganizer ? 'Your game' : rangeText === 'All levels' ? 'All levels' : `Level ${lv(match.skill_min)}–${lv(match.skill_max)}`}</span>
+                    {/* Who is in, the open seats, and the one action (words drop to icons if crowded). */}
+                    <FitRow wrap className="flex items-center gap-2.5 md:shrink-0" testId="game-row">
+                      <Faces size={32} max={4} open={Math.max(spotsLeft, 0)} people={acceptedPlayers.map(p => ({ id: p.player_id, name: p.profiles?.full_name ?? p.profiles?.nickname ?? 'Player', photo: p.profiles?.avatar_url }))} />
+                      <span className="text-[13px] font-extrabold leading-tight md:w-[92px]" style={{ color: 'var(--text-primary)' }}>
+                        <span className="block whitespace-nowrap">{isFull ? 'Full' : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}</span>
+                        {fit && !isOrganizer && <span className="flex items-center gap-1.5 mt-1 text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="fit"><span aria-hidden className="rounded-full" style={{ width: 8, height: 8, background: FIT_DOT[fit] }} />{FIT_LABEL[fit]}</span>}
+                      </span>
+                      <span className="flex-1 fit-push md:hidden" />
+                      {match.booking_id && (isOrganizer || myEntry?.status === 'accepted') && <ChatButton bookingId={match.booking_id} compact minHeight={38} testId="open-game-chat" />}
+                      {action}
+                    </FitRow>
                   </div>
-                  <div className="text-[13px] mt-3 leading-snug" style={{ color: 'var(--text-muted)' }}>{near(match)}{venue.name}{match.match_type === 'competitive' ? <> · <b style={{ color: 'var(--text-primary)' }}>Competitive</b></> : ''}</div>
-                  {match.notes && <div className="text-[13px] font-semibold italic mt-1 truncate" style={{ color: 'var(--text-primary)' }}>&ldquo;{match.notes}&rdquo;</div>}
-                  <div className="flex items-center gap-1.5 text-[13px] font-extrabold mt-1.5" style={{ color: 'var(--text-primary)' }}>
-                    {fit && !isOrganizer && <span className="inline-flex items-center gap-1.5" data-testid="fit"><span aria-hidden className="rounded-full" style={{ width: 9, height: 9, background: FIT_DOT[fit] }} />{FIT_LABEL[fit]} ·</span>}
-                    <span>{isFull ? 'Full' : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}</span>
-                  </div>
-
-                  {/* Who is in, each with their level, the open seats, and the one action (words drop to icons if crowded). */}
-                  <FitRow wrap className="flex items-center gap-2 mt-3" testId="game-row">
-                    <Faces size={32} max={4} open={Math.max(spotsLeft, 0)} people={acceptedPlayers.map(p => ({ id: p.player_id, name: p.profiles?.full_name ?? p.profiles?.nickname ?? 'Player', photo: p.profiles?.avatar_url }))} />
-                    <span className="flex-1 fit-push" />
-                    {match.booking_id && (isOrganizer || myEntry?.status === 'accepted'
-                      ? <ChatButton bookingId={match.booking_id} compact minHeight={38} testId="open-game-chat" />
-                      : spotsLeft > 0 && (
-                        <Link href={`/chat/${match.booking_id}`} data-testid="open-game-ask" aria-label="Ask the players a question"
-                          title="Ask the players a question" className="rounded-full inline-flex items-center justify-center shrink-0"
-                          style={{ width: 42, height: 42, color: 'var(--text-primary)', border: '1.5px solid var(--border)' }}>
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" /></svg>
-                        </Link>
-                      ))}
-                    {action}
-                  </FitRow>
 
                   {/* Pending requests: only the organiser sees these, right on the card. */}
                   {isOrganizer && pendingPlayers.length > 0 && (
@@ -501,13 +496,18 @@ export default function FindGameList({
                     </div>
                   )}
 
-                  {levelPlayers.length > 0 && (
+                  {(levelPlayers.length > 0 || match.booking_id) && (
                     <div className="mt-2.5">
-                      <button type="button" aria-expanded={open} aria-label={open ? 'Hide level details' : 'Level details'} onClick={() => setOpenDetails(open ? null : match.id)}
+                      <div className="flex items-center justify-between gap-3">
+                      {levelPlayers.length > 0 ? <button type="button" aria-expanded={open} aria-label={open ? 'Hide level details' : 'Level details'} onClick={() => setOpenDetails(open ? null : match.id)}
                         className="text-[12.5px] font-extrabold inline-flex items-center gap-1.5 min-h-[40px] -my-2.5 pr-3" style={{ color: 'var(--brand-primary-text)' }}>
                         {open ? 'Hide players and teams' : 'Players and teams'}
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : undefined }}><path d="M6 9l6 6 6-6" /></svg>
-                      </button>
+                      </button> : <span />}
+                      {match.booking_id && !isOrganizer && myEntry?.status !== 'accepted' && spotsLeft > 0 && (
+                        <Link href={`/chat/${match.booking_id}`} data-testid="open-game-ask" className="text-[12.5px] font-extrabold inline-flex items-center min-h-[40px] -my-2.5" style={{ color: 'var(--brand-primary-text)' }}>Ask a question ›</Link>
+                      )}
+                      </div>
                       {open && (
                         <>
                           {quality && <div className="mt-2"><QualityChip quality={quality} title={youIfJoin ? 'With you in it' : undefined} /></div>}

@@ -6,7 +6,7 @@ import { chromium, devices, open, BASE } from './kit.mjs'
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null
 const PATHS = process.env.PATHS ? process.env.PATHS.split(',') : null // just these pages
 const PAGES = {
-  alice: ['/home', '/book', '/mybookings', '/find-a-game', '/find-a-game/me', '/membership', '/gift', '/lessons', '/players', '/record-match', '/tournaments', '/leagues', '/ladders'],
+  alice: ['/home', '/book', '/mybookings', '/find-a-game', '/membership', '/gift', '/lessons', '/players', '/record-match', '/record-match?hand=1', '/tournaments', '/leagues', '/ladders'],
   desk: ['/home', '/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin/setup', '/admin/team', '/tournaments', '/tournaments/new', '/leagues/new', '/ladders/new', '/players'],
   owner: ['/admin', '/admin/money', '/admin/report', '/admin/suggestions', '/admin/starter', '/admin/welcome', '/admin/clubs', '/admin/clubs/add', '/admin/fees', '/platform', '/players/import', '/admin?tab=analytics', '/admin?tab=reports'],
 }

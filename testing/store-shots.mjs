@@ -59,7 +59,7 @@ const shoot = async (key, path, before) => {
 await shoot('home', '/play')
 await shoot('book', '/book?club=' + CLUB, async () => { await pickDay(p, 3); await p.locator('[data-testid=length-dial]').nth(1).click(); await p.waitForTimeout(900) })
 await shoot('booking', '/mybookings?open=' + game)
-await shoot('find-a-game', '/find-a-game/me', async () => { const cells = p.locator('[data-testid=fmg-cell]:not([disabled])'); for (const i of [5, 8, 11, 14]) await cells.nth(i).click().catch(() => {}); await p.evaluate(() => scrollTo(0, 0)) })
+await shoot('find-a-game', '/find-a-game')
 await shoot('live-tournament', '/tournaments/' + t.id + '/live')
 await shoot('chat', '/chat/' + game)
 

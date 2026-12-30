@@ -32,7 +32,7 @@ import Link from 'next/link'
 import SidePanelLayout from '@/components/ui/SidePanelLayout'
 import { HERO_BG } from '@/components/ui/PageHero'
 import MonthOfGames from '@/components/booking/MonthOfGames'
-import { VENUES } from '@/lib/venues'
+import { VENUES, shortClub } from '@/lib/venues'
 import { DirectionsButton as SharedDirections, CalendarButton as SharedCalendar } from '@/components/booking/GameButtons'
 import ChatButton, { ChatUnread } from '@/components/chat/ChatButton'
 // The game's chat stays open a week after it (lib/chat.ts), for a rematch.
@@ -1112,7 +1112,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             : <span className="block text-[12px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{longDate(b.date)}</span>}
           <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(b.start_time)}</span>
           <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>
-            {[String(b.courts?.type ?? '').startsWith('Lesson with') ? b.courts?.type : null, namedCourt ? b.courts?.name : null, venue ? venue.name.split(' ').slice(-1)[0] : null, durationLabel(b.duration_minutes)].filter(Boolean).join(' · ')}{splits.length > 0 && <span className="hidden sm:inline"> · split</span>}
+            {[String(b.courts?.type ?? '').startsWith('Lesson with') ? b.courts?.type : null, namedCourt ? b.courts?.name : null, venue ? shortClub(venue.name) : null, durationLabel(b.duration_minutes)].filter(Boolean).join(' · ')}{splits.length > 0 && <span className="hidden sm:inline"> · split</span>}
           </span>
           {splits.length > 0 && <span className="block sm:hidden text-[11.5px]" style={{ color: 'var(--text-muted)' }}>Split</span>}
         </span>
@@ -1497,7 +1497,7 @@ function JoinedGameRow({ game: j, currentUserId, hire, startOpen = false }: { ga
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{longDate(b.date)}</span>
           <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(b.start_time)}</span>
-          <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{[venue ? venue.name.split(' ').slice(-1)[0] : null, durationLabel(b.duration_minutes), `${organizerFirst}'s game`].filter(Boolean).join(' · ')}</span>
+          <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{[venue ? shortClub(venue.name) : null, durationLabel(b.duration_minutes), `${organizerFirst}'s game`].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="shrink-0 flex flex-col items-start gap-1.5" style={{ width: STATUS_COL }}>
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(j.amount_nzd, currency)}</span>

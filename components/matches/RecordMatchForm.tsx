@@ -105,7 +105,7 @@ export default function RecordMatchForm({
 }: {
   players: Player[]
   currentUserId: string
-  prefill?: { label: string; playerIds: string[] } | null
+  prefill?: { bookingId: string; label: string; playerIds: string[] } | null
   /** People they've played with, most games first. */
   lately?: string[]
 }) {
@@ -223,18 +223,18 @@ export default function RecordMatchForm({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // Someone alone on a side is always that side's first player.
-      body: JSON.stringify({ team1p1: team1p1 || team1p2, team1p2: team1p1 ? team1p2 : '', team2p1: team2p1 || team2p2, team2p2: team2p1 ? team2p2 : '', sets, matchWinner, notes, idempotencyKey }),
+      body: JSON.stringify({ team1p1: team1p1 || team1p2, team1p2: team1p1 ? team1p2 : '', team2p1: team2p1 || team2p2, team2p2: team2p1 ? team2p2 : '', sets, matchWinner, notes, idempotencyKey, bookingId: prefill?.bookingId }),
     })
-    await res.json().catch(() => ({}))
+    const saved = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      toast.error('Could not record match. Please try again.')
+      toast.error(saved.error ?? 'Could not save the result. Please try again.')
       setSubmitting(false)
       return
     }
 
-    toast.success('Match recorded! Leaderboard updated.')
-    router.push('/players')
+    toast.success(saved.waiting ? 'Sent. It counts once another player says yes.' : 'Match recorded! Leaderboard updated.')
+    router.push(saved.waiting ? '/record-match' : '/players')
     router.refresh()
     setSubmitting(false)
   }
@@ -341,7 +341,7 @@ export default function RecordMatchForm({
         )}
 
         {step === 'check' && (
-          <AskCard bare n={promptNo} total={STEPS.length} title={LABEL.check} subtitle="This updates the leaderboard straight away.">
+          <AskCard bare n={promptNo} total={STEPS.length} title={LABEL.check} subtitle="It counts once another player says yes.">
             {matchWinner && (
               <div className="text-center text-sm font-semibold py-3 rounded-xl" data-testid="result"
                 style={{ background: matchWinner === 1 ? 'var(--brand-primary-muted)' : 'var(--team2-muted)', color: matchWinner === 1 ? 'var(--brand-primary-text)' : 'var(--team2)', border: `1px solid ${matchWinner === 1 ? 'var(--brand-primary)' : 'var(--team2)'}` }}>
@@ -356,7 +356,7 @@ export default function RecordMatchForm({
               <textarea className="input text-sm" rows={2} placeholder="Any notes about the match..." value={notes} onChange={e => setNotes(e.target.value)} maxLength={200} />
             </div>
             <FlowButton onClick={handleSubmit} disabled={submitting} why={!whoReady ? 'Pick a player for each side first' : !matchWinner && 'Enter the scores so we know who won'} testId="record-match">
-              {submitting ? 'Recording...' : 'Record match & update leaderboard'}
+              {submitting ? 'Saving…' : 'Save result'}
             </FlowButton>
           </AskCard>
         )}

@@ -1,33 +1,18 @@
-// The top of Play: the two things you can do (we find you a game, or you start one) and your level. While we're looking,
-// or once there's a game for you, the words and the lime button say so.
+// The top of Play: join a game below, or start your own. A game the app found for four players before matching was switched
+// off still says it's ready, so nobody misses it.
 import Link from 'next/link'
-import type { MineView } from '@/lib/find-game-server'
 import PageHero, { LIME } from '@/components/ui/PageHero'
-import { levelNumber, reliabilityOf } from '@/lib/matchmaking'
-import { skillLabelForRating } from '@/lib/skill-levels'
+import { levelNumber } from '@/lib/matchmaking'
 
-const pos = (r: number) => Math.min(Math.max(((r - 0.5) / 6.5) * 100, 4), 100) // the scale runs from about 0.5 to 7
+const BUTTON = 'rounded-[14px] w-full md:w-auto md:px-8 inline-flex items-center justify-center text-[15px] font-black whitespace-nowrap'
 
-export default function PlayHero({ mine, rating, matches }: { mine: MineView | null; rating: number | null; /** Recorded matches, null when unknown. */ matches: number | null }) {
-  const state = mine?.state ?? 'none'
-  const others = mine?.state === 'looking' ? mine.others : 0
-  const say = state === 'offered' ? { kicker: 'Game found', title: ['Your game', 'is ready'], end: '.', lead: 'Say you\u2019re in to lock in the court.', cta: 'See your game' }
-    : state === 'looking' ? { kicker: 'Looking for you', title: ['We\u2019re on it'], end: '.', lead: others > 0 ? `${others} ${others === 1 ? 'player at your level is' : 'players at your level are'} free at your times.` : 'We\u2019ll let you know the moment it\u2019s ready.', cta: 'See my times' }
-    : { kicker: 'Play', title: ['Who\u2019s up for', 'a game'], end: '?', lead: 'Tell us when you\u2019re free. We\u2019ll find three players at your level and book the court.', cta: 'Find me a game' }
-  const href = mine?.state === 'offered' ? `/find-a-game/match/${mine.matchId}` : '/find-a-game/me'
-  const sure = reliabilityOf(matches)
+export default function PlayHero({ waiting, rating }: { /** A found game waiting for their answer. */ waiting: string | null; rating: number | null }) {
+  const cta = (href: string, label: string, testId: string) => <Link href={href} data-testid={testId} className={BUTTON} style={{ minHeight: 50, background: LIME, color: '#17240a' }}>{label}</Link>
   return (
-    <PageHero kicker={say.kicker} title={say.title} end={say.end} lead={say.lead} className="mb-6" testId="play-hero" tight corner={rating !== null ? `Your level ${levelNumber(rating)}` : null} aside={rating !== null && (
-      <div className="rounded-[18px] px-4 py-3" style={{ background: 'rgba(255,255,255,.13)' }} data-testid="your-level">
-        <div className="flex items-center justify-between gap-3 text-[13px] font-extrabold"><span>Your level: {skillLabelForRating(rating)}</span><b className="text-[20px] font-black leading-none">{levelNumber(rating)}</b></div>
-        <span className="block h-[6px] rounded-full overflow-hidden mt-2" style={{ background: 'rgba(255,255,255,.25)' }}><span className="block h-full rounded-full" style={{ width: `${pos(rating)}%`, background: LIME }} /></span>
-        {sure === 'new' && <div className="text-[12px] mt-2" style={{ color: '#d6e4ff' }}>It settles as you record matches.</div>}
-      </div>
-    )}>
-      <div className="flex gap-2.5 md:max-w-[420px]">
-        <Link href={href} data-testid="fmg-card" data-state={state} className="flex-[1.2] rounded-[14px] inline-flex items-center justify-center text-[14px] sm:text-[14.5px] font-black px-2 text-center whitespace-nowrap" style={{ minHeight: 48, background: LIME, color: '#17240a' }}>{say.cta}</Link>
-        <Link href="/book?open=1" data-testid="start-open-game" className="flex-1 rounded-[14px] inline-flex items-center justify-center text-[14px] sm:text-[14.5px] font-black px-2 text-center whitespace-nowrap" style={{ minHeight: 48, background: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.35)', color: '#fff' }}>Start my own</Link>
-      </div>
+    <PageHero kicker={rating !== null ? <span data-testid="your-level">Play · Your level {levelNumber(rating)}</span> : 'Play'} title={['Who\u2019s up for a game']} end="?" lead="Join one below, or start your own." className="mb-5" testId="play-hero" tight
+      aside={<div className="flex justify-end">{cta('/book?open=1', 'Start a game', 'start-open-game')}</div>}>
+      <div className="md:hidden">{cta('/book?open=1', 'Start a game', 'start-open-game-phone')}</div>
+      {waiting && <Link href={`/find-a-game/match/${waiting}`} data-testid="fmg-card" data-state="offered" className="mt-3 rounded-[14px] px-4 flex items-center justify-between gap-3 text-[14.5px] font-extrabold" style={{ minHeight: 50, background: 'rgba(255,255,255,.14)' }}><span>Your game is ready. Say you&apos;re in.</span><span aria-hidden>›</span></Link>}
     </PageHero>
   )
 }

@@ -1,30 +1,20 @@
-// Find me a game, on the server: save a request, find four, hold a court as a normal split booking (the earliest
-// requester books it, the other three get a share each), and turn it into "Game on" once all four have paid. A game
-// nobody can complete (someone can't make it, or the hold runs out) is cancelled the normal way, which refunds any
-// share already paid, and everyone else goes back to looking.
-import { getVenue, VENUES } from '@/lib/venues'
+// Games the app found for four players (Find me a game). Looking for new ones is switched off: Play lists the open games
+// instead. A game already found carries on as it was: it's a normal split booking, "Game on" once all four have paid, and
+// called off with every share refunded if someone can't make it or the hold runs out.
+import { getVenue } from '@/lib/venues'
 import { venueClock } from '@/lib/today'
-import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
+import { timezoneForVenueSlug } from '@/lib/timezone'
 import { fmtClock } from '@/lib/clock'
 import { formatPrice, currencyForVenueSlug } from '@/lib/currency'
-import { computeCourtPrice, toCents } from '@/lib/pricing'
-import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
-import { DAY_KEYS } from '@/lib/venue-hours'
+import { toCents } from '@/lib/pricing'
 import { sendPushToUser } from '@/lib/push'
 import { postUpdate } from '@/lib/chat-server'
 import { applyCancellationRefund } from '@/lib/cancellation'
-import { isDeleted } from '@/lib/deleted'
-import {
-  cleanSlots, findGroups, groupKey, firstFreeStart, alsoLooking, holdUntil, slotLabel, slotKey,
-  GAME_MINUTES, MIN_LEAD_MINUTES, DEFAULT_LEVEL, PLAYERS, type Group, type Kind, type Part, type Req, type Slot,
-} from '@/lib/find-game'
+import { PLAYERS, type Kind } from '@/lib/find-game'
 
 type Fail = { error: string; status: number }
 const fail = (status: number, error: string): Fail => ({ error, status })
-const HOME_TZ_VENUE = VENUES[0]?.slug ?? ''
-const todayFor = (venue: string, nowMs: number) => venueClock(venue || HOME_TZ_VENUE, nowMs).date
 const addDays = (date: string, n: number) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
-const dayKeyOf = (date: string) => DAY_KEYS[(new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7]
 const shortDay = (date: string, today: string) => date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow'
   : new Date(`${date}T12:00:00Z`).toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 const clubShort = (slug: string) => { try { return getVenue(slug).name.replace(/^Pacific Padel /, '') } catch { return slug } }
@@ -38,119 +28,10 @@ async function tell(admin: any, userIds: string[], matchId: string, title: strin
   }
 }
 
-// Live requests (looking), with each person's level and only the times still to come.
-async function liveRequests(admin: any, nowMs: number): Promise<Req[]> {
-  const { data } = await admin.from('game_requests').select('id, user_id, venues, slots, kind, level, created_at').eq('status', 'looking').limit(2000)
-  const rows = (data ?? []) as any[]
-  return rows.map(r => ({
-    id: r.id, userId: r.user_id, kind: r.kind as Kind, venues: (r.venues ?? []) as string[], createdAt: r.created_at,
-    level: Number(r.level ?? DEFAULT_LEVEL), slots: cleanSlots(r.slots, todayFor(r.venues?.[0], nowMs)),
-  })).filter(r => r.slots.length && r.venues.length)
-}
-
-// ---- Asking ---------------------------------------------------------------------------------------------------
-
-export async function saveRequest(admin: any, userId: string, body: any, nowMs = Date.now()): Promise<{ ok: true } | Fail> {
-  const venues = Array.from(new Set((Array.isArray(body?.venues) ? body.venues : []).filter((v: any) => typeof v === 'string' && VENUES.some(x => x.slug === v)))) as string[]
-  if (!venues.length) return fail(400, 'Pick at least one club.')
-  const kind: Kind = body?.kind === 'competitive' ? 'competitive' : 'friendly'
-  const slots = cleanSlots(body?.slots, todayFor(venues[0], nowMs))
-  if (!slots.length) return fail(400, 'Tap at least one time you can play.')
-  const { data: me } = await admin.from('profiles').select('skill_rating, deleted_at').eq('id', userId).maybeSingle()
-  if (!me || isDeleted(me)) return fail(403, 'Sign in to find a game.')
-  const { data: live } = await admin.from('game_requests').select('id, status').eq('user_id', userId).in('status', ['looking', 'offered']).maybeSingle()
-  if (live?.status === 'offered') return fail(400, 'You already have a game waiting for you. Say if you\u2019re in first.')
-  const row = { venues, slots, kind, level: me.skill_rating ?? DEFAULT_LEVEL, updated_at: new Date(nowMs).toISOString() }
-  const { error } = live
-    ? await admin.from('game_requests').update(row).eq('id', live.id)
-    : await admin.from('game_requests').insert({ ...row, user_id: userId, status: 'looking' })
-  if (error) return fail(500, 'Could not save that. Please try again.')
-  await runMatcher(admin, nowMs).catch(() => null)
-  return { ok: true }
-}
-
-export async function stopLooking(admin: any, userId: string): Promise<{ ok: true }> {
-  await admin.from('game_requests').update({ status: 'stopped', updated_at: new Date().toISOString() }).eq('user_id', userId).eq('status', 'looking')
-  return { ok: true }
-}
-
-export type MineView =
-  | { state: 'none' }
-  | { state: 'looking'; slots: Slot[]; labels: string[]; venues: string[]; kind: Kind; level: number; others: number }
-  | { state: 'offered'; matchId: string }
-
-export async function viewMine(admin: any, userId: string, nowMs = Date.now()): Promise<MineView> {
-  const { data: r } = await admin.from('game_requests').select('id, user_id, venues, slots, kind, level, status, match_id, created_at').eq('user_id', userId).in('status', ['looking', 'offered']).maybeSingle()
-  if (!r) return { state: 'none' }
-  if (r.status === 'offered' && r.match_id) return { state: 'offered', matchId: r.match_id }
-  const today = todayFor(r.venues?.[0], nowMs)
-  const me: Req = { id: r.id, userId, kind: r.kind, venues: r.venues ?? [], slots: cleanSlots(r.slots, today), level: Number(r.level ?? DEFAULT_LEVEL), createdAt: r.created_at }
-  const others = alsoLooking(me, await liveRequests(admin, nowMs))
-  return { state: 'looking', slots: me.slots, labels: me.slots.map(s => slotLabel(s, today, addDays(today, 1))), venues: me.venues, kind: me.kind, level: me.level, others }
-}
-
-// ---- Matching ---------------------------------------------------------------------------------------------------
-
-// Make as many games as the requests allow. A time with no free court is skipped and the next best tried.
-export async function runMatcher(admin: any, nowMs = Date.now()): Promise<number> {
-  let reqs = await liveRequests(admin, nowMs)
-  if (reqs.length < PLAYERS) return 0
-  const settings = await loadVenueSettings(admin).catch(() => ({}))
-  const skip = new Set<string>()
-  let made = 0
-  for (let guard = 0; guard < 25; guard++) {
-    const g = findGroups(reqs, skip)[0]
-    if (!g) break
-    const ok = await offer(admin, g, settings, nowMs)
-    if (!ok) { skip.add(groupKey(g)); continue }
-    made++
-    const used = new Set(g.players.map(p => p.userId))
-    reqs = reqs.filter(r => !used.has(r.userId))
-  }
-  return made
-}
-
-async function offer(admin: any, g: Group, settings: any, nowMs: number): Promise<boolean> {
-  const { data: courts } = await admin.from('courts').select('id, name, type, price_per_hour, price_per_hour_peak').eq('venue_slug', g.venue).eq('is_active', true).order('name')
-  const list = ((courts ?? []) as any[]).filter(c => !String(c.type ?? '').startsWith('Lesson'))
-  if (!list.length) return false
-  const { data: taken } = await admin.from('bookings').select('court_id, start_time, end_time').eq('date', g.date).in('court_id', list.map(c => c.id)).in('status', ['confirmed', 'pending', 'blocked'])
-  const busy = (court: string, start: string, end: string) => ((taken ?? []) as any[]).some(t => t.court_id === court && String(t.start_time).slice(0, 5) < end && String(t.end_time ?? t.start_time).slice(0, 5) > start)
-  const hours = weekFor(settings, g.venue)[dayKeyOf(g.date)]
-  const clock = venueClock(g.venue, nowMs)
-  const earliest = g.date === clock.date ? clock.minutes + MIN_LEAD_MINUTES : g.date < clock.date ? 24 * 60 : 0
-  const spot = firstFreeStart({ part: g.part, courts: list.map(c => c.id), busy, open: hours?.open ?? null, close: hours?.close ?? null, earliest })
-  if (!spot) return false
-  const court = list.find(c => c.id === spot.court)
-  const price = computeCourtPrice(court, g.date, spot.start, GAME_MINUTES / 60, 0)
-  const share = toCents(price / PLAYERS)
-  const tz = timezoneForVenueSlug(g.venue)
-  const startMs = venueInstant(g.date, `${spot.start}:00`, tz).getTime()
-  const holdMs = holdUntil(nowMs, startMs)
-  if (holdMs <= nowMs + 10 * 60_000) return false
-  const players = [...g.players].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-  const host = players[0]
-  // The court is held as a normal split booking: the earliest requester books it, the other three owe a share.
-  const { data: bk, error } = await admin.from('bookings').insert({
-    user_id: host.userId, court_id: spot.court, date: g.date, start_time: `${spot.start}:00`, end_time: `${spot.end}:00`, duration_minutes: GAME_MINUTES,
-    status: 'confirmed', price_nzd: price, payment_method: 'card', notes: 'Find me a game', share_deadline_exempt: true, pay_by: new Date(holdMs).toISOString(),
-  }).select('id').single()
-  if (error || !bk) return false
-  const { error: sErr } = await admin.from('booking_splits').insert(players.slice(1).map(p => ({ booking_id: bk.id, invited_by: host.userId, user_id: p.userId, amount_nzd: share, status: 'pending' })))
-  const { data: m, error: mErr } = sErr ? { data: null, error: sErr } : await admin.from('game_matches').insert({
-    booking_id: bk.id, venue_slug: g.venue, court_id: spot.court, date: g.date, start_time: `${spot.start}:00`, part: g.part, kind: g.kind, hold_until: new Date(holdMs).toISOString(),
-  }).select('id').single()
-  if (mErr || !m) {
-    await admin.from('booking_splits').delete().eq('booking_id', bk.id)
-    await admin.from('bookings').delete().eq('id', bk.id)
-    return false
-  }
-  await admin.from('game_match_players').insert(players.map(p => ({ match_id: m.id, user_id: p.userId, request_id: p.id })))
-  await admin.from('game_requests').update({ status: 'offered', match_id: m.id, updated_at: new Date(nowMs).toISOString() }).in('id', players.map(p => p.id))
-  const when = `${shortDay(g.date, venueClock(g.venue, nowMs).date)}, ${fmtClock(spot.start)} at ${clubShort(g.venue)}`
-  const until = new Date(holdMs).toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit', timeZone: tz }).toLowerCase()
-  await tell(admin, players.map(p => p.userId), m.id, 'Game found!', `${when}. Four players at your level. Say you\u2019re in by ${until} to lock it in.`)
-  return true
+// A found game still waiting for this player's answer.
+export async function waitingGame(admin: any, userId: string): Promise<string | null> {
+  const { data: r } = await admin.from('game_requests').select('match_id').eq('user_id', userId).eq('status', 'offered').maybeSingle()
+  return r?.match_id ?? null
 }
 
 // ---- A found game ---------------------------------------------------------------------------------------------
@@ -209,7 +90,7 @@ export async function viewMatch(admin: any, viewerId: string, matchId: string, n
   }
 }
 
-// "I can't make this one": the game is off for everyone; the others go straight back to looking.
+// "I can't make this one": the game is off for everyone.
 export async function sayOut(admin: any, viewerId: string, matchId: string, nowMs = Date.now()): Promise<{ ok: true } | Fail> {
   const x = await loadMatch(admin, matchId)
   if (!x || !x.players.some(p => p.user_id === viewerId)) return fail(404, 'This game can\u2019t be found.')
@@ -227,18 +108,13 @@ async function fallThrough(admin: any, x: NonNullable<Awaited<ReturnType<typeof 
     const { data: cancelled } = await admin.from('bookings').update({ status: 'cancelled' }).eq('id', booking.id).eq('status', 'confirmed').select('id').maybeSingle()
     if (cancelled) { try { await applyCancellationRefund(admin, booking, { byStaff: true }) } catch { /* reported inside */ } }
   }
-  const { data: reqs } = await admin.from('game_requests').select('id, user_id, slots').eq('match_id', m.id).eq('status', 'offered')
-  for (const r of (reqs ?? []) as any[]) {
-    // The person who can't make it keeps looking at their other times; everyone else keeps all of theirs.
-    const slots = r.user_id === outId ? ((r.slots ?? []) as Slot[]).filter(s => slotKey(s) !== `${m.date}|${m.part}`) : r.slots
-    await admin.from('game_requests').update({ status: (slots ?? []).length ? 'looking' : 'stopped', match_id: null, slots, updated_at: new Date(nowMs).toISOString() }).eq('id', r.id)
-  }
+  await admin.from('game_requests').update({ status: 'stopped', match_id: null, updated_at: new Date(nowMs).toISOString() }).eq('match_id', m.id).eq('status', 'offered')
   const today = venueClock(m.venue_slug, nowMs).date
   const when = `${shortDay(m.date, today)} ${fmtClock(String(m.start_time).slice(0, 5))}`
   let who = 'Not everyone could say they\u2019re in in time'
   if (outId) { const { data: p } = await admin.from('profiles').select('full_name, nickname').eq('id', outId).maybeSingle(); who = `${first(p)} can\u2019t make it` }
   const others = x.players.map(p => p.user_id).filter(id => id !== outId)
-  await tell(admin, others, m.id, `${when} is off`, `${who}, so that game is off and any share you paid is refunded. Don\u2019t worry, we\u2019re still looking for you.`)
+  await tell(admin, others, m.id, `${when} is off`, `${who}, so that game is off and any share you paid is refunded. There may be another game open on Play.`)
 }
 
 // All four paid: the game is on. Safe to call any time (a payment, a page view, the scheduled job).
@@ -260,17 +136,15 @@ export async function settleGame(admin: any, bookingId: string | null | undefine
   return true
 }
 
-// The scheduled job (every 15 minutes): settle any game whose payments all landed, let go of holds that ran out,
-// then look for new games.
-export async function findGameJobs(admin: any, nowMs = Date.now()): Promise<{ settled: number; released: number; made: number }> {
+// The scheduled job (every 15 minutes): settle any game whose payments all landed and let go of holds that ran out.
+// Anyone still down as looking from before is stopped.
+export async function findGameJobs(admin: any, nowMs = Date.now()): Promise<{ settled: number; released: number }> {
+  await admin.from('game_requests').update({ status: 'stopped', updated_at: new Date(nowMs).toISOString() }).eq('status', 'looking')
   const { data: open } = await admin.from('game_matches').select('id, booking_id, hold_until').eq('status', 'offered').limit(500)
   let settled = 0, released = 0
   for (const m of (open ?? []) as any[]) {
     if (await settleGame(admin, m.booking_id, nowMs)) { settled++; continue }
     if (Date.parse(m.hold_until) <= nowMs) { const x = await loadMatch(admin, m.id); if (x) { await fallThrough(admin, x, null, nowMs); released++ } }
   }
-  const made = await runMatcher(admin, nowMs)
-  return { settled, released, made }
+  return { settled, released }
 }
-
-export type { Part }
