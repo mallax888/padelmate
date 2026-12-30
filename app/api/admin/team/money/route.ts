@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers, scopeOf } from '@/lib/team'
+import { clubsHereAndElsewhere } from '@/lib/multi-club-server'
 
 // "Sees the money" for one manager: owners only, for managers inside their own reach.
 export async function POST(request: Request) {
@@ -15,7 +16,8 @@ export async function POST(request: Request) {
   const { data: row } = await admin.from('profiles').select('id, role, managed_venue_slug, managed_country').eq('id', body.userId).maybeSingle()
   if (!row || row.role !== 'staff') return NextResponse.json({ error: 'That person is not a manager.' }, { status: 400 })
   const scope = scopeOf(row)
-  if (!covers(caller.reach, scope)) return NextResponse.json({ error: 'That person covers clubs outside your reach.' }, { status: 403 })
+  // They may be looking at another of their clubs right now: working at one of this investor's is enough.
+  if (!covers(caller.reach, scope) && !(await clubsHereAndElsewhere(admin, caller, row))?.here.length) return NextResponse.json({ error: 'That person covers clubs outside your reach.' }, { status: 403 })
 
   const { error } = await admin.from('profiles').update({ sees_money: body.on }).eq('id', body.userId)
   if (error) {

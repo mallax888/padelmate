@@ -4,6 +4,10 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { firstName, noteOwners } from '@/lib/owner-notes-server'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
+import { gameHasEnded } from '@/lib/game-over'
+import { exactly } from '@/lib/club-server'
+import { formatDate } from '@/lib/utils'
 
 // Rename a court, say what kind it is, change its prices (or every court's at once), or close / reopen it. Owners and managers, inside their
 // reach; when a manager changes a price, the club's owners get a note. A court can't be closed while it has games
@@ -24,7 +28,7 @@ export async function POST(request: Request) {
   if (b.name !== undefined) {
     const name = typeof b.name === 'string' ? b.name.trim() : ''
     if (!name || name.length > 40) return NextResponse.json({ error: 'A court needs a name (40 letters at most).' }, { status: 400 })
-    const { data: clash } = await admin.from('courts').select('id').eq('venue_slug', court.venue_slug).ilike('name', name).neq('id', court.id).limit(1)
+    const { data: clash } = await admin.from('courts').select('id').eq('venue_slug', court.venue_slug).ilike('name', exactly(name)).neq('id', court.id).limit(1)
     if ((clash ?? []).length) return NextResponse.json({ error: `${name} already exists at this club.` }, { status: 400 })
     update.name = name
   }
@@ -57,10 +61,20 @@ export async function POST(request: Request) {
     if (typeof b.isActive !== 'boolean') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     if (b.isActive === false) {
       const today = venueClock(court.venue_slug, Date.now()).date // the club's today (UTC is a day behind each NZ morning)
-      const { count } = await admin.from('bookings').select('id', { count: 'exact', head: true }).eq('court_id', court.id).gte('date', today).in('status', ['pending', 'confirmed'])
-      if ((count ?? 0) > 0) return NextResponse.json({ error: `${court.name} has ${count} ${count === 1 ? 'game' : 'games'} coming up. Move or cancel them first, or block the times on the Board.` }, { status: 409 })
+      const { data: games } = await admin.from('bookings').select('date, start_time, end_time').eq('court_id', court.id).gte('date', today).in('status', ['pending', 'confirmed']).limit(1000)
+      const count = ((games ?? []) as any[]).filter(g => !gameHasEnded(g.date, g.end_time ?? g.start_time, court.venue_slug, Date.now())).length // this morning's games are over
+      if (count > 0) return NextResponse.json({ error: `${court.name} has ${count} ${count === 1 ? 'game' : 'games'} coming up. Move or cancel them first, or block the times on the Board.` }, { status: 409 })
       const { count: left } = await admin.from('courts').select('id', { count: 'exact', head: true }).eq('venue_slug', court.venue_slug).eq('is_active', true).neq('id', court.id)
       if ((left ?? 0) === 0) return NextResponse.json({ error: 'A club needs at least one open court.' }, { status: 400 })
+      // A tournament or league that hasn't started yet has this court down for its games: say so, and let them decide.
+      if (b.anyway !== true) {
+        const [{ data: cups }, { data: leagues }] = await Promise.all([
+          admin.from('tournaments').select('name, date').eq('venue_slug', court.venue_slug).in('status', ['draft', 'in_progress']).gte('date', today).contains('court_ids', [court.id]).order('date').limit(1),
+          admin.from('leagues').select('name').eq('venue_slug', court.venue_slug).in('status', ['signup', 'running']).contains('court_ids', [court.id]).limit(1),
+        ])
+        const cup = cups?.[0], league = leagues?.[0]
+        if (cup || league) return NextResponse.json({ confirm: true, error: cup ? `${court.name} is one of the courts for ${cup.name} on ${formatDate(cup.date)}.` : `${court.name} is one of the courts for ${league.name}.` }, { status: 409 })
+      }
     }
     update.is_active = b.isActive
   }
@@ -83,8 +97,9 @@ export async function POST(request: Request) {
     || ('price_per_hour' in update && Number(update.price_per_hour) !== Number(court.price_per_hour))
     || ('price_per_hour_peak' in update && (update.price_per_hour_peak == null ? null : Number(update.price_per_hour_peak)) !== (court.price_per_hour_peak == null ? null : Number(court.price_per_hour_peak)))
   if (caller.role === 'staff' && priceMoved) {
+    const money = (n: number) => formatPrice(n, currencyForVenueSlug(court.venue_slug))
     const off = Number(update.price_per_hour ?? court.price_per_hour), peak = 'price_per_hour_peak' in update ? update.price_per_hour_peak : court.price_per_hour_peak
-    await noteOwners(admin, court.venue_slug, `${firstName(caller.name)} changed ${b.everyCourt ? "every court's" : `${court.name}'s`} price to $${off.toFixed(2)}/hr${peak != null ? `, $${Number(peak).toFixed(2)} at peak` : ''}.`, { type: 'price_change', byId: caller.id })
+    await noteOwners(admin, court.venue_slug, `${firstName(caller.name)} changed ${b.everyCourt ? "every court's" : `${court.name}'s`} price to ${money(off)}/hr${peak != null ? `, ${money(Number(peak))} at peak` : ''}.`, { type: 'price_change', byId: caller.id })
   }
   return NextResponse.json({ ok: true })
 }

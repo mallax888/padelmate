@@ -11,11 +11,12 @@ const m = sql(`set session_replication_role = replica; insert into open_matches 
 sql(`set session_replication_role = replica; insert into open_match_players (match_id, player_id, status) values ('${m}', '${PEOPLE.alice.id}', 'accepted'), ('${m}', '${PEOPLE.cara.id}', 'accepted'); insert into booking_splits (booking_id, user_id, amount_nzd, status) values ('${id}', '${PEOPLE.ben.id}', 20, 'pending'), ('${id}', '${PEOPLE.cara.id}', 20, 'paid')`)
 const b = await chromium.launch()
 try {
+  sql(`set session_replication_role = replica; update profiles set sees_money = false where id = '${PEOPLE.desk.id}'`)
   const d = await open(b, 'desk')
   const r = await d.page.evaluate(async x => (await fetch(`/api/admin/booking-roster?bookingId=${x}`)).json(), id), ids = (r.players ?? []).map(p => p.playerId)
   ok('Everyone is listed once: the organizer, the player who joined, and the friend sharing the cost', ids.length === 3 && new Set(ids).size === 3 && [PEOPLE.alice.id, PEOPLE.ben.id, PEOPLE.cara.id].every(x => ids.includes(x)), JSON.stringify(r.players ?? r))
   ok('…the organizer first', r.players?.[0]?.role === 'organizer' && ids[0] === PEOPLE.alice.id)
-  ok('…and a manager still gets no amounts', !/amount|priceNzd|paidTotal/.test(JSON.stringify(r)))
+  ok('…and a manager with “Sees the money” off gets no amounts', !/amount|priceNzd|paidTotal/.test(JSON.stringify(r)))
 
   // A private booking: the club sees who shares the cost and who has paid, and can swap a player
   const make = (slug, who) => { const c = sql(`select id from courts where venue_slug = '${slug}' and is_active order by name limit 1`); return sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes) values ('${who}', '${c}', ${day}, '09:00', '10:00', 60, 'confirmed', 60, 'card', 'roster-names') returning id`) }
@@ -36,4 +37,5 @@ try {
   ok('…and no swapping there', fs.status === 403 && sql(`select user_id from booking_splits where booking_id = '${p2}'`) === PEOPLE.ben.id, JSON.stringify(fs))
   const al = await open(b, 'alice'); ok('A player gets nothing', (await get(al.page, p1)).status === 403)
 } finally { wipe() }
+sql(`set session_replication_role = replica; update profiles set sees_money = true where id = '${PEOPLE.desk.id}'`)
 await done(b)

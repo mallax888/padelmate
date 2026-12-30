@@ -1,3 +1,4 @@
+import { courtNamesFor } from '@/lib/tournament-courts'
 import { notFound } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
 import { loadTeamCaller } from '@/lib/team-server'
@@ -42,7 +43,8 @@ export default async function TournamentPage({ params }: { params: { id: string 
   const view = await signupView(createAdminClient() as any, params.id, caller?.id ?? null, canManage, Date.now(), caller?.role === 'admin' || !!caller?.seesMoney)
   const venue = getVenue((tournament as any).venue_slug)
   const t: any = tournament
-  const courtNames = (t.court_ids ?? []).map((cid: string) => venue?.courts.find((c: any) => c.id === cid)?.name).filter(Boolean)
+  const names = await courtNamesFor(createAdminClient(), t.venue_slug)
+  const courtNames = (t.court_ids ?? []).map((cid: string) => names[cid]).filter(Boolean)
   // The close time as the club's own clock shows it (the form's date-and-time box has no time zone).
   const localClose = t.signup_closes_at ? (() => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(t.venue_slug), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t.signup_closes_at)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}` })() : ''
   const initial = { ...DEFAULT_SIGNUP, signupOpen: !!t.signup_open, entryDollars: t.entry_cents != null ? String((t.entry_cents ?? 0) / 100) : DEFAULT_SIGNUP.entryDollars,
@@ -56,6 +58,7 @@ export default async function TournamentPage({ params }: { params: { id: string 
   return (
     <TournamentHub
       tournament={tournament as any}
+      courts={names}
       tournamentPlayers={(tournamentPlayers ?? []) as any}
       matches={(matches ?? []) as any}
       allPlayers={allPlayers ?? []}

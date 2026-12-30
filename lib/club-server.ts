@@ -39,7 +39,10 @@ export async function lookupInvite(admin: any, token: string): Promise<{ state: 
   return { state: inviteState(data, Date.now()), invite: data }
 }
 
+// An underscore or % in an email is just a letter here, not "any letter".
+export const exactly = (s: string): string => s.replace(/[\\%_]/g, '\\$&')
+
 export async function emailHasAccount(admin: any, email: string): Promise<boolean> {
-  const { data } = await admin.from('profiles').select('id').ilike('email', email).limit(1)
+  const { data } = await admin.from('profiles').select('id').ilike('email', exactly(email)).limit(1)
   return (data ?? []).length > 0
 }

@@ -3,6 +3,7 @@
 // a tournament goes through here, using the service-role client AFTER the caller has been
 // identified and checked against the tournament's club, so a front-desk person can only
 // run tournaments at the clubs they cover and nobody can create a half-built bracket.
+import { clubCourts } from '@/lib/tournament-courts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { endSummary, isStale, type Ended } from '@/lib/tournament-end'
 import { sendPushToUser } from '@/lib/push'
@@ -82,7 +83,8 @@ export async function createTournament(db: Db, caller: Caller, input: CreateInpu
   if (!info.ready) return fail(`${info.name} is coming soon.`)
   const courtIds = Array.from(new Set(input.courtIds ?? []))
   if (courtIds.length === 0) return fail('Pick at least one court.')
-  if (!courtIds.every(c => venue.courts.some(vc => vc.id === c))) return fail('One of those courts is not at this club.')
+  const own = new Set([...(await clubCourts(db, [venue.slug])).map(c => c.id), ...venue.courts.map(c => c.id)])
+  if (!courtIds.every(c => own.has(c))) return fail('One of those courts is not at this club, or is closed.')
   const guestNames = Array.from(new Set((input.guestNames ?? []).map(g => String(g).trim()).filter(Boolean))).slice(0, 80)
   if (guestNames.some(g => g.length > 40)) return fail('Guest names must be 40 letters or fewer.')
   const playerIds = Array.from(new Set(input.playerIds ?? []))

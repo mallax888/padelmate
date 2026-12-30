@@ -3,7 +3,7 @@
 // policies and server checks alike) keeps working. Switching clubs changes that one column, and only to a listed club.
 // Without the 072 change everything here quietly reports "not switched on" and the app behaves as before.
 import { getVenue, VENUES } from '@/lib/venues'
-import { countryOfVenue } from '@/lib/team'
+import { countryOfVenue, covers, scopeOf, type Reach } from '@/lib/team'
 import { currencyForVenueSlug } from '@/lib/currency'
 import { venueClock } from '@/lib/today'
 import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
@@ -38,6 +38,18 @@ export async function addAccess(admin: any, userId: string, venueSlug: string | 
 }
 export async function removeAllAccess(admin: any, userId: string): Promise<void> {
   try { await admin.from('club_access').delete().eq('user_id', userId) } catch { /* 072 not run */ }
+}
+
+// A team member's clubs as this person sees them: `here` are the ones they may act on, `elsewhere` the ones that belong to
+// someone else. A member can be looking at another club right now, so their list counts as well as the club on screen.
+// Null for people who cover a country or every club: the ordinary reach rules are enough for them.
+export async function clubsHereAndElsewhere(admin: any, caller: { id: string; role: string; reach: Reach }, row: { id: string; role: string; managed_venue_slug?: string | null; managed_country?: string | null }): Promise<{ here: string[]; elsewhere: string[] } | null> {
+  if ((row.role !== 'admin' && row.role !== 'staff') || scopeOf(row).kind !== 'club') return null
+  const theirs = Array.from(new Set([row.managed_venue_slug as string, ...((await accessOf(admin, row.id)) ?? [])]))
+  // An investor acts for all their clubs; a manager only for the one they are at.
+  const mine = new Set([...(caller.reach.venueSlug ? [caller.reach.venueSlug] : []), ...(caller.role === 'admin' && caller.reach.venueSlug ? (await accessOf(admin, caller.id)) ?? [] : [])])
+  const isMine = (s: string) => mine.has(s) || covers(caller.reach, { kind: 'club', venueSlug: s })
+  return { here: theirs.filter(isMine), elsewhere: theirs.filter(s => !isMine(s)) }
 }
 
 export type SwitcherView = { clubs: ClubRow[]; current: string | null; pending: { id: string; name: string }[]; investor: boolean }

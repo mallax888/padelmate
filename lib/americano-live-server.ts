@@ -1,5 +1,6 @@
 // Server-only: live scoring for Americano and Mexicano. The live state (leaderboard, courts, running scores) is
 // public to anyone with the tournament link, like the share page: first names and last initials, and scores only.
+import { courtNamesFor } from '@/lib/tournament-courts'
 import { getVenue } from '@/lib/venues'
 import { publicName } from '@/lib/share-card'
 import { playerName } from '@/lib/tournament-view'
@@ -38,7 +39,7 @@ export async function loadLive(admin: any, id: string, viewerId?: string | null)
   const name = new Map<string, string>(players.map(p => [p.id, publicName(playerName(p))]))
   const nm = (x: string) => name.get(x) ?? 'Player'
   const venue = getVenue(t.venue_slug)
-  const courtName = (cid: string) => venue?.courts.find((c: any) => c.id === cid)?.name ?? 'Court'
+  const names = await courtNamesFor(admin, t.venue_slug), courtName = (cid: string) => names[cid] ?? 'Court'
   const liveReady = matches.length === 0 || 'live_version' in matches[0]
   const lms: LMatch[] = matches.map(m => ({ round: m.round_number, done: m.status === 'completed', a: m.team1_score, b: m.team2_score, t1: [m.team1_player1_id, m.team1_player2_id], t2: [m.team2_player1_id, m.team2_player2_id] }))
   const rows = standings(players.map(p => ({ id: p.id, name: nm(p.id) })), lms)

@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import Sheet, { Choice, SheetLabel } from '@/components/ui/Sheet'
 import Toggle from '@/components/ui/Toggle'
-import { save } from '@/lib/save'
+import { save, saveFor } from '@/lib/save'
+import { ask } from '@/components/ui/AskHost'
 import type { CourtRow } from '@/lib/courts-page-server'
 
 const box = { background: 'var(--bg-base)', border: '1px solid var(--border)' } as const
@@ -43,7 +44,13 @@ export default function CourtSheet({ court, courts, venueSlug, sign, manager, on
   const go = async () => {
     if (court && !Object.keys(changed).length) { onClose(); return }
     setBusy(true)
-    const error = court ? await save('/api/admin/courts/edit', { courtId: court.id, ...changed }) : await save('/api/admin/courts', { venueSlug, courts: [{ name: name.trim(), type: kind, isIndoor: indoor, pricePerHour: p, pricePerHourPeak: k }] })
+    let edit = court ? await saveFor('/api/admin/courts/edit', { courtId: court.id, ...changed }) : null
+    // Down for a tournament or league: their call.
+    if (edit?.d.confirm) {
+      if (!(await ask({ label: 'Close court', title: `Close ${court!.name} anyway?`, body: `${edit.error} Its games there will need another court.`, action: 'Close court', keep: 'Keep it open' }))) { setBusy(false); return }
+      edit = await saveFor('/api/admin/courts/edit', { courtId: court!.id, ...changed, anyway: true })
+    }
+    const error = edit ? edit.error : await save('/api/admin/courts', { venueSlug, courts: [{ name: name.trim(), type: kind, isIndoor: indoor, pricePerHour: p, pricePerHourPeak: k }] })
     setBusy(false)
     if (error) { toast.error(error, { duration: 6000 }); return }
     toast.success(!court ? `${name.trim()} added` : active !== court.isActive ? (active ? `${name.trim()} is open again` : `${name.trim()} closed`) : every ? 'Every court has these prices' : `${name.trim()} saved`)

@@ -1,9 +1,12 @@
+import { allRows } from '@/lib/paged'
+import { venueClock } from '@/lib/today'
+import { gameHasEnded } from '@/lib/game-over'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { VENUES } from '@/lib/venues'
-import { validateWeek } from '@/lib/venue-hours'
+import { dayHours, toMinutes, validateWeek, type WeekHours } from '@/lib/venue-hours'
 import { isMissingTable } from '@/lib/venue-settings'
 import { clubStates, setClubState } from '@/lib/live-clubs'
 import { tellClubWaitlist } from '@/lib/club-waitlist'
@@ -79,5 +82,16 @@ export async function POST(request: Request) {
     nowLive = await setClubState(admin, slug, 'live')
     if (nowLive) told = await tellClubWaitlist(admin, slug, process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin)
   }
-  return NextResponse.json({ ok: true, ...(nowLive ? { live: true, told } : {}) })
+  // New hours never touch games already booked, so say how many now sit outside them.
+  let outside = 0
+  if (wantsHours) {
+    const { data: courts } = await admin.from('courts').select('id').eq('venue_slug', slug)
+    const { data: games } = courts?.length ? await allRows(admin.from('bookings').select('id, date, start_time, end_time').in('court_id', (courts as any[]).map(c => c.id)).in('status', ['pending', 'confirmed']).gte('date', venueClock(slug, Date.now()).date)) : { data: [] }
+    outside = ((games ?? []) as any[]).filter(g => {
+      if (gameHasEnded(g.date, g.end_time, slug, Date.now())) return false
+      const h = dayHours(hours as WeekHours, g.date)
+      return !h || toMinutes(g.start_time) < toMinutes(h.open) || toMinutes(g.end_time) > toMinutes(h.close)
+    }).length
+  }
+  return NextResponse.json({ ok: true, ...(wantsHours ? { outside } : {}), ...(nowLive ? { live: true, told } : {}) })
 }
