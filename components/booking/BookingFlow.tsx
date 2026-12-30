@@ -1389,7 +1389,7 @@ export default function BookingFlow({
                   setTime(null); setStep('time')
                 }} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left" style={{ minHeight: 72, borderTop: n ? '1px solid var(--border)' : undefined, background: on ? 'linear-gradient(120deg, #2f6fd6, #1f4a9c)' : undefined, color: on ? '#ffffff' : 'var(--text-primary)' }}>
                   <span className="shrink-0 flex flex-col items-center justify-center rounded-[14px] text-white" style={{ width: 50, height: 50, background: on ? 'rgba(255,255,255,.18)' : 'linear-gradient(160deg, #3a78de, #1f4497)' }}>
-                    <span className="text-[19px] font-black leading-none">{d.value * 60}</span><span className="text-[11.5px] font-bold leading-none mt-1" style={{ color: '#dbe7fb' }}>min</span>
+                    <span className="text-[19px] font-black leading-none">{d.value * 60}</span>{' '}<span className="text-[11.5px] font-bold leading-none mt-1" style={{ color: '#dbe7fb' }}>min</span>
                   </span>
                   <span className="min-w-0 flex-1">
                     {cost !== null && <>
