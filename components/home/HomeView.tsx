@@ -175,7 +175,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                       : <Avatars names={seatNames} size={28} />}
                     <span className="text-[11px] font-black rounded-full px-2.5 py-1 whitespace-nowrap" data-testid="countdown" style={{ background: BALL, color: INK }}>{countdownLabel(next, nowMs)}</span>
                     <span className="ml-auto"><ChatButton bookingId={next.id} onTicket compact minHeight={36} testId="home-chat" /></span>
-                    <Link href={`/mybookings?open=${next.id}`} aria-label="Change booking" className="rounded-full px-2.5 text-[13px] font-extrabold inline-flex items-center justify-center gap-[5px] whitespace-nowrap shrink-0" style={actStyle('edit', 36)}><ActIcon k="edit" color="#ffffff" /><span className="fit-word">Change</span></Link>
+                    <Link href={`/mybookings?open=${next.id}&change=start`} aria-label="Change booking" className="rounded-full px-2.5 text-[13px] font-extrabold inline-flex items-center justify-center gap-[5px] whitespace-nowrap shrink-0" style={actStyle('edit', 36)}><ActIcon k="edit" color="#ffffff" /><span className="fit-word">Change</span></Link>
                   </FitRow>
                   <div className="grid grid-cols-2 gap-2">
                     {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket full minHeight={38} />}
@@ -223,7 +223,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 <div className="flex flex-wrap gap-2 mt-4">
                   <ChatButton bookingId={next.id} onTicket minHeight={38} testId="home-chat-desktop" />
                   {nextVenue && <DirectionsButton address={`${nextVenue.name}, ${nextVenue.address}`} onTicket minHeight={38} testId="directions-desktop" />}
-                  <Link href={`/mybookings?open=${next.id}`} aria-label="Change booking" className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" color="#ffffff" />Change</Link>
+                  <Link href={`/mybookings?open=${next.id}&change=start`} aria-label="Change booking" className="rounded-full px-4 text-[13px] font-extrabold inline-flex items-center gap-1.5" style={actStyle('edit', 38)}><ActIcon k="edit" color="#ffffff" />Change</Link>
                   <CalendarButton booking={{ id: next.id, date: next.date, start_time: next.start_time, end_time: next.end_time ?? next.start_time }} courtLabel={next.courts?.name ?? 'Court'} venueAddress={nextVenue ? `${nextVenue.name}, ${nextVenue.address}` : ''} onTicket minHeight={38} testId="add-to-calendar-desktop" />
                 </div>
               </div>
@@ -257,7 +257,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                   const word = dayWord(g.date, todayDate, g.start_time)
                   const where = [g.court, g.venue_slug !== homeSlug ? venueName(g.venue_slug) : null].filter(Boolean).join(' · ')
                   return (
-                    <Link key={g.id} href="/find-a-game" className="rounded-[20px] p-4 flex items-center gap-3.5" style={card}>
+                    <Link key={g.id} href={`/find-a-game?game=${g.id}`} className="rounded-[20px] p-4 flex items-center gap-3.5" style={card}>
                       <span className="shrink-0 flex flex-col items-center justify-center rounded-[15px]" style={{ width: 52, height: 52, background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }} aria-hidden>
                         <span className="text-[8px] font-black">Level</span>
                         <span className="text-[13px] font-black leading-none mt-0.5">{levelText(g.skill_min, g.skill_max)}</span>
@@ -283,7 +283,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                   const word = dayWord(g.date, todayDate, g.start_time)
                   const where = [g.court, g.venue_slug !== homeSlug ? venueName(g.venue_slug) : null].filter(Boolean).join(' · ')
                   return (
-                    <Link key={g.id} href="/find-a-game" className="flex items-center gap-4 px-4 py-3.5" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                    <Link key={g.id} href={`/find-a-game?game=${g.id}`} className="flex items-center gap-4 px-4 py-3.5" style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}>
                       <span className="shrink-0 w-[150px] text-[13.5px] font-black whitespace-nowrap" style={{ color: 'var(--brand-primary-text)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontVariantNumeric: 'tabular-nums' }}>
                         {word}{/^(Tonight|Today|Tomorrow)$/.test(word) ? ' ' : ' · '}{fmtClock(g.start_time)}
                       </span>
@@ -314,7 +314,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                     return (
                       // C: a small blue date block (like the week strip), the time in bold, court and club under it, and on the
                       // right a lime WEEKLY tag (or Pay your share) over "in 2 days". Nothing is cut off.
-                      <Link key={b.id} href="/mybookings" className={`${later.length >= 3 ? 'flex-1 ' : ''}flex items-center gap-3.5 px-4 py-2.5`} style={{ minHeight: 68, borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                      <Link key={b.id} href={`/mybookings?open=${b.id}`} className={`${later.length >= 3 ? 'flex-1 ' : ''}flex items-center gap-3.5 px-4 py-2.5`} style={{ minHeight: 68, borderTop: i ? '1px solid var(--border)' : 'none' }}>
                         <span data-testid="coming-up-date" className="shrink-0 rounded-[12px] text-center text-white" style={{ width: 48, padding: '5px 0 6px', lineHeight: 1.05, background: 'linear-gradient(160deg,#2c5fc4,#1d3f8d)' }}
                           aria-label={dateParts(b.date).short}>
                           <span className="block text-[12px] font-black" style={{ color: '#cfe0ff' }}>{dateParts(b.date).weekday}</span>

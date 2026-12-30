@@ -35,7 +35,7 @@ export async function sendPaidBookingEmail(admin: any, bookingId: string, appUrl
       time: fmtClockRange(b.start_time, b.end_time),
       duration: `${b.duration_minutes} min`,
       ...paidWords(paid.cents, Number(b.price_nzd), currencyForRegion(venue?.region), paid.note),
-      appUrl,
+      appUrl, bookingId,
       specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, b.date) : [],
       venueLabel: venue ? `PadelTech · ${venue.name}, ${venue.region}` : 'PadelTech',
       venueName: venue?.name,

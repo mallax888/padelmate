@@ -117,7 +117,7 @@ export default function StarterPack({ clubs, venue, link, short, qrSvg, live, po
           <div className="flex gap-2 flex-wrap mt-3">
             <button type="button" onClick={copy} className="rounded-[12px] px-4 text-[14px] font-extrabold" style={LIME} data-testid="copy-launch">Copy message</button>
             {texts[channel] !== undefined && <button type="button" onClick={() => setTexts(t => { const n = { ...t }; delete n[channel]; return n })} className="rounded-[12px] px-4 text-[14px] font-extrabold" style={GHOST}>Undo my changes</button>}
-            <Link href="/players" className="rounded-[12px] px-4 inline-flex items-center text-[14px] font-extrabold" style={GHOST} data-testid="send-to-players">Send to my player list</Link>
+            <Link href={`/players?venue=${encodeURIComponent(venue.slug)}#news`} onClick={() => { try { sessionStorage.setItem('pt-news-draft', message.length <= 500 ? message : launchMessage('whatsapp', { club: venue.name, link })) } catch {} }} className="rounded-[12px] px-4 inline-flex items-center text-[14px] font-extrabold" style={GHOST} data-testid="send-to-players">Send to my player list</Link>
           </div>
             </Fold>
             {money && (

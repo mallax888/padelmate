@@ -68,7 +68,7 @@ const JOBS: Job[] = [
     steps: [
       { text: 'Open Today and find Hire today', note: 'It only shows on days when someone has hired something.' },
       { text: 'Tap *Hand out* when they collect it', pic: { kind: 'row', mark: '6 pm', title: 'Alice', sub: '2 rackets', button: 'Hand out' } },
-      { text: 'Tap *Back* when the rackets come back' },
+      { text: 'Tap *Returned* when the rackets come back' },
     ], open: { label: 'Open Today', href: TODAY } },
   { id: 'broken', title: 'Sort something broken', group: 'At the desk', icon: 'spanner', sub: 'Ball Boy keeps the list.', words: 'fix repair lights net ball boy maintenance report problem complaint',
     steps: [

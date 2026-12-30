@@ -96,7 +96,7 @@ export default function MatchScreen({ matchId, justPaid }: { matchId: string; ju
       {booked ? (
         <div className="flex flex-col gap-2.5">
           {v.bookingId && <Link href={`/chat/${v.bookingId}`} data-testid="fmg-chat" className="rounded-full flex items-center justify-center text-[15px] font-black" style={{ minHeight: 50, background: 'var(--lime)', color: '#14181d' }}>Say hi to your group</Link>}
-          <Link href="/mybookings" className="rounded-full flex items-center justify-center text-[14px] font-extrabold" style={{ minHeight: 46, border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>See it in My bookings</Link>
+          <Link href={v.bookingId ? `/mybookings?open=${v.bookingId}` : '/mybookings'} className="rounded-full flex items-center justify-center text-[14px] font-extrabold" style={{ minHeight: 46, border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>See it in My bookings</Link>
         </div>
       ) : off ? (
         <Link href="/find-a-game" data-testid="fmg-keep-looking" className="rounded-full flex items-center justify-center text-[15px] font-black" style={{ minHeight: 50, background: 'var(--lime)', color: '#14181d' }}>See the open games</Link>

@@ -22,10 +22,13 @@ import { hoursUntilBooking, venueInstant, timezoneForVenueSlug } from '@/lib/tim
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { MEMBERSHIP_CONFIG } from '@/types/database'
 import { BOOK_AHEAD_DAYS, tierLabel } from '@/lib/plan-rules'
+import { dayLink } from '@/lib/home-rules'
 import { DEFAULT_RULE, bookingRule, cancelOutcome, hoursWord, isFree, policyDetail, policySummary, type CancellationRule } from '@/lib/cancellation-rules'
 
 // Each club's cancellation rule, from the server page. A club that has not changed it keeps the default.
 const RulesCtx = createContext<Record<string, CancellationRule>>({})
+// The payer's own receipt (Stripe's receipt page), looked up when it's tapped.
+const receiptLink = (bookingId: string) => `/api/receipt?booking=${bookingId}`
 const useRule = (slug?: string | null): CancellationRule => useContext(RulesCtx)[slug ?? ''] ?? DEFAULT_RULE
 import type { Profile } from '@/types/database'
 import Link from 'next/link'
@@ -150,7 +153,8 @@ const PlayerChip = ({ name, paid }: { name: string; paid: boolean }) => (
 //
 // No number is put in the link even where we hold one: WhatsApp then asks who
 // to send to, which keeps phone numbers out of the page's HTML.
-const RemindButton = ({ name, amount, court, venueName, when }: {
+const RemindButton = ({ bookingId, name, amount, court, venueName, when }: {
+  bookingId: string
   name: string
   amount: string
   court: string
@@ -158,7 +162,7 @@ const RemindButton = ({ name, amount, court, venueName, when }: {
   when: string
 }) => {
   const origin = useOrigin()
-  const message = `Hey ${name.split(' ')[0]} — your share for ${court} at ${venueName}, ${when} is ${amount}.\n\nYou can pay it here: ${origin}/mybookings`
+  const message = `Hey ${name.split(' ')[0]} — your share for ${court} at ${venueName}, ${when} is ${amount}.\n\nYou can pay it here: ${origin}/mybookings?open=${bookingId}`
   return (
     <a
       href={`https://wa.me/?text=${encodeURIComponent(message)}`}
@@ -566,7 +570,7 @@ function WaitingCard({ waits }: { waits: WaitingFor[] }) {
                   {formatDate(w.date)}, {fmtClockRange(w.start_time, endLabel)} · {opened ? 'A court opened. Book it now.' : 'We will tell you if it opens'}
                 </div>
               </div>
-              {opened && <Link href="/book?wl=1" className="rounded-full px-3 text-xs font-bold flex items-center" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>Book</Link>}
+              {opened && <Link href={dayLink(w.venue_slug, w.date, w.duration_minutes)} className="rounded-full px-3 text-xs font-bold flex items-center" style={{ minHeight: 40, background: '#d4f53c', color: '#17240a' }}>Book</Link>}
               <button onClick={() => stop(w.id)} disabled={stopping === w.id} className="rounded-full px-3 text-xs font-bold" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
                 {stopping === w.id ? 'Stopping…' : 'Stop'}
               </button>
@@ -587,7 +591,6 @@ function MyBookingsListInner({
   outgoingSplits = [],
   joinedGames = [],
   currentUserId,
-  stripeDashboardBase,
   venueSettings = {},
   waits = [],
   regulars = [],
@@ -620,7 +623,6 @@ function MyBookingsListInner({
   // Supplied by the server page: whether receipts point at Stripe's test or
   // live dashboard depends on which secret key the deployment holds, and that
   // key must never reach the browser.
-  stripeDashboardBase: string
   // Each club's opening hours, for rescheduling.
   venueSettings?: VenueSettingsMap
   // Times the player is waiting on (full times they asked to be told about).
@@ -650,6 +652,8 @@ function MyBookingsListInner({
     router.replace('/mybookings'); const t = setTimeout(() => router.refresh(), 1500)
     return () => clearTimeout(t)
   }, [changePaid]) // eslint-disable-line react-hooks/exhaustive-deps
+  const noReceipt = searchParams?.get('receipt') === 'none'
+  useEffect(() => { if (noReceipt) { toast('That receipt isn\u2019t ready. Yours was emailed to you when you paid.', { id: 'no-receipt', duration: 6000 }); router.replace('/mybookings') } }, [noReceipt]) // eslint-disable-line react-hooks/exhaustive-deps
   const hirePaid = searchParams?.get('hire') === 'paid'
   const joinedPaid = searchParams?.get('joined') === '1'
   useEffect(() => { if (joinedPaid) toast.success("You're in! Your spot is paid for.", { id: 'fc-joined', duration: 5000 }) }, [joinedPaid])
@@ -658,13 +662,16 @@ function MyBookingsListInner({
   // A link to one game (an email's Pay button, a notification): ?open=<booking id> lands on that game, its share lit
   // and the booking opened; ?open=owed lands on the first share still to pay.
   const openParam = searchParams?.get('open') ?? null
+  // Home's Change button: ?open=<id>&change=start goes straight to picking a new court and time.
+  const changeParam = searchParams?.get('change') === 'start'
   useEffect(() => {
     if (!openParam) return
     const t = setTimeout(() => {
       const el = openParam === 'owed'
         ? document.querySelector('[data-share-row]')
         : document.getElementById(`share-${openParam}`) ?? document.getElementById(`booking-${openParam}`)
-      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      // An opened booking is taller than a phone, so it lands on its top (the date and time), not its middle.
+      if (el) el.scrollIntoView({ block: el.id.startsWith('booking-') ? 'start' : 'center', behavior: 'smooth' })
       else if (openGone) { /* the card at the top says it */ }
       else if (openParam === 'owed') toast.success('Nothing to pay right now. You\u2019re all square.')
       else toast('That game isn\u2019t in your upcoming bookings any more.')
@@ -804,7 +811,7 @@ function MyBookingsListInner({
     if (!res.ok) {
       toast.error(data.error ?? 'Could not cancel — please try again.')
     } else {
-      const receiptUrl = (booking as any).stripe_payment_id ? `${stripeDashboardBase}/${(booking as any).stripe_payment_id}` : null
+      const receiptUrl = (booking as any).stripe_payment_id ? receiptLink(id) : null
       const giftBack = Number(data.giftBackCents) || 0
       const othersRefunded = data.splitsRefunded > 0
         ? ` Your other ${data.splitsRefunded === 1 ? 'player has' : 'players have'} been refunded in full.`
@@ -831,7 +838,7 @@ function MyBookingsListInner({
           <span>
             {message}{' '}
             <a href={receiptUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontWeight: 600 }}>
-              View receipt ↗
+              View receipt
             </a>
           </span>
         ) : message,
@@ -990,7 +997,7 @@ function MyBookingsListInner({
               const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(homeSlug) }).format(now)
               const items = [
                 ...upcoming.map((b, i) => ({ key: b.id, date: b.date, time: b.start_time, node: (
-                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} hire={hire[b.id]} isNext={i === 0} startOpen={openParam === b.id || b.id === keepRow} run={regulars.find(r => r.id === b.regular_id)} lastOfRun={lastOfRun(b)} weekly={(() => { const r = regulars.find(x => x.id === b.regular_id); return r ? weekly(r, b.id) : null })()} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} stripeDashboardBase={stripeDashboardBase} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
+                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} hire={hire[b.id]} isNext={i === 0} startOpen={openParam === b.id || b.id === keepRow} startChange={changeParam && openParam === b.id} run={regulars.find(r => r.id === b.regular_id)} lastOfRun={lastOfRun(b)} weekly={(() => { const r = regulars.find(x => x.id === b.regular_id); return r ? weekly(r, b.id) : null })()} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
                 ) })),
                 ...upcomingJoined.map(j => ({ key: j.id, date: j.bookings!.date, time: j.bookings!.start_time, node: <div key={j.id} id={`booking-${j.booking_id}`} className="scroll-mt-24"><JoinedGameRow game={j} currentUserId={currentUserId} hire={hire[(j as any).booking_id]} startOpen={openParam === (j as any).booking_id} /></div> })),
               ].sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))
@@ -1029,7 +1036,7 @@ function MyBookingsListInner({
   )
 }
 
-function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, splits = [], bookingWindowDays = 14, stripeDashboardBase, venueSettings = {}, sharesOn = false, hire, run, lastOfRun = false, weekly = null }: { /** The weekly run this game is part of, if it's still going. */ run?: RegularSeries; lastOfRun?: boolean; /** The run's details, for when it's opened. */ weekly?: React.ReactNode; hire?: HireView; sharesOn?: boolean; startOpen?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; stripeDashboardBase: string; venueSettings?: VenueSettingsMap }) {
+function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, startChange = false, splits = [], bookingWindowDays = 14, venueSettings = {}, sharesOn = false, hire, run, lastOfRun = false, weekly = null }: { /** The weekly run this game is part of, if it's still going. */ run?: RegularSeries; lastOfRun?: boolean; /** The run's details, for when it's opened. */ weekly?: React.ReactNode; hire?: HireView; sharesOn?: boolean; startOpen?: boolean; startChange?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; venueSettings?: VenueSettingsMap }) {
   const router = useRouter()
   // The court's clock, matching the server -- otherwise the Change
   // button offers itself on bookings the API will refuse, or hides on ones
@@ -1044,6 +1051,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   const canCancel = !past && b.status === 'confirmed' && bookingDateTime > now
   const rule = bookingRule(b as any, useRule((b.courts as any)?.venue_slug))
   const canReschedule = canCancel && isFree(hoursUntil, rule)
+  const tooLate = `It\u2019s too late to move this game. Changes close ${hoursWord(rule.freeHours)} before it starts.`
   const isLateCancel = !isFree(hoursUntil, rule)
   const isPaid = !!b.stripe_payment_id
   const payment = paymentLabel(b.payment_method, b.stripe_payment_id, (b as any).notes)
@@ -1056,6 +1064,13 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   useBackCloses(expanded, () => setExpanded(false))
   // A link to this booking (?open=<id>) opens it once the page is up (after the Back helper's own first run).
   useEffect(() => { if (startOpen) setExpanded(true) }, [startOpen])
+  // Tapped Change on Home: straight to the courts and times, or say why it can't be moved. Asked once, so a refresh doesn't ask again.
+  useEffect(() => {
+    if (!startChange) return
+    window.history.replaceState(window.history.state, '', `/mybookings?open=${b.id}`)
+    if (canReschedule) setShowReschedule(true)
+    else if (canCancel) toast(tooLate, { id: 'change-late', duration: 6000 })
+  }, [startChange]) // eslint-disable-line react-hooks/exhaustive-deps
   const [addingGear, setAddingGear] = useState(false)
   const muted = !isNext && !past
   const [paying, setPaying] = useState(false)
@@ -1171,7 +1186,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                   : !past && paymentUnfinished(b)
                     ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="owe" text="Not paid yet" testId="ticket-status" /></span>
                     : <span className="text-[11px] font-bold" style={{ color: '#cfe0ff' }}>{payment.label}</span>}
-              {b.stripe_payment_id && <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold underline" style={{ color: '#cfe0ff' }}>Receipt ↗</a>}
+              {b.stripe_payment_id && <a href={receiptLink(b.id)} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold underline" style={{ color: '#cfe0ff' }}>Receipt</a>}
               {yourShare !== null && <div className="basis-full sm:basis-auto text-[11px] font-bold" style={{ color: '#cfe0ff' }} data-testid="booking-your-share">Your share of the {formatPrice(b.price_nzd, bookingCurrency)} court</div>}
             </div>
           </div>
@@ -1209,9 +1224,10 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             <div className="col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="booking-actions">
               <DirectionsButton address={venue.address} full />
               <AddToCalendarButton booking={b} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} full />
-              {canReschedule && (
-                <button type="button" onClick={() => setShowReschedule(true)} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold" data-testid="booking-reschedule"
-                  style={{ background: 'var(--bg-raised)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' }}>Change booking</button>
+              {/* Too late to change: the button stays in its place, greyed, and says why, so Cancel never sits off to one side. */}
+              {canCancel && (
+                <button type="button" {...whyNot(!canReschedule && tooLate, () => setShowReschedule(true))} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold" data-testid="booking-reschedule"
+                  style={canReschedule ? { background: 'var(--bg-raised)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' } : { background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-subtle)' }}>Change booking</button>
               )}
               {canCancel && (
                 <button type="button" onClick={onCancel} disabled={cancelling} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold disabled:opacity-60" data-testid="booking-cancel"
@@ -1221,7 +1237,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           )}
           {(canReschedule || canCancel) && (
             <p className="col-span-2 text-center text-[11.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-              {[canReschedule ? 'Change: pay only a price difference' : null, canCancel ? `Cancel: ${!isPaid ? 'no charge' : isLateCancel ? (rule.after === 'half' ? 'half back as wallet credit' : 'no refund') : 'full refund'}` : null].filter(Boolean).join(' · ')}
+              {[canReschedule ? 'Change: pay only a price difference' : `Changes closed ${hoursWord(rule.freeHours)} before`, canCancel ? `Cancel: ${!isPaid ? 'no charge' : isLateCancel ? (rule.after === 'half' ? 'half back as wallet credit' : 'no refund') : 'full refund'}` : null].filter(Boolean).join(' · ')}
             </p>
           )}
 
@@ -1249,7 +1265,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                       <span key={sp.id} className="flex items-center justify-between gap-2 w-full" data-testid="split-friend">
                         <PlayerChip name={name} paid={paid} />
                         {!paid && !paymentUnfinished(b) && (
-                          <RemindButton name={name} amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} court={b.courts?.name ?? 'the court'} venueName={venue?.name ?? 'the club'} when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`} />
+                          <RemindButton bookingId={b.id} name={name} amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} court={b.courts?.name ?? 'the court'} venueName={venue?.name ?? 'the club'} when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`} />
                         )}
                       </span>
                     )
@@ -1357,9 +1373,9 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           )}
           <div className="text-[11.5px] font-bold" style={{ color: !muted && b.status === 'confirmed' ? 'var(--brand-primary-text)' : 'var(--text-muted)' }}>{b.status}</div>
           {b.stripe_payment_id ? (
-            <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer"
+            <a href={receiptLink(b.id)} target="_blank" rel="noopener noreferrer"
               className="text-[10px] font-medium -mt-1" style={{ color: payment.color, textDecoration: 'underline' }}>
-              {payment.label} · Receipt ↗
+              {payment.label} · Receipt
             </a>
           ) : (
             <div className="text-[10px] font-medium -mt-1" style={{ color: payment.color }}>{payment.label}</div>
@@ -1403,6 +1419,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                   <PlayerChip name={name} paid={paid} />
                   {!paid && !past && (
                     <RemindButton
+                      bookingId={b.id}
                       name={name}
                       amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}
                       court={b.courts?.name ?? 'the court'}
@@ -1416,13 +1433,13 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
             </>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-start sm:ml-auto [&>*:only-child]:col-span-2 sm:[&>*:only-child]:col-span-1">
+        <div className="grid grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 gap-2 sm:flex sm:items-start sm:ml-auto [&>*:only-child]:col-span-2 sm:[&>*:only-child]:col-span-1">
           {past && b.status !== 'cancelled' && <RecordResultButton bookingId={b.id} />}
           {past && b.status !== 'cancelled' && <BookAgainButton courtId={b.court_id} durationMinutes={b.duration_minutes} />}
           {past && b.stripe_payment_id && (
-            <a href={`${stripeDashboardBase}/${b.stripe_payment_id}`} target="_blank" rel="noopener noreferrer"
+            <a href={receiptLink(b.id)} target="_blank" rel="noopener noreferrer"
               className="btn btn-sm" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
-              Receipt ↗
+              Receipt
             </a>
           )}
           {canReschedule && (

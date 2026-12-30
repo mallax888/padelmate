@@ -37,6 +37,12 @@ export default function AnnouncementCard({ venueSlug, venueName, groups, onGroup
   const openBox = () => { setOpen(true); if (!info) void load() }
   useEffect(() => { if (!asButton) void load(); else if (window.location.hash === '#news' && window.innerWidth < 1024) openBox() }, [venueSlug]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "Send to my player list" on the Starter pack brings its message along, ready to check and send.
+  useEffect(() => {
+    if (window.location.hash !== '#news' || asButton !== window.innerWidth < 1024) return
+    try { const d = sessionStorage.getItem('pt-news-draft'); if (d) { sessionStorage.removeItem('pt-news-draft'); setTitle(t => t || 'Book your first game'); setBody(b => b || d.slice(0, BODY_MAX)); setOpen(true) } } catch { /* they can still type one */ }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const send = async () => {
     setBusy(true)
     try {

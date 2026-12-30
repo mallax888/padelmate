@@ -125,6 +125,7 @@ try {
     sql(`delete from result_claims where claimed_by = '${alice.id}' and booking_id is null; delete from notifications where type = 'result_confirm'`)
     // (as if one of them had said yes)
     sql(`insert into matches (player1_id, player2_id, winner_id, team1_player1_id, team1_player2_id, team2_player1_id, team2_player2_id, team1_sets, team2_sets, winner_team, score, recorded_by, played_at) values ('${alice.id}', '${X[1].id}', '${alice.id}', '${alice.id}', '${X[0].id}', '${X[1].id}', '${X[3].id}', 2, 0, 1, '6-3 6-3', '${alice.id}', now())`)
+    sql(`set session_replication_role = replica; update profiles set wins = 1 where id = '${alice.id}'`)
   }
   {
     const p = pc.page; await visit(p, '/record-match?hand=1'); await p.locator('[data-testid=format] [role=radio]').nth(1).click()
@@ -141,7 +142,7 @@ try {
     const p = ph.page
     await p.locator('[data-testid=edit-nickname]').click(); await p.fill('[data-testid=nickname-input]', 'Ace'); await shot(p, 'profile-nickname-ph', false); await p.locator('[data-testid=sheet-action]').click(); await p.waitForTimeout(1500)
     ok('…a new nickname saves and shows', sql(`select nickname from profiles where id = '${alice.id}'`) === 'Ace' && /ACE/i.test(await text(p.locator('[data-testid=player-hero] h1'))))
-    ok('…after a recorded match, the level comes from results', /from your results/.test(await text(p.locator('[data-testid=edit-level]'))))
+    ok('…after a recorded match, the level comes from results', /from your results/.test(await text(p.locator('[data-testid=edit-level]'))), await text(p.locator('[data-testid=edit-level]')).catch(e => String(e)))
     sql(`${R} update profiles set wins = 0, losses = 0 where id = '${alice.id}'`); await visit(p, `/players/${alice.id}`)
     await p.locator('[data-testid=edit-level]').click(); await p.locator('[data-testid=level-advanced]').click(); await shot(p, 'profile-level-ph', false); await p.locator('[data-testid=sheet-action]').click(); await p.waitForTimeout(1500)
     ok('…before one, they set it themselves', sql(`select skill_level || skill_rating from profiles where id = '${alice.id}'`).startsWith('advanced4.5'))

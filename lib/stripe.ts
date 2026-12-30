@@ -21,17 +21,3 @@ export const stripe = new Proxy({} as Stripe, {
     return Reflect.get(_stripe, prop, receiver)
   },
 })
-
-// Receipt links used to hardcode dashboard.stripe.com/test/payments/..., which
-// works right up until the live keys go in and then silently sends everyone
-// following a receipt to a page that can't find their payment. Derived from
-// the key instead, so going live needs no code change.
-//
-// Server-only: STRIPE_SECRET_KEY must never reach the browser, so a page
-// passes the result of this down to a client component rather than calling
-// it there.
-export function stripeDashboardBase(): string {
-  const live = process.env.STRIPE_SECRET_KEY?.startsWith('sk_live_')
-  return `https://dashboard.stripe.com/${live ? '' : 'test/'}payments`
-}
-
