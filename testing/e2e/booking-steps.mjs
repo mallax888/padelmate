@@ -1,6 +1,6 @@
 // Book a court, every step in the one look: no box around the question, which one it is, earlier answers in one small
-// card. How long? says the price and a quarter of it, What time? has the real price under every time (dearer in the
-// evening), a full time offers Tell me, and Check and pay adds up to the cent without repeating the ticket.
+// card. How long? says the price and a quarter of it, What time? says Peak or Off-peak under every
+// time, a full time offers Notify me, and Check and pay adds up to the cent without repeating the ticket.
 import { chromium, devices, open, visit, ok, done, PEOPLE, pickDay } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-q', '-c', q]).toString().trim()
@@ -21,15 +21,13 @@ await visit(p, `/book?club=${V}`); await look('When?')
 await pickDay(p, DAY); await p.locator(Q('length-dial')).first().waitFor(); await look('How long?')
 const hour = await p.locator(`${Q('length-dial')}[data-minutes="60"]`).innerText(), [cost, each] = hour.match(/\$[\d.]+/g).map(money)
 ok('How long?: the price, and a quarter of it', cost === rates[0] && Math.abs(each * 4 - cost) < 0.05, hour.replace(/\s+/g, ' '))
-await p.locator(`${Q('length-dial')}[data-minutes="60"]`).click(); await p.locator(Q('time-price')).first().waitFor(); await look('What time?')
+await p.locator(`${Q('length-dial')}[data-minutes="60"]`).click(); await p.locator(Q('time-kind')).first().waitFor(); await look('What time?')
 ok('Two answers so far, in one card, each with Change', await p.locator(`${Q('answered')} button`).count() === 2)
-const at = async t => p.getByRole('button', { name: new RegExp(`^${t}`) }).first().innerText()
-ok('What time?: every free time has its real price, dearer in the evening', money(await at('9:00 am')) === rates[0] && (await p.locator(Q('time-price')).allInnerTexts()).every(t => /^\$\d+\.\d\d/.test(t.trim())), (await at('9:00 am')).replace(/\s+/g, ' '))
-const peak = await p.locator(`${Q('time-price')}[data-peak]`).allInnerTexts()
-ok('…the evening shows the peak price', peak.length > 0 && peak.every(t => money(t) === rates[1]), peak.slice(0, 3).join())
+const at = async t => (await p.getByRole('button', { name: new RegExp(`^${t}`) }).first().innerText()).replace(/\s+/g, ' ')
+ok('What time?: each time says Off-peak or Peak, with no price under it', /Off-peak/.test(await at('9:00 am')) && /⚡?\s*Peak/.test(await at('6:00 pm')) && !/Off/.test(await at('6:00 pm')) && !/\$/.test(await p.locator(Q('time-kind')).allInnerTexts().then(a => a.join())), `${await at('9:00 am')} | ${await at('6:00 pm')}`)
 ok('…not split into morning and evening', !/Morning|Afternoon|Evening/.test(await p.locator(Q('open-question')).innerText()))
 const full = p.getByRole('button', { name: /^2:00 pm is full/ })
-ok('…a full time offers to tell you', /Tell me/.test(await full.innerText()))
+ok('…a full time offers to tell you', /Notify me/.test(await full.innerText()))
 await p.getByRole('button', { name: /^9:00 am/ }).first().click(); await p.locator(Q('court-picker')).waitFor(); await look('Which court?')
 ok('Any court is picked to start, and the courts are in one row', await p.locator(Q('court-any')).getAttribute('aria-pressed') === 'true' && new Set(await p.locator('[data-testid^=court-tile-]').evaluateAll(e => e.map(x => Math.round(x.getBoundingClientRect().top)))).size === (courts.length <= 4 ? 1 : Math.ceil(courts.length / 3)))
 await p.click(Q('court-continue')); await p.locator(Q('who-me')).waitFor()

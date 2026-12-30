@@ -1428,9 +1428,19 @@ export default function BookingFlow({
       {/* STEP: Time */}
       {step === 'time' && (
         <div className="animate-fade-in">
+          <div className="flex items-center gap-4 mb-3">
+            <div className="flex items-center gap-1.5 text-xs">
+              <div className="w-2 h-2 rounded-full" style={{ background: 'var(--brand-accent)' }} />
+              <span style={{ color: 'var(--text-subtle)' }}>Peak (eve + weekends)</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs">
+              <div className="w-2 h-2 rounded-full" style={{ background: 'var(--go-text)' }} />
+              <span style={{ color: 'var(--text-subtle)' }}>Off-peak</span>
+            </div>
+          </div>
           {venue && date && offers.some(o => o.venue_slug === venue.slug && o.date === date) && (
             <div className="rounded-xl px-3 py-2.5 mb-3 text-sm" data-testid="deal-banner" style={{ background: 'var(--brand-green-muted, var(--brand-primary-muted))', color: 'var(--text-primary)' }}>
-              <Glyph name="tag" /> <b>Deals on {formatDate(date)}</b> — {offers.filter(o => o.venue_slug === venue.slug && o.date === date).map(o => `${o.discount_percent}% off ${fmtClockRange(o.start_time, o.end_time)}`).join(', ')}. The old price is crossed out.
+              <Glyph name="tag" /> <b>Deals on {formatDate(date)}</b> — {offers.filter(o => o.venue_slug === venue.slug && o.date === date).map(o => `${o.discount_percent}% off ${fmtClockRange(o.start_time, o.end_time)}`).join(', ')}. Look for the tag on the times.
             </div>
           )}
           {closedOnDate && (
@@ -1438,7 +1448,7 @@ export default function BookingFlow({
               {venue!.name} is closed on {DAY_PLURALS[dayKeyOfDate(date!)]}. Pick another day.
             </div>
           )}
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-1.5 lg:gap-2.5">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2 lg:gap-3">
             {timeSlots.map(t => {
               const available = isSlotAvailable(t)
               const peak = isPeakTime(date, t)
@@ -1450,25 +1460,25 @@ export default function BookingFlow({
               if (waitable) {
                 return (
                   <button key={t} onClick={() => { setWaitSheet(t); playSelectionSound() }}
-                    aria-label={waiting ? `${fmtClock(t)}, you are waiting for this time` : `${fmtClock(t)} is full. Tell me if it opens up`}
-                    className="rounded-[14px] px-1 text-center transition-all"
+                    aria-label={waiting ? `${fmtClock(t)}, you are waiting for this time` : `${fmtClock(t)} is full. Notify me if it opens up`}
+                    className="rounded-xl p-3 text-center transition-all"
                     style={{
-                      minHeight: 56,
                       background: waiting ? 'var(--brand-primary-muted)' : 'transparent',
                       border: `1.5px dashed ${waiting ? 'var(--brand-primary)' : 'var(--border-strong, var(--border))'}`,
                       color: 'var(--text-primary)', cursor: 'pointer',
                     }}>
-                    <div className="text-[15px] font-extrabold" style={{ color: 'var(--text-subtle)' }}>{fmtClock(t)}</div>
-                    <div className="text-[12px] mt-0.5 font-bold" style={{ color: 'var(--link-change)' }}>{waiting ? 'Waiting' : 'Tell me'}</div>
+                    <div className="text-sm font-semibold" style={{ opacity: 0.7 }}>{fmtClock(t)}</div>
+                    <div className="text-[10px] mt-0.5 font-bold" style={{ color: 'var(--brand-primary-text)' }}>
+                      <Glyph name="bell" /> {waiting ? 'Waiting' : 'Notify me'}
+                    </div>
                   </button>
                 )
               }
               return (
                 <button key={t} {...whyNot(!available && "That time isn't free. Pick another one", () => { setTime(t); setStep(courtChoice ? 'court' : 'confirm'); playSelectionSound() })}
-                  className="rounded-[14px] px-1 text-center transition-all whitespace-nowrap"
+                  className="rounded-xl px-1.5 py-3 text-center transition-all whitespace-nowrap"
                   data-picked={time === t ? 'yes' : undefined}
-                  style={time === t && available ? { ...PICKED, minHeight: 56, cursor: 'pointer' } : {
-                    minHeight: 56,
+                  style={time === t && available ? { ...PICKED, cursor: 'pointer' } : {
                     background: !available ? 'var(--bg-raised)' : 'var(--bg-surface)',
                     border: available ? '1px solid var(--border)' : '1px solid transparent',
                     color: !available ? 'var(--text-subtle)' : 'var(--text-primary)',
@@ -1480,16 +1490,16 @@ export default function BookingFlow({
                 >
                   <div className="text-[15px] font-extrabold">{fmtClock(t)}</div>
                   {deal ? (
-                    <div className="text-[12px] mt-0.5 font-bold" data-testid="deal-tile" style={{ color: 'var(--brand-green, var(--brand-primary-text))' }}>
-                      <span className="sr-only">{deal.lastMinute ? 'Last-minute' : 'Deal'} </span>{formatPrice(deal.price, currency)} <s style={{ opacity: 0.6 }}>{formatPrice(dealList, currency)}</s>
+                    <div className="text-[10px] mt-0.5 font-bold" data-testid="deal-tile" style={{ color: 'var(--brand-green, var(--brand-primary-text))' }}>
+                      <Glyph name="tag" /> {deal.lastMinute ? 'Last-minute' : 'Deal'} {formatPrice(deal.price, currency)} <s style={{ opacity: 0.6 }}>{formatPrice(dealList, currency)}</s>
                     </div>
                   ) : available && (
-                    // The club's own price for this time; the dearer hours in the brighter colour.
-                    <div className="text-[12px] mt-0.5 font-bold" data-testid="time-price" data-peak={peak ? 'yes' : undefined} style={{ color: time === t ? 'inherit' : peak ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                      {formatPrice(computeCourtPrice(freeCourtsAt(t)[0] as any, date!, t, duration!, 0, priceTests), currency)}{peak && <span className="sr-only">, peak</span>}
+                    <div className="text-[10px] mt-0.5 font-bold" data-testid="time-kind"
+                      style={{ color: peak ? 'var(--brand-accent)' : 'var(--go-text)' }}>
+                      {peak ? <><Glyph name="bolt" /> Peak</> : '✓ Off-peak'}
                     </div>
                   )}
-                  {!available && <div className="text-[12px] mt-0.5">{beyondClose ? 'Closed' : 'Taken'}</div>}
+                  {!available && <div className="text-[10px] mt-0.5">{beyondClose ? 'Closed' : 'Taken'}</div>}
                 </button>
               )
             })}
