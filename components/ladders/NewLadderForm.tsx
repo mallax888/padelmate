@@ -11,7 +11,7 @@ import { AnsweredRow, AskCard, FlowButton, FlowProgress, FLOW_FRAME } from '@/co
 const SAMPLE = ['Ari', 'Jo', 'Mia', 'Alex', null, 'Sam'] as const
 const NEW_RANK = 5
 
-export default function NewLadderForm({ organizerId }: { organizerId: string }) {
+export default function NewLadderForm({ organizerId, venueSlug }: { organizerId: string; /** The club it's for, so "Book a court for it" opens there. */ venueSlug: string | null }) {
   const supabase = createClient()
   const router = useRouter()
 
@@ -35,12 +35,13 @@ export default function NewLadderForm({ organizerId }: { organizerId: string }) 
         name: name.trim(),
         max_challenge_gap: maxChallengeGap,
         organizer_id: organizerId,
+        venue_slug: venueSlug,
       })
       .select('id')
       .single()
 
     if (error || !ladder) {
-      toast.error('Could not create ladder — please try again')
+      toast.error('Could not create the ladder. Please try again.')
       setSaving(false)
       return
     }

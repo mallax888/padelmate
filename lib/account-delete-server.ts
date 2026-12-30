@@ -2,6 +2,7 @@
 // are removed; bare booking and payment records stay under "Deleted player" (tax law keeps them 7 years, and other
 // players' match history points at them). Club team accounts are closed by PadelTech instead, so a club isn't left
 // without an owner or manager by accident.
+import { closeGaps } from '@/lib/ladder-server'
 import { randomBytes } from 'node:crypto'
 import { DELETED_NAME } from '@/lib/deleted'
 
@@ -44,10 +45,12 @@ export async function deleteAccount(admin: any, userId: string): Promise<{ ok: t
   if (error) return { ok: false, status: /deleted_at/.test(String(error.message)) ? 503 : 500, error: /deleted_at/.test(String(error.message)) ? "Account deletion isn't switched on yet. Run the 067 database change first." : 'Could not finish deleting the account. Please use Contact us.' }
   // 3. Clear what only served them. Each is best effort: a table that doesn't exist yet is simply skipped.
   const wipe = async (table: string, col = 'user_id') => { await admin.from(table).delete().eq(col, userId).then(() => null, () => null) }
+  const { data: onLadders } = await admin.from('ladder_entries').select('ladder_id').eq('player_id', userId).then((x: any) => x, () => ({ data: [] }))
   await Promise.all([
     wipe('profile_photos'), wipe('push_subscriptions'), wipe('notifications'), wipe('idea_nudges'), wipe('result_skips'),
     wipe('waitlist'), wipe('club_waitlist'), wipe('ladder_entries', 'player_id'), wipe('ball_boy_notes'), wipe('ball_boy_tells'),
   ])
+  await closeGaps(admin, ((onLadders ?? []) as any[]).map(e => e.ladder_id)).catch(() => null) // everyone below moves up a place
   await admin.from('regulars').update({ status: 'stopped', stopped_at: now }).eq('user_id', userId).eq('status', 'active').then(() => null, () => null)
   return { ok: true }
 }
