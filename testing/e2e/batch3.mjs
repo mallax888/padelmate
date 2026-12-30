@@ -27,7 +27,7 @@ ok('Block: pop-up closed', !(await p.isVisible('[data-testid=block-sheet]')))
 
 // Add a court in the same frame: it starts from the first court's prices.
 await visit(p, '/admin/courts?venue=auckland-takapuna'); await p.click('[data-testid=add-court]')
-ok("Add court: named and priced like the others to start", await p.inputValue('[data-testid=court-name]') === 'Court 5' && await p.inputValue('[data-testid=court-price]') === '70')
+ok("Add court: named and priced like the others to start", await p.inputValue('[data-testid=court-name]') === 'Court 5' && await p.inputValue('[data-testid=court-price]') === '70.00')
 await p.fill('[data-testid=court-name]', '')
 ok('Add court: the button is off without a name', await p.isDisabled('[data-testid=sheet-action]'))
 await p.fill('[data-testid=court-name]', 'Court 9'); await p.fill('[data-testid=court-price]', '65')

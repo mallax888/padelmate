@@ -10,7 +10,7 @@ const PILL = { background: 'var(--bg-surface)', border: '1px solid var(--border)
 
 export function SheetLabel({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="mt-5 mb-2" style={{ color: 'var(--text-primary)' }}>
+    <div className="mt-3.5 mb-1.5" style={{ color: 'var(--text-primary)' }}>
       <h3 className="inline text-[15.5px] font-bold">{children}</h3>{hint && <span className="text-[12.5px] font-medium ml-1.5" style={{ color: 'var(--text-muted)' }}>{hint}</span>}
     </div>
   )
@@ -18,7 +18,7 @@ export function SheetLabel({ children, hint }: { children: ReactNode; hint?: Rea
 
 export function SheetClose({ onClose, testId, disabled }: { onClose: () => void; testId?: string; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClose} disabled={disabled} aria-label="Close" data-testid={testId} className="shrink-0 inline-flex items-center justify-center rounded-full" style={{ width: 38, height: 38, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+    <button type="button" onClick={onClose} disabled={disabled} aria-label="Close" data-testid={testId} className="shrink-0 inline-flex items-center justify-center rounded-full" style={{ width: 34, height: 34, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
       <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
   )
@@ -27,9 +27,9 @@ export function SheetClose({ onClose, testId, disabled }: { onClose: () => void;
 export function SheetHead({ title, sub, onClose, closeTestId, busy }: { /** Leave out when the content says it in its own big words. */ title?: string; sub?: ReactNode; onClose: () => void; closeTestId?: string; busy?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0 pt-1">
+      <div className="min-w-0 pt-0.5">
         {title && <h2 className={`page-title ${/[?!.…]$/.test(title.trim()) ? 'is-question' : ''}`} style={{ fontSize: 24, lineHeight: 1.15 }}>{title}</h2>}
-        {sub && <div className="text-[13.5px] mt-1.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</div>}
+        {sub && <div className="text-[13.5px] mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</div>}
       </div>
       <SheetClose onClose={onClose} testId={closeTestId} disabled={busy} />
     </div>
@@ -60,15 +60,15 @@ export default function Sheet({ title, sub, showTitle = true, onClose, children,
     <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 ${phoneOnly ? 'md:hidden' : ''}`} style={{ background: 'rgba(5,10,18,0.6)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId}
-        className="sheet-panel w-full sm:max-w-[560px] max-h-[92vh] overflow-y-auto rounded-t-[22px] sm:rounded-[22px] p-5 sm:p-6"
-        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 30px 60px rgba(0,0,0,.45)', paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
+        className="sheet-panel w-full sm:max-w-[460px] max-h-[92vh] overflow-y-auto rounded-t-[22px] sm:rounded-[22px] px-5 pt-5"
+        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 30px 60px rgba(0,0,0,.45)' }}>
         <SheetHead title={showTitle ? title : undefined} sub={sub} onClose={onClose} />
         {children}
-        {/* Pinned to the bottom of the pop-up, so the buttons are always in reach on a phone however long it is. */}
-        <div className={`grid ${action && !stack ? 'grid-cols-[1fr_2fr] gap-3' : 'grid-cols-1 gap-2.5'} mt-6 sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-1`} style={{ background: 'var(--bg-surface)' }}>
-          {!stack && <button type="button" onClick={onCancel ?? onClose} className="btn-main" style={{ borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }} data-testid="sheet-cancel">{cancelText}</button>}
-          {action && <button type="button" {...whyNot(!busy && (why || (disabled && 'Fill in the details above first')), onAction ?? onClose)} disabled={busy} className="btn-main btn-main-lime disabled:opacity-50" style={{ borderRadius: 16 }} data-testid="sheet-action">{busy ? 'Saving…' : action}</button>}
-          {stack && <button type="button" onClick={onCancel ?? onClose} className="btn-main" style={{ borderRadius: 16, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }} data-testid="sheet-cancel">{cancelText}</button>}
+        {/* Pinned to the very bottom of the pop-up, so the buttons are always in reach however long it is, and nothing shows under them. */}
+        <div className={`grid ${action && !stack ? 'grid-cols-[1fr_2fr] gap-2.5' : 'grid-cols-1 gap-2'} mt-2 sticky bottom-0 -mx-5 px-5 pt-2.5`} style={{ background: 'var(--bg-surface)', paddingBottom: 'calc(18px + env(safe-area-inset-bottom))' }}>
+          {!stack && <button type="button" onClick={onCancel ?? onClose} className="btn-main" style={{ minHeight: 48, borderRadius: 14, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }} data-testid="sheet-cancel">{cancelText}</button>}
+          {action && <button type="button" {...whyNot(!busy && (why || (disabled && 'Fill in the details above first')), onAction ?? onClose)} disabled={busy} className="btn-main btn-main-lime disabled:opacity-50" style={{ minHeight: 48, borderRadius: 14 }} data-testid="sheet-action">{busy ? 'Saving…' : action}</button>}
+          {stack && <button type="button" onClick={onCancel ?? onClose} className="btn-main" style={{ minHeight: 48, borderRadius: 14, background: 'var(--bg-raised)', color: 'var(--text-primary)', borderColor: 'var(--border)', boxShadow: 'none' }} data-testid="sheet-cancel">{cancelText}</button>}
         </div>
       </div>
     </div>
