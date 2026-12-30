@@ -60,7 +60,7 @@ function ticketHtml(t: EmailTicket): string {
           <div style="font-size:14px;font-weight:700;color:${BRAND.ticketMuted}">${esc(t.kicker)}</div>
           <div style="font-size:20px;font-weight:800;color:#FFFFFF;margin-top:3px">${esc(t.title)}</div>
           ${t.sub ? `<div style="font-size:14px;color:${BRAND.ticketMuted};margin-top:3px">${esc(t.sub)}</div>` : ''}
-          ${people.length ? `<div style="margin-top:12px">${people.map((p, i) => `<span title="${esc(p)}" style="display:inline-block;width:30px;height:30px;line-height:30px;border-radius:15px;background:${AVATAR[i % AVATAR.length]};color:#FFFFFF;font-size:11px;font-weight:800;text-align:center;margin-right:4px">${esc(initials(p))}</span>`).join('')}</div>` : ''}
+          ${people.length ? `<div style="margin-top:12px">${people.map((p, i) => `<span title="${esc(p)}" style="display:inline-block;width:28px;height:28px;line-height:28px;border:2px solid #FFFFFF;border-radius:16px;background:${AVATAR[i % AVATAR.length]};color:#FFFFFF;font-size:11px;font-weight:800;text-align:center;margin-right:4px">${esc(initials(p))}</span>`).join('')}</div>` : ''}
           ${t.rowLabel ? `
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;border-top:2px dashed rgba(255,255,255,0.35)">
             <tr><td style="padding-top:12px;font-size:14px;line-height:1.4;color:${BRAND.ticketMuted}">${esc(t.rowLabel)}${t.rowSub ? `<br><span style="font-size:12.5px">${esc(t.rowSub)}</span>` : ''}</td>
