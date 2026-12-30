@@ -262,7 +262,7 @@ export default function NewTournamentForm({
                     return (
                       <button key={c.id} type="button" aria-pressed={on} onClick={() => toggleCourt(c.id)} data-testid={`court-${i + 1}`}
                         className="rounded-2xl p-2.5 text-center" style={{ background: on ? 'rgba(212,245,60,.1)' : 'var(--bg-raised)', border: `1.5px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
-                        <span className="block text-[15px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</span>
+                        <span className={`block font-black break-words leading-tight ${c.name.length > 9 ? 'text-[13.5px]' : 'text-[15px]'}`} style={{ color: 'var(--text-primary)' }}>{c.name}</span>
                         <span className="block text-[11px] font-extrabold mt-0.5" style={{ color: on ? 'var(--lime-tag)' : 'var(--text-muted)' }}>{on ? '✓ Picked' : 'Tap to add'}</span>
                       </button>
                     )
