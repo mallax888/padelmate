@@ -57,12 +57,12 @@ export default function PickPlayers({ players, me, lately, singles, seats, onSea
           <span aria-hidden className="absolute left-1/2" style={{ top: -8, bottom: -8, borderLeft: '4px dotted #fff', transform: 'translateX(-50%)' }} />
           {[0, 1].map(n => <div key={n} className="flex flex-col justify-evenly items-center gap-1.5 py-2 min-w-0" data-testid={`side-${n + 1}`}>{seat(n * 2)}{!singles && seat(n * 2 + 1)}</div>)}
         </div>
-        <div className="grid grid-cols-2 text-center text-[13px] font-black mt-2"><span>{side(0)}</span><span>{side(1)}</span></div>
+        <div className="grid grid-cols-2 text-center text-[13px] leading-tight font-black mt-2"><span>{side(0)}</span><span>{side(1)}</span></div>
       </div>
       <div className="min-w-0">
         {!open && empty > 0 && (
           <>
-            <div className="text-[13px] font-black mb-2 sm:mb-2.5" style={{ color: 'var(--label-blue)' }}>Played with lately</div>
+            <div className="text-[13px] leading-tight font-black mb-2 sm:mb-2.5" style={{ color: 'var(--label-blue)' }}>Played with lately</div>
             <div className="grid grid-cols-5 gap-y-3 gap-x-1" data-testid="lately">
               {faces.map((p, i) => (
                 <button key={p.id} type="button" data-testid="pick-face" data-player={p.id} onClick={() => put(p.id)} aria-label={`Add ${nameOf(p)}`} className={`flex-col items-center gap-1.5 min-w-0 ${i > 3 ? 'hidden sm:flex' : 'flex'}`}>

@@ -57,6 +57,14 @@ try {
   const again = await call(p, 'POST', '/api/regulars/keep', { id: run }); ok('…asking again adds nothing', again.s === 400 && sql(`select count(*) from bookings where regular_id = '${run}'`) === '7', JSON.stringify(again))
   await visit(p, `/mybookings?keep=${run}&from=${day(27)}`); ok('The old alert, tapped later, says they’re already added', await p.getByText('already added those games').waitFor({ timeout: 6000 }).then(() => true).catch(() => false))
 
+  // The club puts its price up after they were booked.
+  const booked = Number(sql(`select sum(price_nzd) from bookings where regular_id = '${run}' and stripe_payment_id is null and status = 'confirmed'`)), was = sql(`select price_per_hour || ' ' || coalesce(price_per_hour_peak, price_per_hour) from courts where id = '${court}'`).split(' ')
+  sql(`update courts set price_per_hour = price_per_hour + 25, price_per_hour_peak = coalesce(price_per_hour_peak, price_per_hour) + 25 where id = '${court}'`)
+  const dearer = await call(p, 'POST', '/api/regulars/pay-all', { regularId: run }), one = sql(`select id from bookings where regular_id = '${run}' and stripe_payment_id is null and status = 'confirmed' order by date limit 1`), single = await call(p, 'POST', '/api/create-checkout', { bookingId: one, courtName: 'Court', date: 'd', time: 't' })
+  const now = Number(sql(`select sum(price_nzd) from bookings where regular_id = '${run}' and stripe_payment_id is null and status = 'confirmed'`))
+  sql(`update courts set price_per_hour = ${was[0]}, price_per_hour_peak = ${was[1]} where id = '${court}'`)
+  ok('The club puts its price up later: games already booked keep the price they were booked at, paid one by one or together', now === booked && single.s === 200 && String(dearer.j.total).endsWith((booked / 2).toFixed(2)), `${booked} then ${now}, ${dearer.j.total}`)
+
   // Two taps at the same moment.
   wipe(); const twice = newRun(-1); for (const n of [-1, 6, 13, 20]) book(alice, n, { run: twice, paid: true })
   const both = await p.evaluate(async id => Promise.all([1, 2].map(() => fetch('/api/regulars/keep', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).then(r => r.status))), twice)

@@ -53,6 +53,7 @@ ok('Just booked: "You\'re booked!" shows, with no Book button beside it', await 
 const apart = await ph.page.evaluate(() => { const c = document.querySelector('[data-testid=booked-celebration]'), v = c.querySelector('[data-testid=ticket-venue]').getBoundingClientRect(), m = c.querySelector('[data-testid=ticket-price]').getBoundingClientRect(); return Math.round(m.left - v.right) })
 ok('…the club\'s name and the price don\'t run into each other', apart >= 0, `${apart}px apart`)
 await ph.page.locator('[data-testid=booked-done]').click()
-ok('…closing it brings Book back', await ph.page.locator('[data-testid=new-booking]').waitFor({ timeout: 10000 }).then(() => true).catch(() => false))
+await ph.page.locator('[data-testid=booked-celebration]').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {})
+ok('…nor after closing it: Book is in the bar at the bottom', await ph.page.locator('[data-testid=new-booking]').count() === 0 && await ph.page.locator('nav a[href="/book"]:visible').count() > 0)
 clean()
 await done(b)
