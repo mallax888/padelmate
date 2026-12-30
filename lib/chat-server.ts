@@ -22,6 +22,7 @@ const missingTable = (e: any) => !!e && (e.code === '42P01' || e.code === 'PGRST
 
 const nameOf = (p: any) => (isDeleted(p) ? 'Deleted player' : (p?.nickname || p?.full_name?.split(' ')[0] || 'Player')) as string
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const LONG_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const dayLabel = (date: string) => { const [y, m, d] = date.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d)); return `${DAYS[t.getUTCDay()]} ${d} ${MONTHS[m - 1]}` }
 const shortDay = (date: string) => dayLabel(date).split(' ')[0]
@@ -104,8 +105,10 @@ export type ChatMessage = {
     booked: { by: string; chatId: string; share: { splitId: string; amount: string; courtName: string; date: string; time: string; invitedByName: string } | null; paid: boolean; cancelled: boolean } | null
   }
 }
+export type PartyState = 'host' | 'paid' | 'owes' | 'playing' | 'link' | 'open'
 export type ChatView = {
-  game: { id: string; title: string; when: string; court: string; club: string; phase: Phase; startsAt: number }
+  game: { id: string; title: string; when: string; court: string; club: string; phase: Phase; startsAt: number; day: string; dateLabel: string; hours: string; address: string; date: string; startTime: string; endTime: string }
+  party: { id: string | null; name: string; photo: string | null; state: PartyState }[] // who's in, and who has paid (players only)
   me: { id: string; member: boolean; host: boolean; muted: boolean }
   people: ChatPerson[]
   messages: ChatMessage[]
@@ -149,7 +152,7 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
   const [{ data: profiles }, { data: states }, { data: splits }] = await Promise.all([
     admin.from('profiles').select('id, full_name, nickname, avatar_url, deleted_at').in('id', peopleIds),
     admin.from('game_chat_state').select('user_id, last_read_at, muted').eq('booking_id', game.id),
-    admin.from('booking_splits').select('id, user_id, amount_nzd, status, invited_by').eq('booking_id', game.id).eq('status', 'pending').not('user_id', 'is', null),
+    admin.from('booking_splits').select('id, user_id, amount_nzd, status, invited_by').eq('booking_id', game.id).not('user_id', 'is', null),
   ])
   const prof = new Map(((profiles ?? []) as any[]).map(p => [p.id as string, p]))
   const person = (id: string) => { const p = prof.get(id); return { id, name: nameOf(p), photo: isDeleted(p) ? null : (p?.avatar_url ?? null) } }
@@ -211,11 +214,11 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
     out.push(msg)
   }
 
-  const pending = (splits ?? []) as any[]
+  const pending = ((splits ?? []) as any[]).filter(s => s.status === 'pending')
   const mine = pending.find(s => s.user_id === viewerId)
   const currency = currencyForRegion(game.slug ? getVenue(game.slug).region : null)
   const memberCount = members.length
-  const promised = open ? 0 : await linkSpots(admin, game.id)
+  const links = await linkSpots(admin, game.id), promised = open ? 0 : links
   const spotsLeft = open ? Math.max(0, open.spots_total - open.accepted) : Math.max(0, 4 - memberCount - promised)
   const hasRematch = messages.some(m => m.kind === 'rematch')
 
@@ -225,16 +228,29 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
   await admin.from('notifications').update({ read: true }).eq('user_id', viewerId).eq('type', chatType(game.id)).eq('read', false)
 
   const people: ChatPerson[] = members.map(id => ({ ...person(id), member: true, host: id === game.hostId }))
+  // Who has paid is for the players, not for someone asking a question before they join.
+  const paid = new Set(((splits ?? []) as any[]).filter(s => s.status === 'paid').map(s => s.user_id as string)), owes = new Set(pending.map(s => s.user_id as string))
+  const stateFor = (id: string): PartyState => (!member ? 'playing' : id === game.hostId ? 'host' : owes.has(id) ? 'owes' : paid.has(id) ? 'paid' : 'playing')
+  const party: ChatView['party'] = people.map(p => ({ id: p.id, name: p.name, photo: p.photo, state: stateFor(p.id) }))
+  if (game.phase === 'before') {
+    const more = (n: number, state: PartyState) => { for (let i = 0; i < n && party.length < 4; i++) party.push({ id: null, name: `Spot ${party.length + 1}`, photo: null, state }) }
+    if (member) more(links, 'link')
+    if (open) more(spotsLeft, 'open')
+  }
+  const [y, mo, d] = game.date.split('-').map(Number), from = fmtClock(game.startTime), to = fmtClock(game.endTime)
   return {
     ok: true,
     view: {
-      game: { id: game.id, title: `${shortDay(game.date)} ${fmtClock(game.startTime)} · ${game.court}`, when: `${dayLabel(game.date)}, ${fmtClock(game.startTime)}`, court: game.court, club: game.club, phase: game.phase, startsAt: game.startMs },
+      game: { id: game.id, title: `${shortDay(game.date)} ${fmtClock(game.startTime)} · ${game.court}`, when: `${dayLabel(game.date)}, ${fmtClock(game.startTime)}`, court: game.court, club: game.club, phase: game.phase, startsAt: game.startMs,
+        day: `${LONG_DAYS[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]}`, dateLabel: `${d} ${MONTHS[mo - 1]}`, hours: `${from.slice(-2) === to.slice(-2) ? from.slice(0, -3) : from} to ${to}`,
+        address: game.slug ? getVenue(game.slug).address : '', date: game.date, startTime: game.startTime, endTime: game.endTime },
+      party,
       me: { id: viewerId, member, host: viewerId === game.hostId, muted: !!stateOf.get(viewerId)?.muted },
       people,
       messages: out,
       extras: {
         myShare: mine ? { splitId: mine.id, amount: formatPrice(Number(mine.amount_nzd), currency), courtName: game.court, date: game.date, time: fmtClock(game.startTime), invitedByName: person(mine.invited_by ?? game.hostId ?? '').name } : null,
-        unpaid: pending.filter(s => s.user_id !== viewerId).map(s => person(s.user_id).name),
+        unpaid: !member ? [] : pending.filter(s => s.user_id !== viewerId).map(s => person(s.user_id).name),
         fourth: { canAsk: member && viewerId === game.hostId && game.phase === 'before' && spotsLeft > 0 && !open, onOpenPlay: !!open, spotsLeft },
         rematch: { canAsk: member && game.phase === 'after' && !hasRematch },
         openGame: !!open && open.visibility === 'public',

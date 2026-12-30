@@ -17,14 +17,14 @@ const MEDAL = ['#f5d033', '#c9d3e0', '#e0965a']
 function Row({ r, me, leader }: { r: LRow; me: boolean; leader?: number }) {
   // L2 · a card per player: gold, silver and bronze for the top three, how far behind first, your card in lime.
   const medal = r.rank <= 3 ? MEDAL[r.rank - 1] : null
-  const gap = leader != null && r.points < leader ? `${r.points - leader} to 1st` : r.rank === 1 ? 'Leading' : 'Level with 1st'
+  const gap = leader != null && r.points < leader ? `${leader - r.points} behind the leader` : r.rank === 1 ? 'Leading' : 'Level with 1st'
   return (
     <div className="flex items-center gap-3 rounded-2xl px-3 py-2.5" data-testid="live-row"
       style={{ background: 'var(--bg-surface)', border: me ? '1.5px solid var(--lime)' : '1px solid var(--border)', boxShadow: me ? '0 0 0 3px color-mix(in srgb, var(--lime) 18%, transparent)' : undefined }}>
       <span className="grid place-items-center rounded-full font-black text-[13px] shrink-0" style={{ width: 32, height: 32, background: medal ?? 'var(--bg-raised)', color: medal ? '#0b1220' : 'var(--text-muted)' }}>{r.rank}</span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{r.name}{me ? ' (you)' : ''}<Move m={r.move} /></div>
-        <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{gap} · {r.won} {r.won === 1 ? 'win' : 'wins'}</div>
+        <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{gap} · {r.won || 'no'} {r.won === 1 ? 'win' : 'wins'}{r.won ? '' : ' yet'}</div>
       </div>
       <span className="text-[21px] font-black tabular-nums" style={{ color: 'var(--text-primary)' }}>{r.points}</span>
     </div>
@@ -46,6 +46,25 @@ function CourtCard({ c, link }: { c: LiveState['courts'][number]; link?: string 
     </div>
   )
   return link && !c.done ? <Link href={link} data-testid="live-court-link">{body}</Link> : body
+}
+
+// On a phone, the court you're playing on right now sits on top with its score, your pair first.
+function YourCourt({ c, mine, link }: { c: LiveState['courts'][number]; mine: Set<string>; link: string | null }) {
+  const us = c.ids.slice(0, 2).some(i => mine.has(i)), sides = [[c.t1, c.score.a], [c.t2, c.score.b]] as [[string, string], number][]
+  if (!us) sides.reverse()
+  const top = Math.max(c.score.a, c.score.b), level = c.score.a === c.score.b
+  return (
+    <div className="lg:hidden rounded-[18px] px-3.5 pt-3 pb-3.5" data-testid="your-court" style={{ background: 'var(--bg-surface)', border: '1.5px solid var(--brand-primary)', color: 'var(--text-primary)' }}>
+      <div className="flex justify-between text-[12px] font-extrabold"><span style={{ color: 'var(--brand-primary-text)' }}>Your court</span><span style={{ color: 'var(--text-muted)' }}>{c.court} · {c.done ? 'Final score' : `Round ${c.round}`}</span></div>
+      {sides.map(([n, pts], k) => (
+        <div key={k} className="flex justify-between items-center text-[15px] font-bold mt-1">
+          <span className="truncate">{pair(n)}</span>
+          <span className="font-black tabular-nums text-[22px]" style={{ color: !level && pts === top ? 'var(--brand-primary-text)' : undefined }}>{pts}</span>
+        </div>
+      ))}
+      {link && !c.done && <Link href={link} className="btn-main btn-main-lime mt-2.5" style={{ minHeight: 44, borderRadius: 14 }} data-testid="your-court-score">Keep score</Link>}
+    </div>
+  )
 }
 
 function SpeakerIcon({ on, size = 18 }: { on: boolean; size?: number }) {
@@ -84,6 +103,7 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
   const scoreLink = (c: LiveState['courts'][number]) => (state.manage || c.ids.some(i => mine.has(i)) ? `/tournaments/${state.id}/score/${c.matchId}` : null)
 
   const leader = state.rows[0]?.points
+  const yours = state.status === 'in_progress' ? state.courts.find(c => c.ids.some(i => mine.has(i))) : undefined
   return (
     <div className="max-w-[560px] lg:max-w-none mx-auto flex flex-col gap-3" data-testid="live-board">
       <div className="flex items-center justify-between gap-2">
@@ -95,6 +115,7 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
         </div>
       </div>
       <ReadOutsBar a={a} />
+      {yours && <YourCourt c={yours} mine={mine} link={scoreLink(yours)} />}
       {/* A phone picks one at a time; a computer shows the board with the courts and rounds beside it. */}
       <div className="flex gap-1 rounded-full p-1 lg:hidden" style={{ background: 'var(--bg-raised)' }} role="tablist">
         {([['board', 'Leaderboard'], ['courts', 'Courts'], ['rounds', 'Rounds']] as const).map(([k, l]) => (
@@ -109,7 +130,7 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
       <div className="lg:flex lg:flex-col lg:gap-5">
         <div className={`${tab === 'courts' ? 'flex' : 'hidden'} lg:flex flex-col gap-2`} data-testid="live-courts" style={{ color: 'var(--text-primary)' }}>
           <h2 className="hidden lg:block text-[16px] font-black px-1">Courts</h2>
-          {state.courts.length ? state.courts.map(c => <CourtCard key={c.matchId} c={c} link={scoreLink(c)} />) : <div className="text-sm p-3" style={{ color: 'var(--text-muted)' }}>No round is being played right now.</div>}
+          {state.courts.length ? state.courts.map(c => <div key={c.matchId} className={c === yours && state.courts.length > 1 ? 'hidden lg:block' : ''}><CourtCard c={c} link={scoreLink(c)} /></div>) : <div className="text-sm p-3" style={{ color: 'var(--text-muted)' }}>No round is being played right now.</div>}
           {state.sitting.length > 0 && <div className="text-[13px] px-1" style={{ color: 'var(--text-muted)' }}>Sitting out: {state.sitting.join(', ')}</div>}
         </div>
         <div className={`${tab === 'rounds' ? 'flex' : 'hidden'} lg:flex flex-col gap-2`} data-testid="live-rounds" style={{ color: 'var(--text-primary)' }}>

@@ -7,7 +7,7 @@ import toast from 'react-hot-toast'
 import Link from 'next/link'
 import Sheet from '@/components/ui/Sheet'
 import { getInitials } from '@/lib/utils'
-import { Hero, HeroChip, Pill, RankTile, SectionLabel, cardStyle } from '@/components/ui/BoardBits'
+import { Hero, HeroChip, Pill, RankTile, cardStyle } from '@/components/ui/BoardBits'
 import type { Ladder, LadderChallenge } from '@/types/database'
 
 type EntryWithProfile = {
@@ -115,6 +115,7 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
   // Someone defending a challenge already can't take another until it's played.
   const defending = new Set(challenges.filter(c => c.status === 'pending' || c.status === 'accepted').map(c => c.defender_entry_id))
   const over = board.status === 'archived'
+  const busyMine = incoming.length + accepted.length + outgoing.length > 0
 
   const total = entries.length
   const gap = Math.max(1, board.max_challenge_gap || 1)
@@ -122,7 +123,7 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
   const bookHref = board.venue_slug ? `/book?club=${encodeURIComponent(board.venue_slug)}` : '/book'
   const btnGhost = { border: '1px solid var(--border)', color: 'var(--text-primary)', background: 'transparent' } as const
   const lime = { background: '#d4f53c', color: '#17240a' } as const
-  const amberCard = { background: 'linear-gradient(180deg, rgba(255,181,71,.12), rgba(255,181,71,.03))', border: '1px solid rgba(255,181,71,.45)' } as const
+  const askCard = { background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)' } as const
 
   return (
     <div className="w-full space-y-5">
@@ -154,14 +155,17 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
         )}
       </Hero>
 
+      {/* A phone reads top to bottom; a computer has the standings on the left and your challenge, the rules and results beside them. */}
+      <div className="grid gap-5 lg:gap-x-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+      {busyMine && <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-1" data-testid="ladder-mine">
       {(incoming.length > 0 || accepted.length > 0) && (
         <div data-testid="ladder-waiting">
-          <SectionLabel tone="amber">Waiting on you</SectionLabel>
+          <Head>Waiting on you</Head>
           <div className="space-y-2.5">
             {incoming.map(c => {
               const challenger = entriesById[c.challenger_entry_id]
               return (
-                <div key={c.id} className="rounded-[20px] p-4" style={amberCard} data-testid="incoming-challenge">
+                <div key={c.id} className="rounded-[20px] p-4" style={askCard} data-testid="incoming-challenge">
                   <div className="flex items-center gap-3">
                     <Avatar name={playerName(challenger?.profiles ?? null)} />
                     <div className="text-[14.5px]"><b>{playerName(challenger?.profiles ?? null)}</b> challenged you<div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Accept to play for their spot, or decline</div></div>
@@ -180,7 +184,7 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
               const me = isChallenger ? challenger : defender
               const opponent = isChallenger ? defender : challenger
               return (
-                <div key={c.id} className="rounded-[20px] p-4" style={amberCard} data-testid="accepted-challenge">
+                <div key={c.id} className="rounded-[20px] p-4" style={askCard} data-testid="accepted-challenge">
                   <div className="flex items-center gap-3">
                     <Avatar name={playerName(opponent?.profiles ?? null)} />
                     <div className="text-[14.5px]">Match agreed vs <b>{playerName(opponent?.profiles ?? null)}</b><div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Book a court, play, then enter who won</div></div>
@@ -205,6 +209,7 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
 
       {outgoing.length > 0 && (
         <div className="space-y-2">
+          <Head>Your challenge</Head>
           {outgoing.map(c => {
             const defender = entriesById[c.defender_entry_id]
             return (
@@ -217,8 +222,10 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
         </div>
       )}
 
-      <div>
-        <SectionLabel>Standings</SectionLabel>
+      </div>}
+
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2" data-testid="ladder-standings">
+        <Head>Standings</Head>
         {entries.length === 0 ? (
           <div className="rounded-[20px] text-center py-12 text-sm" style={{ ...cardStyle, color: 'var(--text-muted)' }}>
             Nobody&apos;s on this ladder yet
@@ -238,7 +245,7 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
                     <div className="text-[14.5px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>
                       {playerName(e.profiles)}{isMe && <span className="ml-1.5 text-[11px] font-extrabold" style={{ color: 'var(--brand-primary-text)' }}>YOU</span>}
                     </div>
-                    <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{e.wins} won · {e.losses} lost</div>
+                    <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{e.wins + e.losses ? `${e.wins} won · ${e.losses} lost` : 'No matches yet'}</div>
                   </div>
                   {eligible && defending.has(e.id) ? (
                     <span className="shrink-0 text-[12.5px] font-bold" style={{ color: 'var(--text-muted)' }} data-testid="in-a-challenge">In a challenge</span>
@@ -248,13 +255,25 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
                       {loading === e.id ? '…' : 'Challenge'}
                     </button>
                   ) : e.position === 1 ? (
-                    <span className="shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full" style={{ background: 'rgba(244,196,48,.18)', color: 'var(--busy-amber)' }}><Glyph name="crown" /> Top</span>
+                    <span className="shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full" style={{ background: 'rgba(245,208,51,.18)', color: 'var(--level-gold)' }}><Glyph name="crown" /> Top</span>
                   ) : null}
                 </div>
               )
             })}
           </div>
         )}
+      </div>
+
+      <div className={`min-w-0 space-y-5 lg:col-start-2 ${busyMine ? 'lg:row-start-2' : 'lg:row-start-1'}`}>
+      <div className="hidden lg:block" data-testid="ladder-how">
+        <Head>How it works</Head>
+        <div className="rounded-[20px] p-4 space-y-3" style={cardStyle}>
+          {[`Challenge anyone up to ${gap} ${gap === 1 ? 'place' : 'places'} above you.`, 'They accept, and you book a court.', 'Win, and you take their spot.'].map((x, i) => (
+            <div key={x} className="flex items-center gap-3 text-[14px]" style={{ color: 'var(--text-muted)' }}>
+              <span className="grid place-items-center shrink-0 text-[13px] font-black" style={{ width: 28, height: 28, borderRadius: 9, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}>{i + 1}</span>{x}
+            </div>
+          ))}
+        </div>
       </div>
 
       {callOff && (
@@ -264,7 +283,7 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
 
       {recentCompleted.length > 0 && (
         <div>
-          <SectionLabel>Recent results</SectionLabel>
+          <Head>Recent results</Head>
           <div className="rounded-[20px] px-4 py-1" style={cardStyle}>
             {recentCompleted.map((c, i) => {
               const challenger = entriesById[c.challenger_entry_id]
@@ -281,9 +300,13 @@ export default function LadderBoard({ ladder: board, entries, challenges, isStaf
           </div>
         </div>
       )}
+      </div>
+      </div>
     </div>
   )
 }
+
+const Head = ({ children }: { children: React.ReactNode }) => <h2 className="text-[16px] font-black mb-2.5" style={{ color: 'var(--text-primary)' }}>{children}</h2>
 
 function Avatar({ name, me = false }: { name: string; me?: boolean }) {
   return (
