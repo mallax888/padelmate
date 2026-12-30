@@ -2,6 +2,7 @@
 // The Board's small parts, the same on a phone and a computer: its colours, the key to them, the days along the top and
 // the day in one line.
 import { fmtClock } from '@/lib/clock'
+import { BOARD_DOT } from '@/lib/board-colours'
 import { fullWord } from '@/lib/court-busy'
 import { fromMinutes } from '@/lib/venue-hours'
 import type { WeekCell } from '@/lib/week-full'
@@ -12,7 +13,7 @@ export const BOARD_LOOK = {
   open: 'linear-gradient(160deg,#1a7d50,#0f5c38)',
   blocked: 'repeating-linear-gradient(135deg,#83303a 0 7px,#93383f 7px 14px)',
 } as const
-export const BOARD_DOT = { booked: '#2f6fd6', open: '#1f9a5f', blocked: '#c4343a', owe: '#F28C38' } as const
+export { BOARD_DOT }
 export type BoardKind = keyof typeof BOARD_LOOK
 
 export const Dot = ({ color, size = 9 }: { color: string; size?: number }) => <i aria-hidden className="inline-block rounded-full shrink-0" style={{ width: size, height: size, background: color }} />

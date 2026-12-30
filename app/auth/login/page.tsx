@@ -157,12 +157,6 @@ export default function LoginPage() {
           {link === 'expired' ? 'If you already confirmed your email, just log in. If not, log in and we can send you a new link.' : link === 'nearly' ? 'If you were confirming your email, it’s confirmed. Log in to carry on.' : 'Try again, or log in with your email.'}
         </AuthProblem></div>
       )}
-      {unconfirmed && (
-        <div className="mb-4 text-left"><AuthProblem testId="not-confirmed" title="Confirm your email first">
-          We sent a link to <b style={{ color: 'var(--text-primary)' }}>{email}</b>. Tap it, then log in here. Not there? Check your junk folder, or{' '}
-          <button type="button" onClick={resend} disabled={resending} data-testid="resend-confirm" style={{ ...authLink, minHeight: 32 }}>{resending ? 'sending…' : 'send it again'}</button>.
-        </AuthProblem></div>
-      )}
       {checkEmail !== null && (
         <div className="rounded-2xl p-4 mb-4 text-left" style={{ background: 'var(--bg-surface)', border: '1px solid rgba(34,176,108,.55)' }} data-testid="check-email">
           <div className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>✉️ Check your email</div>
@@ -196,6 +190,12 @@ export default function LoginPage() {
         </button>
       ) : (
         <form onSubmit={handleLogin} className="flex flex-col gap-3" data-testid="login-email-form">
+          {unconfirmed && (
+            <AuthProblem testId="not-confirmed" title="Confirm your email first">
+              We sent a link to <b style={{ color: 'var(--text-primary)' }}>{email}</b>. Tap it, then log in here. Not there? Check your junk folder.
+              <button type="button" onClick={resend} disabled={resending} data-testid="resend-confirm" className="flex items-center text-[14px]" style={{ ...authLink, minHeight: 40 }}>{resending ? 'Sending…' : 'Send it again ›'}</button>
+            </AuthProblem>
+          )}
           {problem && <AuthProblem testId="login-problem">{problem}{googleOn() && /don't match/.test(problem) ? ' Joined with Google? Use Continue with Google above.' : ''}</AuthProblem>}
           <label className="flex items-center gap-3 rounded-full px-5" style={{ minHeight: 56, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
             <span style={{ color: 'var(--text-subtle)' }}>{mailIcon}</span>

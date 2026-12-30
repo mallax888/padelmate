@@ -1,3 +1,4 @@
+import { BOARD_DOT } from '@/lib/board-colours'
 import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
 import QRCode from 'qrcode'
@@ -29,8 +30,8 @@ function Column({ label, steps }: { label: string; steps: Step[] }) {
             <b style={{ ...display, display: 'block', fontSize: 15, fontWeight: 800 }}>{s.title}</b>
             <p style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.45, marginTop: 2 }}>{s.text}</p>
             {s.colours && (
-              <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 12.5, fontWeight: 700, color: MUTED }}>
-                {([['Paid', '#22b06c'], ['Unpaid', '#ef4444'], ['Due', '#f59e0b']] as const).map(([t, c]) => (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: 6, fontSize: 12.5, fontWeight: 700, color: MUTED }}>
+                {([['Booked', BOARD_DOT.booked], ['Open play', BOARD_DOT.open], ['Blocked', BOARD_DOT.blocked], ['Not paid', BOARD_DOT.owe]] as const).map(([t, c]) => (
                   <span key={t}><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: c, marginRight: 5, verticalAlign: -1 }} />{t}</span>
                 ))}
               </div>
