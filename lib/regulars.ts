@@ -205,7 +205,8 @@ export async function stopRegular(admin: Admin, input: { userId: string; regular
     .select('id, user_id, court_id, date, start_time, price_nzd, stripe_payment_id, payment_method, status')
     .eq('regular_id', series.id).eq('status', 'confirmed')
   const future = ((weeks ?? []) as any[]).filter(b => venueInstant(b.date, `${hhmm(b.start_time)}:00`, tz).getTime() > nowMs)
-  const unpaid = future.filter(b => !b.stripe_payment_id)
+  // A week paid from the Padel Wallet is paid for, though it has no card payment on it.
+  const unpaid = future.filter(b => !b.stripe_payment_id && b.payment_method === 'card')
   const ids: string[] = []
   for (const b of unpaid) {
     const { data: cancelled } = await db.from('bookings').update({ status: 'cancelled' }).eq('id', b.id).eq('status', 'confirmed').select('id').maybeSingle()

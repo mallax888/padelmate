@@ -111,7 +111,8 @@ export async function POST(request: Request) {
   if (cents !== (Number(agreedCents) || 0)) {
     return NextResponse.json({ error: cents === 0 ? 'The price for that time has changed. Pick it again.' : `That time is ${changeWords(cents, n => formatPrice(n, currency))}. Pick it again to go ahead.`, cents }, { status: 409 })
   }
-  // A payment page may be open for the old price, so a dearer time waits until that is settled.
+  // A payment page may be open for the old price, so a dearer time waits until that is settled. (Paying the old price for a
+  // cheaper one is put right when the payment lands: the difference goes back.)
   if (!rainMove && change.openPayment && change.priceAt(to.courtId, to.date, to.start).priceCents > change.priceCents) {
     return NextResponse.json({ error: 'Finish paying for this game first, then you can move it to that time.' }, { status: 400 })
   }

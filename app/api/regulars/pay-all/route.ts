@@ -32,11 +32,11 @@ export async function POST(request: Request) {
 
     const tz = timezoneForVenueSlug(series.venue_slug)
     const { data: rows } = await admin.from('bookings')
-      .select('id, date, start_time, status, stripe_payment_id, courts(name)')
+      .select('id, date, start_time, status, stripe_payment_id, payment_method, courts(name)')
       .eq('regular_id', regularId).eq('user_id', session.user.id).eq('status', 'confirmed')
       .order('date', { ascending: true })
     const due = ((rows ?? []) as any[])
-      .filter(b => !b.stripe_payment_id && venueInstant(b.date, `${String(b.start_time).slice(0, 5)}:00`, tz).getTime() > Date.now())
+      .filter(b => !b.stripe_payment_id && b.payment_method === 'card' && venueInstant(b.date, `${String(b.start_time).slice(0, 5)}:00`, tz).getTime() > Date.now())
       .slice(0, MAX_PREPAY_WEEKS)
     if (due.length === 0) return NextResponse.json({ error: 'Every week of this regular is already paid.' }, { status: 400 })
 

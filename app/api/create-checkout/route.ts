@@ -34,8 +34,8 @@ export async function POST(request: Request) {
     }
     // Without this, a retried/duplicate request (stalled redirect, refresh
     // mid-flow, double submit) could open a second Checkout Session for a
-    // booking that's already been paid, charging the card twice.
-    if (verified.stripePaymentId) {
+    // booking that's already been paid (by card or from the Padel Wallet), charging the card twice.
+    if (verified.paid) {
       return NextResponse.json({ error: 'This booking has already been paid for.' }, { status: 400 })
     }
     if (verified.status === 'cancelled') {
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
       ],
       mode: 'payment',
       success_url: back ? `${getAppUrl(request)}${back}?paid=1` : `${getAppUrl(request)}/mybookings?payment=success`,
-      cancel_url: back ? `${getAppUrl(request)}${back}` : `${getAppUrl(request)}/book?payment=cancelled`,
+      cancel_url: back ? `${getAppUrl(request)}${back}` : `${getAppUrl(request)}/mybookings?open=${bookingId}`, // held for them, with Finish paying
       metadata: {
         bookingId,
         userId: session.user.id,

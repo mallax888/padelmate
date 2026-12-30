@@ -36,6 +36,9 @@ const fmtWhen = (ms: number, tz: string) =>
 // call, not theirs), unpaid shares are withdrawn, and the waitlist is told.
 export async function releaseForUnpaidShares(admin: Admin, booking: any, unpaidCount: number): Promise<boolean> {
   const db: any = admin
+  // The last share may have been paid while this was working through the list.
+  const { data: still } = await db.from('booking_splits').select('id').eq('booking_id', booking.id).eq('status', 'pending').limit(1)
+  if (!still?.length) return false
   const { data: cancelled } = await db.from('bookings').update({ status: 'cancelled' }).eq('id', booking.id).eq('status', 'confirmed').select('id').maybeSingle()
   if (!cancelled) return false
   try {
@@ -167,8 +170,10 @@ export async function applyCoverPayment(
   const refundedShares: string[] = []
   if (rest.length > 0) {
     const { data: rows } = await db.from('booking_splits').select('id, stripe_payment_id').in('id', rest)
-    for (const r of (rows ?? []) as any[]) {
-      if (r.stripe_payment_id === input.paymentIntent) continue // an earlier delivery already applied it
+    const byId = new Map(((rows ?? []) as any[]).map(r => [r.id as string, r]))
+    for (const id of rest) {
+      if (byId.get(id)?.stripe_payment_id === input.paymentIntent) continue // an earlier delivery already applied it
+      const r = { id }
       if (await refund(input.paymentIntent, input.perShareCents, `cover-${input.sessionId}-${r.id}`)) refundedShares.push(r.id)
       else reportMoneyIssue('Could not refund a share the booker covered after it had been paid', { bookingId: input.bookingId, splitId: r.id, paymentIntent: input.paymentIntent })
     }

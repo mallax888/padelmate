@@ -132,6 +132,15 @@ export async function finishPaidChange(admin: any, changeId: string, paymentInte
   if (!row || row.stripe_payment_id || !['waiting', 'dropped'].includes(row.status)) return null
   const { data: mine } = await admin.from('booking_changes').update({ stripe_payment_id: paymentIntent }).eq('id', changeId).is('stripe_payment_id', null).select('id').maybeSingle()
   if (!mine) return null
+  try { return await settlePaidChange(admin, row, paymentIntent) } catch (err) {
+    // It has been paid and won't be tried again, so someone has to look.
+    reportMoneyIssue('A paid change to a booking stopped halfway', { bookingId: row.booking_id, changeId, paymentIntent, error: err instanceof Error ? err.message : String(err) })
+    return null
+  }
+}
+
+async function settlePaidChange(admin: any, row: any, paymentIntent: string | null): Promise<{ done: boolean; courtName: string } | null> {
+  const changeId = row.id as string
   const { refundIntent } = await import('@/lib/cancellation')
   const { releaseGiftHolds, settleGift } = await import('@/lib/gift-cards-server')
   const c = await loadChange(admin, row.booking_id), to: Spot = { date: row.to_date, start: String(row.to_start).slice(0, 5), courtId: row.to_court }
