@@ -76,7 +76,7 @@ ok('…and still says so after a reload', await p.locator('[data-testid=weather-
 await visit(p, `/rain/${id}`)
 await p.locator('[data-testid=rain-options]').waitFor({ timeout: 10000 }).catch(() => {})
 ok('Options page: rain at a glance', /Rain is likely at/.test(await p.locator('[data-testid=rain-summary] [role=heading]').innerText().catch(() => '')) && await p.locator('[data-testid=rain-hours] > div').count() >= 2)
-ok('…Move indoors names the free indoor court', /\(indoor\) is free at .* same price/.test(await p.locator('[data-testid=rain-indoor]').innerText()) && /FREE/.test(await p.locator('[data-testid=rain-indoor]').innerText()))
+ok('…Move indoors names the free indoor court', /\(indoor\) is free at .* same price/.test(await p.locator('[data-testid=rain-indoor]').innerText()) && /Free\b/.test(await p.locator('[data-testid=rain-indoor]').innerText()))
 ok('…a drier day is suggested', /looks dry at/.test(await p.locator('[data-testid=rain-drier]').innerText()))
 ok('…cancel offers a full refund', /full refund/i.test(await p.locator('[data-testid=rain-cancel]').innerText()))
 ok('…it remembers they chose to keep it', await p.locator('[data-testid=rain-kept]').count() === 1)

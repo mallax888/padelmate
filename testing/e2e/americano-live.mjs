@@ -175,7 +175,7 @@ ok('…the leader has 6 points', /\b6$/.test((await ap.locator('[data-testid=liv
 await ap.locator('[data-testid=tab-courts]').click()
 ok('…Courts tab shows round 2 with a link to score hers', await ap.locator('[data-testid=live-court]').count() === 2 && await ap.locator('[data-testid=live-court-link]').count() >= 1)
 await ap.locator('[data-testid=tab-rounds]').click()
-ok('…Rounds tab has round 1 results (with the corrected score)', /ROUND 1/.test(await ap.locator('[data-testid=live-board]').innerText()) && /6 – 2/.test(await ap.locator('[data-testid=live-board]').innerText()))
+ok('…Rounds tab has round 1 results (with the corrected score)', /Round 1/.test(await ap.locator('[data-testid=live-board]').innerText()) && /6 – 2/.test(await ap.locator('[data-testid=live-board]').innerText()))
 await ap.locator('[data-testid=readouts-toggle]').click()
 ok('Read-outs switch on', (await ap.evaluate(() => window.__spoken)).includes('Read-outs are on.'))
 

@@ -29,9 +29,9 @@ try {
   }
   const body = await s.innerText('body')
   ok('Welcome: "Clubs in Auckland first"', /Clubs in Auckland first/.test(body))
-  ok('…the rest of New Zealand folds away', await s.locator('[data-testid=onboarding-more-clubs]').count() === 1 && !/WELLINGTON/.test(body.split('MORE IN')[0]))
+  ok('…the rest of New Zealand folds away', await s.locator('[data-testid=onboarding-more-clubs]').count() === 1 && !/Wellington/.test(body.split('More in')[0]))
   await s.click('[data-testid=onboarding-more-clubs]')
-  ok('…and opens with a tap', /WELLINGTON/.test(await s.innerText('body')))
+  ok('…and opens with a tap', /Wellington/.test(await s.innerText('body')))
   ok('…other countries behind Change', await s.locator('[data-testid=onboarding-other-country]').count() === 1 && !/CAPE TOWN|SYDNEY/.test(await s.innerText('body')))
   await s.locator('button:has-text("I play at different courts")').click(); await s.waitForURL(u => !u.pathname.startsWith('/onboarding'), { timeout: 20000 }).catch(() => {})
 
