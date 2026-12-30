@@ -18,8 +18,6 @@ export async function GET(request: Request) {
   if (!profile || !['staff', 'admin'].includes((profile as any).role)) {
     return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   }
-  // Front desk never sees money: prices, amounts and totals are only sent to owners.
-  const seesMoney = (profile as any).role === 'admin'
 
   const bookingId = new URL(request.url).searchParams.get('bookingId')
   if (!bookingId) {
@@ -41,6 +39,8 @@ export async function GET(request: Request) {
   if (!booking || !caller || !slug || !covers(caller.reach, { kind: 'club', venueSlug: slug })) {
     return NextResponse.json({ error: 'Booking not found or outside your venue' }, { status: 404 })
   }
+  // Prices, amounts and totals go to investors, and to managers who see the money (a switch in Team).
+  const seesMoney = caller.role === 'admin' || caller.seesMoney
   // The database shows a cost share only to the people in it, so the club's view of who is sharing is read with the
   // server's own access, now that the booking is known to be theirs.
   const admin = createAdminClient() as any

@@ -5,6 +5,7 @@ import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { VENUES } from '@/lib/venues'
 import { firstName, noteOwners } from '@/lib/owner-notes-server'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 
 const MAX_PER_CALL = 20
 
@@ -53,7 +54,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Could not add the courts. Please try again.' }, { status: 500 })
   }
   if (caller.role === 'staff') {
-    const what = rows.map(r => `${r.name} at $${r.price_per_hour.toFixed(2)}/hr${r.price_per_hour_peak != null ? ` ($${r.price_per_hour_peak.toFixed(2)} peak)` : ''}`).join(', ')
+    const money = (n: number) => formatPrice(n, currencyForVenueSlug(slug))
+    const what = rows.map(r => `${r.name} at ${money(r.price_per_hour)}/hr${r.price_per_hour_peak != null ? ` (${money(r.price_per_hour_peak)} peak)` : ''}`).join(', ')
     await noteOwners(createAdminClient(), slug, `${firstName(caller.name)} added ${what}.`, { type: 'price_change', byId: caller.id })
   }
   return NextResponse.json({ ok: true, added: rows.length })

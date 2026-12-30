@@ -4,6 +4,7 @@ import Glyph, { type GlyphName } from '@/components/ui/Glyph'
 import SignupFields, { DEFAULT_SIGNUP, signupPayload, type SignupForm } from '@/components/tournaments/SignupFields'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { VENUES } from '@/lib/venues'
@@ -86,8 +87,8 @@ function FormatCard({ id, name, blurb, note, tag, on, disabled, badge, onClick, 
 }
 
 export default function NewTournamentForm({
-  players, venueSlugs, defaultVenue = '', defaultDate, formatsReady, initialFormat,
-}: { players: Player[]; venueSlugs: string[]; defaultVenue?: string; defaultDate: string; formatsReady: boolean; initialFormat?: string }) {
+  players, clubCourts, venueSlugs, defaultVenue = '', defaultDate, formatsReady, initialFormat,
+}: { players: Player[]; clubCourts: { id: string; name: string; venue_slug: string }[]; venueSlugs: string[]; defaultVenue?: string; defaultDate: string; formatsReady: boolean; initialFormat?: string }) {
   const router = useRouter()
   const venues = useMemo(() => VENUES.filter(v => venueSlugs.includes(v.slug)), [venueSlugs])
 
@@ -123,7 +124,7 @@ export default function NewTournamentForm({
   const [search, setSearch] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const venue = VENUES.find(v => v.slug === venueSlug)
+  const venue = VENUES.find(v => v.slug === venueSlug), theirCourts = clubCourts.filter(c => c.venue_slug === venueSlug)
   const info = formatInfo(format)!
   const rosterCount = picked.length + guests.length
   const planPlayers = rosterCount > 0 ? rosterCount : expected
@@ -191,7 +192,7 @@ export default function NewTournamentForm({
   const go = (s: Step) => { setStep(s); if (s === 'format') setShowAll(false) }
   const nextStep = () => go(STEPS[stepIndex + 1])
   const whereReady = !!venueSlug && courts.length > 0
-  const courtNames = venue ? venue.courts.filter(c => courts.includes(c.id)).map(c => c.name).join(', ') : ''
+  const courtNames = theirCourts.filter(c => courts.includes(c.id)).map(c => c.name).join(', ')
   const goalLabel = GOALS.find(g => g.id === goal)?.label ?? ''
   const open = (s: Step) => ({ n: STEPS.indexOf(s) + 1, total: STEPS.length, title: LABEL[s] })
 
@@ -255,12 +256,13 @@ export default function NewTournamentForm({
               <div>
                 <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-muted)' }}>Courts</div>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                  {venue.courts.map(c => {
+                  {theirCourts.length === 0 && <Link href="/admin/setup" className="col-span-full text-[13.5px] font-bold" style={{ color: 'var(--label-blue)' }}>Add this club’s courts first ›</Link>}
+                  {theirCourts.map((c, i) => {
                     const on = courts.includes(c.id)
                     return (
-                      <button key={c.id} type="button" aria-pressed={on} onClick={() => toggleCourt(c.id)} data-testid={`court-${c.id}`}
+                      <button key={c.id} type="button" aria-pressed={on} onClick={() => toggleCourt(c.id)} data-testid={`court-${i + 1}`}
                         className="rounded-2xl p-2.5 text-center" style={{ background: on ? 'rgba(212,245,60,.1)' : 'var(--bg-raised)', border: `1.5px solid ${on ? 'var(--lime)' : 'var(--border)'}` }}>
-                        <span className="block text-[15px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{c.name}</span>
+                        <span className={`block font-black break-words leading-tight ${c.name.length > 9 ? 'text-[13.5px]' : 'text-[15px]'}`} style={{ color: 'var(--text-primary)' }}>{c.name}</span>
                         <span className="block text-[11px] font-extrabold mt-0.5" style={{ color: on ? 'var(--lime-tag)' : 'var(--text-muted)' }}>{on ? '✓ Picked' : 'Tap to add'}</span>
                       </button>
                     )

@@ -45,5 +45,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Your account was created but not finished. Ask the investor to check the team list.' }, { status: 500 })
   }
   await addAccess(admin, userId, invite.managed_venue_slug)
+  await admin.from('team_invites').update({ cancelled_at: new Date().toISOString() }).eq('email', invite.email).is('used_at', null).is('cancelled_at', null) // they have an account now, so any other invite can't be used
   return NextResponse.json({ ok: true, email: invite.email })
 }

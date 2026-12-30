@@ -6,7 +6,7 @@ import toast from 'react-hot-toast'
 import Sheet from '@/components/ui/Sheet'
 import Toggle from '@/components/ui/Toggle'
 import { fmtClock } from '@/lib/clock'
-import { save } from '@/lib/save'
+import { saveFor } from '@/lib/save'
 import { DAY_KEYS, DAY_NAMES, TIME_CHOICES, defaultWeek, fromMinutes, toMinutes, type DayHours, type DayKey, type WeekHours } from '@/lib/venue-hours'
 import { WEEKDAYS, WEEKEND, hoursMode, intoMode, setDays, type HoursMode } from '@/lib/hours-picture'
 
@@ -20,9 +20,10 @@ export default function HoursSheet({ venueSlug, hours, onClose }: { venueSlug: s
   // Seven rows on a phone: 10 pm, not 10:00 pm, so the time is never cut off.
   const clock = (t: string) => each ? fmtClock(t).replace(':00', '') : fmtClock(t)
   const go = async () => {
-    setBusy(true); const error = await save('/api/admin/venue-settings', { venueSlug, hours: week }); setBusy(false)
+    setBusy(true); const { error, d } = await saveFor('/api/admin/venue-settings', { venueSlug, hours: week }); setBusy(false)
     if (error) { toast.error(error); return }
-    toast.success('Opening hours saved'); router.refresh(); onClose()
+    const n = d.outside ?? 0
+    toast.success(n ? `Saved. ${n} ${n === 1 ? 'game is' : 'games are'} booked outside these hours and still on. Move or cancel ${n === 1 ? 'it' : 'them'} on the Board.` : 'Opening hours saved', n ? { duration: 8000 } : undefined); router.refresh(); onClose()
   }
   return (
     <Sheet label="Opening hours" title="When are you open?" sub="The hours players can book. Games already booked stay." onClose={onClose} testId="hours-sheet" busy={busy} action={busy ? 'Saving…' : 'Save hours'} onAction={go} why={DAY_KEYS.every(d => !week[d]) && 'Open on at least one day'}>

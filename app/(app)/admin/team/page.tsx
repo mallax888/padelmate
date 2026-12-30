@@ -36,14 +36,17 @@ export default async function TeamPage() {
   // Several clubs (072): an investor's clubs, and which of them each team member runs.
   const myAccess = !asManager && caller.reach.venueSlug ? await accessOf(createAdminClient() as any, caller.id) : null
   const myClubs = myAccess ? Array.from(new Set([caller.reach.venueSlug!, ...myAccess])) : []
-  const theirClubs = myClubs.length > 1 ? await managersClubs(createAdminClient() as any, ((data ?? []) as any[]).map(p => p.id as string)) : {}
-  const sharesAClub = (id: string) => (theirClubs[id] ?? []).some(s => myClubs.includes(s))
+  // Someone who works at two clubs may be looking at the other one right now: their list says they are still on this team.
+  const teamOf = asManager && caller.reach.venueSlug ? [caller.reach.venueSlug] : myClubs
+  const theirClubs = teamOf.length ? await managersClubs(createAdminClient() as any, ((data ?? []) as any[]).map(p => p.id as string)) : {}
+  const sharesAClub = (id: string) => (theirClubs[id] ?? []).some(s => teamOf.includes(s))
   const members = ((data ?? []) as any[])
     .map(p => ({ p, scope: scopeOf(p) as TeamScope }))
     // An owner for one club or country only sees the people inside their reach.
     .filter(({ p, scope }) => p.id === caller.id || covers(caller.reach, scope) || sharesAClub(p.id)
       // A manager also sees the club's own owners (locked), but not the people who run PadelTech.
       || (asManager && p.role === 'admin' && scope.kind !== 'all' && covers(reachOf(p), { kind: 'club', venueSlug: caller.reach.venueSlug! })))
+    .map(({ p, scope }) => ({ p, scope: covers(caller.reach, scope) || !sharesAClub(p.id) ? scope : ({ kind: 'club', venueSlug: (theirClubs[p.id] ?? []).find(s => s === caller.reach.venueSlug) ?? (theirClubs[p.id] ?? []).find(s => teamOf.includes(s))! } as TeamScope) }))
     .map(({ p, scope }) => ({
       id: p.id as string,
       name: (p.nickname ?? p.full_name ?? 'Unnamed') as string,

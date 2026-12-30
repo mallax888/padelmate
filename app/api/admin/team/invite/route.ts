@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { inviteExpiry, newInviteToken, planInvite } from '@/lib/club-access'
 import { MIGRATION_MESSAGE, emailHasAccount, escapeHtml, joinLink, sendClubEmail, tableMissing } from '@/lib/club-server'
-import { scopeLabel, scopeOf } from '@/lib/team'
+import { covers, scopeLabel, scopeOf } from '@/lib/team'
 import { roleLabel } from '@/lib/view-mode'
 import { firstName, noteOwners } from '@/lib/owner-notes-server'
 
@@ -28,6 +28,11 @@ export async function POST(request: Request) {
     console.error('Could not create a team invite', error)
     return NextResponse.json({ error: 'Could not save that. Please try again.' }, { status: 500 })
   }
+
+  // Invited before and still waiting? The new invite takes its place, so the team list shows them once and only one link works.
+  const { data: older } = await admin.from('team_invites').select('id, managed_venue_slug, managed_country').eq('email', plan.email).neq('token_hash', hash).is('used_at', null).is('cancelled_at', null)
+  const replaced = ((older ?? []) as any[]).filter(r => covers(caller.reach, scopeOf(r))).map(r => r.id)
+  if (replaced.length) await admin.from('team_invites').update({ cancelled_at: new Date().toISOString() }).in('id', replaced)
 
   const link = joinLink(request, token)
   const where = scopeLabel(scopeOf(plan.columns))

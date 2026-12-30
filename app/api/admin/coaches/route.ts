@@ -6,6 +6,7 @@ import { VENUES } from '@/lib/venues'
 import { validateWeek } from '@/lib/venue-hours'
 import { lessonsMissing } from '@/lib/lessons-server'
 import { firstName, noteOwners } from '@/lib/owner-notes-server'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 
 const price = (v: unknown): number | null | 'bad' => {
   if (v === null || v === undefined || v === '') return null
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   if (error || !data) return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
   if (caller.role === 'staff') {
     const changed = !before || (['price_30', 'price_60', 'price_90'] as const).some(k => Number(before[k] ?? 0) !== Number((prices as any)[k] ?? 0))
-    const list = ([['30 min', prices.price_30], ['1 hour', prices.price_60], ['90 min', prices.price_90]] as const).filter(([, v]) => v != null).map(([l, v]) => `${l} $${Number(v).toFixed(2)}`).join(', ')
+    const list = ([['30 min', prices.price_30], ['1 hour', prices.price_60], ['90 min', prices.price_90]] as const).filter(([, v]) => v != null).map(([l, v]) => `${l} ${formatPrice(Number(v), currencyForVenueSlug(slug))}`).join(', ')
     if (changed) await noteOwners(admin, slug, `${firstName(caller.name)} ${before ? 'changed' : 'set'} ${name}'s lesson prices: ${list}.`, { type: 'price_change', byId: caller.id })
   }
   return NextResponse.json({ ok: true, id: data.id })

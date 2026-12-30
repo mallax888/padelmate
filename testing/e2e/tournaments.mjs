@@ -4,7 +4,7 @@ import { chromium, open, visit, ok, done } from './kit.mjs'
 const b = await chromium.launch()
 const o = await open(b, 'owner'); const p = o.page
 await visit(p, '/tournaments/new')
-await p.click('[data-testid=court-tak-1]'); await p.click('[data-testid=flow-continue]')
+await p.click('[data-testid=court-1]'); await p.click('[data-testid=flow-continue]')
 await p.fill('[data-testid=expected]', '4'); await p.fill('[data-testid=minutes]', '60'); await p.click('[data-testid=goal-social]'); await p.click('[data-testid=flow-continue]')
 ok('Setup: recommends formats that fit the time', await p.locator('[data-testid^=rec-]').count() >= 1 && /Fits your 1 h/.test(await p.content()))
 await p.click('[data-testid=rec-americano]'); await p.click('[data-testid=flow-continue]')

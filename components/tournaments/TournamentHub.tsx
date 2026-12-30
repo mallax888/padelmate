@@ -34,9 +34,11 @@ const place = (n: number) => PLACE[n - 1] ?? `${n}th`
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 
 export default function TournamentHub({
-  tournament, tournamentPlayers, matches, allPlayers, canManage, currentUserId, today = '', signup = null,
+  tournament, courts, tournamentPlayers, matches, allPlayers, canManage, currentUserId, today = '', signup = null,
 }: {
   tournament: Tournament
+  /** Court id → name. */
+  courts: Record<string, string>
   tournamentPlayers: VPlayer[]
   matches: VMatch[]
   allPlayers: Person[]
@@ -75,7 +77,7 @@ export default function TournamentHub({
 
   const step = nextStep(t, tournamentPlayers, matches)
   const progress = progressLabel(t, matches)
-  const courtName = (id: string) => venue?.courts.find(c => c.id === id)?.name ?? id
+  const courtName = (id: string) => courts[id] ?? 'Court'
   const stage = (m: VMatch) => m.stage ?? 'round'
 
   const mineRows = useMemo(() => new Set(tournamentPlayers.filter(p => p.player_id === currentUserId).map(p => p.id)), [tournamentPlayers, currentUserId])

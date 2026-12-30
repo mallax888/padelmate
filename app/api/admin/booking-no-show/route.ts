@@ -26,5 +26,7 @@ export async function POST(request: Request) {
     const missing = error.code === '42703' || error.code === 'PGRST204' || /no_show_at/i.test(String(error.message ?? ''))
     return NextResponse.json({ error: missing ? "No-shows aren't switched on yet. Run the 037 database change first." : 'Could not save. Please try again.' }, { status: missing ? 503 : 500 })
   }
+  // Nobody came, so nobody arrived either. (On its own: the column came later, with 065.)
+  if (b.noShow) await admin.from('bookings').update({ checked_in_at: null }).eq('id', b.bookingId).then(() => {}, () => {})
   return NextResponse.json({ ok: true })
 }

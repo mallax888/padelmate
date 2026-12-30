@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { localDateStr } from '@/lib/utils'
+import { venueClock } from '@/lib/today'
 import { notifyWaitlistForSlot } from '@/lib/waitlist'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
@@ -49,15 +49,17 @@ export async function POST(request: Request) {
   }
 
   const finalDate = newDate ?? current.date
-  if (finalDate < localDateStr()) {
+  // The club's own today: the server's clock is still on yesterday every New Zealand morning.
+  if (finalDate < venueClock(slug, Date.now()).date) {
     return NextResponse.json({ error: 'Pick a date that has not already passed.' }, { status: 400 })
   }
   const finalCourtId = newCourtId ?? current.court_id
   const finalStartTime = newStartTime ? `${newStartTime.slice(0, 5)}:00` : current.start_time
   const admin = createAdminClient()
   if (newCourtId && newCourtId !== current.court_id) {
-    const { data: court } = await admin.from('courts').select('venue_slug').eq('id', newCourtId).maybeSingle()
+    const { data: court } = await admin.from('courts').select('venue_slug, name, is_active').eq('id', newCourtId).maybeSingle()
     if ((court as any)?.venue_slug !== slug) return NextResponse.json({ error: 'That court is at another club.' }, { status: 400 })
+    if ((court as any)?.is_active === false) return NextResponse.json({ error: `${(court as any).name} is closed. Open it again first, or pick another court.` }, { status: 400 })
   }
   // Blocked time can sit anywhere; a game has to fit in opening hours.
   if (current.status !== 'blocked') {

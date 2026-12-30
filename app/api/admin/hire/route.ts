@@ -6,6 +6,7 @@ import { VENUES } from '@/lib/venues'
 import { checkSettings } from '@/lib/hire-rules'
 import { loadHireSettings, saveHireSettings } from '@/lib/hire-server'
 import { firstName, noteOwners } from '@/lib/owner-notes-server'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 
 // Club settings › Hire: switch it on or off, prices, and how many rackets. Owners and managers; when a manager changes
 // a price, the owners get a short note (as for coaches and courts).
@@ -25,7 +26,8 @@ export async function POST(request: Request) {
   if ('missing' in saved || !saved.ok) return NextResponse.json({ error: (saved as any).missing ? 'Hire isn’t switched on yet. Run the 078 database change first.' : 'Could not save. Please try again.' }, { status: (saved as any).missing ? 503 : 500 })
   const v = check.value
   if (caller.role === 'staff' && before && (before.racketPrice !== v.racketPrice || before.ballsPrice !== v.ballsPrice)) {
-    const list = [v.racketPrice != null && `rackets $${v.racketPrice.toFixed(2)}`, v.ballsPrice != null && `balls $${v.ballsPrice.toFixed(2)}`].filter(Boolean).join(', ') || 'no prices'
+    const money = (n: number) => formatPrice(n, currencyForVenueSlug(slug))
+    const list = [v.racketPrice != null && `rackets ${money(v.racketPrice)}`, v.ballsPrice != null && `balls ${money(v.ballsPrice)}`].filter(Boolean).join(', ') || 'no prices'
     await noteOwners(admin, slug, `${firstName(caller.name)} changed hire prices: ${list}.`, { type: 'price_change', byId: caller.id })
   }
   return NextResponse.json({ ok: true })

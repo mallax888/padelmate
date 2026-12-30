@@ -5,6 +5,7 @@ import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { VENUES } from '@/lib/venues'
 import { venueClock } from '@/lib/today'
+import { clubCourts } from '@/lib/tournament-courts'
 import { formatsReady } from '@/lib/tournament-server'
 import NewTournamentForm from '@/components/tournaments/NewTournamentForm'
 import { FLOW_FRAME } from '@/lib/flow-frame'
@@ -31,7 +32,7 @@ export default async function NewTournamentPage({ searchParams }: { searchParams
 
   // tomorrow at the club, worked out here so the server and browser agree
   const defaultDate = venueClock(myClub || venueSlugs[0] || 'auckland-takapuna', Date.now() + 24 * 60 * 60 * 1000).date
-  const ready = await formatsReady(createAdminClient())
+  const [ready, courts] = await Promise.all([formatsReady(createAdminClient()), clubCourts(createAdminClient(), venueSlugs)])
 
   return (
     <div>
@@ -39,7 +40,7 @@ export default async function NewTournamentPage({ searchParams }: { searchParams
         <h1 className="page-title">New tournament</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Plan the day, pick a format, add your players</p>
       </div>
-      <NewTournamentForm players={players ?? []} venueSlugs={venueSlugs} defaultVenue={myClub} defaultDate={defaultDate} formatsReady={ready} initialFormat={typeof searchParams?.format === 'string' ? searchParams.format : undefined} />
+      <NewTournamentForm players={players ?? []} clubCourts={courts} venueSlugs={venueSlugs} defaultVenue={myClub} defaultDate={defaultDate} formatsReady={ready} initialFormat={typeof searchParams?.format === 'string' ? searchParams.format : undefined} />
     </div>
   )
 }

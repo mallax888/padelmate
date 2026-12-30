@@ -3,6 +3,12 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
+import { withLink } from '@/lib/notify-links'
+import { sendPushToUser } from '@/lib/push'
+import { formatDate } from '@/lib/utils'
+import { fmtClock } from '@/lib/clock'
+import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
+import { walkInName } from '@/lib/walk-in'
 
 // Swapping a player who pulled out relabels their seat in place: the seat's
 // payment state (status, amount, stripe_payment_id for a split) is left
@@ -68,6 +74,26 @@ async function applySwap(
   return null
 }
 
+// The player who is in, the one who is out, and the booker all hear about it. Best effort: the swap stands either way.
+async function tellSwapped(admin: any, o: { bookingId: string; out: string | null; in: string; byId: string; share?: { amount: number; paid: boolean } }): Promise<void> {
+  try {
+    const { data: b } = await admin.from('bookings').select('user_id, date, start_time, notes, courts(name, venue_slug)').eq('id', o.bookingId).maybeSingle()
+    if (!b) return
+    const { data: people } = await admin.from('profiles').select('id, full_name, nickname').in('id', [o.out, o.in].filter(Boolean))
+    const first = (id: string | null) => { const p = ((people ?? []) as any[]).find(x => x.id === id); return p?.nickname ?? p?.full_name?.split(' ')[0] ?? 'a player' }
+    const game = `${b.courts?.name ?? 'Court'}, ${formatDate(b.date)} at ${fmtClock(String(b.start_time))}`, url = `/mybookings?open=${o.bookingId}`
+    const owes = o.share && !o.share.paid && o.share.amount > 0 ? ` Your share is ${formatPrice(o.share.amount, currencyForVenueSlug(b.courts?.venue_slug))}. Pay it in My bookings.` : ''
+    const msgs = [
+      { to: o.in, title: 'You’re in a game', body: `The club put you in a game: ${game}.${owes}`, url },
+      { to: o.out, title: 'You’re out of a game', body: `You’re no longer in the game on ${game}. The club gave your place to someone else.`, url: '/mybookings' },
+      { to: walkInName(b.notes) ? null : b.user_id, title: 'A change to your game', body: `${first(o.in)} has taken ${o.out ? `${first(o.out)}’s` : 'a'} place in your game: ${game}.`, url },
+    ].filter(m => m.to && m.to !== o.byId)
+    if (!msgs.length) return
+    await admin.from('notifications').insert(msgs.map(m => ({ user_id: m.to, type: withLink('booking_rescheduled', m.url), message: m.body })))
+    await Promise.all(msgs.map(m => sendPushToUser(admin, m.to!, { title: m.title, body: m.body, url: m.url }).catch(() => {})))
+  } catch (e) { console.error('A seat was swapped, but telling the players failed', e) }
+}
+
 export async function POST(request: Request) {
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
@@ -106,7 +132,7 @@ export async function POST(request: Request) {
   if (type === 'split') {
     const { data: current } = await admin
       .from('booking_splits')
-      .select('id, user_id, booking_id')
+      .select('id, user_id, booking_id, amount_nzd, status')
       .eq('id', rowId)
       .maybeSingle()
     if (!current) {
@@ -151,6 +177,7 @@ export async function POST(request: Request) {
       { replaced_user_id: current.user_id, replaced_at: replacedAt },
     )
     if (failure) return NextResponse.json({ error: failure }, { status: 500 })
+    await tellSwapped(admin, { bookingId: current.booking_id, out: current.user_id, in: newPlayerId, byId: session.user.id, share: { amount: Number((current as any).amount_nzd) || 0, paid: (current as any).status === 'paid' } })
     return NextResponse.json({ success: true })
   }
 
@@ -211,6 +238,7 @@ export async function POST(request: Request) {
     { replaced_player_id: current.player_id, replaced_at: replacedAt },
   )
   if (failure) return NextResponse.json({ error: failure }, { status: 500 })
+  if (match.booking_id) await tellSwapped(admin, { bookingId: match.booking_id, out: current.player_id, in: newPlayerId, byId: session.user.id })
 
   return NextResponse.json({ success: true })
 }
