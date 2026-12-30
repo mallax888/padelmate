@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import OpenPlayAlerts from '@/components/matches/OpenPlayAlerts'
 import { loadMatchCounts } from '@/lib/matchmaking-server'
 import PlayHero from '@/components/findgame/PlayHero'
-import { viewMine, type MineView } from '@/lib/find-game-server'
+import { waitingGame } from '@/lib/find-game-server'
 
 export const metadata = { title: 'Play' }
 
@@ -54,13 +54,12 @@ export default async function FindGamePage() {
   // "Tell me when a game opens" (database 061), read by the server: users can't read that column themselves.
   const alertsRow = session ? await (createAdminClient() as any).from('profiles').select('open_play_alerts').eq('id', session.user.id).maybeSingle() : null
   const alerts = { on: !!alertsRow?.data?.open_play_alerts, ready: !alertsRow?.error }
-  // Find me a game: where this player is (quietly absent until the database change is run).
-  let mine: MineView | null = null
-  if (session) { try { mine = await viewMine(createAdminClient() as any, session.user.id) } catch { mine = null } }
+  // A game found for them before matching was switched off, still waiting for their answer.
+  const waiting = session ? await waitingGame(createAdminClient() as any, session.user.id).catch(() => null) : null
 
   return (
     <div>
-      <PlayHero mine={mine} rating={viewerRating} matches={matchCounts && session ? (matchCounts[session.user.id] ?? 0) : null} />
+      <PlayHero waiting={waiting} rating={viewerRating} />
       <FindGameList
         matches={matches ?? []}
         currentUserId={session?.user?.id ?? ''}

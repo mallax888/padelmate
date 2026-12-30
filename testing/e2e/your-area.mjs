@@ -49,18 +49,6 @@ try {
     ok('"Playing in another country? Change" opens the countries', await s.locator('[data-testid=country-grid]').isVisible())
   } else ok('Only one country taking bookings: no country step to change to', true)
 
-  // Find a game: Add clubs
-  await s.goto(BASE + '/find-a-game/me', { waitUntil: 'networkidle' })
-  await s.click('[data-testid=fmg-more-clubs]'); await s.waitForSelector('[data-testid=fmg-club-sheet]')
-  const groups = await s.locator('[data-testid=fmg-sheet-group] > div:first-child').allTextContents()
-  ok('Add clubs: your city first, then the rest of your country', /^In Auckland$/i.test(groups[0] ?? '') && (groups.length < 2 || /Elsewhere in New Zealand/i.test(groups[1])), groups.join(' | '))
-  ok('…search looks in your country', (await s.getAttribute('[data-testid=fmg-club-search]', 'placeholder')) === 'Search clubs in New Zealand')
-  ok('…no other countries until asked', !groups.some(g => /Other countries/i.test(g)))
-  if (await s.locator('[data-testid=fmg-other-countries]').count()) {
-    await s.click('[data-testid=fmg-other-countries]')
-    ok('"Show clubs in other countries" adds them', (await s.locator('[data-testid=fmg-sheet-group] > div:first-child').allTextContents()).some(g => /Other countries/i.test(g)))
-  }
-
   // The same player connecting from Sandton: South Africa, Johannesburg first
   const z = await open(b, null, { ...phone, extraHTTPHeaders: where('ZA', 'Sandton', -26.1, 28.05) }); const zp = z.page
   await zp.goto(`${BASE}/auth/login?with=email`); await zp.fill('#login-email', em); await zp.fill('input[type=password]', 'pw12345678')
@@ -70,10 +58,8 @@ try {
 
   // With a home club, it decides (Wellington, even connecting from Auckland)
   sql(`update profiles set home_venue_slug = 'wellington' where id = (select id from auth.users where email = '${em}')`)
-  await s.goto(BASE + '/find-a-game/me', { waitUntil: 'networkidle' })
-  await s.click('[data-testid=fmg-more-clubs]'); await s.waitForSelector('[data-testid=fmg-club-sheet]')
-  const hg = await s.locator('[data-testid=fmg-sheet-group] > div:first-child').allTextContents()
-  ok('A home club decides your area', /^In Wellington$/i.test(hg[0] ?? ''), hg.join(' | '))
+  await s.goto(BASE + '/book', { waitUntil: 'networkidle' })
+  ok('A home club decides your area', /Wellington/.test(await s.locator('main').innerText()) && await s.locator('[data-testid=city-grid]').count() === 0)
 } catch (e) { ok('Your area test ran without an error', false, String(e).slice(0, 300)) } finally {
   try { sql(`delete from auth.users where email = '${em}'`) } catch { /* gone */ }
   for (const v of EXTRA) if (!wasLive.includes(v)) sql(`update venue_settings set is_live = false where venue_slug = '${v}'`)

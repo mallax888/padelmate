@@ -1,7 +1,5 @@
-// Find me a game, end to end: a player taps when they're free; three more at a similar level do the same; a court
-// is held as a split booking and all four are told; paying your share says you're in; when all four have paid it's
-// "Game on" (chat says so). Someone who can't make it calls the game off kindly, the court is let go and the others
-// go back to looking.
+// Play lists the open games; the app no longer matches players by the times they're free. A game it had already found
+// carries on: all four pay and it's "Game on", or someone can't make it and it's called off with the court let go.
 import { chromium, devices, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-c', q]).toString().trim()
@@ -21,51 +19,35 @@ sql(`insert into auth.users (id, email, encrypted_password, raw_user_meta_data) 
 sql(`update profiles set full_name = 'Dave Fourth', email = 'dave@test.nz', onboarding_completed = true, skill_rating = 3.4 where id = '${DAVE}';
   update profiles set skill_rating = 3.0 where id = '${PEOPLE.alice.id}'; update profiles set skill_rating = 3.5 where id = '${PEOPLE.ben.id}'; update profiles set skill_rating = 3.2 where id = '${PEOPLE.cara.id}'`)
 const cron = () => fetch(`${BASE}/api/cron/booking-reminders`, { headers: { authorization: 'Bearer cron_test_padelmate' } }).then(r => r.json())
-const save = (page, date, part) => page.request.post(`${BASE}/api/find-game`, { data: { action: 'save', venues: ['auckland-takapuna'], kind: 'friendly', slots: [{ date, part }] } }).then(r => r.json())
+// A game found before matching was switched off: a held court, a booker and three shares.
+const found = (date, start, end) => {
+  const id = q => sql('set session_replication_role = replica; ' + q).split('\n').find(l => /^[0-9a-f-]{36}$/.test(l))
+  const court = sql(`select id from courts c where venue_slug = 'auckland-takapuna' and is_active and type not like 'Lesson%' and not exists (select 1 from bookings b where b.court_id = c.id and b.date = '${date}' and b.status <> 'cancelled' and b.start_time < '${end}' and b.end_time > '${start}') order by name limit 1`)
+  const bk = id(`insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes, share_deadline_exempt, pay_by) values ('${ids[0]}', '${court}', '${date}', '${start}', '${end}', 90, 'confirmed', 120, 'card', 'Find me a game', true, now() + interval '2 hours') returning id`)
+  for (const u of ids.slice(1)) sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${bk}', '${ids[0]}', '${u}', 30, 'pending')`)
+  const m = id(`insert into game_matches (booking_id, venue_slug, court_id, date, start_time, part, kind, hold_until) values ('${bk}', 'auckland-takapuna', '${court}', '${date}', '${start}', 'morning', 'friendly', now() + interval '2 hours') returning id`)
+  for (const u of ids) { const r = id(`insert into game_requests (user_id, venues, slots, kind, level, status, match_id) values ('${u}', '{auckland-takapuna}', '[{"date":"${date}","part":"morning"}]', 'friendly', 3.3, 'offered', '${m}') returning id`); sql(`insert into game_match_players (match_id, user_id, request_id) values ('${m}', '${u}', '${r}')`) }
+  return [m, bk]
+}
 
 const b = await chromium.launch()
 const a = await open(b, 'alice', devices['iPhone 13']); const p = a.page
-const ben = await open(b, 'ben'); const cara = await open(b, 'cara')
+const ben = await open(b, 'ben')
 
-// 1. Alice starts from Open play.
+// 1. Looking is switched off.
+sql(`insert into game_requests (user_id, venues, slots, kind, level) values ('${PEOPLE.ben.id}', '{auckland-takapuna}', '[{"date":"${D1}","part":"morning"}]', 'friendly', 3.4)`)
+await visit(p, '/find-a-game/me')
+ok('The page for tapping your free times now opens Play', new URL(p.url()).pathname === '/find-a-game' && await p.locator('[data-testid=play-hero]').count() === 1, p.url())
+ok('Play has one thing to tap up top: Start a game', await p.locator('[data-testid=play-hero] a:visible').count() === 1 && await p.locator('[data-testid=play-hero] a:visible').getAttribute('href') === '/book?open=1')
+const late = await p.request.post(`${BASE}/api/find-game`, { data: { action: 'save', venues: ['auckland-takapuna'], kind: 'friendly', slots: [{ date: D1, part: 'morning' }] } })
+ok('An old page still open is told, kindly', late.status() === 410 && /Join an open game/.test((await late.json()).error))
+await cron()
+ok('Anyone still down as looking is stopped, and no court is held for them', sql(`select status from game_requests where user_id = '${PEOPLE.ben.id}'`) === 'stopped' && sql(`select count(*) from bookings where notes = 'Find me a game' and user_id in (${inList})`) === '0')
+
+// 2. A game already found.
+const [match, bk] = found(D1, '09:30', '11:00')
 await visit(p, '/find-a-game')
-ok('Open play: the Find me a game card is at the top', await p.locator('[data-testid=fmg-card][data-state=none]').count() === 1)
-await p.locator('[data-testid=fmg-card]').click(); await p.waitForURL(u => u.pathname === '/find-a-game/me'); await p.waitForSelector('[data-testid=fmg-form]')
-ok('Find me a game: the week grid, clubs and Friendly/Competitive', await p.locator('[data-testid=fmg-cell]').count() === 21 && await p.locator('[data-testid=fmg-clubs] button[aria-pressed=true]').count() >= 1)
-{
-  const more = p.locator('[data-testid=fmg-more-clubs]')
-  if (await more.count()) {
-    await more.click(); await p.waitForSelector('[data-testid=fmg-club-sheet]')
-    const all = await p.locator('[data-testid=fmg-sheet-club]').count()
-    await p.fill('[data-testid=fmg-club-search]', 'zzzz'); const none = await p.locator('[data-testid=fmg-sheet-club]').count()
-    await p.fill('[data-testid=fmg-club-search]', ''); await p.click('[data-testid=fmg-club-done]')
-    ok('More clubs: a search sheet with every club that filters as you type', all > 4 && none === 0 && await p.locator('[data-testid=fmg-club-sheet]').count() === 0)
-  }
-  ok('Friendly and Competitive are two cards, Friendly picked', await p.locator('[data-testid=fmg-kind-friendly][aria-checked=true]').count() === 1 && await p.locator('[data-testid=fmg-kind-competitive][aria-checked=false]').count() === 1)
-}
-ok('…the button waits until a time is tapped', await p.locator('[data-testid=fmg-go]').isDisabled())
-await p.locator(`[data-testid=fmg-cell][aria-label="${D1} Morning"]`).click()
-ok('…tapping a time ticks it', await p.locator(`[data-testid=fmg-cell][aria-label="${D1} Morning"][aria-pressed=true]`).count() === 1 && /1 time/.test(await p.locator('[data-testid=fmg-summary]').innerText()))
-await p.locator('[data-testid=fmg-go]').click(); await p.waitForSelector('[data-testid=fmg-looking]')
-ok('"We\'re on it" with her time', /We.re on it/.test(await p.locator('[data-testid=fmg-looking]').innerText()) && await p.locator('[data-testid=fmg-change]').count() === 1)
-
-// 2. Ben and Cara look at the same time; Alice sees them counted.
-ok('Ben and Cara say when they\'re free', (await save(ben.page, D1, 'morning')).ok && (await save(cara.page, D1, 'morning')).ok)
-await p.reload(); await p.waitForSelector('[data-testid=fmg-looking]')
-ok('…Alice sees "2 players at your level are free"', /^2/.test((await p.locator('[data-testid=fmg-others]').innerText()).trim()))
-
-// 3. Dave makes four: the next run finds the game, holds a court and tells everyone.
-sql(`insert into game_requests (user_id, venues, slots, kind, level) values ('${DAVE}', '{auckland-takapuna}', '[{"date":"${D1}","part":"morning"}]', 'friendly', 3.4)`)
-const run = await cron()
-ok('The scheduled job finds the game', run?.findGame?.made === 1, JSON.stringify(run?.findGame))
-const match = sql(`select id from game_matches where id in (select match_id from game_match_players where user_id = '${PEOPLE.alice.id}') and status = 'offered'`)
-const bk = sql(`select booking_id from game_matches where id = '${match}'`)
-ok('A court is held as a split booking: the earliest asker books, three shares owed', sql(`select status || ':' || (pay_by is not null) || ':' || user_id from bookings where id = '${bk}'`) === `confirmed:true:${PEOPLE.alice.id}`
-  && sql(`select count(*) from booking_splits where booking_id = '${bk}' and status = 'pending'`) === '3')
-ok('…the game is in the morning they all picked', sql(`select date || ' ' || (start_time < '12:00') from game_matches where id = '${match}'`) === `${D1} true`)
-ok('All four are told "Game found!"', sql(`select count(distinct user_id) from notifications where type = 'game:${match}' and message like 'Game found!%'`) === '4')
-await visit(p, '/find-a-game')
-ok('Open play card now says the game is ready', await p.locator('[data-testid=fmg-card][data-state=offered]').count() === 1)
+ok('A game already found: Play still says it is ready', await p.locator('[data-testid=fmg-card][data-state=offered]').count() === 1)
 await p.locator('[data-testid=fmg-card]').click(); await p.waitForURL(u => u.pathname === `/find-a-game/match/${match}`); await p.waitForSelector('[data-testid=fmg-match]')
 ok('Game found!: four players, Alice\'s turn', await p.locator('[data-testid=fmg-player]').count() === 4 && /Your turn/.test(await p.locator('[data-testid=fmg-players]').innerText()))
 ok(`…the blue "I'm in · Pay" button with her share`, /I.m in · Pay\s*\$\d+\.\d\d/i.test(await p.locator('[data-testid=fmg-pay]').innerText()), await p.locator('[data-testid=fmg-pay]').innerText())
@@ -89,28 +71,19 @@ ok('…the chat says so', sql(`select count(*) from game_chat_messages where boo
 ok('…and everyone is told', sql(`select count(distinct user_id) from notifications where type = 'game:${match}' and message like 'Game on!%'`) === '4')
 ok('…their requests are done', sql(`select count(*) from game_requests where match_id = '${match}' and status = 'matched'`) === '4')
 
-// 5. Another game; Ben can't make it: it's off, the court is let go, the others keep looking.
-for (const pg of [a.page, ben.page, cara.page]) await save(pg, D2, 'evening')
-sql(`insert into game_requests (user_id, venues, slots, kind, level) values ('${DAVE}', '{auckland-takapuna}', '[{"date":"${D2}","part":"evening"}]', 'friendly', 3.4)`)
-await cron()
-const m2 = sql(`select id from game_matches where status = 'offered' and id in (select match_id from game_match_players where user_id = '${PEOPLE.ben.id}')`)
-const bk2 = sql(`select booking_id from game_matches where id = '${m2}'`)
-ok('A second game is found for the evening', !!m2 && !!bk2)
+// 5. Another game; Ben can't make it: it's off and the court is let go.
+const [m2, bk2] = found(D2, '09:30', '11:00')
 const outRes = await ben.page.request.post(`${BASE}/api/find-game`, { data: { action: 'out', matchId: m2 } }).then(r => r.json())
 ok('Ben: "I can\'t make this one"', outRes.ok === true)
 ok('…the game is off and the court is let go', sql(`select status from game_matches where id = '${m2}'`) === 'fell_through' && sql(`select status from bookings where id = '${bk2}'`) === 'cancelled')
-ok('…Alice, Cara and Dave are looking again', sql(`select count(*) from game_requests where user_id in ('${PEOPLE.alice.id}','${PEOPLE.cara.id}','${DAVE}') and status = 'looking'`) === '3')
-ok('…Ben stops looking at that time (it was his only one)', sql(`select status from game_requests where user_id = '${PEOPLE.ben.id}' order by updated_at desc limit 1`) === 'stopped')
-ok('…and the others are told kindly', sql(`select count(*) from notifications where type = 'game:${m2}' and message like '%is off%still looking for you%'`) === '3')
+ok('…nobody is left waiting', sql(`select count(*) from game_requests where user_id in (${inList}) and status in ('looking', 'offered')`) === '0')
+ok('…and the others are told kindly', sql(`select count(*) from notifications where type = 'game:${m2}' and message like '%is off%another game open on Play%'`) === '3')
 await visit(p, `/find-a-game/match/${m2}`); await p.waitForSelector('[data-testid=fmg-match]')
-ok('The game page says it\'s off, with "We\'re still looking for you"', await p.locator('[data-testid=fmg-match][data-status=fell_through]').count() === 1 && await p.locator('[data-testid=fmg-keep-looking]').count() === 1)
+ok("The game page says it's off, and points to the open games", await p.locator('[data-testid=fmg-match][data-status=fell_through]').count() === 1 && await p.locator('[data-testid=fmg-keep-looking]').getAttribute('href') === '/find-a-game')
 
-// 6. Stop looking; strangers can't open someone else's game.
-await visit(p, '/find-a-game/me'); await p.waitForSelector('[data-testid=fmg-looking]')
-await p.locator('[data-testid=fmg-stop]').click(); await p.waitForSelector('[data-testid=ask]')
-ok('Stop looking asks in the app\'s own pop-up', /Stop looking for a game\?/.test(await p.locator('[data-testid=ask]').innerText()))
-await p.click('[data-testid=sheet-action]'); await p.waitForSelector('[data-testid=fmg-form]')
-ok('Stop looking goes back to the grid', sql(`select count(*) from game_requests where user_id = '${PEOPLE.alice.id}' and status = 'looking'`) === '0')
+// 6. A hold that runs out; strangers can't open someone else's game.
+const [m3, bk3] = found(D2, '14:00', '15:30'); sql(`update game_matches set hold_until = now() - interval '1 minute' where id = '${m3}'`); await cron()
+ok('A hold that runs out is let go', sql(`select status from game_matches where id = '${m3}'`) === 'fell_through' && sql(`select status from bookings where id = '${bk3}'`) === 'cancelled')
 const own = await open(b, 'owner')
 const peek = await own.page.request.get(`${BASE}/api/find-game?match=${match}`)
 ok('Someone not in the game can\'t see it', peek.status() === 404)

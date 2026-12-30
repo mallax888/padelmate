@@ -16,6 +16,6 @@ await visit(p, '/leagues/new')
 ok('New league: Open sign-ups without a name says so', await says(p, '[data-testid=league-save]', /Give the league a name/))
 await o.ctx.close()
 const a = await open(b, 'alice', devices['iPhone SE']); const ap = a.page
-await visit(ap, '/find-a-game/me')
-ok('Find me a game: the button before a time says to tap one', await says(ap, '[data-testid=fmg-go]', /Tap at least one time|Pick at least one club/))
+await visit(ap, '/record-match?hand=1')
+ok('Adding a game by hand: Next before anyone is picked says why', await ap.locator('[data-testid=flow-continue]').evaluate(e => e.click()).then(() => ap.locator('[role=status]').filter({ hasText: /Pick a player for each side first/ }).first().waitFor({ timeout: 4000 })).then(() => true, () => false))
 await done(b)

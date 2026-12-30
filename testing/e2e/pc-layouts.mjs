@@ -21,7 +21,6 @@ for (const [name, path, pc, ph, x, y] of [
   ['Ball Boy, What’s up', '/ball-boy', a, as, '[data-testid=bb-tile-player]', '[data-testid=bb-yours]'],
   ['Ball Boy, tell us', '/ball-boy/new?kind=fix', a, as, '[data-testid=bb-court]', '[data-testid=bb-text]'],
   ['Ball Boy, status', `/ball-boy/${told.j.id}`, a, as, '[data-testid=bb-big]', '[data-testid=bb-steps]'],
-  ['Find me a game', '/find-a-game/me', a, as, '[data-testid=fmg-grid]', '[data-testid=fmg-clubs]'],
   ['Players', '/players', a, as, '[data-testid=player-row]:nth-child(1)', '[data-testid=player-row]:nth-child(2)'],
   ['Live leaderboard', `/tournaments/${t}/live`, a, as, '[data-testid=live-rows]', '[data-testid=live-courts]'],
   ['Launch checklist', '/platform/launch', o, os, '[data-testid=launch-section]:nth-of-type(1)', '[data-testid=system-check]'],

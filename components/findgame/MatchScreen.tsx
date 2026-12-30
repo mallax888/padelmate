@@ -47,7 +47,7 @@ export default function MatchScreen({ matchId, justPaid }: { matchId: string; ju
     toast.error(r?.error ?? 'Could not open payment. Please try again.')
   }
   const out = async () => {
-    if (!(await ask({ title: 'Can\u2019t make this one?', body: 'We\u2019ll let the others know, and keep looking for you at your other times.', action: 'I can\u2019t make it', keep: 'Go back' }))) return
+    if (!(await ask({ title: 'Can\u2019t make this one?', body: 'We\u2019ll let the others know, and anything they paid goes back to their card.', action: 'I can\u2019t make it', keep: 'Go back' }))) return
     setBusy(true)
     const r = await fetch('/api/find-game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'out', matchId }) }).then(x => x.json()).catch(() => null)
     setBusy(false)
@@ -58,7 +58,7 @@ export default function MatchScreen({ matchId, justPaid }: { matchId: string; ju
   if (err) return (
     <div className="max-w-[480px] mx-auto text-center py-12" data-testid="fmg-match-missing">
       <div className="text-[20px] font-black" style={{ color: 'var(--text-primary)' }}>This game can&apos;t be found</div>
-      <Link href="/find-a-game/me" className="inline-block mt-4 text-[14px] font-bold" style={{ color: 'var(--link-change, var(--brand-primary))' }}>Find me a game</Link>
+      <Link href="/find-a-game" className="inline-block mt-4 text-[14px] font-bold" style={{ color: 'var(--link-change, var(--brand-primary))' }}>See the open games</Link>
     </div>
   )
   if (!v) return <div className="py-16 text-center text-[14px]" style={{ color: 'var(--text-muted)' }}>One moment…</div>
@@ -99,7 +99,7 @@ export default function MatchScreen({ matchId, justPaid }: { matchId: string; ju
           <Link href="/mybookings" className="rounded-full flex items-center justify-center text-[14px] font-extrabold" style={{ minHeight: 46, border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>See it in My bookings</Link>
         </div>
       ) : off ? (
-        <Link href="/find-a-game/me" data-testid="fmg-keep-looking" className="rounded-full flex items-center justify-center text-[15px] font-black" style={{ minHeight: 50, background: 'var(--lime)', color: '#14181d' }}>We&apos;re still looking for you</Link>
+        <Link href="/find-a-game" data-testid="fmg-keep-looking" className="rounded-full flex items-center justify-center text-[15px] font-black" style={{ minHeight: 50, background: 'var(--lime)', color: '#14181d' }}>See the open games</Link>
       ) : (
         <>
           <div className="hidden lg:block"><Rows><FigureRow label="Players in" value={`${ins} of 4`} /><FigureRow label="Court held until" value={v.holdLabel} /></Rows></div>

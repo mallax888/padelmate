@@ -39,7 +39,7 @@ try {
   ok("Close a court: Today is the club's today, on a phone a day behind", await day.inputValue() === nz && await picked('block-today'), `${await day.inputValue()} vs ${nz}`)
   await d.page.click(Q('block-tomorrow')); ok('…and Tomorrow the day after', await day.inputValue() === next && await picked('block-tomorrow'), await day.inputValue())
   sql(`set session_replication_role = replica; insert into open_matches (booking_id, organizer_id, venue_slug, court_id, date, start_time, end_time, skill_min, skill_max, notes) select id, user_id, '${CLUB}', court_id, date, start_time, end_time, 0, 7, 'club-clock' from bookings where notes = 'club-clock'`)
-  const g = await open(b, 'alice', samoa); await visit(g.page, '/find-a-game?tab=open'); const said = await g.page.getByText(/Today at Pacific Padel Takapuna/).first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false)
+  const g = await open(b, 'alice', samoa); await visit(g.page, '/find-a-game?tab=open'); const said = await g.page.locator('[data-testid=game-time]', { hasText: / today$/ }).first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false)
   ok("Play: tonight's game at the club says Today", said, (await g.page.locator('main').innerText()).replace(/\n/g, ' ').slice(0, 300))
 
   // One club taking bookings, no home club: straight to "When?".

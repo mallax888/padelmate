@@ -975,6 +975,10 @@ export const VENUES: Venue[] = [
   },
 ]
 
+// A club's name where there isn't room for all of it: "Pacific Padel Browns Bay" is "Browns Bay". A name that is only
+// itself ("Padel House NZ", "Recess Padel Club") stays whole.
+export const shortClub = (name: string): string => name.replace(/^\S+ Padel (?=[A-Z])(?!Club\b)/, '')
+
 export function getVenue(slug: string): Venue {
   return VENUES.find(v => v.slug === slug) ?? VENUES[0]
 }

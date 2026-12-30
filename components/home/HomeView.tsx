@@ -16,7 +16,7 @@ import type { NoGameHome as NoGameFacts } from '@/lib/new-player-home-server'
 import Link from 'next/link'
 import { InviteMateButton, type InviteInfo } from '@/components/home/InviteMate'
 import { christmasFor } from '@/lib/gift-cards'
-import { VENUES, getVenue } from '@/lib/venues'
+import { VENUES, getVenue, shortClub } from '@/lib/venues'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { fmtClock, fmtHour, fmtUntil } from '@/lib/clock'
 import { countdownLabel, dayWord, greetingFor, inDays, weekStrip, levelText, nextOccurrence, shareChips, startsAtMs, usualLink, dayLink, type HomeBooking, type Usual } from '@/lib/home-rules'
@@ -322,7 +322,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[15.5px] font-black" style={{ color: 'var(--text-primary)' }}>{fmtClock(b.start_time)}</span>
-                          <span className="block text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{b.courts?.name ?? 'Court'}{v ? ` · ${v.name.split(' ').slice(-1)[0]}` : ''}</span>
+                          <span className="block text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{b.courts?.name ?? 'Court'}{v ? ` · ${shortClub(v.name)}` : ''}</span>
                         </span>
                         <span className="shrink-0 flex flex-col items-end gap-1">
                           {owes ? <span data-testid="coming-up-owes" className={TAG} style={{ color: 'var(--text-primary)' }}><Dot c="#F28C38" />Pay your share</span>
@@ -418,7 +418,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
                 {saved > 0 && (
                   <Link href="/membership" data-testid="saved-card" className="rounded-[20px] px-4 py-3.5 text-white flex flex-col justify-center" style={{ background: TICKET }}>
                     <span className="block text-[12px] font-extrabold" style={{ color: SOFT }}>Your membership</span>
-                    <span className="block text-[18px] font-black leading-tight mt-1">{member ? 'You\u2019ve' : 'You'} saved {formatPrice(saved, cur)}{clubFilter && clubFilter !== 'all' ? ` at ${(VENUES.find(v => v.slug === clubFilter)?.name ?? '').split(' ').slice(-1)[0]}` : ''} {member ? 'in the last 30 days' : 'as a member'}</span>
+                    <span className="block text-[18px] font-black leading-tight mt-1">{member ? 'You\u2019ve' : 'You'} saved {formatPrice(saved, cur)}{clubFilter && clubFilter !== 'all' ? ` at ${shortClub(VENUES.find(v => v.slug === clubFilter)?.name ?? '')}` : ''} {member ? 'in the last 30 days' : 'as a member'}</span>
                     <span className="block text-xs mt-1" style={{ color: SOFT }}>{member ? 'Your plan discount on court bookings' : 'In the last 30 days. Join again to keep saving ›'}</span>
                   </Link>
                 )}

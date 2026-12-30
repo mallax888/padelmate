@@ -30,7 +30,7 @@ SPLIT THE COST
 Add your friends and everyone pays their own share. PadelTech reminds anyone who hasn't paid, so you're not chasing money.
 
 FIND A GAME
-Tell us when you're free and we'll match you with three players at your level. Or join an open game someone else has started.
+Join an open game near your level with one tap, or start your own and let other players fill the spots.
 
 TOURNAMENTS AND LEAGUES
 Sign up for Americano, Mexicano, round robins and knockouts. Follow live scores round by round, and see the final results with the podium.
