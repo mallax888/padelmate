@@ -1,18 +1,21 @@
+import { Icon } from '@/components/ui/ViewSwitch'
+import type { SwitchMode } from '@/lib/view-mode'
+
 // The top of every home screen (a player's Home, a manager's Today, an owner's Money): the greeting, written like
-// every page's name, then the date with a small tag for which mode they're in (only for someone with more
-// than one). One look in all three.
+// every page's name, then the date, with which side of the app they're in at the right-hand edge, in line with the cards
+// below (only for someone with more than one side). One look in all three.
+const MODE: Record<string, SwitchMode> = { Player: 'player', Manager: 'manager', Investor: 'owner', Admin: 'admin' }
+
 export default function PageHello({ greeting, name, date, role, right }: { greeting: string; name?: string | null; date: string; role?: string | null; right?: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3" data-testid="page-hello" style={{ userSelect: 'none' }}>
-      <div className="min-w-0">
-        <h1 className="page-title" data-testid="greeting">{greeting}{name ? `, ${name}` : ''}</h1>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-2">
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }} data-testid="page-date">{date}</p>
-          {role && <span className="text-[12px] font-extrabold rounded-full px-2.5 py-1" data-testid="role-tag"
-            style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{role}</span>}
-        </div>
-      </div>
-      {right && <div className="flex items-center shrink-0">{right}</div>}
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] ${role && right ? 'md:grid-cols-[minmax(0,1fr)_auto_auto]' : ''} items-center gap-x-3 gap-y-2`} data-testid="page-hello" style={{ userSelect: 'none' }}>
+      <h1 className="page-title col-span-2 md:col-span-1" data-testid="greeting">{greeting}{name ? `, ${name}` : ''}</h1>
+      <p className="text-sm col-start-1 row-start-2" style={{ margin: 0, color: 'var(--text-muted)' }} data-testid="page-date">{date}</p>
+      {role && (
+        <span className="col-start-2 row-start-2 md:row-start-1 md:row-span-2 inline-flex items-center gap-1.5 text-[13px] font-extrabold rounded-full pl-2.5 pr-3 whitespace-nowrap" data-testid="role-tag"
+          style={{ minHeight: 30, background: 'linear-gradient(135deg, #1e3a8a, #2f6fd6)', color: '#fff' }}><Icon m={MODE[role] ?? 'manager'} size={15} />{role}</span>
+      )}
+      {right && <div className={`hidden md:flex items-center shrink-0 md:row-start-1 md:row-span-2 ${role ? 'md:col-start-3' : 'md:col-start-2'}`}>{right}</div>}
     </div>
   )
 }

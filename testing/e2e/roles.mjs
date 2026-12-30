@@ -57,6 +57,7 @@ const ph = await open(b, 'owner', { viewport: { width: 390, height: 844 } })
 await visit(ph.page, '/admin/money')
 const tabs = await ph.page.locator('[data-testid=tab-bar]').innerText()
 ok('Phone, Owner mode: Money · Ideas · Settings · Team · More', /Money[\s\S]*Ideas[\s\S]*Settings[\s\S]*Team[\s\S]*More/.test(tabs), tabs.replace(/\s+/g, ' '))
+{ const at = await ph.page.evaluate(() => { const b = q => document.querySelector(`main ${q}`).getBoundingClientRect(), t = b('[data-testid=role-tag]'), d = b('[data-testid=page-date]'), h = b('[data-testid=page-hello]'); return [Math.round(h.right - t.right), Math.round((t.top + t.bottom - d.top - d.bottom) / 2)] }); ok('…at the right-hand edge, level with the date', at[0] === 0 && Math.abs(at[1]) <= 1, at.join()) }
 ok('Phone, Owner mode: the page shows the Investor tag', (await ph.page.locator('main [data-testid=role-tag]').innerText()).trim().toLowerCase() === 'investor')
 await ph.page.locator('[data-testid=me-button]').click()
 await ph.page.locator('[data-testid=me-menu] [data-testid=view-card]').click()
