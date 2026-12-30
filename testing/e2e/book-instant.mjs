@@ -23,7 +23,7 @@ const { page, errors } = await open(b, 'alice', { ...devices['Pixel 7'] })
 const html = await (await page.request.get(BASE + '/book')).text()
 const labels = (html.match(/aria-label="[^"]*, (quiet|filling up|nearly full)"/g) ?? []).length
 const days = (html.match(/data-testid="date-tile"/g) ?? []).length
-ok('Book: how full each day is comes with the page', days === 21 && labels === days, `${labels} labels for ${days} days`)
+ok('Book: how full each day is comes with the page', days === 28 && labels === days, `${labels} labels for ${days} days`)
 
 await visit(page, '/book'); await page.waitForTimeout(800)
 const full = t => page.locator(`[aria-label^="${t} is full"], button:disabled:has-text("${t}")`).count()

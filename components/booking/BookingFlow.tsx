@@ -22,7 +22,7 @@ import BookingTicket from '@/components/booking/BookingTicket'
 import CourtPicker from '@/components/booking/CourtPicker'
 import { sortCourts } from '@/lib/court-pick'
 import { weeksPhrase } from '@/lib/regular-pay'
-import { planWeeks, seriesDates, weekdayPlural, WEEK_OPTIONS, type DatedBusy } from '@/lib/regulars-rules'
+import { planWeeks, seriesDates, weekdayPlural, RUN_WEEKS, type DatedBusy } from '@/lib/regulars-rules'
 import { CLOSED_SHORT, closedLine, isOpenForBooking, weekFor, type VenueSettingsMap } from '@/lib/venue-settings'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { isPeakTime, computeCourtPrice, basePricePerHour, toCents } from '@/lib/pricing'
@@ -642,12 +642,11 @@ export default function BookingFlow({
     setStep('confirm')
   })
 
-  // Weekly regular: "same time every <weekday>" for 4, 8 or 12 weeks. The first
+  // Weekly regular: "same time every <weekday>", four games at a time. The first
   // week is this booking; the later weeks are booked around it by the server.
   const clubRegularRules = venue ? regularRules[venue.slug] : undefined
   const regularAllowed = regularsOn && !!venue && clubRegularRules?.enabled !== false
   const [regular, setRegular] = useState(false)
-  const [regularWeeks, setRegularWeeks] = useState<number>(8)
   const [regularSkips, setRegularSkips] = useState<string[]>([])
   // How a regular is paid: week by week (the default) or every week now. And whether friends
   // chosen for this week's split share every later week too.
@@ -659,7 +658,7 @@ export default function BookingFlow({
   const [splitAllWeeks, setSplitAllWeeks] = useState(true)
   const [futureBusy, setFutureBusy] = useState<DatedBusy[] | null>(null)
   // A different slot or length is a different regular: forget the weeks skipped.
-  useEffect(() => { setRegularSkips([]) }, [date, time, duration, regularWeeks, venue?.slug])
+  useEffect(() => { setRegularSkips([]) }, [date, time, duration, venue?.slug])
   useEffect(() => {
     if (!regular || !regularAllowed || step !== 'confirm' || !venue || !date) return
     const ids = venueCourts.map(c => c.id)
@@ -668,17 +667,17 @@ export default function BookingFlow({
     setFutureBusy(null)
     readBusy(supabase, (q: any) => q
       .select('court_id, date, start_time, duration_minutes, status, regular_id')
-      .in('court_id', ids).in('date', seriesDates(date, regularWeeks).slice(1)).in('status', ['confirmed', 'blocked']))
+      .in('court_id', ids).in('date', seriesDates(date, RUN_WEEKS).slice(1)).in('status', ['confirmed', 'blocked']))
       .then((data: any) => {
         if (cancelled) return
         setFutureBusy(((data ?? []) as any[]).map(b => ({ court_id: b.court_id, date: b.date, start_time: b.start_time, duration_minutes: b.duration_minutes, regular: !!b.regular_id && b.status === 'confirmed' })))
       })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [regular, regularAllowed, step, venue?.slug, date, regularWeeks])
+  }, [regular, regularAllowed, step, venue?.slug, date])
   const regularPlan = regular && regularAllowed && assignedCourt && date && time && duration && futureBusy && venue
     ? planWeeks({
-        dates: seriesDates(date, regularWeeks).slice(1), startTime: time, durationMin: Math.round(duration * 60),
+        dates: seriesDates(date, RUN_WEEKS).slice(1), startTime: time, durationMin: Math.round(duration * 60),
         courts: sortCourts(venueCourts.filter(c => c.type === assignedCourt.type)).sort((a, b) => (a.id === assignedCourt.id ? -1 : 0) - (b.id === assignedCourt.id ? -1 : 0)), busy: futureBusy,
         hoursFor: d => dayHours(weekFor(venueSettings, venue.slug), d), peakCap: clubRegularRules?.peakCap ?? null,
         startsInFuture: () => true,
@@ -963,7 +962,7 @@ export default function BookingFlow({
       try {
         const regRes = await fetch('/api/regulars', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ firstBookingId: bookingData.id, weeks: regularWeeks, skipDates: regularSkips, ...(everyWeekSplit ? { splitPlayerIds: splitPlayers } : {}) }),
+          body: JSON.stringify({ firstBookingId: bookingData.id, weeks: RUN_WEEKS, skipDates: regularSkips, ...(everyWeekSplit ? { splitPlayerIds: splitPlayers } : {}) }),
         })
         const reg = await regRes.json().catch(() => ({}))
         if (!regRes.ok) toast.error((reg.error ?? 'We could not set up your regular.') + ' This week is still booked.')
@@ -1100,7 +1099,7 @@ export default function BookingFlow({
       <BookingTicket key="ticket" courtName={assignedCourt.name} dateLabel={formatDate(date)} time={fmtClock(time)} endTime={fmtUntil(time, endTimeNow)} lengthLabel={durationLabel(duration!)}
         venueName={venue?.name ?? ''} you={profile?.full_name ?? 'You'} friends={splitNames}
         who={playersDone ? (seatCount > 0 ? `You + ${friendWords.join(', ') || `${seatCount} other${seatCount === 1 ? '' : 's'}`}` : 'Just you') : undefined}
-        weekly={regularDone ? (regular && date ? `Every ${weekdayPlural(date).slice(0, -1)} for ${regularWeeks} weeks${prepayActive ? ', all paid now' : ''}` : 'Just this once') : undefined}
+        weekly={regularDone ? (regular && date ? `Every ${weekdayPlural(date).slice(0, -1)}, ${regularBookable.length ? regularBookable.length + 1 : RUN_WEEKS} games${prepayActive ? ', all paid now' : ''}` : 'Just this once') : undefined}
         priceLabel={playersDone && seatCount > 0 ? 'You pay' : 'Price'} price={formatPrice(playersDone ? yourShare : shownPrice, currency)} openPlay={playersDone && makePublic}
         courtPicked={!!pickedCourt} onChangeCourt={courtChoice ? () => { setStep('court'); playBackSound() } : undefined}
         onEdit={() => { setStep('time'); playBackSound() }} onChangeVenue={changeWhere}
@@ -1727,7 +1726,7 @@ export default function BookingFlow({
           {regularAllowed && assignedCourt && date && time && (
             <div className="rounded-[20px] overflow-hidden" data-testid="regular-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
               <div role="radiogroup" aria-label="Same time every week?">
-                {([[false, 'calendar', 'Just this once', formatDate(date), 'week-once'], [true, 'repeat', `Every ${weekdayPlural(date).slice(0, -1)}`, 'We hold the court. Skip any week', 'week-every']] as const).map(([val, icon, title, sub, id]) => {
+                {([[false, 'calendar', 'Just this once', formatDate(date), 'week-once'], [true, 'repeat', `Every ${weekdayPlural(date).slice(0, -1)}, ${RUN_WEEKS} games`, 'We hold the court. Skip any week', 'week-every']] as const).map(([val, icon, title, sub, id]) => {
                   const on = regular === val
                   return (
                     <button key={id} type="button" role="radio" aria-checked={on} data-testid={id} onClick={() => { setRegular(val); playSelectionSound() }}
@@ -1743,20 +1742,11 @@ export default function BookingFlow({
               </div>
               {regular && (
                 <div className="px-3.5 pt-3.5 pb-3.5" data-testid="regular-weeks-box">
-                  <div className="flex gap-1.5" role="radiogroup" aria-label="How many weeks">
-                    {WEEK_OPTIONS.map(w => (
-                      <button key={w} type="button" role="radio" aria-checked={regularWeeks === w} onClick={() => setRegularWeeks(w)}
-                        className="flex-1 rounded-[13px] text-[14px] font-extrabold"
-                        style={{ minHeight: 42, ...(regularWeeks === w ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-raised)', color: 'var(--text-primary)' }) }}>
-                        {w} weeks
-                      </button>
-                    ))}
-                  </div>
                   {!regularPlan ? (
-                    <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Checking the later weeks…</p>
+                    <p className="text-[13px]" style={{ color: 'var(--text-muted)', minHeight: 48 }}>Checking the later weeks…</p>
                   ) : (
                     <>
-                      <div className="grid grid-cols-4 gap-1.5 mt-2.5" data-testid="plan-weeks">
+                      <div className="grid grid-cols-4 gap-1.5" data-testid="plan-weeks">
                         <div className="rounded-[12px] pt-2 pb-1.5 text-center text-[13.5px] font-extrabold leading-tight" style={{ border: '1px solid #22b06c', background: 'var(--brand-green-muted)', color: 'var(--text-primary)' }}>
                           {dateLabel(date).num} {dateLabel(date).month}<div className="text-[11.5px] font-bold mt-0.5" style={{ color: 'var(--brand-green)' }}>This one</div>
                         </div>
@@ -1782,7 +1772,7 @@ export default function BookingFlow({
                         })}
                       </div>
                       <p className="text-[13px] mt-2.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
-                        Tap a week to skip it.{regularBlocked.length > 0 && <> {regularBlocked.length === 1 ? 'One week is' : `${regularBlocked.length} weeks are`} already taken, so we&apos;ll skip {regularBlocked.length === 1 ? 'it' : 'them'}.</>}
+                        Tap a week to skip it.{regularBlocked.length > 0 && <> {regularBlocked.length === 1 ? 'One week is' : `${regularBlocked.length} weeks are`} already taken, so we&apos;ll skip {regularBlocked.length === 1 ? 'it' : 'them'}.</>} After your first game you can add {RUN_WEEKS} more.
                         {!prepayOn && regularBookable.length > 0 && <> You pay for this one now. We hold the other {regularBookable.length === 1 ? 'week' : regularBookable.length}, and you pay for each at least 2 days before.</>}
                       </p>
                     </>
@@ -1791,7 +1781,7 @@ export default function BookingFlow({
               )}
               {regular && regularPlan && prepayOn && regularBookable.length > 0 && (
                 <div role="radiogroup" aria-label="How do you want to pay?" data-testid="pay-mode">
-                  {([[false, 'Week by week', 'Pay this one now, and each later week at least 2 days before', firstCents], [true, `All ${regularBookable.length + 1} weeks now`, 'One payment, every week locked in. A week you skip later is refunded to your card', firstCents + laterCents]] as const).map(([val, title, sub, cents]) => (
+                  {([[false, 'Week by week', 'Pay this one now, each later one at least 2 days before', firstCents], [true, `All ${regularBookable.length + 1} now`, 'One payment, all locked in. A week you skip later is refunded to your card', firstCents + laterCents]] as const).map(([val, title, sub, cents]) => (
                     <button key={String(val)} type="button" role="radio" aria-checked={prepay === val} onClick={() => setPrepay(val)} data-testid={val ? 'pay-all-weeks' : 'pay-weekly'}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left" style={{ minHeight: 62, borderTop: '1px solid var(--border)' }}>
                       <span aria-hidden className="shrink-0 rounded-full" style={{ width: 22, height: 22, border: prepay === val ? '7px solid var(--lime)' : '2px solid var(--text-subtle)' }} />

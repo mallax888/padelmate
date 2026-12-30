@@ -10,7 +10,7 @@ export const baseType = (type: string): string => {
 // Shares and weekly payments you owe, and anything about one of your bookings, open My bookings.
 const BOOKING_TYPES = new Set([
   'split_reminder', 'split_payment', 'split_paid', 'share_cover_due', 'share_covered', 'cover_shares',
-  'regular_created', 'regular_payment', 'regular_paid', 'regular_prepay', 'booking_released', 'booking_rescheduled',
+  'regular_created', 'regular_payment', 'regular_paid', 'regular_prepay', 'regular_keep', 'booking_released', 'booking_rescheduled',
   'booking_moved_indoors', 'booking_cancelled', 'rain_alert', 'refund', 'invite_joined',
 ])
 

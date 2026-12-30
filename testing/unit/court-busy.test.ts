@@ -2,7 +2,7 @@
 // database's 1,000-row limit, a failed read never reads as "all free", and the Quiet/Busy and free-time sums.
 // Run: npx -y tsx@4.19.2 testing/unit/court-busy.test.ts
 import assert from 'node:assert/strict'
-import { readBusyDays, readBusy, busyByCourtFrom, dayBusynessFrom, coversDays } from '@/lib/court-busy'
+import { readBusyDays, readBusy, busyByCourtFrom, dayBusynessFrom, coversDays, fullLevel, fullWord } from '@/lib/court-busy'
 
 let pass = 0
 const check = async (name: string, fn: () => Promise<void> | void) => { await fn(); pass++; console.log('PASS ' + name) }
@@ -28,6 +28,10 @@ const fakeDb = (total: number, fail = false) => {
 }
 
 const main = async () => {
+  await check('a date\'s line: none lit with nothing booked, then 1 quiet, 2 filling up, 3 nearly full, and the words agree', () => {
+    assert.deepEqual([0, 0.01, 0.29, 0.3, 0.69, 0.7, 1].map(fullLevel), [0, 1, 1, 2, 2, 3, 3])
+    assert.deepEqual([0, 0.2, 0.5, 0.9].map(fullWord), ['quiet', 'quiet', 'filling up', 'nearly full'])
+  })
   await check('Reads every page: 2,345 taken rows all come back', async () => {
     const db = fakeDb(2345)
     const rows = await readBusyDays(db, ['c1'], ['2026-12-10'])

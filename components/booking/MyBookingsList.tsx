@@ -16,7 +16,7 @@ import MoneyBack, { type MoneyTo } from '@/components/wallet/MoneyBack'
 import { venueClock } from '@/lib/today'
 import { spotsLeftLine } from '@/lib/first-come'
 import { gearLine, type HireView } from '@/lib/hire-rules'
-import { cn, formatDate } from '@/lib/utils'
+import { durationLabel, cn, formatDate } from '@/lib/utils'
 import { weekGroup } from '@/lib/home-rules'
 import { hoursUntilBooking, venueInstant, timezoneForVenueSlug } from '@/lib/timezone'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
@@ -40,7 +40,9 @@ const chatOpenFor = (b: { status: string; date: string }, past?: boolean) => b.s
 import dynamic from 'next/dynamic'
 import { type VenueSettingsMap } from '@/lib/venue-settings'
 import { shareSchedule, shareStage, coverCents, bookerShareCents, friendShareCents } from '@/lib/share-rules'
-import { canSkipWeek, weekRows, upcomingWeeks, bookedWeekCount, weekdayPlural, seriesDates, type WeekRow } from '@/lib/regulars-rules'
+import { weekCents } from '@/lib/regular-pay'
+import KeepGoing from '@/components/booking/KeepGoing'
+import { canKeepGoing, canSkipWeek, nextRunDates, weekRows, upcomingWeeks, bookedWeekCount, weekdayPlural, type WeekRow } from '@/lib/regulars-rules'
 import PushRemindersPrompt from '@/components/ui/PushRemindersPrompt'
 import BookedCelebration from '@/components/booking/BookedCelebration'
 import InviteShare from '@/components/invites/InviteShare'
@@ -187,13 +189,6 @@ function paymentLabel(method: string, stripeId: string | null, notes?: string | 
   return { label: method, color: 'var(--text-muted)' }
 }
 
-function durationLabel(mins: number) {
-  if (mins === 30) return '30 min'
-  if (mins === 60) return '60 min'
-  if (mins === 90) return '90 min'
-  if (mins === 120) return '120 min'
-  return mins + ' min'
-}
 
 function dateParts(dateStr: string) {
   const date = new Date(dateStr + 'T00:00:00')
@@ -400,7 +395,7 @@ const fmtDueShort = (iso: string, tz: string) => 'Due ' + new Intl.DateTimeForma
 
 // One card per weekly regular: the slot, how much of it is booked, each week to
 // come, and the two things a player does with it -- skip a week, or stop.
-function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series: RegularSeries; bookings: BookingWithCourt[]; onSkip: (bookingId: string) => void; prepayOn?: boolean }) {
+function RegularCard({ series: r, bookings, shares, onSkip, prepayOn = false, keepOff = false, keepNow = false }: { series: RegularSeries; bookings: BookingWithCourt[]; /** Everyone splitting any of their bookings. */ shares: OutgoingSplit[]; onSkip: (bookingId: string) => void; prepayOn?: boolean; /** The club has switched weekly games off. */ keepOff?: boolean; /** Open "Keep it going" straight away: they tapped the alert. */ keepNow?: boolean }) {
   const router = useRouter()
   const [sheet, setSheet] = useState(false)
   const [skipId, setSkipId] = useState<string | null>(null)
@@ -417,7 +412,6 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
   const startLabel = r.start_time.slice(0, 5)
   const endMin = Number(startLabel.slice(0, 2)) * 60 + Number(startLabel.slice(3, 5)) + r.duration_minutes
   const endLabel = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`
-  const lastDate = seriesDates(r.start_date, r.weeks)[r.weeks - 1]
 
   const stop = async () => {
     if (!(await ask({ title: 'Stop these games?', body: 'Weeks you have not paid for yet are let go. Weeks you paid for in advance, a day or more away, are refunded to your card. Other paid weeks stay booked.', action: 'Stop these games', keep: 'Keep them' }))) return
@@ -457,7 +451,10 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
   const anyBooking = bookings.find(b => b.regular_id === r.id && b.status !== 'cancelled' && coming.some(w => w.bookingId === b.id)) ?? bookings.find(b => b.regular_id === r.id)
   const venue = VENUES.find(v => v.slug === r.venue_slug)
   const currency = currencyForRegion(venue?.region)
-  const weekPrice = Number((nextBooking ?? anyBooking)?.price_nzd ?? 0)
+  // What each week costs them: their own share when friends are splitting it, the same sum the payment page charges. Weeks
+  // can cost different amounts, so "Pay all" adds up the real ones.
+  const costCents = (id: string | null | undefined) => { const b = bookings.find(x => x.id === id); return b ? weekCents(Number(b.price_nzd) || 0, shares.filter(x => x.booking_id === b.id && !isFreeSeat(x)).length) : 0 }
+  const nextCents = costCents(nextDue?.bookingId), allCents = dueWeeks.reduce((n, w) => n + costCents(w.bookingId), 0)
   const paidCount = rows.filter(w => w.kind === 'paid' || (w.kind === 'past' && w.bookingId)).length
   const [open, setOpen] = useState(false)
   const [paying, setPaying] = useState<string | null>(null)
@@ -484,11 +481,12 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
   const payByWord = (iso: string) => fmtDueShort(iso, tz).replace('Due ', 'by ')
   // The one line under the weeks: which game is next, and what to pay before when.
   const toCome = coming.filter(w => w.bookingId), next = toCome[0] ?? null
+  const keep = !keepOff && canKeepGoing(r, tz, nowMs), lastGame = rows.filter(w => w.bookingId).slice(-1)[0]?.date ?? null
   const nextLine = next ? <>Next: <b style={{ color: 'var(--text-primary)' }}>{dayWord(next.date)}</b>{next.kind === 'paid' ? ', paid.' : `. Pay${next.payBy ? ` ${payByWord(next.payBy)}` : ' to keep it'}.`}
-    {nextDue && nextDue !== next ? ` Pay for ${dayMonth(nextDue.date)}${nextDue.payBy ? ` ${payByWord(nextDue.payBy)}` : ''}.` : ''}{toCome.length === 1 ? ' It\u2019s the last one.' : ''}</> : 'No more games to play in this run.'
+    {nextDue && nextDue !== next ? ` Pay for ${dayMonth(nextDue.date)}${nextDue.payBy ? ` ${payByWord(nextDue.payBy)}` : ''}.` : ''}{toCome.length === 1 && !keep ? ' It\u2019s the last one.' : ''}</> : 'No more games to play in this run.'
 
   return (
-    <div className="rounded-[20px] p-4" data-testid="regular-series" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+    <div className="rounded-[20px] p-4" id={`run-${r.id}`} data-testid="regular-series" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={`${weekdayPlural(r.start_date)}, ${fmtClock(startLabel)}: skip a week or stop`} className="w-full flex items-center gap-3 text-left" data-testid="regular-toggle">
         <MiniCourt name={anyBooking?.courts?.name} />
         <span className="min-w-0 flex-1">
@@ -520,12 +518,12 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
           {prepayOn && dueWeeks.length > 1 && (
             <button type="button" onClick={payAll} disabled={payingAll || paying !== null} data-testid="pay-all-due"
               className="flex-1 rounded-[13px] px-2 text-[13.5px] font-extrabold whitespace-nowrap disabled:opacity-50" style={{ minHeight: 46, color: 'var(--text-primary)', border: '1px solid var(--border)', background: 'var(--bg-raised)' }}>
-              {payingAll ? 'Opening…' : `Pay all ${dueWeeks.length}${weekPrice > 0 ? ` · ${formatPrice(weekPrice * dueWeeks.length, currency)}` : ''}`}
+              {payingAll ? 'Opening…' : `Pay all ${dueWeeks.length}${allCents > 0 ? ` · ${formatPrice(allCents / 100, currency)}` : ''}`}
             </button>
           )}
           <button type="button" onClick={() => payWeek(nextDue.bookingId)} disabled={paying !== null || payingAll} data-testid="regular-pay-next" aria-label={`Pay for ${fmtShort(nextDue.date)}`}
             className="flex-1 rounded-[13px] px-3 text-[14.5px] font-black text-white whitespace-nowrap disabled:opacity-50" style={{ minHeight: 46, background: 'var(--brand-primary)' }}>
-            {paying === nextDue.bookingId ? 'Opening…' : `Pay ${weekPrice > 0 ? formatPrice(weekPrice, currency) : ''}`.trim()}
+            {paying === nextDue.bookingId ? 'Opening…' : `Pay ${nextCents > 0 ? formatPrice(nextCents / 100, currency) : ''}`.trim()}
           </button>
         </div>
       )}
@@ -536,6 +534,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
           <button type="button" onClick={stop} disabled={stopping} className="flex-1 rounded-[13px] px-2 text-[13.5px] font-extrabold disabled:opacity-40" style={{ minHeight: 46, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{stopping ? 'Stopping…' : 'Stop these games'}</button>
         </div>
       )}
+      {keep && lastGame && <KeepGoing run={r} lastGame={lastGame} currency={currency} startOpen={keepNow} />}
       {sheet && (
         <Sheet title="Skip a week" sub="The court goes back on sale and anyone waiting for it is told. You keep your other weeks." onClose={() => { setSheet(false); setSkipId(null) }} cancelText="Keep all" testId="skip-week"
           action={skippable.find(w => w.bookingId === skipId) ? `Skip ${fmtShort(skippable.find(w => w.bookingId === skipId)!.date)}` : 'Skip a week'} disabled={!skipId} why={!skipId && 'Pick the week to skip first'}
@@ -625,6 +624,7 @@ function MyBookingsListInner({
   venueSettings = {},
   waits = [],
   regulars = [],
+  keepOffAt = [],
   sharesOn = false,
   prepayOn = false,
   plan = null,
@@ -660,6 +660,8 @@ function MyBookingsListInner({
   waits?: WaitingFor[]
   // The player's active weekly regulars.
   regulars?: RegularSeries[]
+  // Clubs that have switched weekly games off: runs there can't be added to.
+  keepOffAt?: string[]
   // Whether unpaid shares have a deadline (the share-deadline database change has been run).
   sharesOn?: boolean
   prepayOn?: boolean
@@ -702,6 +704,18 @@ function MyBookingsListInner({
     }, 250)
     return () => clearTimeout(t)
   }, [openParam, openGone])
+  // The "Keep your Wednesdays?" alert (?keep=<run id>) lands on that run with its four dates open, or says why it can't.
+  const keepParam = searchParams?.get('keep') ?? null, keepFrom = searchParams?.get('from') ?? null
+  useEffect(() => {
+    if (!keepParam) return
+    const run = regulars.find(x => x.id === keepParam)
+    const t = setTimeout(() => {
+      document.getElementById(`run-${keepParam}`)?.scrollIntoView({ block: 'center' })
+      if (run && keepFrom && nextRunDates(run)[0] > keepFrom) toast('You\u2019ve already added those games.')
+      else if (!run) toast('Those weekly games have finished.')
+    }, 250)
+    return () => clearTimeout(t)
+  }, [keepParam]) // eslint-disable-line react-hooks/exhaustive-deps
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [payingSplit, setPayingSplit] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
@@ -986,7 +1000,7 @@ function MyBookingsListInner({
         <div className="mb-5" data-testid="regulars">
           <h2 className="text-[17px] font-bold mb-2 px-0.5" style={{ letterSpacing: '-0.01em', color: 'var(--text-primary)' }}>Weekly games</h2>
           <div className="space-y-3">
-            {regulars.map(r => <RegularCard key={r.id} series={r} bookings={bookings} onSkip={handleCancel} prepayOn={prepayOn} />)}
+            {regulars.map(r => <RegularCard key={r.id} series={r} bookings={bookings} shares={outgoingSplits} onSkip={handleCancel} prepayOn={prepayOn} keepOff={keepOffAt.includes(r.venue_slug)} keepNow={r.id === keepParam} />)}
           </div>
         </div>
       )}
@@ -1136,7 +1150,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
           </span>
         </span>
         <span className="shrink-0 flex flex-col items-start gap-1.5" style={{ width: STATUS_COL }} data-testid="booking-status-col">
-          <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)}</span>
+          <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</span>
           <span className="flex items-center gap-1">{chip && <StatusDot kind={chip.kind as DotKind} text={chip.text} testId="booking-chip" />}{chatOpenFor(b, past) && <ChatUnread bookingId={b.id} />}</span>
         </span>
         <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
@@ -1266,7 +1280,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                       <span key={sp.id} className="flex items-center justify-between gap-2 w-full" data-testid="split-friend">
                         <PlayerChip name={name} paid={paid} />
                         {!paid && !paymentUnfinished(b) && (
-                          <RemindButton name={name} amount={formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)} court={b.courts?.name ?? 'the court'} venueName={venue?.name ?? 'the club'} when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`} />
+                          <RemindButton name={name} amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)} court={b.courts?.name ?? 'the court'} venueName={venue?.name ?? 'the club'} when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`} />
                         )}
                       </span>
                     )
@@ -1421,7 +1435,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
                   {!paid && !past && (
                     <RemindButton
                       name={name}
-                      amount={formatPrice(Math.round(yourShare ?? b.price_nzd), bookingCurrency)}
+                      amount={formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}
                       court={b.courts?.name ?? 'the court'}
                       venueName={venue?.name ?? 'the club'}
                       when={`${formatDate(b.date)} at ${fmtClock(b.start_time)}`}

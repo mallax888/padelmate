@@ -1,6 +1,7 @@
 import { gameHasEnded } from '@/lib/game-over'
 import { keepClubAccountsOut } from '@/lib/club-guard'
-import { prepayReady } from '@/lib/regulars'
+import { loadRegularRules, prepayReady } from '@/lib/regulars'
+import { runOver } from '@/lib/regulars-rules'
 import { createServerClient } from '@/lib/supabase-server'
 import Link from 'next/link'
 import BigTitle, { TitleButton, titleButtonStyle } from '@/components/ui/BigTitle'
@@ -79,7 +80,10 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
     (supabase as any).from('booking_splits').select('covered_by').limit(1),
     prepayReady(supabase as any),
   ]) as [any, any, any, boolean]
-  const regulars = regRes.error ? [] : (regRes.data ?? [])
+  // Runs still going, or that can still be added to. Runs that have finished are under Past, like any other game.
+  const regulars = (regRes.error ? [] : ((regRes.data ?? []) as any[])).filter(x => !runOver(x, timezoneForVenueSlug(x.venue_slug), Date.now()))
+  const regularRules = regulars.length ? await loadRegularRules(supabase as any) : {}
+  const keepOffAt = Object.keys(regularRules).filter(slug => !regularRules[slug].enabled)
   const sharesOn = !sharesProbe.error
   // Bookings made before the share deadline existed are exempt from it. That flag is
   // read separately (not in the main query above) so a database without the column
@@ -122,7 +126,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
     <div>
       {/* No Book button while "You're booked!" is showing: straight after paying it reads as if the booking didn't work. */}
       <BigTitle action={searchParams?.payment === 'success' ? undefined : <Link href="/book" data-testid="new-booking" className={TitleButton} style={titleButtonStyle}>Book<span className="hidden sm:inline">&nbsp;a court</span></Link>}>My bookings</BigTitle>
-      <MyBookingsList walletOn={walletOn} walletCents={walletCents} openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
+      <MyBookingsList keepOffAt={keepOffAt} walletOn={walletOn} walletCents={walletCents} openGone={openGone} hire={hire} bookings={bookings ?? []} profile={profile!} splitRequests={splitReqs} pastUnpaid={pastUnpaid} pastRefunded={(refundedShares ?? []) as any} outgoingSplits={outgoingSplits ?? []} joinedGames={joinedGames ?? []} currentUserId={session!.user.id} stripeDashboardBase={stripeDashboardBase()} venueSettings={venueSettings} waits={waits} regulars={regulars} sharesOn={sharesOn} prepayOn={prepayOn} plan={memberPlan} rules={await loadRules(createAdminClient())} />
     </div>
   )
 }

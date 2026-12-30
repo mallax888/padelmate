@@ -14,8 +14,8 @@ export const MAX_PERK_LENGTH = 80
 export const MAX_PRICE = 10000
 export const MIN_WINDOW = 1
 export const MAX_WINDOW = 60
-// Everyone can book three weeks ahead, today included, whatever their club or plan: what the calendar shows is what can be booked.
-export const BOOK_AHEAD_WEEKS = 3
+// Everyone can book four weeks ahead, today included, whatever their club or plan: what the calendar shows is what can be booked.
+export const BOOK_AHEAD_WEEKS = 4
 export const BOOK_AHEAD_DAYS = BOOK_AHEAD_WEEKS * 7
 export const MAX_GRANT_DAYS = 800
 

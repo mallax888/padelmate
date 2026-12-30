@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { applyCancellationRefund } from '@/lib/cancellation'
 import { reportMoneyIssue } from '@/lib/report'
 import { notifyWaitlistForBookings } from '@/lib/waitlist'
-import { columnMissing, releaseOverdueRegularWeeks, sendRegularReminders } from '@/lib/regulars'
+import { columnMissing, releaseOverdueRegularWeeks, sendRegularReminders, sendKeepGoing } from '@/lib/regulars'
 import { processShareDeadlines } from '@/lib/shares'
 import { sendDueGiftCards } from '@/lib/gift-cards-server'
 import { dropUnpaidChanges } from '@/lib/change-booking'
@@ -64,9 +64,9 @@ export async function GET(request: Request) {
 
   // Weekly regulars: remind about weeks coming up, release the ones past their
   // pay-by. Best effort and independent of the 20-minute rule above.
-  let regulars = { released: 0, reminded: 0 }
+  let regulars = { released: 0, reminded: 0, keep: 0 }
   try {
-    regulars = { released: await releaseOverdueRegularWeeks(supabase), reminded: await sendRegularReminders(supabase) }
+    regulars = { released: await releaseOverdueRegularWeeks(supabase), reminded: await sendRegularReminders(supabase), keep: await sendKeepGoing(supabase) }
   } catch (err) {
     console.error('Regular weeks step failed:', err)
   }
