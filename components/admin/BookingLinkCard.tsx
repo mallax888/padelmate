@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import toast from 'react-hot-toast'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
+import { BlueCard, FigureRow, Note, Rows, Section } from '@/components/ui/PageParts'
+import { GreyButton, LimeButton, OpenRow, Panel } from '@/components/admin/PanelParts'
 import { clubLinkUrl, deskSheetPath, posterPath, shortLink, type LinkSummary } from '@/lib/club-link'
 
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
 
 // The club's own booking link and QR code: paste it in an Instagram bio, print it for the door. Anyone who signs up
 // through it becomes this club's player, and the three numbers show what it has really brought in.
@@ -35,47 +36,36 @@ export default function BookingLinkCard({ venueSlug, venueName, origin, summary,
     } catch { toast.error('Could not make the picture. Try again.') }
   }
 
+  const [host, ...rest] = shortLink(origin, venueSlug).split('/')
   return (
-    <div className="rounded-[20px] p-5" style={card} data-testid="booking-link-card">
-      <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Your booking link</div>
-      <div className="flex gap-5 items-center mt-3">
-        <div className="shrink-0 rounded-2xl bg-white p-2.5" style={{ width: 132, height: 132 }} data-testid="booking-qr" dangerouslySetInnerHTML={{ __html: svg }} aria-label={`QR code for ${venueName}`} role="img" />
-        <div className="min-w-0 flex-1">
-          <div className="text-[12.5px] font-bold mb-2" style={{ color: 'var(--text-muted)' }}>Share this anywhere</div>
-          <div className="flex items-center gap-2 rounded-2xl px-4 py-2.5" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
-            <span className="min-w-0 flex-1 break-all text-[13px] leading-snug font-bold" data-testid="booking-link-url" style={{ color: 'var(--text-primary)' }}>{shortLink(origin, venueSlug)}</span>
-            <button type="button" onClick={copy} data-testid="booking-link-copy" className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-black" style={{ background: '#d4f53c', color: '#17240a' }}>Copy</button>
-          </div>
-          <div className="flex flex-wrap gap-2 mt-3">
-            <button type="button" onClick={share} data-testid="booking-link-share" className="btn btn-primary btn-sm">Share link</button>
-            <button type="button" onClick={download} data-testid="booking-qr-download" className="btn btn-secondary btn-sm">Download QR</button>
-          </div>
+    <Panel testId="booking-link-card">
+      <BlueCard>
+        <div className="flex items-center gap-4">
+          <div className="shrink-0 rounded-[14px] bg-white p-2" style={{ width: 112, height: 112 }} data-testid="booking-qr" dangerouslySetInnerHTML={{ __html: svg }} aria-label={`QR code for ${venueName}`} role="img" />
+          <div className="min-w-0"><p className="text-[13px] font-semibold" style={{ color: '#dbe7fb' }}>Your club’s page</p>
+            <p className="text-[14.5px] font-extrabold leading-snug mt-0.5" style={{ overflowWrap: 'anywhere' }} data-testid="booking-link-url">{host}<wbr />/{rest.join('/')}</p></div>
         </div>
-      </div>
-      <div className="grid grid-cols-2 gap-2 mt-4 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
-        <div className="rounded-xl p-3" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}><b className="block text-[13px]" style={{ color: 'var(--text-primary)' }}>Instagram and Facebook</b>Paste it in your bio. One tap, straight to your courts.</div>
-        <div className="rounded-xl p-3" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}><b className="block text-[13px]" style={{ color: 'var(--text-primary)' }}>Door, reception, flyers</b>Print the poster. Scan, pick a time, done.</div>
-      </div>
-      <div className="flex flex-wrap gap-2 mt-3">
-        <a href={posterPath(venueSlug, 'dark')} target="_blank" rel="noreferrer" data-testid="poster-dark" className="btn btn-secondary btn-sm">Door poster (dark)</a>
-        <a href={posterPath(venueSlug, 'lime')} target="_blank" rel="noreferrer" data-testid="poster-lime" className="btn btn-secondary btn-sm">Door poster (lime)</a>
-        <a href={deskSheetPath(venueSlug)} target="_blank" rel="noreferrer" data-testid="desk-sheet-link-card" className="btn btn-secondary btn-sm">Desk guide</a>
-      </div>
+      </BlueCard>
+      <div className="grid grid-cols-2 gap-2 mt-2.5"><LimeButton onClick={() => void copy()} testId="booking-link-copy">Copy link</LimeButton><GreyButton onClick={() => void share()} testId="booking-link-share">Share</GreyButton></div>
+      <Note>Paste it in your Instagram or Facebook bio: one tap, straight to your courts.</Note>
+      <Section title="Print it">
+        <Rows>
+          <OpenRow href={posterPath(venueSlug, 'dark')} testId="poster-dark" title="Door poster" sub="Scan, pick a time, done" />
+          <OpenRow href={posterPath(venueSlug, 'lime')} testId="poster-lime" title="Door poster in lime" sub="The same, but brighter" />
+          <OpenRow href={deskSheetPath(venueSlug)} testId="desk-sheet-link-card" title="Desk guide" sub="One page for your team" />
+          <OpenRow onClick={() => void download()} testId="booking-qr-download" title="QR code on its own" sub="Saves a picture for your own design" />
+        </Rows>
+      </Section>
       {summary && (
-        <div className="grid grid-cols-3 gap-2 mt-4" data-testid="booking-link-stats">
-          {([
-            [String(summary.joined30), 'joined through your link in the last 30 days', true],
-            [String(summary.games), summary.joinedTotal === 0 ? 'games played by them' : `games played by the ${summary.joinedTotal} who joined this way`, false],
-            [formatPrice(summary.booked, currency), 'court value of those games', false],
-          ] as [string, string, boolean][]).map(([n, l, hot]) => (
-            <div key={l} className="rounded-xl p-3" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
-              <b className="block text-[22px] leading-none" style={{ color: hot && n !== '0' ? '#d4f53c' : 'var(--text-primary)' }}>{n}</b>
-              <span className="block text-[11.5px] mt-1.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{l}</span>
-            </div>
-          ))}
-        </div>
+        <Section title="Last 30 days" testId="booking-link-stats">
+          <Rows>
+            <FigureRow label="Joined through it" value={String(summary.joined30)} />
+            <FigureRow label="Games they played" sub={summary.joinedTotal > 0 ? `By everyone who ever joined this way: ${summary.joinedTotal}` : undefined} value={String(summary.games)} />
+            <FigureRow label="Worth" sub="The court price of those games" value={formatPrice(summary.booked, currency)} />
+          </Rows>
+          {summary.joinedTotal === 0 && <Note testId="booking-link-empty">Nobody has joined through it yet. These fill in as players sign up from your link.</Note>}
+        </Section>
       )}
-      {summary && summary.joinedTotal === 0 && <p className="text-[12px] mt-3" style={{ color: 'var(--text-subtle)' }} data-testid="booking-link-empty">Nobody has joined through it yet. These numbers fill in as players sign up from your link.</p>}
-    </div>
+    </Panel>
   )
 }

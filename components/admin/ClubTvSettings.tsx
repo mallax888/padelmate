@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { BlueCard, Note, Rows, Section, blueWords } from '@/components/ui/PageParts'
+import { GreyButton, LimeButton, OpenRow, Panel, SwitchRow } from '@/components/admin/PanelParts'
 import toast from 'react-hot-toast'
 import { DEFAULT_SHOW, type TvShow } from '@/lib/club-tv'
 
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const muted = { color: 'var(--text-muted)' } as const
 
 // Club settings → Club TV: the club's own TV address (set it on the club TV once and leave it), how to set it up,
 // and what the screen shows between tournaments.
@@ -40,46 +40,34 @@ export default function ClubTvSettings({ venueSlug }: { venueSlug: string }) {
     } catch { setShow(before); toast.error('Could not save. Check your connection and try again.') }
     setBusy(false)
   }
-  const Toggle = ({ k, label, sub }: { k: keyof TvShow; label: string; sub: string }) => (
-    <div className="flex items-center gap-3 py-2">
-      <span className="min-w-0 flex-1"><span className="block text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{label}</span><span className="block text-xs" style={muted}>{sub}</span></span>
-      <button type="button" role="switch" aria-checked={show[k]} aria-label={label} disabled={busy || ready === false} onClick={() => void save({ [k]: !show[k] })} data-testid={`tv-show-${k}`}
-        className="shrink-0 relative rounded-full disabled:opacity-60"
-        style={{ width: 46, height: 28, background: show[k] ? 'var(--today-block-bg)' : 'var(--bg-raised)', boxShadow: show[k] ? 'var(--today-block-shadow)' : 'none', border: '1px solid var(--border)' }}>
-        <span aria-hidden className="absolute rounded-full" style={{ top: 3, left: show[k] ? 21 : 3, width: 20, height: 20, background: show[k] ? 'var(--today-block-fg)' : 'var(--text-subtle)', transition: 'left .15s' }} />
-      </button>
-    </div>
-  )
+  const Show = ({ k, label, sub }: { k: keyof TvShow; label: string; sub: string }) => <SwitchRow title={label} sub={sub} on={show[k]} disabled={busy || ready === false} onClick={() => void save({ [k]: !show[k] })} testId={`tv-show-${k}`} />
 
   return (
-    <div className="flex flex-col gap-3" data-testid="club-tv-settings">
-      <p className="text-xs leading-relaxed" style={muted}>Put this on your club TV once and leave it on. It shows the club screen between tournaments, switches to a tournament by itself 30 minutes before it starts, and goes back afterwards.</p>
-      <div className="rounded-[20px] p-5" style={card}>
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Your club TV address</div>
-        <div className="text-[18px] font-black mt-1.5" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em', overflowWrap: 'anywhere' }} data-testid="club-tv-address">{origin ? <>{origin.replace(/^https?:\/\//, '')}/tv/<wbr />{venueSlug}</> : '…'}</div>
-        <div className="flex gap-2 mt-4">
-          <button type="button" onClick={() => void copy()} className="flex-1 rounded-full font-bold text-sm" style={{ minHeight: 44, background: 'var(--brand-primary)', color: 'var(--brand-primary-on)' }} data-testid="club-tv-copy">Copy address</button>
-          <button type="button" onClick={() => void share()} className="flex-1 rounded-full font-bold text-sm" style={{ minHeight: 44, border: '1.5px solid var(--border)', color: 'var(--text-primary)' }}>Send it</button>
-        </div>
-        <a href={`/tv/${venueSlug}`} target="_blank" rel="noopener" className="block text-center text-[13px] font-bold mt-3" style={{ color: 'var(--brand-primary-text)' }} data-testid="club-tv-preview">See what it shows now ›</a>
-      </div>
-      <div className="rounded-[20px] p-5" style={card}>
-        <div className="text-sm font-black" style={{ color: 'var(--text-primary)' }}>How to set it up</div>
-        <ol className="list-decimal ml-5 mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
-          <li>On the club TV, open the web browser.</li>
-          <li>Type the address above.</li>
-          <li>Press the full-screen button and leave it on.</li>
-        </ol>
-        <p className="text-xs mt-2" style={muted}>No smart TV? A streaming stick (about $70–100) does the job.</p>
-      </div>
-      <div className="rounded-[20px] px-5 py-3" style={card}>
-        <div className="text-sm font-black pt-1" style={{ color: 'var(--text-primary)' }}>Between tournaments show</div>
-        {ready === false && <p className="text-xs mt-1" style={{ color: 'var(--warning, #b7791f)' }}>These choices need the 080 database change. Until then everything shows.</p>}
-        <Toggle k="events" label="Upcoming events" sub="With spots left, so the last ones sell" />
-        <Toggle k="courts" label="Free courts today" sub="The next few hours with a court free" />
-        <Toggle k="qr" label="QR code to book" sub="Opens tonight's event if it has spots, or court booking" />
-      </div>
-      <p className="text-xs text-center" style={muted}>Showing a tournament on another screen? Use Show on a screen on the tournament page.</p>
-    </div>
+    <Panel testId="club-tv-settings">
+      <BlueCard>
+        <p className="text-[13px] font-semibold" style={blueWords}>Your club TV address</p>
+        <p className="text-[17px] font-extrabold leading-snug mt-0.5" style={{ overflowWrap: 'anywhere' }} data-testid="club-tv-address">{origin ? <>{origin.replace(/^https?:\/\//, '')}/tv/<wbr />{venueSlug}</> : '…'}</p>
+      </BlueCard>
+      <div className="grid grid-cols-2 gap-2 mt-2.5"><LimeButton onClick={() => void copy()} testId="club-tv-copy">Copy address</LimeButton><GreyButton onClick={() => void share()}>Send it</GreyButton></div>
+      <Note>Put it on your club TV once and leave it on. It switches to a tournament by itself 30 minutes before it starts, then goes back.</Note>
+      <Section title="How to set it up">
+        <Rows>
+          {['On the club TV, open the web browser', 'Type the address above', 'Press the full-screen button and leave it on'].map((t, k) => (
+            <div key={t} className="flex items-center gap-3 px-4 py-2 text-[14px] font-semibold" style={{ minHeight: 48, color: 'var(--text-primary)' }}><span className="shrink-0 w-6 text-[15px] font-black" style={{ color: 'var(--lime-text)' }}>{k + 1}</span>{t}</div>
+          ))}
+          <OpenRow href={`/tv/${venueSlug}`} testId="club-tv-preview" title="See what it shows now" />
+        </Rows>
+        <Note>No smart TV? A streaming stick (about $70–100) does the job.</Note>
+      </Section>
+      <Section title="Between tournaments, show">
+        <Rows>
+          <Show k="events" label="Upcoming events" sub="With spots left, so the last ones sell" />
+          <Show k="courts" label="Free courts today" sub="The next few hours with a court free" />
+          <Show k="qr" label="QR code to book" sub="Opens tonight's event if it has spots, or court booking" />
+        </Rows>
+        {ready === false && <Note>These choices need the 080 database change. Until then everything shows.</Note>}
+        <Note>Showing a tournament on another screen? Use Show on a screen on the tournament page.</Note>
+      </Section>
+    </Panel>
   )
 }

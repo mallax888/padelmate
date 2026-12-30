@@ -3,10 +3,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { FREE_HOURS, afterText, hoursWord, type CancellationRule } from '@/lib/cancellation-rules'
+import { BlueCard, Note, Rows, Section } from '@/components/ui/PageParts'
+import { BlueLine, Choices, Panel, PickRow, SwitchRow, Tick } from '@/components/admin/PanelParts'
+import { FREE_HOURS, hoursWord, type CancellationRule } from '@/lib/cancellation-rules'
 
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const muted = { color: 'var(--text-muted)' } as const
 
 // A club's cancellation rule. Saves as it is changed. Players see it before they pay and when they cancel.
 export default function CancellationSettings({ venueSlug, rule, rainRefund = null }: { venueSlug: string; rule: CancellationRule | null; rainRefund?: boolean | null }) {
@@ -36,48 +36,31 @@ export default function CancellationSettings({ venueSlug, rule, rainRefund = nul
     } catch { setR(before); toast.error('Could not save. Check your connection and try again.') }
     setBusy(false)
   }
-  const Seg = ({ on, label, onClick, id }: { on: boolean; label: string; onClick: () => void; id: string }) => (
-    <button type="button" aria-pressed={on} disabled={busy} onClick={onClick} data-testid={id} className="flex-1 rounded-full px-2 text-[13px] font-semibold disabled:opacity-60"
-      style={{ minHeight: 36, background: on ? 'var(--brand-primary-muted)' : 'transparent', color: on ? 'var(--brand-primary-text)' : 'var(--text-muted)', border: `1px solid ${on ? 'var(--brand-primary)' : 'transparent'}` }}>{label}</button>
-  )
-
+  if (!r) return <Panel testId="cancellation-settings"><Note>Not switched on yet. Run the 037 database change first.</Note></Panel>
   return (
-    <div className="rounded-[20px] p-5" style={card} data-testid="cancellation-settings">
-      <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Cancellations</span>
-      {r ? (
-        <>
-          <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{hoursWord(r.freeHours)}</span>
-          <span className="block text-xs mt-0.5" style={muted}>Free cancellation until this long before play. Players see it before they pay.</span>
-          <span className="block text-xs mt-1" style={muted} data-testid="cancel-new-only">A change is for new bookings. Games already booked keep the rule they were booked under.</span>
-          <div className="mt-3 pt-3 grid gap-3" style={{ borderTop: '1px solid var(--border)' }}>
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="cancel-hours" className="text-xs font-bold" style={muted}>Free cancellation until</label>
-              <select id="cancel-hours" value={r.freeHours} disabled={busy} onChange={e => void save({ freeHours: Number(e.target.value) })}
-                className="rounded-xl px-3 text-sm" style={{ minHeight: 40, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-                {FREE_HOURS.map(h => <option key={h} value={h}>{hoursWord(h)} before</option>)}
-              </select>
-            </div>
-            <div>
-              <span className="block text-xs font-bold mb-1.5" style={muted}>After that, if they cancel</span>
-              <div className="flex gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="group" aria-label="After that, if they cancel">
-                <Seg id="after-keep" on={r.after === 'keep'} label="Keep it all" onClick={() => void save({ after: 'keep' })} />
-                <Seg id="after-half" on={r.after === 'half'} label="Half back" onClick={() => void save({ after: 'half' })} />
-              </div>
-            </div>
-            {rain !== null && (
-              <div data-testid="rain-refund-setting">
-                <span className="block text-xs font-bold mb-1.5" style={muted}>Rain on an outdoor court</span>
-                <div className="flex gap-1 rounded-full p-1" style={{ background: 'var(--bg-raised)' }} role="group" aria-label="Rain on an outdoor court">
-                  <Seg id="rain-full" on={rain} label="Full refund" onClick={() => void saveRain(true)} />
-                  <Seg id="rain-usual" on={!rain} label="Usual rules" onClick={() => void saveRain(false)} />
-                </div>
-                <span className="block text-[11px] mt-1.5 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>When rain is likely during an outdoor game, players are told the day before and can move indoors or to a drier time for free. Full refund also lets them cancel for their money back.</span>
-              </div>
-            )}
-            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-subtle)' }}>{afterText(r)} Half back means Padel Wallet credit to use on their next booking. Everyone else on a split booking is always refunded in full, and a booking you cancel yourself is always refunded in full.</p>
-          </div>
-        </>
-      ) : <span className="block text-xs mt-1" style={muted}>Not switched on yet. Run the 037 database change first.</span>}
-    </div>
+    <Panel testId="cancellation-settings">
+      <BlueCard><BlueLine small="What players see" big={`Free until ${hoursWord(r.freeHours)} before`} note={r.after === 'half' ? 'After that, half comes back as credit' : 'After that, nothing comes back'} testId="cancel-now" /></BlueCard>
+      <Section title="Free to cancel until">
+        <Choices label="Free cancellation until" testId="cancel-hours" value={r.freeHours} disabled={busy} onPick={h => void save({ freeHours: h })} items={FREE_HOURS.map(h => ({ v: h as number, text: `${h} h`, say: `${hoursWord(h)} before` }))} />
+      </Section>
+      <Section title="After that">
+        <div role="radiogroup" aria-label="After that, if they cancel"><Rows>
+          <PickRow testId="after-half" on={r.after === 'half'} disabled={busy} title="Half back" sub="Padel Wallet credit for their next game" onClick={() => { if (r.after !== 'half') void save({ after: 'half' }) }} />
+          <PickRow testId="after-keep" on={r.after === 'keep'} disabled={busy} title="Keep it all" sub="Nothing comes back" onClick={() => { if (r.after !== 'keep') void save({ after: 'keep' }) }} />
+        </Rows></div>
+      </Section>
+      {rain !== null && (
+        <Section title="Rain on an outdoor court" testId="rain-refund-setting">
+          <Rows><SwitchRow title="Full refund when rain is likely" sub={rain ? 'Or move indoors or to a drier time' : 'They can still move the game for free'} on={rain} disabled={busy} onClick={() => void saveRain(!rain)} testId="rain-full" /></Rows>
+        </Section>
+      )}
+      <Section title="Always">
+        <Rows>
+          <Tick testId="cancel-new-only">Games already booked keep the rule they were booked under</Tick>
+          <Tick>If you cancel, everyone gets all of it back</Tick>
+          <Tick>Friends who paid a share always get it back</Tick>
+        </Rows>
+      </Section>
+    </Panel>
   )
 }

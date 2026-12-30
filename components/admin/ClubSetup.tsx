@@ -26,6 +26,8 @@ import type { PlanStats } from '@/lib/club-plans'
 import ClubPicker from '@/components/ui/ClubPicker'
 import HoursSheet from '@/components/admin/HoursSheet'
 import Toggle from '@/components/ui/Toggle'
+import { Note, Rows, Section } from '@/components/ui/PageParts'
+import { Choices, Panel, SwitchRow, Tick } from '@/components/admin/PanelParts'
 import { SettingsDrawer, SettingsTiles, type TileGroup } from '@/components/admin/SettingsBoard'
 import ClubTvSettings from '@/components/admin/ClubTvSettings'
 import BudgetSettings from '@/components/admin/BudgetSettings'
@@ -130,7 +132,6 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
     return () => window.removeEventListener('hashchange', read)
   }, [])
   const [busy, setBusy] = useState(false)
-  const [capText, setCapText] = useState(regulars?.peakCap != null ? String(regulars.peakCap) : '')
   const [week, setWeek] = useState<WeekHours>(savedHours ?? defaultWeek())
   const [price, setPrice] = useState(courts[0] ? String(courts[0].pricePerHour) : '')
   const [peak, setPeak] = useState(courts[0]?.pricePerHourPeak != null ? String(courts[0].pricePerHourPeak) : '')
@@ -241,21 +242,23 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
   const stack = 'flex flex-col gap-4 [&>*]:mt-0'
   // A club that is open gets the bento board. Setting one up (or closed) keeps the one-question-at-a-time flow.
   const bento = eff === 'live' && isOpen
+  // "7 am", "10:30 pm": short enough for a phone.
+  const shortClock = (t: string) => t === '24:00' ? 'midnight' : fmtClock(t).replace(':00', '')
   const hoursBody = <>
         <div className="rounded-[20px] overflow-hidden mt-4" style={card}>
             {DAY_KEYS.map(d => {
               const h = week[d]
               return (
-                <div key={d} className="flex items-center gap-2 px-3.5 py-2.5" style={{ minHeight: 58, borderBottom: '1px solid var(--border)' }}>
-                  <span className="w-10 text-[13px] font-extrabold shrink-0" style={{ color: 'var(--text-primary)' }}>{DAY_NAMES[d]}</span>
+                <div key={d} className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5" style={{ minHeight: 58, borderBottom: '1px solid var(--border)' }}>
+                  <span className="w-9 sm:w-10 text-[13px] font-extrabold shrink-0" style={{ color: 'var(--text-primary)' }}>{DAY_NAMES[d]}</span>
                   {h ? (
                     <>
-                      <select aria-label={`${DAY_NAMES[d]} opens`} value={h.open} onChange={e => setOpenTime(d, e.target.value)} className="min-w-0 flex-1 rounded-[10px] px-1.5 text-[13px] font-bold" style={selectStyle}>
-                        {TIME_CHOICES.filter(t => t !== '24:00').map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
+                      <select aria-label={`${DAY_NAMES[d]} opens`} value={h.open} onChange={e => setOpenTime(d, e.target.value)} className="min-w-0 flex-1 rounded-[10px] px-1 sm:px-1.5 text-[13px] font-bold max-sm:appearance-none max-sm:text-center" style={selectStyle}>
+                        {TIME_CHOICES.filter(t => t !== '24:00').map(t => <option key={t} value={t}>{shortClock(t)}</option>)}
                       </select>
                       <span aria-hidden style={{ color: 'var(--text-subtle)' }}>–</span>
-                      <select aria-label={`${DAY_NAMES[d]} closes`} value={h.close} onChange={e => setDay(d, { open: h.open, close: e.target.value })} className="min-w-0 flex-1 rounded-[10px] px-1.5 text-[13px] font-bold" style={selectStyle}>
-                        {TIME_CHOICES.filter(t => toMinutes(t) > toMinutes(h.open)).map(t => <option key={t} value={t}>{fmtClock(t)}</option>)}
+                      <select aria-label={`${DAY_NAMES[d]} closes`} value={h.close} onChange={e => setDay(d, { open: h.open, close: e.target.value })} className="min-w-0 flex-1 rounded-[10px] px-1 sm:px-1.5 text-[13px] font-bold max-sm:appearance-none max-sm:text-center" style={selectStyle}>
+                        {TIME_CHOICES.filter(t => toMinutes(t) > toMinutes(h.open)).map(t => <option key={t} value={t}>{shortClock(t)}</option>)}
                       </select>
                     </>
                   ) : <span className="text-[12.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>Closed</span>}
@@ -306,52 +309,32 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         <Ghost onClick={() => { void addAnother() }}>+ Add another court</Ghost>
         <Primary why={courts.length === 0 && 'Add at least one court first'} onClick={() => setStep('home')}>Continue</Primary>
 </>
+  // At peak: no limit, or 1, 2, 3… A limit of every court is no limit, so it stops one short (or at whatever is set now).
+  const cap = regulars?.peakCap ?? null, capChoices = Array.from({ length: Math.max(3, courts.length - 1, cap ?? 0) }, (_, k) => k + 1)
   const regularsCard = regulars ? (
-<div className="rounded-[20px] p-5" style={card} data-testid="regulars-rules">
-          <div className="flex items-center gap-3">
-            <span className="min-w-0">
-              <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Weekly regulars</span>
-              <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{!regulars.enabled ? 'Off' : regulars.peakCap != null ? `Up to ${regulars.peakCap}` : 'No limit'}</span>
-              <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{regulars.enabled ? 'Players can book the same time every week' : 'Players can only book one court at a time'}</span>
-            </span>
-            <span className="ml-auto">
-              <Toggle on={regulars.enabled} label="Weekly regulars" disabled={busy}
-                onClick={() => { void run('/api/admin/regulars-settings', { venueSlug: venue.slug, enabled: !regulars.enabled }, !regulars.enabled ? 'Regulars are on' : 'Regulars are off') }} />
-            </span>
-          </div>
-          {regulars.enabled && (
-            <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-              <label className="block text-xs font-bold" htmlFor="regular-cap" style={{ color: 'var(--text-muted)' }}>Most courts regulars can hold at one peak time</label>
-              <div className="flex gap-2 mt-2">
-                <input id="regular-cap" inputMode="numeric" value={capText} onChange={e => setCapText(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))} placeholder="No limit"
-                  className="flex-1 min-w-0 rounded-xl px-3 text-sm" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
-                <button type="button" disabled={busy} className="shrink-0 rounded-xl px-4 text-sm font-bold disabled:opacity-50" style={{ minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
-                  onClick={() => { void run('/api/admin/regulars-settings', { venueSlug: venue.slug, peakCap: capText === '' ? null : Number(capText) }, capText === '' ? 'No limit on regulars at peak' : `Regulars can hold up to ${capText} ${capText === '1' ? 'court' : 'courts'} at peak`) }}>
-                  Save
-                </button>
-              </div>
-              <p className="text-[11px] mt-2 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>Peak is weekday evenings (5 to 9pm) and weekends. Leave it blank for no limit, so regulars could hold every court. Walk-ins always have what is left.</p>
-            </div>
-          )}
-        </div>
+    <Panel testId="regulars-rules">
+      <Rows><SwitchRow title="Same time every week" label="Weekly regulars" sub={regulars.enabled ? 'Players can book it for weeks' : 'Players book one court at a time'} on={regulars.enabled} disabled={busy}
+        onClick={() => { void run('/api/admin/regulars-settings', { venueSlug: venue.slug, enabled: !regulars.enabled }, !regulars.enabled ? 'Regulars are on' : 'Regulars are off') }} /></Rows>
+      {regulars.enabled && (
+        <Section title="Most courts they can hold at peak">
+          <Choices<number | null> label="Most courts regulars can hold at one peak time" testId="regular-cap" cols={4} value={cap} disabled={busy} items={[{ v: null, text: 'No limit' }, ...(cap === 0 ? [{ v: 0, text: 'None' }] : []), ...capChoices.map(n => ({ v: n, text: String(n) }))]}
+            onPick={n => { void run('/api/admin/regulars-settings', { venueSlug: venue.slug, peakCap: n }, n === null ? 'No limit on regulars at peak' : `Regulars can hold up to ${n} ${n === 1 ? 'court' : 'courts'} at peak`) }} />
+          <Note>Peak is weekday evenings, 5 to 9 pm, and weekends. A limit keeps some courts for everyone else.</Note>
+        </Section>
+      )}
+    </Panel>
   ) : null
 
   const giftCard = giftCards !== null ? (
-    <div className="rounded-[20px] p-5" style={card} data-testid="gift-cards-setting">
-      <div className="flex items-center gap-3">
-        <span className="min-w-0">
-          <span className="block text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Gift cards</span>
-          <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{giftCards ? 'On' : 'Off'} <span className="text-[14px] font-bold" style={{ letterSpacing: 0, color: 'var(--text-muted)' }}>at {venue.name}</span></span>
-          <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{giftCards ? `Players can buy gift cards for ${venue.name}. At Christmas its players see a card on Home.` : `Nobody can buy a gift card for ${venue.name}. Cards already sold still work.`} Each club has its own switch.</span>
-        </span>
-        <span className="ml-auto">
-          <Toggle on={giftCards} label="Gift cards" disabled={busy}
-            onClick={() => { void run('/api/admin/venue-settings', { venueSlug: venue.slug, giftCards: !giftCards }, !giftCards ? 'Gift cards are on' : 'Gift cards are off') }} />
-        </span>
-      </div>
-    </div>
+    <Panel testId="gift-cards-setting">
+      <Rows>
+        <SwitchRow title="Sell gift cards" label="Gift cards" sub={giftCards ? `Spent at ${venue.name} only` : 'Nobody can buy one'} on={giftCards} disabled={busy}
+          onClick={() => { void run('/api/admin/venue-settings', { venueSlug: venue.slug, giftCards: !giftCards }, !giftCards ? 'Gift cards are on' : 'Gift cards are off') }} />
+        {giftCards && <Tick>At Christmas, players see a card on Home</Tick>}
+      </Rows>
+      <Note>Turned off, nobody can buy one. Cards already sold still work.</Note>
+    </Panel>
   ) : null
-
 
   // ------------------------------------------------------------- layout A: tiles and the drawer
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -426,7 +409,7 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
               {/* Open for booking: the big blue card */}
               <section className="rounded-[20px] px-4 py-3.5 lg:p-6 flex items-center gap-4" data-testid="open-hero" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#fff' }}>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>Open for booking</div>
+                  <div className="text-[13px] font-semibold" style={{ color: '#dbe7fb' }}>Open for booking</div>
                   <div className="font-black leading-tight mt-1 text-[22px] lg:text-[30px]" style={{ letterSpacing: '-0.03em' }}>{isOpen ? "You're open" : 'Not open yet'}</div>
                   <div className="text-[13px] mt-1" style={{ color: '#cfe0ff' }}>{isOpen ? 'Players can see and book your courts' : 'Players see "Not taking bookings right now" until you switch this on'}</div>
                 </div>
@@ -435,11 +418,6 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
               </section>
             <SettingsTiles groups={tileGroups} open={panel} onOpen={setPanel} />
             {panel === 'hours' && <HoursSheet venueSlug={venue.slug} hours={savedHours} onClose={() => setPanel(null)} />}
-            {panel && PANELS[panel] && (
-              <SettingsDrawer title={PANELS[panel].title} onClose={() => setPanel(null)}>
-                {PANELS[panel].body}
-              </SettingsDrawer>
-            )}
           </div>
         )}
 
@@ -487,18 +465,8 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
         </>}
 
 
-        {eff !== 'live' && <div className="text-[11.5px] font-extrabold uppercase mt-2 px-0.5" style={sectionLabel}>More settings</div>}
-      {!bento && regularsCard}
-      {!bento && giftCard}
-      {!bento && coaches && <CoachesSettings venueSlug={venue.slug} coaches={coaches} currency={currency} />}
-          {!bento && <>
-            {bookingLink && <BookingLinkCard venueSlug={venue.slug} venueName={venue.name} origin={bookingLink.origin} summary={bookingLink.summary} currency={currency} />}
-            <BriefingSettings venueSlug={venue.slug} settings={briefing} />
-            <CancellationSettings venueSlug={venue.slug} rule={cancellation} rainRefund={rainRefund} />
-            <RunningCostsSettings venueSlug={venue.slug} costs={runningCosts} currency={currency} />
-            <ClubPayouts venueSlug={venue.slug} returning={stripeReturn} />
-            {memberships && <MembershipPlans venueSlug={venue.slug} currency={currency} plans={memberships.plans} stats={memberships.stats} examplePrice={memberships.examplePrice} />}
-          </>}
+        {/* While a club is being set up, the other settings are the same short list, under the questions. */}
+        {!bento && <div className="mt-5"><SettingsTiles groups={tileGroups.map(g => ({ ...g, tiles: g.tiles.filter(t => t.key !== 'courts' && t.key !== 'hours') }))} open={panel} onOpen={setPanel} /></div>}
 
         {eff === 'live' && !bento && <>
           <Primary onClick={() => router.push(isOpen ? `/admin/today?venue=${encodeURIComponent(venue.slug)}` : '/admin/setup?venue=' + encodeURIComponent(venue.slug))}>
@@ -509,6 +477,11 @@ export default function ClubSetup({ clubs, venue, listed, currency, hours: saved
           </p>
         </>}
 
+      {panel && PANELS[panel] && (
+        <SettingsDrawer title={PANELS[panel].title} onClose={() => setPanel(null)}>
+          {PANELS[panel].body}
+        </SettingsDrawer>
+      )}
       </div>
     </div>
   )

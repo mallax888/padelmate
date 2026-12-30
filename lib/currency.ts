@@ -65,12 +65,6 @@ export function formatMultiCurrency(totals: { currency: CurrencyCode; amount: nu
   return totals.map(t => formatPrice(t.amount, t.currency)).join(' + ')
 }
 
-export function currencySymbol(currency: CurrencyCode): string {
-  if (currency === 'aud') return 'A$'
-  if (currency === 'zar') return 'R'
-  return 'NZ$'
-}
-
 const LOCALE_MAP: Record<CurrencyCode, string> = { nzd: 'en-NZ', aud: 'en-AU', zar: 'en-ZA' }
 
 export function formatPrice(amount: number, currency: CurrencyCode = 'nzd'): string {

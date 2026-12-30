@@ -28,7 +28,7 @@ function Tile({ t, active, first, onOpen }: { t: SettingTile; active: boolean; f
   const body = (
     <>
       <span aria-hidden className="sm:hidden shrink-0 grid place-items-center rounded-[11px] text-white text-[17px]" style={{ width: 36, height: 36, background: 'linear-gradient(160deg,#3a73dc,#1d3f8d)' }}>{t.key === 'payouts' ? <CardIcon size={17} /> : t.key === 'packs' ? <WalletIcon size={17} /> : <Glyph name={ICON[t.key] ?? 'tool'} />}</span>
-      <span className="flex-1 sm:flex-none min-w-0 text-[15px] font-bold sm:text-[11px] sm:font-extrabold sm:uppercase sm:tracking-[0.12em] text-[var(--text-primary)] sm:text-[var(--text-subtle)]">{t.label}</span>
+      <span className="flex-1 sm:flex-none min-w-0 text-[15px] font-bold sm:text-[13.5px] sm:font-bold text-[var(--text-primary)] sm:text-[var(--text-muted)]">{t.label}</span>
       <span className="flex items-center gap-2 sm:mt-1.5 min-w-0 max-w-[48%] sm:max-w-full">
         {must && <span className="sm:hidden inline-flex items-center gap-2 text-[13.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--lime-text)' }}><span aria-hidden className="rounded-full" style={{ width: 8, height: 8, background: 'var(--lime-text)' }} />To do</span>}
         <span className={`${must ? 'hidden sm:block ' : ''}truncate leading-tight text-[13.5px] font-bold sm:text-[20px] sm:font-extrabold text-[var(--text-muted)] sm:text-[var(--text-primary)]`} data-testid="setting-value">{t.value}</span>
@@ -63,9 +63,9 @@ export function SettingsTiles({ groups, open, onOpen }: { groups: TileGroup[]; o
 // The drawer: one setting at a time. Esc, the ✕ or a tap outside closes it.
 export function SettingsDrawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', key)
-    return () => { window.removeEventListener('keydown', key) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.sheet-panel[role=dialog]')) onClose() }
+    window.addEventListener('keydown', key, true) // first, while a pop-up on top is still there to be seen
+    return () => { window.removeEventListener('keydown', key, true) }
   }, [onClose])
   // The phone's Back closes the drawer (it doesn't leave Club settings). Opening adds one step; closing another way
   // takes it off again.
@@ -83,7 +83,7 @@ export function SettingsDrawer({ title, onClose, children }: { title: string; on
       <div className="w-full md:w-[460px] max-h-[88vh] md:max-h-none md:h-full overflow-y-auto rounded-t-[22px] md:rounded-none md:rounded-l-[22px] sheet-panel"
         style={{ background: 'var(--bg-base)', borderLeft: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 pt-5 pb-3" style={{ background: 'var(--bg-base)' }}>
-          <h2 className="text-xl font-extrabold" style={{ color: 'var(--text-primary)' }}>{title}</h2>
+          <h2 className="page-title" style={{ fontSize: 24 }}>{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" data-testid="settings-drawer-close"
             className="inline-flex items-center justify-center rounded-full shrink-0" style={{ width: 36, height: 36, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>

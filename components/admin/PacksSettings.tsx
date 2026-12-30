@@ -45,7 +45,7 @@ export default function PacksSettings({ venueSlug, packs, stats, currency }: { v
       ))}
       {rows.length < MAX_PACKS && <button type="button" onClick={() => setRows([...rows, { pay: '', get: '', on: true }])} data-testid="pack-add" className="rounded-[18px] text-[14.5px] font-extrabold" style={{ minHeight: 48, border: '1px dashed var(--border)', color: 'var(--label-blue)' }}>+ Add a pack</button>}
       <div className="rounded-[18px] px-4 py-3.5 text-white" style={{ background: HERO_BG }} data-testid="pack-stats">
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: '#cfe0ff' }}>This month</div>
+        <div className="text-[13px] font-semibold" style={{ color: '#dbe7fb' }}>This month</div>
         <div className="text-[21px] font-black mt-1">{money(stats.paidCents)} paid up front</div>
         <div className="text-[13px] mt-0.5" style={{ color: '#dbe7ff' }}>{stats.sold} {stats.sold === 1 ? 'pack' : 'packs'} sold · {money(stats.owedCents)} of credit still to play</div>
       </div>

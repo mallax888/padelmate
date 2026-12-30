@@ -1,19 +1,17 @@
 'use client'
 
 import { ask } from '@/components/ui/AskHost'
-import Glyph from '@/components/ui/Glyph'
-import Link from 'next/link'
+import Sheet, { SheetLabel } from '@/components/ui/Sheet'
+import { BigFigure, BlueCard, FigureRow, LinkRow, Note, Rows, Section, blueWords } from '@/components/ui/PageParts'
+import { Choices, GreyButton, OpenRow, Panel, SwitchRow } from '@/components/admin/PanelParts'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
-import { DISCOUNT_CHOICES, MAX_PERKS, MAX_PLANS, BOOK_AHEAD_WEEKS, type Plan } from '@/lib/plan-rules'
+import { DISCOUNT_CHOICES, MAX_PERKS, MAX_PLANS, type Plan } from '@/lib/plan-rules'
 import type { PlanStats } from '@/lib/club-plans'
 
-const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
-const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
-const label = { letterSpacing: '0.12em', color: 'var(--text-subtle)' } as const
-const field = { minHeight: 44, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
+const field = { minHeight: 50, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 
 const NEW = '__new__'
 
@@ -28,9 +26,9 @@ export default function MembershipPlans({ venueSlug, currency, plans, stats, exa
   examplePrice: number | null
 }) {
   const router = useRouter()
-  const first = plans.find(p => p.key === 'club') ?? plans[0]
-  const [sel, setSel] = useState<string>(first?.key ?? NEW)
-  const current = sel === NEW ? null : plans.find(p => p.key === sel) ?? null
+  // The plan being changed, in a pop-up; null when none is open.
+  const [sel, setSel] = useState<string | null>(null)
+  const current = sel === NEW || sel === null ? null : plans.find(p => p.key === sel) ?? null
 
   const [name, setName] = useState(current?.name ?? '')
   const [price, setPrice] = useState(current ? String(current.price) : '')
@@ -73,146 +71,64 @@ export default function MembershipPlans({ venueSlug, currency, plans, stats, exa
       venueSlug, key: sel === NEW ? null : sel, name, price: isCasual ? 0 : priceNum, discountPercent: eff,
       windowDays: Number(windowDays), perks: perks.split('\n').map(s => s.trim()).filter(Boolean), active: isCasual ? true : active,
     }, 'Plan saved')
-    if (typeof out === 'string' && sel === NEW) setSel(out)
+    if (out) setSel(null)
   }
 
   async function remove() {
     if (!current || !(await ask({ label: 'Plans', title: `Remove the ${current.name} plan?`, action: 'Remove the plan', keep: 'Keep it' }))) return
-    if (await post('/api/admin/plans/remove', { venueSlug, key: current.key }, 'Plan removed')) load(plans[0]?.key ?? NEW)
+    if (await post('/api/admin/plans/remove', { venueSlug, key: current.key }, 'Plan removed')) setSel(null)
   }
 
   const canRemove = !!current && !current.builtIn && members === 0
 
+  const input = 'w-full rounded-[14px] px-3.5 text-[15px] font-semibold disabled:opacity-60'
   return (
-    <div className="rounded-[20px] p-5" style={card} data-testid="membership-plans">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>Memberships</div>
-          <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>The plans your players can join at your club. You set the price and what each plan includes.</div>
-        </div>
-      </div>
+    <Panel testId="membership-plans">
+      <BlueCard>
+        <p className="text-[13px] font-semibold" style={blueWords}>Coming in each month</p>
+        <BigFigure testId="plans-income">{formatPrice(stats.income, currency)}</BigFigure>
+        <p className="text-[13px] font-semibold mt-1" style={blueWords}>{stats.paidMembers === 0 ? 'Nobody is on a paid plan yet' : `From ${stats.paidMembers} ${stats.paidMembers === 1 ? 'member' : 'members'} on a paid plan`}</p>
+      </BlueCard>
+      <Section title="Your plans">
+        <Rows>
+          {plans.map(p => { const n = stats.counts[p.key] ?? 0; return (
+            <OpenRow key={p.key} onClick={() => load(p.key)} testId={`plan-${p.key}`} title={p.name} value={p.price === 0 ? 'Free' : formatPrice(p.price, currency)}
+              sub={<>{p.key !== 'casual' && <span aria-hidden className="inline-block rounded-full mr-1.5" style={{ width: 8, height: 8, background: p.active ? '#22b06c' : 'var(--text-subtle)' }} />}{[p.key === 'casual' ? 'Normal prices' : p.active ? 'On sale' : 'Off', p.key === 'casual' ? null : p.discountPercent > 0 ? `${p.discountPercent}% off` : 'normal prices', n > 0 ? `${n} ${n === 1 ? 'member' : 'members'}` : 'no members yet'].filter(Boolean).join(', ')}</>} />
+          ) })}
+        </Rows>
+        {plans.length < MAX_PLANS && <div className="mt-3"><GreyButton onClick={() => load(NEW)} testId="plan-add">Add a plan</GreyButton></div>}
+        <Note>Tap a plan to change its price or what it gives.</Note>
+      </Section>
+      <Section title="What it costs you"><Rows><FigureRow label="Given in discounts" sub="Last 30 days" value={formatPrice(stats.givenAway, currency)} /></Rows></Section>
 
-      <div className="grid grid-cols-3 gap-2 mt-4">
-        {[
-          { n: String(stats.paidMembers), t: 'on a paid plan' },
-          { n: formatPrice(stats.income, currency), t: 'plan income a month' },
-          { n: formatPrice(stats.givenAway, currency), t: 'given away in discounts, 30 days' },
-        ].map(s => (
-          <div key={s.t} className="rounded-xl px-2.5 py-2" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
-            <div className="text-[15px] font-extrabold" style={{ ...display, color: 'var(--text-primary)' }}>{s.n}</div>
-            <div className="text-[10.5px] leading-snug mt-0.5" style={{ color: 'var(--text-muted)' }}>{s.t}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {plans.map(p => {
-          const on = sel === p.key
-          const gold = p.key !== 'casual' && p.active
-          // Casual is blue, Club is gold, Pro is green; any extra plan an owner adds takes gold
-          const face = !p.active ? 'linear-gradient(160deg, #3a4150, #2b313c)'
-            : p.key === 'pro' ? 'linear-gradient(160deg, #1f9a5f, #0f5c38)'
-            : gold ? 'linear-gradient(160deg, #c9a300, #8a6f00)' : 'linear-gradient(160deg, #2c5fc4, #1d3f8d)'
-          const n = stats.counts[p.key] ?? 0
-          return (
-            <div key={p.key} className="w-full rounded-[20px] p-5 text-white"
-              style={{ background: face, boxShadow: on ? '0 0 0 3px var(--bg-surface), 0 0 0 5px var(--brand-primary-text)' : 'none', opacity: p.active ? 1 : 0.75 }}>
-              <button type="button" onClick={() => load(p.key)} data-testid={`plan-${p.key}`} aria-pressed={on} className="block w-full text-left">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'rgba(255,255,255,0.8)' }}>
-                    {p.name} · {p.key === 'casual' ? 'Always on' : p.active ? 'On' : 'Off'}
-                  </span>
-                </span>
-                <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em' }}>
-                  {p.price === 0 ? 'Free' : <>{formatPrice(p.price, currency)}<span className="text-[13px] font-bold"> / month</span></>}
-                </span>
-                <span className="block text-[11.5px] mt-1" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  {p.discountPercent > 0 ? `${p.discountPercent}% off` : 'No discount'} · book {BOOK_AHEAD_WEEKS} weeks ahead
-                </span>
-              </button>
-              <div className="mt-3">
-                {n > 0 ? (
-                  <Link href={`/players?venue=${encodeURIComponent(venueSlug)}${p.key === 'casual' ? '' : '&seg=members'}&plan=${encodeURIComponent(p.key)}`} data-testid={`plan-members-${p.key}`}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-black" style={{ background: '#ffffff', color: '#1d3f8d' }}>
-                    <span aria-hidden><Glyph name="people" /></span> {n} {n === 1 ? 'member' : 'members'} →
-                  </Link>
-                ) : (
-                  <span data-testid={`plan-members-${p.key}`} className="inline-flex rounded-full px-3 py-1.5 text-[11.5px] font-extrabold" style={{ background: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)' }}>No members yet</span>
-                )}
-              </div>
-            </div>
-          )
-        })}
-        {plans.length < MAX_PLANS && (
-          <button type="button" onClick={() => load(NEW)} data-testid="plan-add"
-            className="w-full rounded-[20px] py-6 text-[13px] font-bold" style={{ border: '1.5px dashed var(--text-subtle)', color: 'var(--text-muted)', background: 'transparent' }}>+ Add a plan</button>
-        )}
-      </div>
-
-      <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }} data-testid="plan-editor">
-        <div className="text-[15px] font-extrabold" style={{ ...display, color: 'var(--text-primary)' }}>{current ? `Edit ${current.name}` : 'New plan'}</div>
-
-        <label htmlFor="plan-name" className="block text-[11px] font-extrabold uppercase mt-3 mb-1.5" style={label}>Plan name</label>
-        <input id="plan-name" value={name} onChange={e => setName(e.target.value.slice(0, 40))} className="w-full rounded-xl px-3 text-sm font-semibold" style={field} />
-
-        <div>
-          <div>
-            <label htmlFor="plan-price" className="block text-[11px] font-extrabold uppercase mt-3 mb-1.5" style={label}>Price a month</label>
-            <input id="plan-price" inputMode="numeric" value={isCasual ? '0' : price} disabled={isCasual} onChange={e => setPrice(e.target.value.replace(/[^0-9]/g, '').slice(0, 5))}
-              className="w-full rounded-xl px-3 text-sm font-semibold disabled:opacity-60" style={field} />
-          </div>
-        </div>
-
-        <div className="text-[11px] font-extrabold uppercase mt-3 mb-1.5" style={label}>Discount on court bookings</div>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Discount">
-          {DISCOUNT_CHOICES.map(d => (
-            <button key={d} type="button" role="radio" aria-checked={eff === d} disabled={isCasual && d !== 0} onClick={() => setDiscount(d)}
-              className="rounded-full px-3.5 py-2 text-[12.5px] font-extrabold disabled:opacity-40"
-              style={eff === d ? { background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' } : { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-              {d === 0 ? 'None' : `${d}%`}
-            </button>
-          ))}
-        </div>
-
-        <label htmlFor="plan-perks" className="block text-[11px] font-extrabold uppercase mt-3 mb-1.5" style={label}>Extra perks you promise (one per line, up to {MAX_PERKS})</label>
-        <textarea id="plan-perks" rows={3} value={perks} onChange={e => setPerks(e.target.value)} placeholder="e.g. Free towel hire"
-          className="w-full rounded-xl px-3 py-2.5 text-[13px] leading-relaxed" style={{ ...field, minHeight: 0, resize: 'none' }} />
-        <p className="text-[11px] mt-1" style={{ color: 'var(--text-subtle)' }}>Players always see the discount and days ahead. Anything you write here is shown too, and delivering it is up to you.</p>
-
-        {examplePrice !== null && (
-          <div className="rounded-xl px-3 py-2.5 mt-4 text-[12.5px] leading-relaxed" data-testid="plan-effect" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-            A member books a <b style={{ color: 'var(--text-primary)' }}>{formatPrice(examplePrice, currency)}</b> peak court and pays <b style={{ color: 'var(--text-primary)' }}>{formatPrice(Math.round(examplePrice * (1 - eff / 100)), currency)}</b>.
-            {eff > 0 && <> You give up <b style={{ color: 'var(--text-primary)' }}>{formatPrice(examplePrice - Math.round(examplePrice * (1 - eff / 100)), currency)}</b> a booking.</>}
-            {!isCasual && priceNum > 0 && <> The plan brings in <b style={{ color: 'var(--text-primary)' }}>{formatPrice(priceNum, currency)}</b> a month.</>}
-          </div>
-        )}
-
-        {!isCasual && (
-          <div className="flex items-center justify-between gap-3 mt-4 pt-3.5" style={{ borderTop: '1px solid var(--border)' }}>
-            <span className="min-w-0">
-              <span className="block text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>Offer this plan</span>
-              <span className="block text-[11.5px]" style={{ color: 'var(--text-subtle)' }}>Switch off to stop new sign-ups. Current members keep it.</span>
-            </span>
-            <button type="button" role="switch" aria-checked={active} aria-label="Offer this plan" onClick={() => setActive(a => !a)}
-              className="shrink-0 relative rounded-full" style={{ width: 46, height: 26, background: active ? 'var(--today-block-bg)' : 'var(--bg-raised)', boxShadow: active ? 'var(--today-block-shadow)' : 'none', border: active ? 'none' : '1px solid var(--border)' }}>
-              <span style={{ position: 'absolute', top: 3, left: active ? 23 : 3, width: 20, height: 20, borderRadius: '50%', background: active ? 'var(--today-block-fg)' : 'var(--text-subtle)', transition: 'left 0.15s' }} />
-            </button>
-          </div>
-        )}
-        {given > 0 && <p className="text-[11.5px] mt-2" style={{ color: 'var(--text-subtle)' }}>{given} {given === 1 ? 'member has' : 'members have'} this plan free, given by you.</p>}
-
-        <div className="flex gap-2 mt-4">
-          <button type="button" onClick={save} disabled={busy} className="btn-main flex-1">
-            {busy ? 'Saving…' : 'Save changes'}
-          </button>
-          {canRemove && (
-            <button type="button" onClick={remove} disabled={busy} className="rounded-xl px-4 text-sm font-bold disabled:opacity-50" style={{ minHeight: 46, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--brand-crimson)' }}>Remove</button>
+      {sel !== null && (
+        <Sheet label="Memberships" title={current ? `Edit ${current.name}` : 'New plan'} sub={isCasual ? 'Everyone without a paid plan is on this one.' : undefined} onClose={() => setSel(null)} action={busy ? 'Saving…' : 'Save changes'} onAction={() => void save()} busy={busy} testId="plan-editor">
+          <SheetLabel>Name</SheetLabel>
+          <input id="plan-name" aria-label="Plan name" value={name} onChange={e => setName(e.target.value.slice(0, 40))} className={input} style={field} />
+          {!isCasual && (<>
+            <SheetLabel>Price a month</SheetLabel>
+            <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[15px] font-bold" style={{ color: 'var(--text-muted)' }}>{currency === 'zar' ? 'R' : '$'}</span>
+              <input id="plan-price" aria-label="Price a month" inputMode="numeric" value={price} onChange={e => setPrice(e.target.value.replace(/[^0-9]/g, '').slice(0, 5))} className={input} style={{ ...field, paddingLeft: 30 }} /></div>
+            <SheetLabel>Discount on courts</SheetLabel>
+            <Choices<number> label="Discount" cols={DISCOUNT_CHOICES.length > 4 ? 3 : DISCOUNT_CHOICES.length} value={discount} onPick={setDiscount} testId="plan-discount" items={DISCOUNT_CHOICES.map(d => ({ v: d as number, text: d === 0 ? 'None' : `${d}%` }))} />
+          </>)}
+          <SheetLabel hint={`one a line, up to ${MAX_PERKS}`}>Extras you promise</SheetLabel>
+          <textarea id="plan-perks" aria-label="Extras you promise" rows={3} value={perks} onChange={e => setPerks(e.target.value)} placeholder="Free towel hire" className={`${input} py-3 leading-relaxed`} style={{ ...field, minHeight: 0, resize: 'none' }} />
+          <Note>Players see these with the discount. Delivering them is up to you.</Note>
+          {examplePrice !== null && (
+            <p className="rounded-[14px] px-4 py-3 mt-4 text-[13.5px] leading-relaxed" data-testid="plan-effect" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+              A {formatPrice(examplePrice, currency)} peak court costs them <b style={{ color: 'var(--text-primary)' }}>{formatPrice(Math.round(examplePrice * (1 - eff / 100)), currency)}</b>.
+              {eff > 0 && <> You give up <b style={{ color: 'var(--text-primary)' }}>{formatPrice(examplePrice - Math.round(examplePrice * (1 - eff / 100)), currency)}</b> each time.</>}
+            </p>
           )}
-        </div>
-        <p className="text-[11.5px] mt-3 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>
-          A plan is a one-month pass that members buy again each month. A new price applies to the next purchase, never to a month already paid. Switching a plan off never cancels anyone. Plans work at your club only; at other clubs your members pay the normal court price.
-        </p>
-      </div>
-    </div>
+          <div className="mt-4"><Rows>
+            {!isCasual && <SwitchRow title="Sell this plan" label="Offer this plan" sub={active ? 'Players can buy it' : 'Nobody new can buy it. Members keep it'} on={active} onClick={() => setActive(a => !a)} />}
+            {members > 0 && current && <LinkRow testId={`plan-members-${current.key}`} href={`/players?venue=${encodeURIComponent(venueSlug)}${current.key === 'casual' ? '' : '&seg=members'}&plan=${encodeURIComponent(current.key)}`} title="Who’s on it" sub={given > 0 ? `${given} of them free, given by you` : undefined} value={`${members} ${members === 1 ? 'member' : 'members'}`} />}
+            {canRemove && <button type="button" onClick={() => void remove()} disabled={busy} data-testid="plan-remove" className="w-full text-left px-4 text-[14.5px] font-bold disabled:opacity-50" style={{ minHeight: 52, color: 'var(--brand-crimson)' }}>Remove this plan</button>}
+          </Rows></div>
+          {!isCasual && <Note>A plan lasts a month and players buy it again. A new price is for the next month they buy, never one already paid. It works at your club only.</Note>}
+        </Sheet>
+      )}
+    </Panel>
   )
 }
