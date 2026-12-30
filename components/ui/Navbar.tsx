@@ -643,11 +643,16 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
         </div>
       </aside>
 
-      {/* On a computer, Back sits above the page (the same place on every page that has one). */}
+      {/* On a computer, Back is the phone's round arrow, in the space beside the page's title: the same place on every
+          page that has one, and nothing on the page moves when it comes or goes (part-way through booking, say). */}
       {computerBack && (
-        <div className="hidden md:block md:ml-[220px] px-8 pt-5 -mb-2">
-          <div className="max-w-[1100px] mx-auto">
-            <button type="button" onClick={goBack} data-testid="page-back" className="text-[14px] font-extrabold" style={{ color: 'var(--brand-primary-text)', padding: '8px 14px', margin: '-8px -14px' }}>‹ Back</button>
+        <div className="hidden md:block md:ml-[220px] md:pl-[52px] md:pr-8 relative z-10" style={{ height: 0 }}>
+          <div className="max-w-[1100px] mx-auto relative">
+            <button type="button" onClick={goBack} aria-label="Back" title="Back" data-testid="page-back"
+              className="absolute -left-[42px] top-[29px] inline-flex items-center justify-center rounded-full"
+              style={{ width: 32, height: 32, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+            </button>
           </div>
         </div>
       )}

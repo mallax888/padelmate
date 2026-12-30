@@ -37,7 +37,7 @@ function BellIcon({ off }: { off: boolean }) {
 }
 
 // The title and the message box stay put while the messages scroll, lined up with them. On a wide screen the game sits beside the chat.
-const RAIL = 'fixed z-30 left-0 right-0 md:left-[220px] px-3 sm:px-4 md:px-8'
+const RAIL = 'fixed z-30 left-0 right-0 md:left-[220px] px-3 sm:px-4 md:pl-[52px] md:pr-8'
 const COLS = 'max-w-[640px] xl:max-w-[1100px] mx-auto xl:grid xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-8 xl:items-start'
 const PARTY = { host: ['paid', 'Booked it'], paid: ['paid', 'Paid'], owes: ['owe', 'Still to pay'], playing: ['none', 'Playing'], link: ['none', 'Link sent'], open: ['none', 'On Open play'] } as const
 
