@@ -48,6 +48,7 @@ export default function CancellationSettings({ venueSlug, rule, rainRefund = nul
         <>
           <span className="block text-[26px] font-black leading-tight mt-1" style={{ letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>{hoursWord(r.freeHours)}</span>
           <span className="block text-xs mt-0.5" style={muted}>Free cancellation until this long before play. Players see it before they pay.</span>
+          <span className="block text-xs mt-1" style={muted} data-testid="cancel-new-only">A change is for new bookings. Games already booked keep the rule they were booked under.</span>
           <div className="mt-3 pt-3 grid gap-3" style={{ borderTop: '1px solid var(--border)' }}>
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="cancel-hours" className="text-xs font-bold" style={muted}>Free cancellation until</label>

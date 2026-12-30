@@ -71,13 +71,15 @@ export async function signupView(admin: any, tid: string, viewerId: string | nul
   const startMs = startMsOf(t)
   const taken = spotsTaken(L.roster, entries, nowMs)
   const mineE = viewerId ? entries.find(e => e.user_id === viewerId && ['paying', 'paid', 'waiting', 'offered'].includes(e.status)) : null
+  // Someone who is in keeps the refund time they signed up under, even if the club changes it.
+  const refundHours: number = (mineE && ['paying', 'paid'].includes(mineE.status) ? mineE.refund_hours : null) ?? settings.refundHours
   const onRoster = viewerId ? L.rosterRows.some(r => r.player_id === viewerId) : false
   const view: SignupView = {
     ...base, on: true, taken, left: spotsLeft(settings.maxPlayers, taken),
     whoIn: L.rosterRows.slice(0, 7).map(r => { const n = nameOf(r); return { name: n, initials: n.slice(0, 2).toUpperCase() } }), whoInCount: L.roster,
-    refundText: settings.refundHours === 0 ? 'Full refund until play starts' : `Full refund until ${formatDate(new Date(refundUntil(startMs, settings.refundHours)).toISOString().slice(0, 10))}${t.start_time ? `, ${fmtClock(new Date(refundUntil(startMs, settings.refundHours)).toLocaleTimeString('en-GB', { timeZone: timezoneForVenueSlug(t.venue_slug), hour: '2-digit', minute: '2-digit' }))}` : ''} (${refundWord(settings.refundHours).toLowerCase()})`,
+    refundText: refundHours === 0 ? 'Full refund until play starts' : `Full refund until ${formatDate(new Date(refundUntil(startMs, refundHours)).toISOString().slice(0, 10))}${t.start_time ? `, ${fmtClock(new Date(refundUntil(startMs, refundHours)).toLocaleTimeString('en-GB', { timeZone: timezoneForVenueSlug(t.venue_slug), hour: '2-digit', minute: '2-digit' }))}` : ''} (${refundWord(refundHours).toLowerCase()})`,
     startsText: `${formatDate(t.date)}${t.start_time ? ` · ${fmtClock(t.start_time)}` : ''}`,
-    mine: mineE ? { id: mineE.id, status: mineE.status, position: mineE.status === 'waiting' ? waitPosition(entries, viewerId!) : null, offeredUntil: mineE.offered_until ?? null, fullRefund: fullRefund(startMs, settings.refundHours, nowMs) }
+    mine: mineE ? { id: mineE.id, status: mineE.status, position: mineE.status === 'waiting' ? waitPosition(entries, viewerId!) : null, offeredUntil: mineE.offered_until ?? null, fullRefund: fullRefund(startMs, refundHours, nowMs) }
       : onRoster ? { id: '', status: 'paid', position: null, offeredUntil: null, fullRefund: false } : null,
     waitingCount: waitingList(entries).length,
   }
@@ -251,7 +253,7 @@ export async function leaveTournament(admin: any, viewerId: string, tid: string,
     return { ok: true, refunded: false }
   }
   if (t.status !== 'draft') return fail(400, 'The tournament has started. Ask the club if you need to drop out.')
-  const refund = fullRefund(startMsOf(t), t.refund_hours ?? 24, nowMs) && e.amount_cents > 0 && !!e.stripe_payment_id
+  const refund = fullRefund(startMsOf(t), e.refund_hours ?? t.refund_hours ?? 24, nowMs) && e.amount_cents > 0 && !!e.stripe_payment_id
   const refunded = refund ? await refundIntent(e.stripe_payment_id, `tournament-entry-${e.id}`) : false
   await admin.from('tournament_entries').update({ status: refunded ? 'refunded' : 'left', ended_at: now }).eq('id', e.id)
   if (e.tournament_player_id) await admin.from('tournament_players').delete().eq('id', e.tournament_player_id)

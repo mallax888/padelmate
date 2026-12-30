@@ -1,6 +1,6 @@
 import { askFriendsToPay } from '@/lib/share-requests-server'
 import { fmtClockRange } from '@/lib/clock'
-import { loadRule } from '@/lib/cancellation-server'
+import { loadBookingRule } from '@/lib/cancellation-server'
 import { afterText, freeUntilLine } from '@/lib/cancellation-rules'
 import { NextResponse } from 'next/server'
 import { stripe } from '@/lib/stripe'
@@ -409,8 +409,8 @@ export async function POST(request: Request) {
               specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, booking.date) : [],
               venueLabel: venue ? `PadelTech · ${venue.name}, ${venue.region}` : 'PadelTech',
               venueName: venue?.name,
-              // The club's own cancellation rule, the same words as the booking screen.
-              cancelLine: await loadRule(supabase, venueSlug).then(r => `${freeUntilLine(r)}. ${afterText(r)}`).catch(() => undefined),
+              // The rule it was booked under, the same words as the booking screen.
+              cancelLine: await loadBookingRule(supabase, bookingId, venueSlug).then(r => `${freeUntilLine(r)}. ${afterText(r)}`).catch(() => undefined),
             })
           } catch (emailError) {
             // Booking is already confirmed — don't fail the webhook (and

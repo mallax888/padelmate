@@ -10,7 +10,7 @@ export default function RefundsPage() {
       <P>This page explains what you get back when you cancel or change a booking. It follows the rules built into the app, so what you read here is what happens. It sits alongside, and does not limit, your rights under the Consumer Guarantees Act 1993 and the Fair Trading Act 1986.</P>
 
       <H2>If you cancel a booking</H2>
-      <P>Each club sets how much notice gets a full refund (2, 6, 12, 24 or 48 hours) and what happens after that. You see that club&apos;s rule when you book, on your booking and in your confirmation email. Unless a club has set its own, it is:</P>
+      <P>Each club sets how much notice gets a full refund (2, 6, 12, 24 or 48 hours) and what happens after that. You see that club&apos;s rule when you book, on your booking and in your confirmation email. If a club changes its rule later, games you have already booked keep the one they were booked under. Unless a club has set its own, it is:</P>
       <UL>
         <li><B>24 hours or more before it starts:</B> a full refund. You choose: back to the card you paid with (usually within 5–10 business days), or into your Padel Wallet, ready to use straight away. Anything you paid from your wallet goes back there.</li>
         <li><B>Less than 24 hours before it starts:</B> 50% of what you paid comes back as credit in your Padel Wallet, to use on a future booking at that club. (Some clubs keep the payment instead; their rule says so.)</li>

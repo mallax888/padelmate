@@ -22,7 +22,7 @@ import { hoursUntilBooking, venueInstant, timezoneForVenueSlug } from '@/lib/tim
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { MEMBERSHIP_CONFIG } from '@/types/database'
 import { BOOK_AHEAD_DAYS, tierLabel } from '@/lib/plan-rules'
-import { DEFAULT_RULE, cancelOutcome, hoursWord, isFree, policyDetail, policySummary, type CancellationRule } from '@/lib/cancellation-rules'
+import { DEFAULT_RULE, bookingRule, cancelOutcome, hoursWord, isFree, policyDetail, policySummary, type CancellationRule } from '@/lib/cancellation-rules'
 
 // Each club's cancellation rule, from the server page. A club that has not changed it keeps the default.
 const RulesCtx = createContext<Record<string, CancellationRule>>({})
@@ -407,11 +407,12 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
   const [stopping, setStopping] = useState(false)
   const [payingAll, setPayingAll] = useState(false)
   const tz = timezoneForVenueSlug(r.venue_slug)
-  const rule = useRule(r.venue_slug)
+  // Each week keeps the notice it was booked with.
+  const clubRule = useRule(r.venue_slug), skipHours = (id: string | null) => bookingRule(bookings.find(b => b.id === id) as any, clubRule).freeHours
   const nowMs = Date.now()
   const rows = weekRows(r, bookings.filter(b => b.regular_id === r.id) as any, tz, nowMs)
   const coming = upcomingWeeks(rows)
-  const skippable = coming.filter(w => w.bookingId && (w.kind === 'paid' || w.kind === 'due') && canSkipWeek(w.date, r.start_time, tz, nowMs, rule.freeHours))
+  const skippable = coming.filter(w => w.bookingId && (w.kind === 'paid' || w.kind === 'due') && canSkipWeek(w.date, r.start_time, tz, nowMs, skipHours(w.bookingId)))
   const club = VENUES.find(v => v.slug === r.venue_slug)?.name ?? r.venue_slug
   const startLabel = r.start_time.slice(0, 5)
   const endMin = Number(startLabel.slice(0, 2)) * 60 + Number(startLabel.slice(3, 5)) + r.duration_minutes
@@ -556,7 +557,7 @@ function RegularCard({ series: r, bookings, onSkip, prepayOn = false }: { series
               )
             })}
           </div>
-          <p className="text-[12px] mt-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>You can skip a week up to {hoursWord(rule.freeHours)} before it starts, the same as cancelling. A week you have already paid for is refunded.</p>
+          <p className="text-[12px] mt-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>You can skip a week up to {hoursWord(skipHours(skipId ?? skippable[0]?.bookingId ?? null))} before it starts, the same as cancelling. A week you have already paid for is refunded.</p>
         </Sheet>
       )}
     </div>
@@ -723,8 +724,8 @@ function MyBookingsListInner({
   const hasEnded = (date: string, endTime: string, venueSlug?: string | null) =>
     venueInstant(date, String(endTime), timezoneForVenueSlug(venueSlug ?? homeSlug)).getTime() <= now.getTime()
   const upcoming = bookings.filter(b => b.status !== 'cancelled' && !hasEnded(b.date, b.end_time, (b.courts as any)?.venue_slug))
-  // One rule line under the list: the clubs these bookings are at, when they all share a rule.
-  const footerRules = Array.from(new Set(upcoming.map(b => (b.courts as any)?.venue_slug as string | undefined))).map(slug => rules[slug ?? ''] ?? DEFAULT_RULE)
+  // One rule line under the list, when these bookings all share a rule.
+  const footerRules = Array.from(new Set(upcoming.map(b => JSON.stringify(bookingRule(b as any, rules[(b.courts as any)?.venue_slug ?? ''] ?? DEFAULT_RULE))))).map(x => JSON.parse(x) as CancellationRule)
   const footerRule = footerRules.length > 0 && footerRules.every(x => x.freeHours === footerRules[0].freeHours && x.after === footerRules[0].after) ? footerRules[0] : footerRules.length === 0 ? DEFAULT_RULE : null
   const past = bookings.filter(b => b.status === 'cancelled' || hasEnded(b.date, b.end_time, (b.courts as any)?.venue_slug))
   const upcomingJoined = joinedGames.filter(j => j.bookings && !hasEnded(j.bookings.date, j.bookings.end_time, (j.bookings as any).courts?.venue_slug))
@@ -789,7 +790,7 @@ function MyBookingsListInner({
     const othersNote = bookingSplits.some(s => s.status === 'paid')
       ? '\n\nEveryone else on this booking is refunded in full.'
       : ''
-    const rule = rules[(booking.courts as any)?.venue_slug] ?? DEFAULT_RULE
+    const rule = bookingRule(booking as any, rules[(booking.courts as any)?.venue_slug] ?? DEFAULT_RULE)
     const outcome = cancelOutcome(hoursUntil, rule)
     const giftNote = giftUsed > 0 && !giftOnly ? (outcome === 'full' ? ' The wallet credit you used comes back too.' : outcome === 'half' ? ' Half the wallet credit you used comes back too.' : '') : ''
     const policy = (!isPaid
@@ -1044,7 +1045,7 @@ function MyBookingsListInner({
       {/* The line that matters stays visible; the rest opens on demand. */}
       <details className="mt-6 text-xs text-center" style={{ color: 'var(--text-muted)' }}>
         <summary className="cursor-pointer select-none" style={{ listStyle: 'none' }}>
-          {footerRule ? policySummary(footerRule) : 'Each club sets its own cancellation rule'} · <span style={{ color: 'var(--brand-primary-text)', fontWeight: 600 }}>Full policy</span>
+          {footerRule ? policySummary(footerRule) : 'Each booking keeps the cancellation rule it was made under'} · <span style={{ color: 'var(--brand-primary-text)', fontWeight: 600 }}>Full policy</span>
         </summary>
         <div className="mt-2 pt-2 leading-relaxed mx-auto max-w-md" style={{ borderTop: '1px solid var(--border)' }}>
           {footerRule ? policyDetail(footerRule) : 'The rule for each booking is shown when you cancel or change it. Everyone else on a split booking is refunded in full, whatever the notice.'}
@@ -1067,7 +1068,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
   const now = new Date()
   const hoursUntil = (bookingDateTime.getTime() - now.getTime()) / (1000 * 60 * 60)
   const canCancel = !past && b.status === 'confirmed' && bookingDateTime > now
-  const rule = useRule((b.courts as any)?.venue_slug)
+  const rule = bookingRule(b as any, useRule((b.courts as any)?.venue_slug))
   const canReschedule = canCancel && isFree(hoursUntil, rule)
   const isLateCancel = !isFree(hoursUntil, rule)
   const isPaid = !!b.stripe_payment_id
