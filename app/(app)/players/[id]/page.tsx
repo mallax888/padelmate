@@ -289,7 +289,7 @@ export default async function PlayerDetailPage({ params }: { params: { id: strin
               </div>
             </div>
           )}
-          {isOwnProfile && <div className="text-center"><Link href="/delete-account" className="text-[13px] font-bold min-h-[44px] inline-flex items-center px-3" style={{ color: 'var(--text-muted)' }} data-testid="delete-account-link">Delete my account</Link></div>}
+          {isOwnProfile && <div className="text-center"><Link href="/delete-account" className="text-[14px] font-extrabold min-h-[44px] inline-flex items-center px-5 rounded-full" style={{ color: 'var(--brand-crimson)', border: '1.5px solid var(--brand-crimson)' }} data-testid="delete-account-link">Delete my account</Link></div>}
         </div>
       </div>
     </div>
