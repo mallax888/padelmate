@@ -251,7 +251,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
             {m.name}{m.isMe && <span className="ml-1.5 text-[10.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>you</span>}
           </span>
-          <span className="block text-[12px] mt-0.5 leading-snug lg:truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' ? (m.seesMoney ? ' · Sees the money' : ' · No money') : ''}</span>
+          <span className="block text-[12px] mt-0.5 leading-snug lg:truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' && <><span className="hidden lg:inline"> · </span><span className="block lg:inline">{m.seesMoney ? 'Sees the money' : 'No money'}</span></>}</span>
         </span>
         <span className="ml-auto shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap"
           style={{ ...(m.role === 'admin'
