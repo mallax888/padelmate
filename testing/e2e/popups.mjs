@@ -84,7 +84,7 @@ try {
     })(),
     (async () => { // 5 and 6 Team
       const p = await who('owner'); await visit(p, `/admin/team?${V}`); const role = () => sql(`select role from profiles where id = '${cara.id}'`)
-      await p.getByText('+ Add team member').click(); let x = p.locator('[data-testid=team-add]'); await x.locator('input').fill('cara'); await x.locator('[data-testid=team-found]').first().waitFor({ timeout: 8000 })
+      await p.locator('[data-testid=team-add-someone]').click(); await p.locator('[data-testid=way-find]').click(); let x = p.locator('[data-testid=team-add]'); await x.locator('input').fill('cara'); await x.locator('[data-testid=team-found]').first().waitFor({ timeout: 8000 })
       await look(p, 'Add a team member', 'team-add', [/Add a team member/, /Cara/, /cancel/i])
       await x.locator('[data-testid=team-found]').first().click(); await p.waitForTimeout(300); ok('…then the role, and a button saying who and what', /Add Cara as Manager/.test(await x.locator('[data-testid=sheet-action]').innerText()))
       await x.locator('[data-testid=sheet-action]').click(); await p.waitForTimeout(1800); ok('…and they are on the team', role() === 'staff')

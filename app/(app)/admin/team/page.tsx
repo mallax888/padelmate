@@ -14,7 +14,7 @@ export const metadata = { title: 'Team' }
 
 export const dynamic = 'force-dynamic'
 
-export default async function TeamPage() {
+export default async function TeamPage({ searchParams }: { searchParams?: { add?: string } }) {
   const caller = await loadTeamCaller()
   if (!caller || !isManagerRole(caller.role)) redirect('/')
   // A manager of one club sees their club's team and can add, invite and remove other managers (never owners).
@@ -80,14 +80,14 @@ export default async function TeamPage() {
   const canGrantAll = !asManager && !caller.reach.venueSlug && !caller.reach.country
 
   return (
-    // On a computer the team list takes the width and the invite panel sits beside it; on a phone
-    // they stack as before (invite first).
+    // On a computer the team list takes the width and the invite panel sits beside it; on a phone it's the team, then one
+    // button to add someone.
     <div className="w-full">
       <h1 className="page-title">Team</h1>
       <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{asManager ? 'Add the people who work the desk. The investor gets a note when the team changes.' : 'Who can run your clubs in the app'}</p>
       <div className="mt-6">
-        <TeamView members={members} myClubs={myClubs.length > 1 ? myClubs.map(s => ({ slug: s, name: getVenue(s).name })) : []} clubs={clubs} countries={countries} canGrantAll={canGrantAll} defaultClub={defaultClub || (clubs[0]?.slug ?? '')} invites={invites} asManager={asManager}
-          aside={<InviteTeam clubs={clubs} canGrantAll={canGrantAll} defaultClub={defaultClub} invites={invites} ready={!inviteError} asManager={asManager} />} />
+        <TeamView members={members} myClubs={myClubs.length > 1 ? myClubs.map(s => ({ slug: s, name: getVenue(s).name })) : []} clubs={clubs} countries={countries} canGrantAll={canGrantAll} defaultClub={defaultClub || (clubs[0]?.slug ?? '')} invites={invites} invitesOn={!inviteError} startAdd={searchParams?.add === '1'} asManager={asManager}
+          aside={<InviteTeam clubs={clubs} canGrantAll={canGrantAll} defaultClub={defaultClub} ready={!inviteError} asManager={asManager} />} />
       </div>
     </div>
   )

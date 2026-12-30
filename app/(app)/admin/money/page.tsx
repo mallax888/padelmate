@@ -132,7 +132,7 @@ export default async function MoneyPage({ searchParams }: { searchParams?: { ven
         clubs={clubs} venueSlug={slug} clubName={getVenue(slug).name} currency={currency} tab={tab}
         owed={owedLines} hire={hire} entries={entries} idea={idea} modes={modesFor(caller.role, splitOn())} hello={hello}
         start={startPlan && !startPlan.allDone ? <OwnerStartCard plan={startPlan} links={{
-          'run-by': `/admin/welcome?venue=${encodeURIComponent(slug)}`, bank: `/admin/setup?venue=${encodeURIComponent(slug)}#payouts`, manager: `/admin/team`, starter: `/admin/starter?venue=${encodeURIComponent(slug)}`,
+          'run-by': `/admin/welcome?venue=${encodeURIComponent(slug)}`, bank: `/admin/setup?venue=${encodeURIComponent(slug)}#payouts`, manager: '/admin/team?add=1', starter: `/admin/starter?venue=${encodeURIComponent(slug)}`,
         }} /> : null}
       />}
     </>

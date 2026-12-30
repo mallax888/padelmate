@@ -9,7 +9,8 @@ import { copyText } from '@/lib/copy-text'
 import type { TeamScope } from '@/lib/team'
 import Sheet, { SheetLabel } from '@/components/ui/Sheet'
 import Avatar from '@/components/ui/Avatar'
-import type { PendingInvite } from './InviteTeam'
+import Glyph from '@/components/ui/Glyph'
+import InviteTeam, { type PendingInvite } from './InviteTeam'
 import { clubTint, clubShort, initials } from '@/components/club/ClubSwitcher'
 
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
@@ -163,12 +164,15 @@ async function send(body: object): Promise<string | null> {
 
 // `asManager`: a manager's view. They add, invite and remove other managers at their club; owners are locked, and
 // only an owner can switch money on.
-export default function TeamView({ members, myClubs = [], clubs, countries, canGrantAll, defaultClub, invites, aside, asManager = false }: {
-  members: Member[]; myClubs?: Club[]; clubs: Club[]; countries: string[]; canGrantAll: boolean; defaultClub: string; invites: PendingInvite[]; aside: React.ReactNode; asManager?: boolean
+export default function TeamView({ members, myClubs = [], clubs, countries, canGrantAll, defaultClub, invites, invitesOn, startAdd = false, aside, asManager = false }: {
+  members: Member[]; myClubs?: Club[]; clubs: Club[]; countries: string[]; canGrantAll: boolean; defaultClub: string; invites: PendingInvite[]; /** Inviting by email is switched on (033). */ invitesOn: boolean; /** They came to add someone (a checklist): ask how straight away, on a phone. */ startAdd?: boolean; aside: React.ReactNode; asManager?: boolean
 }) {
   const router = useRouter()
   const defaultScope: TeamScope = clubs.length > 0 ? { kind: 'club', venueSlug: defaultClub } : canGrantAll ? { kind: 'all' } : { kind: 'country', country: countries[0] ?? '' }
 
+  // On a phone "+ Add someone" asks how first: email an invite, or find someone who already has an account.
+  const [way, setWay] = useState<'ask' | 'invite' | null>(null)
+  useEffect(() => { if (startAdd && window.matchMedia('(max-width: 1023px)').matches) setWay('ask') }, [startAdd])
   // add
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
@@ -232,6 +236,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
     router.refresh()
   }
   const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000))
+  const expires = (iso: string) => (daysLeft(iso) === 0 ? 'expires today' : `expires in ${daysLeft(iso)} ${daysLeft(iso) === 1 ? 'day' : 'days'}`)
   const owners = members.filter(m => m.role === 'admin')
   const desk = members.filter(m => m.role === 'staff')
 
@@ -246,7 +251,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
           <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
             {m.name}{m.isMe && <span className="ml-1.5 text-[10.5px] font-semibold" style={{ color: 'var(--text-subtle)' }}>you</span>}
           </span>
-          <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' ? (m.seesMoney ? ' · Sees the money' : ' · No money') : ''}</span>
+          <span className="block text-[12px] mt-0.5 leading-snug lg:truncate" style={{ color: 'var(--text-muted)' }}>{m.scopeLabel}{m.role === 'staff' && <><span className="hidden lg:inline"> · </span><span className="block lg:inline">{m.seesMoney ? 'Sees the money' : 'No money'}</span></>}</span>
         </span>
         <span className="ml-auto shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap"
           style={{ ...(m.role === 'admin'
@@ -288,7 +293,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
 
       {/* On a computer both columns end level: the shorter side's last card grows to meet the other. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-4 lg:items-stretch">
-      <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:[&>*:last-child]:flex-1">{aside}</div>
+      <div className="hidden lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:[&>*:last-child]:flex-1">{aside}</div>
       <div className="lg:col-start-1 lg:row-start-1 min-w-0 lg:flex lg:flex-col">
 
       {/* computer: everyone in one card */}
@@ -301,7 +306,7 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
             <span aria-hidden className="inline-flex items-center justify-center rounded-full text-[13px] font-extrabold shrink-0" style={{ width: 40, height: 40, border: '1.5px solid var(--border)', color: 'var(--text-subtle)' }}>{getInitials(i.email)}</span>
             <span className="min-w-0 text-left">
               <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{i.email}</span>
-              <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{ROLE_TEXT[i.role].title} · {i.scopeLabel} · {daysLeft(i.expiresAt) === 0 ? 'expires today' : `expires in ${daysLeft(i.expiresAt)} ${daysLeft(i.expiresAt) === 1 ? 'day' : 'days'}`}</span>
+              <span className="block text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{ROLE_TEXT[i.role].title} · {i.scopeLabel} · {expires(i.expiresAt)}</span>
             </span>
             <span className="ml-auto shrink-0 text-[12px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: 'var(--brand-yellow-muted)', color: 'var(--text-primary)' }}>Invite sent</span>
             <button type="button" onClick={() => copyInviteLink(i.id)} className="shrink-0 text-xs font-bold px-1" style={{ color: 'var(--brand-primary-text)' }} data-testid="copy-invite-link">Copy link</button>
@@ -312,24 +317,54 @@ export default function TeamView({ members, myClubs = [], clubs, countries, canG
         <p className="text-xs px-5 py-3.5 leading-relaxed mt-auto" style={{ color: 'var(--text-subtle)' }}>{asManager ? 'Already have a PadelTech account? Use Add manager and search by name. No account yet? Send an invite by email.' : 'Already have a PadelTech account? Use Add investor or Add manager and search by name. No account yet? Send an invite by email.'}</p>
       </div>
 
-      <div className="lg:hidden">
-      <button type="button" onClick={() => { closeAll(); setAdding(true) }}
-        className="btn-main mt-4">
-        + Add team member
-      </button>
+      {/* A phone: the people first, then one way in to add someone. */}
+      <div className="lg:hidden" data-testid="team-phone">
+        {([['Investors', owners, 'Only investors can see the other investors.'], ['Managers', desk, 'No managers yet. They run the club and see the takings.']] as const).map(([title, list, none], n) => (
+          <div key={title} className={n ? 'mt-6' : ''}>
+            <div className="text-[13px] font-extrabold mb-2 px-0.5" style={sectionLabel}>{title}</div>
+            <div className="rounded-[20px] overflow-hidden [&>*:last-child]:!border-b-0" style={card}>{list.length > 0 ? list.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>{none}</div>}</div>
+          </div>
+        ))}
 
-      <div className="text-[12.5px] font-extrabold mt-6 mb-2 px-0.5" style={sectionLabel}>Investors</div>
-      <div className="rounded-[20px] overflow-hidden" style={card}>{owners.length > 0 ? owners.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>Only investors can see the other investors.</div>}</div>
+        {invites.length > 0 && (
+          <div className="mt-6">
+            <div className="text-[13px] font-extrabold mb-2 px-0.5" style={sectionLabel}>Invited, not joined yet</div>
+            <div className="rounded-[20px] overflow-hidden" style={card}>
+              {invites.map((i, n) => (
+                <div key={i.id} className="px-3.5 pt-3 pb-1" style={n ? { borderTop: '1px solid var(--border)' } : undefined} data-testid="pending-invite">
+                  <div className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{i.email}</div>
+                  <div className="text-[12px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{ROLE_TEXT[i.role].title} · {i.scopeLabel} · {expires(i.expiresAt)}</div>
+                  <div className="flex gap-5 -ml-1">
+                    {([['Copy link', () => copyInviteLink(i.id), 'copy-invite-link-phone'], ['Resend', () => resendInvite(i.id, i.email), 'resend-invite-phone'], ['Cancel', () => cancelInvite(i.id), 'cancel-invite']] as const).map(([t, go, id]) => (
+                      <button key={id} type="button" onClick={go} data-testid={id} className="px-1 text-[13px] font-extrabold" style={{ minHeight: 44, color: id === 'cancel-invite' ? 'var(--text-muted)' : 'var(--brand-primary-text)' }}>{t}</button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
-      <div className="text-[12.5px] font-extrabold mt-6 mb-2 px-0.5" style={sectionLabel}>Managers</div>
-      <div className="rounded-[20px] overflow-hidden" style={card}>{desk.length > 0 ? desk.map(m => <Row key={m.id} m={m} />) : <div className="px-3.5 py-4 text-sm" style={{ color: 'var(--text-muted)' }}>No managers yet. Add someone above.</div>}</div>
-
-      <p className="text-xs mt-3 px-1 leading-relaxed" style={{ color: 'var(--text-subtle)' }}>
-        Investors see everything, including profit and settings. Managers run the club and see the takings, never the profit; an investor can turn that off for one person. Already have a PadelTech account? Use Add team member. No account yet? Send an invite.
-      </p>
+        <p className="text-[12.5px] mt-3 px-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>Investors see everything, including profit and settings. Managers run the club and see the takings, never the profit.</p>
+        <button type="button" onClick={() => { closeAll(); setWay('ask') }} className="btn-main btn-main-lime mt-5" style={{ borderRadius: 16 }} data-testid="team-add-someone">{asManager ? '+ Add a manager' : '+ Add someone'}</button>
       </div>
       </div>
       </div>
+
+      {way === 'ask' && (
+        <Sheet title={asManager ? 'Add a manager' : 'Add someone'} onClose={() => setWay(null)} testId="team-way">
+          <div className="rounded-[20px] overflow-hidden mt-4" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
+            {([['mail', 'Email them an invite', 'New to PadelTech. They set a password and go straight in', () => setWay('invite'), 'way-invite'], ['search', 'Find them by name', 'They already have a PadelTech account', () => { setWay(null); openAdd('staff') }, 'way-find']] as const).map(([icon, title, sub, go, id], n) => (
+              <button key={id} type="button" onClick={go} data-testid={id} className="w-full flex items-center gap-3 px-3.5 py-3 text-left" style={{ minHeight: 70, borderTop: n ? '1px solid var(--border)' : undefined }}>
+                <span aria-hidden className="shrink-0 grid place-items-center rounded-[13px] text-[21px]" style={{ width: 42, height: 42, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}><Glyph name={icon} /></span>
+                <span className="min-w-0 flex-1"><span className="block text-[15.5px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</span><span className="block text-[12.5px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</span></span>
+                <span aria-hidden className="text-lg" style={{ color: 'var(--text-subtle)' }}>›</span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {way === 'invite' && <InviteTeam clubs={clubs} canGrantAll={canGrantAll} defaultClub={defaultClub} ready={invitesOn} asManager={asManager} onClose={() => setWay(null)} />}
 
       {adding && (
         <Sheet title="Add a team member" sub="They need a PadelTech account first." onClose={closeAll} testId="team-add" busy={busy}
