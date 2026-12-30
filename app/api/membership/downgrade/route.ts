@@ -16,5 +16,7 @@ export async function POST() {
   if (error) {
     return NextResponse.json({ error: 'Could not update membership' }, { status: 500 })
   }
+  // The plan they were on is over, so nothing later brings it back or says it has just ended.
+  await admin.from('membership_subscriptions').update({ status: 'cancelled' }).eq('user_id', session.user.id).eq('status', 'active')
   return NextResponse.json({ success: true })
 }

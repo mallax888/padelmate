@@ -10,7 +10,9 @@ import { RAIN_FREE } from '@/lib/rain'
 import { postUpdate } from '@/lib/chat-server'
 import { fmtClock } from '@/lib/clock'
 import { outsideHours } from '@/lib/move-booking'
-import { applyChange, changeRows, loadChange } from '@/lib/change-booking'
+import { loadCoach } from '@/lib/lessons-server'
+import { toMinutes } from '@/lib/venue-hours'
+import { applyChange, changeRows, coachWorks, loadChange } from '@/lib/change-booking'
 import { giftBalanceAt, holdGift, releaseGiftHolds, settleGift } from '@/lib/gift-cards-server'
 import { cardMoney } from '@/lib/booker-money'
 import { bookerShareCents } from '@/lib/share-rules'
@@ -105,6 +107,10 @@ export async function POST(request: Request) {
   const to = { date: newDate, start: newStartTime, courtId: typeof newCourtId === 'string' && !rainMove ? newCourtId : booking.court_id }
   if (to.courtId !== booking.court_id && !change.courts.some(c => c.id === to.courtId)) return NextResponse.json({ error: 'Pick a court at the same club.' }, { status: 400 })
   if (to.courtId === change.now.courtId && to.date === change.now.date && to.start === change.now.start) return NextResponse.json({ error: 'That is where your booking already is. Pick another time.' }, { status: 400 })
+
+  if (change.coachId && !(await coachWorks(admin, change, to.date))(toMinutes(to.start))) {
+    return NextResponse.json({ error: `${(await loadCoach(admin, change.coachId))?.name.split(' ')[0] ?? 'The coach'} isn\u2019t working then. Pick another time.` }, { status: 400 })
+  }
 
   // Moving out of the rain costs nothing and gives nothing back: it is the weather's doing.
   const cents = rainMove ? 0 : change.centsFor(to.courtId, to.date, to.start), currency = currencyForVenueSlug(slug)

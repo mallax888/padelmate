@@ -91,6 +91,8 @@ export async function startHire(admin: any, input: { bookingId: string; userId: 
   const s = await loadHireSettings(admin, slug)
   if (!s) return { error: 'Hire isn’t switched on yet.', status: 503 }
   if (!canAddHire(startMs(game), input.nowMs)) return { error: 'Gear can be added up to an hour before the game. Ask at the desk.', status: 400 }
+  // An earlier try they never paid for lets go of its rackets first, or they'd be blocked by their own hold.
+  await admin.from('booking_hires').update({ status: 'cancelled' }).eq('booking_id', game.id).eq('user_id', input.userId).eq('status', 'pending')
   const left = racketsLeft(s.racketStock, await racketsTakenAt(admin, game, input.nowMs))
   const check = checkOrder(s, { rackets: input.rackets, balls: input.balls }, left)
   if ('error' in check) return { error: check.error, status: 400 }
@@ -136,15 +138,33 @@ async function refundHire(paymentIntent: string, hireId: string): Promise<boolea
 
 // Stripe says a hire was paid. First delivery only. A game cancelled while they were paying: straight back.
 export async function markHirePaid(admin: any, hireId: string, paymentIntent: string | null): Promise<void> {
+  const problem = await lateHire(admin, hireId, Date.now())
   const { data: h } = await admin.from('booking_hires').update({ status: 'paid', stripe_payment_id: paymentIntent, paid_at: new Date().toISOString() })
     .eq('id', hireId).in('status', ['pending', 'cancelled']).is('stripe_payment_id', null).select('id, booking_id, user_id, amount, currency, bookings(status)').maybeSingle()
   if (!h) return
-  if (h.bookings?.status === 'cancelled' && paymentIntent) {
-    const back = await refundHire(paymentIntent, h.id)
-    await admin.from('booking_hires').update({ status: back ? 'refunded' : 'paid' }).eq('id', h.id)
-    await admin.from('notifications').insert({ user_id: h.user_id, type: withLink('booking_cancelled', '/mybookings'),
-      message: `That game was cancelled before your gear hire went through, so your ${formatPrice(Number(h.amount), h.currency)} is being refunded to your card.` })
+  const why = h.bookings?.status === 'cancelled' ? 'That game was cancelled before your gear hire went through' : problem
+  if (why && paymentIntent) {
+    const back = await refundHire(paymentIntent, h.id), money = formatPrice(Number(h.amount), h.currency)
+    // Never left as paid: the desk would hand out gear that isn't theirs (or isn't there).
+    await admin.from('booking_hires').update({ status: back ? 'refunded' : 'cancelled' }).eq('id', h.id)
+    await admin.from('notifications').insert({ user_id: h.user_id, type: withLink(h.bookings?.status === 'cancelled' ? 'booking_cancelled' : 'refund', `/mybookings?open=${h.booking_id}`),
+      message: back ? `${why}, so your ${money} is being refunded to your card.` : `${why}. We're refunding your ${money} and will be in touch.` })
   }
+}
+
+// Paid on a page whose hold had run out, or that they had left for another one: is the gear still theirs to have?
+async function lateHire(admin: any, hireId: string, nowMs: number): Promise<string | null> {
+  const { data: h } = await admin.from('booking_hires').select('id, booking_id, user_id, venue_slug, rackets, status, created_at, stripe_payment_id').eq('id', hireId).maybeSingle()
+  if (!h || h.stripe_payment_id || live(h, nowMs)) return null
+  // They started again on a second page and paid on that one as well.
+  const { data: other } = await admin.from('booking_hires').select('id').eq('booking_id', h.booking_id).eq('user_id', h.user_id).eq('status', 'paid').gt('paid_at', h.created_at).limit(1)
+  if (other?.length) return 'You had already paid for your gear for this game'
+  if (!h.rackets) return null
+  // Their own other page, not paid for, doesn't count against them.
+  await admin.from('booking_hires').update({ status: 'cancelled' }).eq('booking_id', h.booking_id).eq('user_id', h.user_id).eq('status', 'pending').neq('id', h.id)
+  const game = await loadGame(admin, h.booking_id), s = await loadHireSettings(admin, h.venue_slug)
+  if (!game || !s) return null
+  return racketsLeft(s.racketStock, await racketsTakenAt(admin, game, nowMs)) < Number(h.rackets) ? 'The last hire rackets were taken before your payment went through' : null
 }
 
 // A game is cancelled: every paid hire on it is refunded in full (the gear wasn't used). Returns how many.
