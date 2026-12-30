@@ -23,6 +23,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'This game has already started, so it can\u2019t be cancelled. Please talk to the club.' }, { status: 400 })
   }
 
+  // A league match belongs to all four of them, and the table counts on it.
+  const { data: league } = await (admin as any).from('league_matches').select('league_id').eq('booking_id', bookingId).maybeSingle()
+  if (found && league) {
+    return NextResponse.json({ error: 'This is a league match, so one player can\u2019t cancel it for everyone. Can\u2019t make it? Send someone in your place from the league\u2019s page, or ask the club.' }, { status: 400 })
+  }
+
   // .neq('status','cancelled') is the guard against double-processing: a
   // second cancel request (double click, retry, two open tabs) finds no row
   // still in a cancellable state and matches nothing, instead of silently

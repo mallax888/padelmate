@@ -11,7 +11,8 @@ import { refundIntent } from '@/lib/cancellation'
 import { canManage, type Caller } from '@/lib/tournament-server'
 import { fmtClock } from '@/lib/clock'
 import { formatDate } from '@/lib/utils'
-import { PAY_HOLD_MINUTES, fullRefund, offerEnds, refundUntil, refundWord, signupState, spotsLeft, spotsTaken, validSignup, waitPosition, waitingList, type Entry, type SignupSettings } from '@/lib/tournament-signup'
+import { isRotationFormat } from '@/lib/tournament-formats'
+import { PAY_HOLD_MINUTES, fullRefund, holdsSpot, offerEnds, refundUntil, refundWord, signupState, spotsLeft, spotsTaken, validSignup, waitPosition, waitingList, type Entry, type SignupSettings } from '@/lib/tournament-signup'
 
 type Fail = { error: string; status: number }
 const fail = (status: number, error: string): Fail => ({ status, error })
@@ -92,11 +93,11 @@ export async function signupView(admin: any, tid: string, viewerId: string | nul
 
 // ---- Joining -------------------------------------------------------------------------------------------------
 
-async function addToRoster(admin: any, t: any, entry: any): Promise<void> {
+async function addToRoster(admin: any, t: any, entry: any, paymentId?: string | null): Promise<void> {
   const { data: has } = await admin.from('tournament_players').select('id').eq('tournament_id', t.id).eq('player_id', entry.user_id).maybeSingle()
   const row = has ?? (await admin.from('tournament_players').insert({ tournament_id: t.id, player_id: entry.user_id }).select('id').single()).data
   // amount: what they paid. Someone who came off the waiting list was entered at $0 while waiting.
-  await admin.from('tournament_entries').update({ status: 'paid', paid_at: new Date().toISOString(), tournament_player_id: row?.id ?? null, amount_cents: entry.amount_cents || t.entry_cents || 0 }).eq('id', entry.id)
+  await admin.from('tournament_entries').update({ status: 'paid', paid_at: new Date().toISOString(), tournament_player_id: row?.id ?? null, amount_cents: entry.amount_cents || t.entry_cents || 0, ...(paymentId ? { stripe_payment_id: paymentId } : {}) }).eq('id', entry.id)
 }
 
 async function checkout(admin: any, t: any, entry: any, viewerId: string, appUrl: string): Promise<string | undefined> {
@@ -111,7 +112,8 @@ async function checkout(admin: any, t: any, entry: any, viewerId: string, appUrl
     cancel_url: `${appUrl}/tournaments/${t.id}`,
     metadata: { type: 'tournament_entry', entryId: entry.id, userId: viewerId },
   }, target)
-  await admin.from('tournament_entries').update({ stripe_session_id: session.id }).eq('id', entry.id)
+  // amount: what this page charges, should the fee have changed since they joined.
+  await admin.from('tournament_entries').update({ stripe_session_id: session.id, amount_cents: t.entry_cents }).eq('id', entry.id)
   return session.url ?? undefined
 }
 
@@ -125,14 +127,22 @@ export async function joinTournament(admin: any, viewerId: string, tid: string, 
   const state = signupState(s, t.status, nowMs)
   if (state !== 'open') return fail(400, state === 'off' ? "This tournament isn't taking sign-ups." : 'Sign-ups for this tournament have closed.')
   if (L.rosterRows.some(r => r.player_id === viewerId)) return fail(400, "You're already in this tournament.")
+  // Back to pay after their hold ran out, with nothing left: they start again, on the waiting list.
+  const old = L.entries.find(e => e.user_id === viewerId && e.status === 'paying' && !holdsSpot(e, nowMs))
+  if (old && spotsLeft(s.maxPlayers, spotsTaken(L.roster, L.entries, nowMs)) === 0) {
+    await admin.from('tournament_entries').update({ status: 'lapsed', ended_at: new Date(nowMs).toISOString() }).eq('id', old.id).eq('status', 'paying')
+    old.status = 'lapsed'
+  }
   if (L.entries.some(e => e.user_id === viewerId && ['paying', 'waiting', 'offered'].includes(e.status))) {
     const mine = L.entries.find(e => e.user_id === viewerId && ['paying', 'waiting', 'offered'].includes(e.status))!
+    if (mine.status === 'paying' && t.entry_cents === 0) { await addToRoster(admin, t, mine); return { ok: true, joined: true } } // free since they started
     if (mine.status === 'paying' && t.entry_cents > 0) { try { return { ok: true, url: await checkout(admin, t, mine, viewerId, appUrl) } } catch (err: any) { return fail(500, err?.message ?? 'Could not open the payment.') } }
     return fail(400, mine.status === 'waiting' ? "You're already on the waiting list." : 'A spot is being held for you: take it from this page.')
   }
   if (s.membersOnly) {
-    const { data: p } = await admin.from('profiles').select('membership_tier').eq('id', viewerId).maybeSingle()
-    if (!p?.membership_tier || p.membership_tier === 'casual') return fail(403, 'This tournament is for club members.')
+    // A plan belongs to the member's home club (lib/plan-rules.ts), so one from another club doesn't count here.
+    const { data: p } = await admin.from('profiles').select('membership_tier, home_venue_slug').eq('id', viewerId).maybeSingle()
+    if (!p?.membership_tier || p.membership_tier === 'casual' || p.home_venue_slug !== t.venue_slug) return fail(403, `This tournament is for ${getVenue(t.venue_slug).name} members.`)
   }
   // Clear out any old entry of ours (left, lapsed…) is fine: the one-live-entry rule only counts live ones.
   const left = spotsLeft(s.maxPlayers, spotsTaken(L.roster, L.entries, nowMs))
@@ -171,23 +181,30 @@ export async function takeOffer(admin: any, viewerId: string, tid: string, appUr
   try { return { ok: true, url: await checkout(admin, L.t, e, viewerId, appUrl) } } catch (err: any) { return fail(500, err?.message ?? 'Could not open the payment.') }
 }
 
-// Paid (Stripe webhook). Only the first delivery adds them. Late payment for a spot that went to someone else is refunded.
+// Paid (Stripe webhook). Only the first delivery adds them. The money goes back if they had already paid, had left or been
+// taken off, the tournament was cancelled or has been drawn, or the spot went to someone else while they paid.
 export async function markTournamentEntryPaid(admin: any, entryId: string, paymentId: string | null): Promise<void> {
   const { data: e } = await admin.from('tournament_entries').select('*').eq('id', entryId).maybeSingle()
-  if (!e || e.status === 'paid' || e.status === 'refunded') return
-  const { data: t } = await admin.from('tournaments').select('*').eq('id', e.tournament_id).maybeSingle()
-  if (!t) return
-  await admin.from('tournament_entries').update({ stripe_payment_id: paymentId }).eq('id', e.id)
-  const L = await load(admin, t.id)
-  const live = ['paying', 'offered'].includes(e.status)
-  const roomy = t.max_players == null || (L?.roster ?? 0) < t.max_players
-  if (t.status === 'cancelled' || (!live && !roomy)) {
-    if (paymentId) await refundIntent(paymentId, `tournament-entry-${e.id}`)
-    await admin.from('tournament_entries').update({ status: 'refunded', ended_at: new Date().toISOString() }).eq('id', e.id)
-    await tell(admin, [e.user_id], 'tournament_refunded', 'Entry refunded', `Your payment for ${t.name} came through after the spot was gone, so it has been refunded in full.`, `/tournaments/${t.id}`)
+  if (e && paymentId && e.stripe_payment_id === paymentId) return // told twice about the same payment
+  const { data: t } = e ? await admin.from('tournaments').select('*').eq('id', e.tournament_id).maybeSingle() : { data: null }
+  if (!e || !t) { if (paymentId) await refundIntent(paymentId, `tournament-entry-${entryId}`); return }
+  const L = await load(admin, t.id), nowMs = Date.now()
+  const taken = spotsTaken(L?.roster ?? 0, (L?.entries ?? []).filter(x => x.id !== e.id), nowMs)
+  const onList = !!L?.rosterRows.some(r => r.player_id === e.user_id)
+  const why = e.status === 'paid' ? `Your entry in ${t.name} was already paid for`
+    : onList ? `The club had already added you to ${t.name}, so there was nothing to pay`
+    : t.status === 'cancelled' ? `${t.name} was cancelled before your payment went through`
+    : ['left', 'removed', 'refunded'].includes(e.status) ? `You were no longer signed up for ${t.name} when your payment went through`
+    // Americano and Mexicano take late arrivals; anything with a draw doesn't.
+    : t.status !== 'draft' && !(t.status === 'in_progress' && isRotationFormat(t.format)) ? `${t.name} had already started when your payment went through`
+    : t.max_players != null && taken >= t.max_players ? `The last spot in ${t.name} went before your payment did` : null
+  if (why) {
+    const back = paymentId ? await refundIntent(paymentId, `tournament-entry-${e.id}-${paymentId}`) : false
+    if (e.status !== 'paid') await admin.from('tournament_entries').update({ stripe_payment_id: paymentId, status: back ? 'refunded' : 'removed', ended_at: new Date(nowMs).toISOString() }).eq('id', e.id)
+    await tell(admin, [e.user_id], 'tournament_refunded', back ? 'Refunded' : 'About your payment', `${why}. ${e.status === 'paid' ? 'Your second payment' : 'Your payment'} ${back ? 'is being refunded in full to your card.' : 'needs to come back to you. We will be in touch.'}`, `/tournaments/${t.id}`)
     return
   }
-  await addToRoster(admin, t, e)
+  await addToRoster(admin, t, e, paymentId)
   await tell(admin, [e.user_id], 'tournament_joined', `You're in ${t.name}`, `You're in ${t.name} at ${getVenue(t.venue_slug).name}, ${formatDate(t.date)}${t.start_time ? ` at ${fmtClock(t.start_time)}` : ''}. See you on court!`, `/tournaments/${t.id}`)
 }
 
@@ -284,6 +301,21 @@ export async function removeEntry(admin: any, caller: Caller, tid: string, entry
   await tell(admin, [e.user_id], 'tournament_removed', `Removed from ${L.t.name}`, `The club removed you from ${L.t.name}.${refunded ? ` Your ${formatPrice(e.amount_cents / 100, currencyForVenueSlug(L.t.venue_slug))} has been refunded in full.` : ''}`, `/tournaments/${tid}`)
   await offerNext(admin, tid, nowMs)
   return { ok: true, refunded }
+}
+
+// The club changed the list of players by hand. Someone taken off who had paid online is refunded and told; someone added
+// who was waiting, or on the payment page, is simply in (a payment that still comes through goes back, above).
+export async function rosterChanged(admin: any, t: { id: string; name: string; venue_slug: string }, playerId: string, change: 'added' | 'removed', nowMs = Date.now()): Promise<void> {
+  const { data: es, error } = await admin.from('tournament_entries').select('*').eq('tournament_id', t.id).eq('user_id', playerId).in('status', ['paying', 'paid', 'waiting', 'offered'])
+  if (error) return // before database change 075
+  for (const e of (es ?? []) as any[]) {
+    if (change === 'added') { await admin.from('tournament_entries').update({ status: 'left', ended_at: new Date(nowMs).toISOString() }).eq('id', e.id).neq('status', 'paid'); continue }
+    if (e.status !== 'paid') continue
+    const refunded = e.amount_cents > 0 && e.stripe_payment_id ? await refundIntent(e.stripe_payment_id, `tournament-entry-${e.id}`) : false
+    await admin.from('tournament_entries').update({ status: refunded ? 'refunded' : 'removed', ended_at: new Date(nowMs).toISOString() }).eq('id', e.id)
+    await tell(admin, [playerId], 'tournament_removed', `Removed from ${t.name}`, `The club removed you from ${t.name}.${refunded ? ` Your ${formatPrice(e.amount_cents / 100, currencyForVenueSlug(t.venue_slug))} has been refunded in full.` : ''}`, `/tournaments/${t.id}`)
+  }
+  if (change === 'removed') await offerNext(admin, t.id, nowMs)
 }
 
 export async function cancelTournament(admin: any, caller: Caller, tid: string, reason: unknown, nowMs = Date.now()): Promise<{ ok: true; refunded: number; failed: number } | Fail> {

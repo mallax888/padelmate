@@ -72,61 +72,83 @@ export async function createLeague(admin: any, caller: TeamCaller, b: any, nowMs
   return { ok: true, id: data.id }
 }
 
+// A pair that started to pay and never did stops counting after this long (Stripe's page closes after 32 minutes).
+const UNPAID_MINUTES = 40
+const stale = (t: any, nowMs: number) => t.status === 'unpaid' && nowMs - Date.parse(t.created_at) > UNPAID_MINUTES * 60000
+
 // ---- Entering -------------------------------------------------------------------------------------------------
 
-export async function enterLeague(admin: any, viewerId: string, leagueId: string, partnerId: unknown, appUrl: string): Promise<{ ok: true; url?: string } | Fail> {
+export async function enterLeague(admin: any, viewerId: string, leagueId: string, partnerId: unknown, appUrl: string, nowMs = Date.now()): Promise<{ ok: true; url?: string } | Fail> {
   if (!isId(leagueId)) return fail(404, "That league can't be found.")
   const { data: lg, error } = await admin.from('leagues').select('*').eq('id', leagueId).maybeSingle()
   if (missingTable(error)) return NOT_ON
   if (!lg) return fail(404, "That league can't be found.")
   if (lg.status !== 'signup') return fail(400, 'Sign-ups for this league have closed.')
+  const { data: rows } = await admin.from('league_teams').select('id, player1, player2, status, created_at').eq('league_id', leagueId).neq('status', 'withdrawn')
+  const all = (rows ?? []) as any[]
+  // Entered but not paid yet: open the payment again.
+  const unpaid = all.find(t => t.status === 'unpaid' && t.player1 === viewerId)
+  if (unpaid && (partnerId === undefined || partnerId === unpaid.player2)) {
+    try { return { ok: true, url: await payEntry(admin, lg, unpaid.id, await profilesOf(admin, [viewerId, unpaid.player2]), viewerId, unpaid.player2, appUrl) } } catch (err: any) { return fail(500, err?.message ?? 'Could not open the payment. Try again.') }
+  }
   if (!isId(partnerId) || partnerId === viewerId) return fail(400, 'Pick your partner.')
   const ps = await profilesOf(admin, [viewerId, partnerId])
   if (!ps.get(partnerId) || isDeleted(ps.get(partnerId))) return fail(400, "That partner can't be found.")
-  const { data: teams } = await admin.from('league_teams').select('id, player1, player2, status').eq('league_id', leagueId).neq('status', 'withdrawn')
-  const taken = ((teams ?? []) as any[]).flatMap(t => [t.player1, t.player2])
+  const has = (t: any) => [t.player1, t.player2].some(p => p === viewerId || p === partnerId)
+  const old = all.filter(t => has(t) && stale(t, nowMs))
+  if (old.length) await admin.from('league_teams').update({ status: 'withdrawn' }).in('id', old.map(t => t.id)).eq('status', 'unpaid')
+  const taken = all.filter(t => !old.includes(t)).flatMap(t => [t.player1, t.player2])
   if (taken.includes(viewerId)) return fail(400, "You're already in this league.")
   if (taken.includes(partnerId)) return fail(400, `${first(ps.get(partnerId))} is already in this league with someone else.`)
   const free = lg.entry_cents === 0
   const { data: team, error: insErr } = await admin.from('league_teams').insert({ league_id: leagueId, player1: viewerId, player2: partnerId, status: free ? 'paid' : 'unpaid' }).select('id').single()
   if (insErr || !team) return fail(500, 'Could not enter you. Try again.')
+  // Both partners entering at the same moment: the first one stands.
+  const { data: now } = await admin.from('league_teams').select('id, player1, player2, created_at').eq('league_id', leagueId).neq('status', 'withdrawn')
+  const firstIn = ((now ?? []) as any[]).filter(has).sort((a, b) => (a.created_at === b.created_at ? (a.id < b.id ? -1 : 1) : a.created_at < b.created_at ? -1 : 1))[0]
+  if (firstIn && firstIn.id !== team.id) { await admin.from('league_teams').delete().eq('id', team.id); return fail(400, "You're already in this league.") }
   const venue = getVenue(lg.venue_slug)
   if (free) {
     await tell(admin, [partnerId], 'league_entered', `You're in ${lg.name}`, `${first(ps.get(viewerId))} entered you both in ${lg.name} at ${venue.name}.`, `/leagues/${leagueId}`)
     return { ok: true }
   }
   try {
-    const target = await paymentTarget(admin, lg.venue_slug, lg.entry_cents)
-    const checkout = await createCheckout({
-      payment_method_types: ['card'],
-      line_items: [{ price_data: { currency: currencyForVenueSlug(lg.venue_slug), product_data: { name: `${lg.name} entry`, description: `${first(ps.get(viewerId))} & ${first(ps.get(partnerId))} · ${venue.name}` }, unit_amount: lg.entry_cents }, quantity: 1 }],
-      mode: 'payment',
-      success_url: `${appUrl}/leagues/${leagueId}?entered=1`,
-      cancel_url: `${appUrl}/leagues/${leagueId}`,
-      metadata: { type: 'league_entry', leagueTeamId: team.id, userId: viewerId },
-    }, target)
-    await admin.from('league_teams').update({ stripe_session_id: checkout.id }).eq('id', team.id)
-    return { ok: true, url: checkout.url ?? undefined }
+    return { ok: true, url: await payEntry(admin, lg, team.id, ps, viewerId, partnerId, appUrl) }
   } catch (err: any) {
     await admin.from('league_teams').delete().eq('id', team.id)
     return fail(500, err?.message ?? 'Could not open the payment. Try again.')
   }
 }
 
+async function payEntry(admin: any, lg: any, teamId: string, ps: Map<string, any>, viewerId: string, partnerId: string, appUrl: string): Promise<string | undefined> {
+  const checkout = await createCheckout({
+    payment_method_types: ['card'],
+    line_items: [{ price_data: { currency: currencyForVenueSlug(lg.venue_slug), product_data: { name: `${lg.name} entry`, description: `${first(ps.get(viewerId))} & ${first(ps.get(partnerId))} · ${getVenue(lg.venue_slug).name}` }, unit_amount: lg.entry_cents }, quantity: 1 }],
+    mode: 'payment',
+    success_url: `${appUrl}/leagues/${lg.id}?entered=1`,
+    cancel_url: `${appUrl}/leagues/${lg.id}`,
+    metadata: { type: 'league_entry', leagueTeamId: teamId, userId: viewerId },
+  }, await paymentTarget(admin, lg.venue_slug, lg.entry_cents))
+  await admin.from('league_teams').update({ stripe_session_id: checkout.id }).eq('id', teamId)
+  return checkout.url ?? undefined
+}
+
 // The entry fee was paid (Stripe webhook). Only the first delivery flips it, so a retry tells nobody twice.
 export async function markEntryPaid(admin: any, teamId: string, paymentId: string | null): Promise<void> {
-  const { data: t } = await admin.from('league_teams').update({ status: 'paid', stripe_payment_id: paymentId }).eq('id', teamId).eq('status', 'unpaid').select('player1, player2, league_id').maybeSingle()
+  const { data: row } = await admin.from('league_teams').select('status, stripe_payment_id, player1, league_id, leagues(name, status)').eq('id', teamId).maybeSingle()
+  const { data: t } = row?.status === 'unpaid' && row.leagues?.status === 'signup'
+    ? await admin.from('league_teams').update({ status: 'paid', stripe_payment_id: paymentId }).eq('id', teamId).eq('status', 'unpaid').select('player1, player2, league_id').maybeSingle()
+    : { data: null }
   if (!t) {
-    // Nothing flipped. A retry of an entry already paid with this payment is fine; but a pair that withdrew (or a league
-    // that was called off) while the payment page was still open must not keep the money.
-    const { data: row } = await admin.from('league_teams').select('status, stripe_payment_id, player1, league_id, leagues(name, status)').eq('id', teamId).maybeSingle()
-    const gone = row && paymentId && row.stripe_payment_id !== paymentId && (row.status === 'withdrawn' || row.leagues?.status === 'cancelled')
-    if (gone) {
-      const back = await refundIntent(paymentId!, `league-${teamId}`)
-      await tell(admin, [row.player1], 'league_withdrawn', 'Entry refunded', back
-        ? `Your pair had already left ${row.leagues?.name ?? 'the league'} when the payment went through, so it's being refunded to your card.`
-        : `Your pair had already left ${row.leagues?.name ?? 'the league'} when the payment went through. We're refunding it and will be in touch.`, `/leagues/${row.league_id}`)
-    }
+    // Not taken. A repeat about the payment already on the entry is fine; any other money goes back: the entry was already
+    // paid, the pair had left, or the league had started without them.
+    const { data: now } = await admin.from('league_teams').select('status, stripe_payment_id').eq('id', teamId).maybeSingle()
+    if (!paymentId || now?.stripe_payment_id === paymentId) return
+    const back = await refundIntent(paymentId, `league-${teamId}-${paymentId}`)
+    if (now?.status === 'unpaid') await admin.from('league_teams').update({ status: 'withdrawn' }).eq('id', teamId).eq('status', 'unpaid')
+    const name = row?.leagues?.name ?? 'the league', started = !!row && !['signup', 'cancelled'].includes(row.leagues?.status)
+    const why = now?.status === 'paid' ? `Your entry for ${name} was already paid for` : started ? `${name} had already started when your payment went through` : `Your pair had already left ${name} when the payment went through`
+    if (row?.player1) await tell(admin, [row.player1], 'league_withdrawn', back ? 'Entry refunded' : 'About your payment', back ? `${why}, so it's being refunded to your card.` : `${why}. We're refunding it and will be in touch.`, `/leagues/${row.league_id}`)
     return
   }
   const { data: lg } = await admin.from('leagues').select('name, venue_slug').eq('id', t.league_id).maybeSingle()
@@ -146,9 +168,10 @@ export async function withdraw(admin: any, viewerId: string, leagueId: string): 
   const ps = await profilesOf(admin, [mine.player1, mine.player2])
   const pair = `${first(ps.get(mine.player1))} & ${first(ps.get(mine.player2))}`
   const other = mine.player1 === viewerId ? mine.player2 : mine.player1
-  await tell(admin, [other], 'league_withdrawn', `Out of ${lg.name}`, `${first(ps.get(viewerId))} took your pair out of ${lg.name}.`, `/leagues/${leagueId}`)
+  // A partner only hears they're in once the entry is paid, so until then there is nothing to undo.
+  if (mine.status === 'paid') await tell(admin, [other], 'league_withdrawn', `Out of ${lg.name}`, `${first(ps.get(viewerId))} took your pair out of ${lg.name}.`, `/leagues/${leagueId}`)
   if (mine.status === 'paid' && lg.entry_cents > 0) {
-    await noteOwners(admin, lg.venue_slug, `${pair} left ${lg.name} before it started. They paid ${formatPrice(lg.entry_cents / 100, currencyForVenueSlug(lg.venue_slug))}: refund it from Money if you agree.`, { type: 'league_withdrawn' })
+    await noteOwners(admin, lg.venue_slug, `${pair} left ${lg.name} before it started. They paid ${formatPrice(lg.entry_cents / 100, currencyForVenueSlug(lg.venue_slug))}: refund it in your Stripe account if you agree.`, { type: 'league_withdrawn' })
   }
   return { ok: true }
 }
@@ -161,6 +184,20 @@ export async function startLeague(admin: any, caller: TeamCaller, leagueId: stri
   if (!lg) return fail(404, "That league can't be found.")
   if (!canRun(caller, lg.venue_slug)) return fail(403, 'Only the club team can start the league.')
   if (lg.status !== 'signup') return fail(400, 'This league has already started.')
+  // Taken by this press only, before anything is booked, so pressing twice can't make two sets of matches. From here on
+  // a payment that lands is refunded (markEntryPaid).
+  const { data: mine } = await admin.from('leagues').update({ status: 'running' }).eq('id', leagueId).eq('status', 'signup').select('id').maybeSingle()
+  if (!mine) return fail(400, 'This league has already started.')
+  const reopen = () => admin.from('leagues').update({ status: 'signup' }).eq('id', leagueId).eq('status', 'running')
+  try {
+    const r = await buildLeague(admin, lg, nowMs)
+    if (!r.ok) await reopen()
+    return r
+  } catch (err) { await reopen(); throw err }
+}
+
+async function buildLeague(admin: any, lg: any, nowMs: number): Promise<{ ok: true; matches: number; divisions: number } | Fail> {
+  const leagueId = lg.id as string
   const { data: teamRows } = await admin.from('league_teams').select('id, player1, player2').eq('league_id', leagueId).eq('status', 'paid')
   const teams = (teamRows ?? []) as any[]
   if (teams.length < 3) return fail(400, `A league needs at least 3 pairs with their entry paid. It has ${teams.length}.`)
@@ -197,7 +234,6 @@ export async function startLeague(admin: any, caller: TeamCaller, leagueId: stri
     if (mErr) { await undo(); return fail(500, 'Could not save the fixtures. Try again.') }
   }
   for (let di = 0; di < divisions.length; di++) for (const t of divisions[di]) await admin.from('league_teams').update({ division: di + 1 }).eq('id', t.id)
-  await admin.from('leagues').update({ status: 'running' }).eq('id', leagueId)
 
   // Tell every player their first match, and mark each match's chat.
   const { data: courtNames } = await admin.from('courts').select('id, name').in('id', lg.court_ids)
@@ -325,7 +361,7 @@ export type LeagueMatch = { id: string; round: number; date: string; day: string
 export type LeagueView = {
   id: string; name: string; club: string; venueSlug: string; when: string; /** 'Wed' */ night: string; /** '6:00 pm to 9:00 pm' */ hours: string; startsOn: string; status: string; entry: string | null; free: boolean
   divisionSize: number; canRun: boolean
-  me: { teamId: string | null; partner: string | null; paid: boolean }
+  me: { teamId: string | null; partner: string | null; paid: boolean; /** The one who entered the pair, so the one who pays. */ payer: boolean }
   entered: { id: string; pair: string; paid: boolean }[]
   divisions: { n: number; table: (Row & { pair: string; mine: boolean })[]; rounds: { round: number; day: string; matches: LeagueMatch[] }[] }[]
   next: (LeagueMatch & { vs: string }) | null
@@ -338,11 +374,11 @@ export async function viewLeague(admin: any, viewerId: string, caller: TeamCalle
   if (missingTable(error)) return NOT_ON
   if (!lg || lg.status === 'cancelled') return fail(404, "That league can't be found.")
   const [{ data: teamRows }, { data: matchRows }, { data: courtRows }] = await Promise.all([
-    admin.from('league_teams').select('id, player1, player2, status, division').eq('league_id', leagueId).neq('status', 'withdrawn').order('created_at'),
+    admin.from('league_teams').select('id, player1, player2, status, division, created_at').eq('league_id', leagueId).neq('status', 'withdrawn').order('created_at'),
     admin.from('league_matches').select('*').eq('league_id', leagueId).order('date').order('start_time'),
     admin.from('courts').select('id, name').in('id', lg.court_ids ?? []),
   ])
-  const teams = (teamRows ?? []) as any[], matches = (matchRows ?? []) as any[]
+  const teams = ((teamRows ?? []) as any[]).filter(t => !stale(t, nowMs) || t.player1 === viewerId), matches = (matchRows ?? []) as any[]
   const ps = await profilesOf(admin, teams.flatMap(t => [t.player1, t.player2]))
   const cn = new Map(((courtRows ?? []) as any[]).map(c => [c.id, c.name]))
   const pair = (t: any) => (t ? `${t.player1 === viewerId ? 'You' : first(ps.get(t.player1))} & ${t.player2 === viewerId ? 'you' : first(ps.get(t.player2))}` : 'Pair')
@@ -381,7 +417,7 @@ export async function viewLeague(admin: any, viewerId: string, caller: TeamCalle
       when: `${DAYS[lg.night]}s · ${fmtClock(lg.start_time)} – ${fmtClock(lg.end_time)}`, night: DAYS[lg.night].slice(0, 3), hours: `${fmtClock(lg.start_time)} to ${fmtClock(lg.end_time)}`, startsOn: dayLabel(lg.starts_on), status: lg.status,
       entry: lg.entry_cents ? formatPrice(lg.entry_cents / 100, currencyForVenueSlug(lg.venue_slug)) : null, free: lg.entry_cents === 0,
       divisionSize: lg.division_size, canRun: canRun(caller, lg.venue_slug),
-      me: { teamId: mine?.id ?? null, partner: mine ? first(ps.get(mine.player1 === viewerId ? mine.player2 : mine.player1)) : null, paid: mine?.status === 'paid' },
+      me: { teamId: mine?.id ?? null, partner: mine ? first(ps.get(mine.player1 === viewerId ? mine.player2 : mine.player1)) : null, paid: mine?.status === 'paid', payer: mine?.player1 === viewerId },
       entered: teams.map(t => ({ id: t.id, pair: pair(t), paid: t.status === 'paid' })),
       divisions, next, rounds, currentRound, decided: matches.filter(m => m.winner).length, matches: matches.length,
     },

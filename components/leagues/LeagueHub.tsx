@@ -9,6 +9,7 @@ import ChatButton from '@/components/chat/ChatButton'
 import type { LeagueView, LeagueMatch } from '@/lib/leagues-server'
 import { GOLD_BG, GOLD_INK, Hero, HeroChip, HeroProgress, ListHead, NumTile, RankTile, RowBox } from '@/components/ui/BoardBits'
 import Sheet from '@/components/ui/Sheet'
+import { ask } from '@/components/ui/AskHost'
 import { whyNot } from '@/lib/why'
 import { courtNumber } from '@/components/tournaments/MatchRow'
 
@@ -168,7 +169,7 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 mt-4 text-[13px] font-extrabold">
-          <span>{signup ? `${v.entered.length} ${v.entered.length === 1 ? 'pair' : 'pairs'} in` : v.status === 'running' ? `Round ${v.currentRound} of ${v.rounds}` : `${v.rounds} rounds`}</span>
+          <span>{signup ? `${paidPairs} ${paidPairs === 1 ? 'pair' : 'pairs'} in` : v.status === 'running' ? `Round ${v.currentRound} of ${v.rounds}` : `${v.rounds} rounds`}</span>
           <span className="text-right">{signup ? `Starts ${v.startsOn}` : `${v.decided} of ${v.matches} matches played`}</span>
         </div>
         {!signup && <HeroProgress value={v.matches ? v.decided / v.matches : 0} />}
@@ -178,14 +179,15 @@ export default function LeagueHub({ view: v }: { view: LeagueView }) {
         <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-5 lg:items-start">
           <div className="space-y-4" data-list="">
             {v.me.teamId ? (
-              <section className="p-4" style={{ ...CARD, borderColor: 'color-mix(in srgb, var(--lime) 55%, var(--border))' }} data-testid="league-mine">
+              <section className="p-4" style={{ ...CARD, borderColor: v.me.paid ? 'color-mix(in srgb, var(--lime) 55%, var(--border))' : 'var(--border)' }} data-testid="league-mine">
                 <div className="flex items-center gap-3">
-                  <span aria-hidden className="shrink-0 grid place-items-center rounded-full text-[22px]" style={{ ...LIME, width: 46, height: 46 }}>✓</span>
-                  <div className="min-w-0"><div className="text-[20px] font-black leading-tight" style={MAIN}>You&apos;re in!</div><div className="text-[14px] mt-0.5" style={QUIET}>You and {v.me.partner}{v.me.paid ? (v.free ? '' : ' · entry paid') : ''}</div></div>
+                  {v.me.paid && <span aria-hidden className="shrink-0 grid place-items-center rounded-full text-[22px]" style={{ ...LIME, width: 46, height: 46 }}>✓</span>}
+                  <div className="min-w-0"><div className="text-[20px] font-black leading-tight" style={MAIN}>{v.me.paid ? <>You&apos;re in!</> : 'Not in yet'}</div><div className="text-[14px] mt-0.5" style={QUIET}>You and {v.me.partner}{v.me.paid ? (v.free ? '' : ' · entry paid') : ''}</div></div>
                 </div>
-                <p className="text-[13.5px] mt-3" style={QUIET}>{v.me.paid ? "When the league starts you'll get your first match, already booked." : 'Payment not finished. Leave and enter again to pay.'}</p>
+                <p className="text-[13.5px] mt-3" style={QUIET}>{v.me.paid ? "When the league starts you'll get your first match, already booked." : v.me.payer ? `Pay the ${entry} entry and your pair is in.` : `${v.me.partner} entered you both but hasn't paid the entry yet.`}</p>
+                {!v.me.paid && v.me.payer && <button type="button" className="w-full rounded-full mt-3 text-[16px] font-extrabold disabled:opacity-60" style={{ ...LIME, minHeight: 50 }} disabled={busy === 'enter'} data-testid="league-finish-pay" onClick={() => call('enter', { action: 'enter' })}>{busy === 'enter' ? 'Opening…' : 'Finish paying'}</button>}
                 <button type="button" className="text-[13.5px] font-extrabold" style={{ minHeight: 44, color: 'var(--label-blue)' }} disabled={busy === 'withdraw'} data-testid="league-withdraw"
-                  onClick={() => { if (confirm('Leave this league? Your partner will be told.')) call('withdraw', { action: 'withdraw' }, "You've left the league.") }}>Leave the league</button>
+                  onClick={async () => { if (await ask({ label: 'League', title: `Leave ${v.name}?`, body: !v.me.paid ? 'Nothing has been paid, so there is nothing to refund.' : v.free ? `${v.me.partner} will be told.` : `${v.me.partner} will be told. Your pair has paid the ${entry} entry: the club is told you have left and decides about a refund.`, action: 'Leave the league', keep: 'Stay in' })) call('withdraw', { action: 'withdraw' }, "You've left the league.") }}>Leave the league</button>
               </section>
             ) : (
               <section className="p-4" style={CARD} data-testid="league-enter">

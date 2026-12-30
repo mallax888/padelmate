@@ -19,10 +19,12 @@ export async function outsideHours(admin: any, slug: string, date: string, start
   return null
 }
 
-// The Open play listing follows its booking.
+// The Open play listing, and the league page for a league match, follow the booking.
 export async function syncOpenPlay(admin: any, bookingId: string): Promise<void> {
   const { data: b } = await admin.from('bookings').select('court_id, date, start_time, end_time').eq('id', bookingId).maybeSingle()
-  if (b) await admin.from('open_matches').update({ date: b.date, start_time: b.start_time, end_time: b.end_time, court_id: b.court_id }).eq('booking_id', bookingId)
+  if (!b) return
+  await admin.from('open_matches').update({ date: b.date, start_time: b.start_time, end_time: b.end_time, court_id: b.court_id }).eq('booking_id', bookingId)
+  await admin.from('league_matches').update({ date: b.date, start_time: b.start_time, court_id: b.court_id }).eq('booking_id', bookingId) // no such table before 069: nothing to do
 }
 
 // After the booking itself has moved. Best effort: the move stands even if telling someone fails.
