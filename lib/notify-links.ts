@@ -33,7 +33,7 @@ export function destinationFor(type: string): string {
     case 'club_open': return '/book'
     case 'price_change': return '/admin/setup'
     case 'team_change': return '/admin/team'
-    case 'membership_given': case 'membership_ended': return '/membership'
+    case 'membership_given': case 'membership_ended': case 'membership_ending': return '/membership'
     case 'photo_removed': return '/home'
     case 'waitlist_open': return '/book?wl=1'
     case 'court_offer': return '/book?offer=1'

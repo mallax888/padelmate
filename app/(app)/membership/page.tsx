@@ -3,7 +3,8 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import MembershipPanel from '@/components/membership/MembershipPanel'
 import { effectivePlans, planOf } from '@/lib/plan-rules'
-import { planSavings, type SavingsLine } from '@/lib/plan-savings'
+import { daysUntil, longDay } from '@/lib/plan-renewal'
+import { loadPlanMonth, loadRenewal } from '@/lib/plan-renewal-server'
 import { timezoneForVenueSlug } from '@/lib/timezone'
 import { loadPlanRows, planUntil } from '@/lib/club-plans'
 import { getVenue, VENUES } from '@/lib/venues'
@@ -12,7 +13,7 @@ import { syncClubs } from '@/lib/clubs-sync'
 
 export const metadata = { title: 'Membership' }
 
-export default async function MembershipPage() {
+export default async function MembershipPage({ searchParams }: { searchParams?: { payment?: string; renewed?: string } }) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/membership')
@@ -37,30 +38,24 @@ export default async function MembershipPage() {
   const plans = effectivePlans(home ? await loadPlanRows(supabase as any, [home]) : null, home)
   const clubName = home && VENUES.some(v => v.slug === home) ? getVenue(home).name : null
 
-  // What another plan would have cost: this member's own bookings at their home club over the last 30 days.
-  let savings: SavingsLine | null = null
-  if (home) {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(home) }).format(new Date())
-    const since = new Date(Date.parse(`${today}T12:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10)
-    const { data: courts } = await supabase.from('courts').select('id').eq('venue_slug', home)
-    const ids = ((courts ?? []) as any[]).map(c => c.id)
-    if (ids.length) {
-      const { data: rows } = await supabase.from('bookings').select('price_nzd, status, date').eq('user_id', session!.user.id)
-        .in('court_id', ids).gte('date', since).lte('date', today)
-      const paid = ((rows ?? []) as any[]).filter(b => b.status === 'confirmed').map(b => Number(b.price_nzd))
-      savings = planSavings(paid, planOf(plans, (profile as any)?.membership_tier ?? 'casual'), plans)
-    }
-  }
+  // Their last 30 days at their home club, what the plan saved, and whether another would have cost less.
+  const nowMs = Date.now(), tier = (profile as any)?.membership_tier ?? 'casual', tz = timezoneForVenueSlug(home), admin = createAdminClient()
+  const [savings, ends, renewal] = await Promise.all([
+    loadPlanMonth(supabase as any, session!.user.id, home, planOf(plans, tier), plans, nowMs),
+    planUntil(admin, session!.user.id, tier),
+    loadRenewal(admin as any, { userId: session!.user.id, tier, home }, nowMs), // null unless it's about to end, or just has
+  ])
+  const until = ends ? longDay(Date.parse(ends), tz) : null
 
-  // "12 Jan": the last day of the plan they're on, on their club's clock.
-  const ends = await planUntil(createAdminClient(), session!.user.id, (profile as any)?.membership_tier)
-  const until = ends ? new Intl.DateTimeFormat('en-NZ', { timeZone: timezoneForVenueSlug(home), day: 'numeric', month: 'short' }).format(new Date(ends)) : null
+  // Back from paying to renew: `renewed` is when the old month ended. Until the new date is on record, the page waits for it.
+  const was = Number(searchParams?.renewed), back = searchParams?.payment === 'success' && Number.isFinite(was) && was > 0 && was < nowMs + 400 * 86400000
+  const renewed = !back ? null : ends && Date.parse(ends) > was + 60_000 ? { kept: daysUntil(was, nowMs, tz) } : 'waiting' as const
 
   const giftLines = (await giftBalances(createAdminClient(), session!.user.id)).map(b => ({ ...b, venueName: getVenue(b.venueSlug).name }))
 
   return (
     <div>
-      <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} until={until} giftLines={giftLines} />
+      <MembershipPanel profile={profile!} transactions={transactions ?? []} plans={plans} clubName={clubName} savings={savings} until={until} renewal={renewal} renewed={renewed} giftLines={giftLines} />
     </div>
   )
 }

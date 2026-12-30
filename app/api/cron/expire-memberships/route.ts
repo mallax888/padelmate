@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { clearOldPhotos } from '@/lib/ball-boy-server'
 import { tellPlanEnded } from '@/lib/club-plans'
+import { remindPlansEnding } from '@/lib/plan-renewal-server'
+import { getAppUrl } from '@/lib/env'
 import { syncClubs } from '@/lib/clubs-sync'
 
 // Paying for a membership only ever set profiles.membership_tier with no
@@ -26,6 +28,8 @@ export async function GET(request: Request) {
   const supabase = createAdminClient()
   await clearOldPhotos(supabase).catch(e => console.error('Could not clear old Ball Boy photos', e)) // this job runs once a day
   const now = new Date().toISOString()
+  // Plans ending within 3 days: one alert and one email each, before any that have ended are closed.
+  const reminded = await remindPlansEnding(supabase as any, getAppUrl(request)).catch(e => { console.error('Could not send plan reminders', e); return 0 })
 
   const { data: expired, error: findError } = await supabase
     .from('membership_subscriptions')
@@ -38,7 +42,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: findError.message }, { status: 500 })
   }
   if (!expired || expired.length === 0) {
-    return NextResponse.json({ expired: 0 })
+    return NextResponse.json({ expired: 0, reminded })
   }
 
   const { error: subError } = await supabase
@@ -71,5 +75,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ expired: expired.length, downgraded })
+  return NextResponse.json({ expired: expired.length, downgraded, reminded })
 }

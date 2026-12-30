@@ -180,6 +180,7 @@ export default function NotificationBell({ userId, panelPosition = 'top-right' }
     if (type === 'result_confirmed') return { tone: 'paid', mark: '✓', group: 'games' }
     if (/^booking_(rescheduled|moved|cancelled)|^rain_alert|^waitlist/.test(type)) return { tone: 'game', mark: '◷', group: 'games' }
     if (/court_offer|last_minute|weekly_offer|waitlist|reschedul|regular_created/.test(type)) return { tone: 'game', mark: '◷', group: 'other' }
+    if (type.startsWith('membership_')) return { tone: type === 'membership_given' ? 'paid' : 'game', mark: <Glyph name="card" />, group: 'other' }
     return { tone: 'news', mark: 'i', group: 'other' }
   }
   const TONE = {

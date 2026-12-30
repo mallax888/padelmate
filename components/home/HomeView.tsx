@@ -10,6 +10,8 @@ import { DirectionsButton, CalendarButton } from '@/components/booking/GameButto
 import ChatButton from '@/components/chat/ChatButton'
 import FitRow from '@/components/ui/FitRow'
 import NoGameHome from '@/components/home/NoGameHome'
+import RenewCard from '@/components/membership/RenewCard'
+import type { Renewal } from '@/lib/plan-renewal'
 import type { NoGameHome as NoGameFacts } from '@/lib/new-player-home-server'
 import Link from 'next/link'
 import { InviteMateButton, type InviteInfo } from '@/components/home/InviteMate'
@@ -63,8 +65,9 @@ function ActIcon({ k, color }: { k: keyof typeof ACT; color?: string }) {
   return <svg {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
 }
 
-export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null, rainKept = false, usualOn = null, member = false, gameDays = [] }: {
+export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, nowMs, next, shares, usual, games, offer, saved: savedAll, renewal = null, month, later, notices = [], giftsOn = true, giftName = null, roleTag = null, clubChoices = null, clubFilter = null, bringFriend = null, whoWon = null, toConfirm = null, rainKept = false, usualOn = null, member = false, gameDays = [] }: {
   /** The first day their usual slot is still theirs to book; null when it already is. */ usualOn?: string | null; /** Has a paid plan now. */ member?: boolean; /** Every date with a game on it. */ gameDays?: string[]
+  renewal?: Renewal | null // their plan ends this week, or ended in the last week
   rainKept?: boolean // the booker chose to keep the next game after a rain alert
   noGame?: NoGameFacts | null // no game booked: club, games and tournaments to start from
   giftName?: string | null // the club the Christmas card is for (the club whose games are showing)
@@ -90,6 +93,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
   const hour = Number(new Intl.DateTimeFormat('en-NZ', { timeZone: tz, hour: 'numeric', hour12: false }).format(new Date(nowMs)).replace(/\D/g, '')) % 24
   const todayDate = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowMs))
   const today = dateParts(todayDate).long
+  const saved = renewal ? 0 : savedAll // the Renew line says it instead
   const homeName = homeSlug ? VENUES.find(v => v.slug === homeSlug)?.name : null
   const nextVenue = next?.courts?.venue_slug ? getVenue(next.courts.venue_slug) : null
   const cur = currencyForRegion(nextVenue?.region)
@@ -237,6 +241,7 @@ export default function HomeView({ noGame = null, name, fullName, homeSlug, tz, 
       ) : (
         <NoGameHome facts={noGame} usual={usual && usualDate ? { href: usualLink(usual, usualDate), text: `Book your usual · ${usualWhen}` } : null} />
       )}
+      {renewal && <RenewCard renewal={renewal} currency={currencyForRegion(homeSlug ? getVenue(homeSlug)?.region : nextVenue?.region)} />}
 
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-stretch">
         <div className="flex flex-col gap-4 min-w-0">

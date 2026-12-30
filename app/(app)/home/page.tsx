@@ -14,6 +14,7 @@ import { timezoneForVenueSlug } from '@/lib/timezone'
 import { rankForYou, type GameLite } from '@/lib/matchmaking'
 import { comingUp, distinctPeople, monthSummary, nextGame, savedLast30, shareSummary, startsAtMs, usualDay, usualOf, type HomeBooking } from '@/lib/home-rules'
 import HomeView from '@/components/home/HomeView'
+import { loadRenewal } from '@/lib/plan-renewal-server'
 import { loadNoGameHome } from '@/lib/new-player-home-server'
 import { giftClubsOff } from '@/lib/gift-cards-server'
 import { syncClubs } from '@/lib/clubs-sync'
@@ -133,5 +134,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
   // "Who won?": a game that needs a result, and any result another player sent this player to confirm.
   const resultsAdmin = createAdminClient() as any
   const [whoWon, toConfirm] = await Promise.all([gameToRecord(resultsAdmin, userId, nowMs).catch(() => null), claimToConfirm(resultsAdmin, userId).catch(() => null)])
-  return <HomeView gameDays={gameDays} member={member} usualOn={usualOn} noGame={noGame} rainKept={rainKept} whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
+  // A paid plan in its last week, or one that ran out in the last week: one line offering another month.
+  const renewal = await loadRenewal(resultsAdmin, { userId, tier: (profile as any)?.membership_tier, home: homeSlug }, nowMs).catch(() => null)
+  return <HomeView renewal={renewal} gameDays={gameDays} member={member} usualOn={usualOn} noGame={noGame} rainKept={rainKept} whoWon={whoWon} toConfirm={toConfirm} bringFriend={bringFriend} roleTag={roleTag} clubChoices={clubChoices} clubFilter={clubFilter} giftsOn={giftsOn} giftName={giftClub ? (VENUES.find(v => v.slug === giftClub)?.name ?? null) : null} notices={notices} name={first} fullName={((profile as any)?.full_name ?? '').toString() || null} homeSlug={homeSlug} tz={tz} nowMs={nowMs} next={next as any} shares={shares} usual={usual} games={games as any} offer={offer as any} saved={saved} month={month} later={later as any} />
 }
