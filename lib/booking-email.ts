@@ -9,7 +9,16 @@ import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { getVenue } from '@/lib/venues'
 import { getActiveSpecialsForVenueDate } from '@/lib/specials'
 
-export async function sendPaidBookingEmail(admin: any, bookingId: string, appUrl: string, totalNote?: string): Promise<void> {
+// "You paid" on the email is what this player paid (their share when the court is split, card and wallet together), never
+// the price of the whole court; `whole` is only given when the two differ.
+export function paidWords(cents: number, courtPrice: number, currency: Parameters<typeof formatPrice>[1], note?: string): { paid: string; whole?: string } {
+  return {
+    paid: `${formatPrice(cents / 100, currency)}${note ? ` (${note})` : ''}`,
+    ...(cents < Math.round(courtPrice * 100) ? { whole: formatPrice(courtPrice, currency) } : {}),
+  }
+}
+
+export async function sendPaidBookingEmail(admin: any, bookingId: string, appUrl: string, paid: { cents: number; note?: string }): Promise<void> {
   try {
     const { data: b } = await admin.from('bookings').select('date, start_time, end_time, duration_minutes, price_nzd, user_id, courts(name, type, venue_slug)').eq('id', bookingId).maybeSingle()
     if (!b?.user_id) return
@@ -24,7 +33,7 @@ export async function sendPaidBookingEmail(admin: any, bookingId: string, appUrl
       date: formatDate(b.date),
       time: fmtClockRange(b.start_time, b.end_time),
       duration: `${b.duration_minutes} min`,
-      total: `${formatPrice(b.price_nzd, currencyForRegion(venue?.region))}${totalNote ? ` (${totalNote})` : ''}`,
+      ...paidWords(paid.cents, Number(b.price_nzd), currencyForRegion(venue?.region), paid.note),
       appUrl,
       specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, b.date) : [],
       venueLabel: venue ? `PadelTech · ${venue.name}, ${venue.region}` : 'PadelTech',

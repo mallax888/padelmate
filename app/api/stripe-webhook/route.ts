@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server'
 import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { sendBookingConfirmationEmail } from '@/lib/emails'
+import { paidWords } from '@/lib/booking-email'
 import { formatDate } from '@/lib/utils'
 import { currencyForRegion, formatPrice, type CurrencyCode } from '@/lib/currency'
 import { getVenue } from '@/lib/venues'
@@ -404,7 +405,8 @@ export async function POST(request: Request) {
               date: formatDate(booking.date),
               time: fmtClockRange(booking.start_time, booking.end_time),
               duration: `${booking.duration_minutes} min`,
-              total: formatPrice(booking.price_nzd, currencyForRegion(venue?.region)),
+              // Their own share, card and wallet together, not the price of the whole court.
+              ...paidWords(owedCents + giftUsed, Number(booking.price_nzd), currencyForRegion(venue?.region)),
               appUrl: getAppUrl(request),
               specials: venueSlug ? getActiveSpecialsForVenueDate(venueSlug, booking.date) : [],
               venueLabel: venue ? `PadelTech · ${venue.name}, ${venue.region}` : 'PadelTech',
