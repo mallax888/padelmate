@@ -7,7 +7,7 @@ import { fromMinutes } from '@/lib/venue-hours'
 import { CourtTile } from '@/components/booking/BookingTicket'
 
 const SOFT = '#cfe0ff', LIME = '#d4f53c'
-const head = 'text-[11px] font-black uppercase'
+const head = 'text-[14px] font-bold'
 
 export type PanelGame = { club: string | null; day: string | null; length: string | null; time: string | null; court: string | null; price: string | null; from: string | null; each: string | null }
 
@@ -18,11 +18,11 @@ export default function BookingPanel({ game: g, look }: { game: PanelGame; /** T
     <>
       <section className="relative text-white" data-testid="booking-summary" style={{ background: 'linear-gradient(160deg, #2f6fd6, #1d3f8d)', borderRadius: 24, boxShadow: 'var(--shadow-float)' }}>
         <div className="px-5 pt-5 pb-[18px]">
-          <div className={head} style={{ letterSpacing: '0.14em', color: SOFT }}>Your game</div>
+          <div className={head} style={{ color: SOFT }}>Your game</div>
           <div className="flex items-center gap-4 mt-3">
             {g.court ? <CourtTile name={g.court} size={70} /> : (
               <span aria-hidden className="shrink-0 flex flex-col items-center justify-center font-black" style={{ width: 70, height: 70, borderRadius: 18, border: '2px dashed rgba(255,255,255,.55)' }}>
-                <span style={{ fontSize: 9, letterSpacing: '0.14em' }}>COURT</span><span className="leading-none" style={{ fontSize: 28 }}>?</span>
+                <span className="font-bold" style={{ fontSize: 11.5 }}>Court</span><span className="leading-none" style={{ fontSize: 28 }}>?</span>
               </span>
             )}
             <div className="min-w-0">
@@ -45,8 +45,8 @@ export default function BookingPanel({ game: g, look }: { game: PanelGame; /** T
       </section>
 
       {look ? (
-        <section className="rounded-[20px] p-5" data-testid="day-chart" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-          <div className={head} style={{ letterSpacing: '0.14em', color: 'var(--label-blue)' }}>{look.title} so far</div>
+        <section className="rounded-[20px] p-5" data-testid="day-chart" data-panel-free style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+          <div className={head} style={{ color: 'var(--text-primary)' }}>{look.title} so far</div>
           {look.closed ? <p className="text-[14px] mt-3" style={{ color: 'var(--text-muted)' }}>The club is closed that day.</p> : !s ? <p className="text-[14px] mt-3" style={{ color: 'var(--text-muted)' }}>Checking the courts…</p> : (
             <>
               <div className="flex items-end gap-1 mt-3" style={{ height: 66 }} role="img" aria-label={`How busy ${look.title} is, hour by hour`}>
@@ -55,7 +55,7 @@ export default function BookingPanel({ game: g, look }: { game: PanelGame; /** T
               </div>
               {hours.length > 1 && <div className="flex justify-between text-[11px] font-bold mt-1.5" style={{ color: 'var(--text-muted)' }}><span>{fmtHour(fromMinutes(hours[0].at))}</span><span>{fmtHour(fromMinutes(hours[Math.floor(hours.length / 2)].at))}</span><span>{fmtHour(fromMinutes(hours[hours.length - 1].at + 60))}</span></div>}
               <div className="text-[13.5px] font-extrabold mt-3.5" style={{ color: 'var(--text-primary)' }}>{s.free.length === 0 ? 'No courts left' : s.evening ? 'Evening spots still free' : 'Still free'}</div>
-              {s.free.length > 0 && <div className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }} data-testid="day-free">{s.free.map(m => fmtClock(fromMinutes(m))).join(' · ')}</div>}
+              {s.free.length > 0 && <div className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }} data-testid="day-free">{s.free.map(m => fmtClock(fromMinutes(m))).join(', ')}</div>}
             </>
           )}
         </section>

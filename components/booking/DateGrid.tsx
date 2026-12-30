@@ -28,9 +28,9 @@ export default function DateGrid({ dates, picked, full, onPick, onLook }: {
 }) {
   if (!dates.length) return null
   return (
-    <div className="-mx-2.5 sm:mx-0">
-      <div className="flex items-baseline justify-between gap-2 mb-3 px-1">
-        <div className="text-[21px] sm:text-[24px] font-bold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontFamily: 'var(--font-display), Manrope, sans-serif' }} data-testid="weeks-name">Next {dates.length / 7} weeks</div>
+    <div>
+      <div className="flex items-baseline justify-between gap-2 mb-2.5 px-0.5">
+        <div className="text-[16.5px] font-bold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em', fontFamily: 'var(--font-display), Manrope, sans-serif' }} data-testid="weeks-name">Next {dates.length / 7} weeks</div>
         <span className="text-[13px] font-bold whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="date-range">to {short(dates[dates.length - 1])}</span>
       </div>
       <div className="grid grid-cols-7 gap-1 sm:gap-2" data-testid="date-grid" onMouseLeave={() => onLook?.(null)}>

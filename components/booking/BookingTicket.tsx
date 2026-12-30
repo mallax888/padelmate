@@ -15,7 +15,7 @@ export function CourtTile({ name, size = 78 }: { name: string; size?: number }) 
   return (
     <div className="shrink-0 flex flex-col items-center justify-center" aria-hidden
       style={{ width: size, height: size, borderRadius: size >= 60 ? 20 : 16, background: '#ffffff', color: '#1d3f8d', boxShadow: '0 2px 0 rgba(0,0,0,0.2)' }}>
-      <span className="font-black" style={{ fontSize: Math.max(8, 9.5 * k), letterSpacing: '0.14em', color: '#667085' }}>COURT</span>
+      <span className="font-black" style={{ fontSize: Math.max(9, 12 * k), color: '#5b6675' }}>Court</span>
       <span className="font-black leading-[0.95]" style={{ fontSize: (short.length > 2 ? 26 : 36) * k }} data-testid="ticket-court">{short}</span>
     </div>
   )
@@ -38,17 +38,19 @@ export function Avatars({ names, plus = false, size = 38 }: { names: string[]; p
   )
 }
 
-export default function BookingTicket({ courtName, dateLabel, time, endTime, lengthLabel, venueName, venueInside, you, friends, who, weekly, priceLabel, price, courtTotal, onEdit, onChangeVenue, onChangePlayers, onChangeWeekly, courtPicked, onChangeCourt }: {
+export default function BookingTicket({ courtName, dateLabel, time, endTime, lengthLabel, venueName, venueInside, you, friends, who, weekly, priceLabel, price, onEdit, onChangeVenue, onChangePlayers, onChangeWeekly, courtPicked, onChangeCourt, openPlay }: {
   courtName: string; dateLabel: string; time: string; endTime: string; lengthLabel: string; venueName: string
   // venueInside: the club sits on the ticket under the tear line (used on "You're booked!", where nothing else goes there)
   venueInside?: boolean
   you: string; friends: string[]
   // who: undefined while the question is still open, otherwise the words for the line ("You + Jonesy", "Just you")
   who?: string; weekly?: string
-  priceLabel: string; price: string; courtTotal?: string
+  priceLabel: string; price: string
   onEdit?: () => void; onChangeVenue?: () => void; onChangePlayers?: () => void; onChangeWeekly?: () => void
   // courtPicked: the player chose this court (rather than it being assigned). onChangeCourt: offered where there is a choice.
   courtPicked?: boolean; onChangeCourt?: () => void
+  // openPlay: other members can take a spare spot in this game.
+  openPlay?: boolean
 }) {
   const bare = courtName.replace(/^court\s*/i, '').trim()
   const named = !(bare.length > 0 && bare.length <= 3)
@@ -58,9 +60,9 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
         <div className="flex items-center gap-4 px-5 pt-5 pb-5">
           <Ball name={courtName} />
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-extrabold uppercase truncate" style={{ letterSpacing: '0.12em', color: SOFT }}>{named ? `${courtName} · ` : ''}{dateLabel}</div>
+            <div className="text-[14px] font-bold truncate" style={{ color: SOFT }}>{named ? `${courtName}, ` : ''}{dateLabel}</div>
             <div className="font-black leading-none" style={{ fontSize: 40, letterSpacing: '-0.03em' }} data-testid="ticket-time">{time}</div>
-            <div className="text-[15px] font-bold mt-1.5" style={{ color: SOFT }}>until {endTime} · {lengthLabel}</div>
+            <div className="text-[15px] font-bold mt-1.5" style={{ color: SOFT }}>until {endTime}, {lengthLabel}</div>
           </div>
         </div>
         <div className="relative" style={{ height: 0 }} aria-hidden>
@@ -82,12 +84,13 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
                 <span className="min-w-0 leading-tight">{venueName}</span>
               </span>
             )}
+            {openPlay && <span data-testid="ticket-open-play" className="text-[12.5px] font-semibold" style={{ color: SOFT }}>Open play is on</span>}
             {weekly !== undefined && (
               <button type="button" onClick={onChangeWeekly} aria-label="Change Every week" data-testid="answered-regular" className="text-[12.5px] font-semibold text-left" style={{ color: SOFT }}>{weekly}</button>
             )}
           </div>
           <div className="text-right shrink-0">
-            <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: SOFT }}>{priceLabel}</div>
+            <div className="text-[13px] font-bold" style={{ color: SOFT }}>{priceLabel}</div>
             <div className="price-figure leading-[1.05]" style={{ fontSize: 30 }} data-testid="ticket-price">{price}</div>
           </div>
         </div>
@@ -98,11 +101,10 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
             ? <button type="button" onClick={onChangeVenue} aria-label="Change Where" data-testid="answered-where" className="font-semibold text-left">{venueName}</button>
             : venueName}
           {courtPicked ? <span data-testid="court-picked" style={{ color: 'var(--go-text)', fontWeight: 800 }}>{' · your pick'}</span> : null}
-          {courtTotal ? ` · ${courtTotal} court` : ''}
         </span>
         {onChangeCourt && (
           <button type="button" onClick={onChangeCourt} aria-label="Change court" data-testid="change-court" className="text-[13px] font-extrabold rounded-full px-3.5 py-1.5 shrink-0 ml-auto"
-            style={{ background: '#d4f53c', color: '#17240a' }}>Change court</button>
+            style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>Change court</button>
         )}
         {onEdit && (
           <button type="button" onClick={onEdit} aria-label="Change Your booking" className="text-[13px] font-extrabold rounded-full px-3.5 py-1.5 shrink-0"

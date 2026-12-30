@@ -1,6 +1,6 @@
 'use client'
 
-import { PinIcon, RepeatIcon } from '@/components/ui/Icons'
+import { PinIcon } from '@/components/ui/Icons'
 import Sheet from '@/components/ui/Sheet'
 import Toggle from '@/components/ui/Toggle'
 import Glyph from '@/components/ui/Glyph'
@@ -591,11 +591,11 @@ export default function BookingFlow({
   // The price beside each length: the lowest court price for that many hours on the chosen day, at the off-peak rate.
   // When the time is already known (a time tapped on the club's page), the price at that time, peak included, so it
   // matches what they pay. The club's own price: a member's discount only comes off when they pay.
-  const fromPrice = (hours: number): string | null => {
+  const fromPrice = (hours: number): number | null => {
     if (!date || selectableCourts.length === 0) return null
     const at = wantedAt.current
     const lowest = Math.min(...selectableCourts.map(c => at ? computeCourtPrice(c, date, at, hours, 0, priceTests) : toCents(c.price_per_hour * hours)))
-    return Number.isFinite(lowest) ? formatPrice(lowest, currency) : null
+    return Number.isFinite(lowest) ? lowest : null
   }
 
   // A start time someone can queue for: the club is open and has courts, the
@@ -711,8 +711,8 @@ export default function BookingFlow({
   const atPay = step === 'confirm' && confirmStage === 'pay'
   const shownPrice = atPay ? courtPrice : listPrice
   const discountLabel = confirmOffer
-    ? `${confirmOffer.lastMinute ? 'Last-minute' : 'Deal'} · ${confirmOffer.percent}% off`
-    : `${planOf(effectivePlans(plans, homeSlug), tier).name} member · ${Math.round(discount * 100)}% off`
+    ? `${confirmOffer.lastMinute ? 'Last-minute' : 'Deal'}, ${confirmOffer.percent}% off`
+    : `${planOf(effectivePlans(plans, homeSlug), tier).name} member, ${Math.round(discount * 100)}% off`
 
   // Everyone the court is split with besides the booker: people picked from the
   // member list plus seats held open by link. Every price on this screen, and
@@ -1031,9 +1031,9 @@ export default function BookingFlow({
     region:   { title: 'Choose a city', subtitle: country ?? '' },
     venue:    { title: 'Choose a venue', subtitle: region ?? '' },
     date:     { title: 'When?', subtitle: '' }, // the club is in the row just above or below
-    duration: { title: 'How long?', subtitle: date ? formatDate(date) : '' },
-    time:     { title: 'What time?', subtitle: duration ? durationLabel(duration) : '' },
-    court:    { title: 'Which court?', subtitle: 'Optional. Leave it on Any court and we pick one for you.' },
+    duration: { title: 'How long?' },
+    time:     { title: 'What time?' },
+    court:    { title: 'Which court?' },
     confirm:  { title: 'Confirm booking', subtitle: date ? formatDate(date) : '' },
   }
 
@@ -1072,15 +1072,11 @@ export default function BookingFlow({
   const done = (g: Group) => groups.indexOf(g) < groups.indexOf(groupNow)
   const endTimeNow = time && duration ? addHoursDecimal(time, duration) : ''
   const flagImg = (name?: string | null) => { const f = COUNTRIES.find(c => c.name === name)?.flag; return f ? <Image src={f} alt={name ?? ''} width={28} height={19} unoptimized style={{ width: 28, height: 19, objectFit: 'cover', borderRadius: 3, boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }} /> : null }
-  const doneRow = (key: string, label: string, value: React.ReactNode, onChange: () => void, lead?: React.ReactNode, trailing?: React.ReactNode) => (
-    <div key={key} className="flex items-center gap-3.5 rounded-[20px] px-4 py-3.5" data-testid={`answered-${key}`} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-      {lead ?? <span className="flex items-center justify-center rounded-full shrink-0 text-[13px] font-extrabold" style={{ width: 26, height: 26, background: 'var(--brand-green-muted, var(--brand-primary-muted))', color: 'var(--brand-green, var(--brand-primary-text))' }} aria-hidden>✓</span>}
-      <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--label-blue)' }}>{label}</div>
-        <div className="text-[15px] font-bold sm:truncate" style={{ color: 'var(--text-primary)' }}>{value}</div>
-      </div>
-      {trailing}
-      <button type="button" onClick={onChange} className="text-[13px] font-bold shrink-0" style={{ color: 'var(--link-change)' }} aria-label={`Change ${label}`}>Change</button>
+  const doneRow = (key: string, label: string, value: React.ReactNode, onChange: () => void, lead?: React.ReactNode) => (
+    <div key={key} className="flex items-center gap-2.5 px-4" data-testid={`answered-${key}`} style={{ minHeight: 44, borderTop: '1px solid var(--border)', marginTop: -1 }}>
+      {lead ?? <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" style={{ color: 'var(--brand-green)' }}><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>}
+      <div className="min-w-0 flex-1 text-[14.5px] font-bold truncate" style={{ color: 'var(--text-primary)' }}><span className="sr-only">{label}: </span>{value}</div>
+      <button type="button" onClick={onChange} className="text-[13.5px] font-extrabold shrink-0" style={{ color: 'var(--link-change)', minHeight: 44 }} aria-label={`Change ${label}`}>Change</button>
     </div>
   )
   // Change opens the clubs in the city they're already in; another city is one tap from there.
@@ -1105,41 +1101,20 @@ export default function BookingFlow({
         venueName={venue?.name ?? ''} you={profile?.full_name ?? 'You'} friends={splitNames}
         who={playersDone ? (seatCount > 0 ? `You + ${friendWords.join(', ') || `${seatCount} other${seatCount === 1 ? '' : 's'}`}` : 'Just you') : undefined}
         weekly={regularDone ? (regular && date ? `Every ${weekdayPlural(date).slice(0, -1)} for ${regularWeeks} weeks${prepayActive ? ', all paid now' : ''}` : 'Just this once') : undefined}
-        priceLabel={playersDone && seatCount > 0 ? 'You pay' : 'Price'} price={formatPrice(playersDone ? yourShare : courtPrice, currency)}
-        courtTotal={playersDone && seatCount > 0 ? formatPrice(shownPrice, currency) : undefined}
+        priceLabel={playersDone && seatCount > 0 ? 'You pay' : 'Price'} price={formatPrice(playersDone ? yourShare : shownPrice, currency)} openPlay={playersDone && makePublic}
         courtPicked={!!pickedCourt} onChangeCourt={courtChoice ? () => { setStep('court'); playBackSound() } : undefined}
         onEdit={() => { setStep('time'); playBackSound() }} onChangeVenue={changeWhere}
         onChangePlayers={() => { setConfirmStage('players'); playBackSound() }} onChangeWeekly={() => { setConfirmStage('regular'); playBackSound() }} />,
     )
-    if (venue) {
-      const tz = timezoneForVenueSlug(venue.slug)
-      const lines = bookingRuleLines(rules[venue.slug] ?? DEFAULT_RULE, venueInstant(date, `${time.slice(0, 5)}:00`, tz).getTime(), Date.now(), tz)
-      answeredRows.push(
-        <div key="cancel-rule" data-testid="cancel-rule" className="rounded-[20px] p-4 flex items-start gap-3" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-          <span aria-hidden className="inline-flex items-center justify-center rounded-full text-sm font-black shrink-0" style={{ width: 28, height: 28, background: 'var(--brand-green-muted)', color: 'var(--brand-green)' }}>✓</span>
-          <span className="min-w-0">
-            <span className="block text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{lines.title}</span>
-            <span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{lines.note}</span>
-          </span>
-        </div>,
-      )
-    }
   }
+  const ruleLines = venue && date && time ? bookingRuleLines(rules[venue.slug] ?? DEFAULT_RULE, venueInstant(date, `${time.slice(0, 5)}:00`, timezoneForVenueSlug(venue.slug)).getTime(), Date.now(), timezoneForVenueSlug(venue.slug)) : null
   const promptNo = groups.indexOf(groupNow) + 1
 
-  // The open question's card. `back` is only for moving between the three Where screens.
-  // `open`: no box around it, for a question whose choices are a card already.
-  const askCard = (children: React.ReactNode, o: { title: string; subtitle?: string; back?: boolean; open?: boolean } = { title: groupLabel[groupNow] }) => o.open ? (
+  // The open question: its name, which one it is, then the choices. No box around it; the choices are cards already.
+  // `back` is only for moving between the three Where screens.
+  const askCard = (children: React.ReactNode, o: { title: string; subtitle?: string; back?: boolean }) => (
     <div className="animate-fade-in pt-1" data-testid="open-question" data-panel-end>
-      <div className="flex items-baseline justify-between gap-3 mb-3.5">
-        <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{o.title}</h2>
-        <span className="shrink-0 text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}><span className="sr-only">Question </span>{promptNo} of {groups.length}</span>
-      </div>
-      {children}
-    </div>
-  ) : (
-    <div className="rounded-[20px] p-5 sm:p-6 animate-fade-in" data-testid="open-question" data-panel-end style={{ background: 'var(--bg-surface)', border: '1.5px solid var(--brand-primary)', boxShadow: '0 0 0 4px var(--brand-primary-muted)' }}>
-      <div className="flex items-start gap-3 mb-4">
+      <div className="flex items-center gap-3 mb-3.5">
         {o.back && (
           <button onClick={() => { goBack(); playBackSound() }} aria-label="Back"
             className="w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0"
@@ -1147,11 +1122,11 @@ export default function BookingFlow({
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
         )}
-        <div className="min-w-0">
-          <div className="text-[11px] font-extrabold uppercase" style={{ letterSpacing: '0.1em', color: 'var(--brand-primary-text)' }}>Question {promptNo} of {groups.length}</div>
-          <h2 className="text-xl font-extrabold mt-0.5" style={{ color: 'var(--text-primary)' }}>{o.title}</h2>
-          {o.subtitle && <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{o.subtitle}</div>}
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{o.title}</h2>
+          {o.subtitle && <div className="text-[13px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{o.subtitle}</div>}
         </div>
+        <span className="shrink-0 text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}><span className="sr-only">Question </span>{promptNo} of {groups.length}</span>
       </div>
       {children}
     </div>
@@ -1196,7 +1171,7 @@ export default function BookingFlow({
       </div>
 
       <div className="flex flex-col gap-4" data-panel-anchor>
-      {answeredRows}
+      {step === 'confirm' ? answeredRows : answeredRows.length > 0 && <div className="rounded-[20px] overflow-hidden" data-testid="answered" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>{answeredRows}</div>}
       {step !== 'confirm' && askCard(<>
 
       {step === 'country' && (
@@ -1380,14 +1355,14 @@ export default function BookingFlow({
           {venuePickerSkipped && (
             <button
               onClick={changeWhere}
-              className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 mb-5 text-left"
-              style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--brand-primary-text)', flexShrink: 0 }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              className="w-full flex items-center gap-3 rounded-[20px] px-3.5 py-2.5 mb-5 text-left"
+              style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+              <span aria-hidden className="shrink-0 grid place-items-center rounded-[13px]" style={{ width: 42, height: 42, background: 'var(--bg-raised)', color: 'var(--text-primary)' }}><PinIcon size={20} /></span>
               <span className="min-w-0">
-                <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{venue?.name}</span>
-                <span className="block text-[11px]" style={{ color: 'var(--text-subtle)' }}>{venue?.region}</span>
+                <span className="block text-[15.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{venue?.name}</span>
+                <span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{venue?.region}</span>
               </span>
-              <span className="ml-auto text-xs font-bold shrink-0" style={{ color: 'var(--link-change)' }}>Change</span>
+              <span className="ml-auto text-[13.5px] font-extrabold shrink-0" style={{ color: 'var(--link-change)' }}>Change</span>
             </button>
           )}
           </div>
@@ -1400,10 +1375,11 @@ export default function BookingFlow({
           kind. The court itself is still assigned from what's free. */}
       {step === 'duration' && (
         <div className="animate-fade-in">
-          <div className="grid gap-3 lg:grid-cols-2" data-testid="length-grid">
-            {DURATIONS.map(d => (
-              <BookRow key={d.value} testid="length-dial" extra={{ 'data-minutes': d.value * 60 }} label="MIN" value={d.value * 60} title={`${d.value * 60} min`} price={fromPrice(d.value) ?? undefined} priceBig
-                picked={duration === d.value} onClick={() => {
+          <div className="rounded-[20px] overflow-hidden" data-testid="length-grid" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+            {DURATIONS.map((d, n) => {
+              const on = duration === d.value, cost = fromPrice(d.value)
+              return (
+                <button key={d.value} type="button" data-testid="length-dial" data-minutes={d.value * 60} data-picked={on ? 'yes' : undefined} onClick={() => {
                   setDuration(d.value); playSelectionSound()
                   // Came from a free time on the club's page: take it straight to the next question if it is still free for this long.
                   const at = wantedAt.current; wantedAt.current = null
@@ -1411,18 +1387,30 @@ export default function BookingFlow({
                   if (at && loaded && freeCourtsAt(at, d.value).length > 0) { setTime(at); setStep(courtChoice ? 'court' : 'confirm'); return }
                   if (at) toast(`${fmtClock(at)} isn't free for ${durationLabel(d.value).toLowerCase()}. Pick another time.`)
                   setTime(null); setStep('time')
-                }} />
-            ))}
+                }} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left" style={{ minHeight: 72, borderTop: n ? '1px solid var(--border)' : undefined, background: on ? 'linear-gradient(120deg, #2f6fd6, #1f4a9c)' : undefined, color: on ? '#ffffff' : 'var(--text-primary)' }}>
+                  <span className="shrink-0 flex flex-col items-center justify-center rounded-[14px] text-white" style={{ width: 50, height: 50, background: on ? 'rgba(255,255,255,.18)' : 'linear-gradient(160deg, #3a78de, #1f4497)' }}>
+                    <span className="text-[19px] font-black leading-none">{d.value * 60}</span>{' '}<span className="text-[11.5px] font-bold leading-none mt-1" style={{ color: '#dbe7fb' }}>min</span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {cost !== null && <>
+                      <span className="block text-[18px] price-figure leading-tight" data-testid="row-price">{formatPrice(cost, currency)}</span>
+                      <span className="block text-[12.5px] mt-0.5" style={{ color: on ? '#dbe7fb' : 'var(--text-muted)' }}>{formatPrice(friendShareCents(cost, 4) / 100, currency)} each with four</span>
+                    </>}
+                  </span>
+                  <span aria-hidden className="text-[20px] leading-none shrink-0" style={{ color: on ? '#dbe7fb' : 'var(--text-subtle)' }}>›</span>
+                </button>
+              )
+            })}
           </div>
 
           {courtTypes.length > 1 && (
             <>
-              <div className="text-[11px] font-bold uppercase tracking-wide mb-2 mt-5" style={{ color: 'var(--text-subtle)' }}>Court type</div>
+              <h3 className="text-[16px] font-bold mb-2 mt-5" style={{ color: 'var(--text-primary)' }}>Court type</h3>
               <div className="flex flex-wrap gap-1.5">
                 {[null, ...courtTypes].map(t => (
                   <button key={t ?? 'any'}
                     onClick={() => { setCourtTypeFilter(t); setTime(null); playSelectionSound() }}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold transition-all"
+                    aria-pressed={courtTypeFilter === t} className="px-4 min-h-[40px] rounded-full text-[13.5px] font-extrabold transition-all"
                     style={{
                       background: courtTypeFilter === t ? 'var(--brand-primary-muted)' : 'var(--bg-surface)',
                       border: `1px solid ${courtTypeFilter === t ? 'var(--brand-primary)' : 'var(--border)'}`,
@@ -1570,9 +1558,9 @@ export default function BookingFlow({
               opens under it. */}
           <div className="rounded-[20px] overflow-hidden" role="radiogroup" aria-label="Who's playing?" data-testid="who-list" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
             {([
-              { key: 'me', icon: 'person', title: 'Just me', sub: 'You pay the whole court', price: courtPrice, note: 'you pay' },
-              { key: 'friends', icon: 'people', title: 'Split with friends', sub: 'Pick who\u2019s in', price: friendShareCents(courtPrice, !firstCome && seatCount > 0 ? seatCount + 1 : 4) / 100, note: `each, for ${!firstCome && seatCount > 0 ? seatCount + 1 : 4}` },
-              ...(invitesAvailable ? [{ key: 'fcfs', icon: 'link' as const, title: 'First come, first serve', sub: `First ${firstCome ? inviteSeats : 3} to pay get in`, price: friendShareCents(courtPrice, (firstCome ? inviteSeats : 3) + 1) / 100, note: 'each' }] : []),
+              { key: 'me', icon: 'person', title: 'Just me', sub: 'You pay the whole court', price: shownPrice, note: 'you pay' },
+              { key: 'friends', icon: 'people', title: 'Split with friends', sub: 'Pick who\u2019s in', price: friendShareCents(shownPrice, !firstCome && seatCount > 0 ? seatCount + 1 : 4) / 100, note: `each, for ${!firstCome && seatCount > 0 ? seatCount + 1 : 4}` },
+              ...(invitesAvailable ? [{ key: 'fcfs', icon: 'link' as const, title: 'First come, first serve', sub: `First ${firstCome ? inviteSeats : 3} to pay get in`, price: friendShareCents(shownPrice, (firstCome ? inviteSeats : 3) + 1) / 100, note: 'each' }] : []),
             ] as const).map((o, n) => {
               const on = (o.key === 'me' && !splitEnabled) || (o.key === 'friends' && splitEnabled && !firstCome) || (o.key === 'fcfs' && splitEnabled && firstCome)
               return (
@@ -1605,7 +1593,7 @@ export default function BookingFlow({
                         </span>
                       </div>
                       <p className="text-[13px] mt-2.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
-                        You pay {formatPrice(bookerShareCents(courtPrice, inviteSeats + 1) / 100, currency)} now and get one link to share. If spots are still empty near the game, we&apos;ll ask you to cover them or the court is released.
+                        You pay {formatPrice(bookerShareCents(shownPrice, inviteSeats + 1) / 100, currency)} now and get one link to share. If spots are still empty near the game, we&apos;ll ask you to cover them or the court is released.
                       </p>
                     </div>
                   )}
@@ -1687,7 +1675,7 @@ export default function BookingFlow({
                       )}
                       {seatCount > 0 && (
                         <p className="text-[13px] leading-snug px-4 py-3" style={{ color: 'var(--text-muted)', borderTop: '1px solid var(--border)' }}>
-                          You pay {formatPrice(bookerShareCents(courtPrice, seatCount + 1) / 100, currency)} now.{splitPlayers.length > 0 && ' The others are asked for their share.'}{inviteSeats > 0 && ` Your invite ${inviteSeats === 1 ? 'link is' : 'links are'} on My bookings once you\u2019ve paid.`}
+                          You pay {formatPrice(bookerShareCents(shownPrice, seatCount + 1) / 100, currency)} now.{splitPlayers.length > 0 && ' The others are asked for their share.'}{inviteSeats > 0 && ` Your invite ${inviteSeats === 1 ? 'link is' : 'links are'} on My bookings once you\u2019ve paid.`}
                         </p>
                       )}
                     </div>
@@ -1733,190 +1721,171 @@ export default function BookingFlow({
 
           <button type="button" onClick={() => { setConfirmStage(askRegular ? 'regular' : 'pay'); playSelectionSound() }} data-testid="confirm-continue"
             className="btn-main">Continue</button>
-          </div>, { title: 'Anyone playing with you?', open: true })}
+          </div>, { title: 'Anyone playing with you?' })}
 
-          {confirmStage === 'regular' && askRegular && askCard(<div className="flex flex-col gap-4">
+          {confirmStage === 'regular' && askRegular && askCard(<div className="flex flex-col gap-3.5">
           {regularAllowed && assignedCourt && date && time && (
-            <div className="rounded-2xl p-4" data-testid="regular-card" style={{ background: 'var(--bg-surface)', border: `1px solid ${regular ? 'var(--brand-primary)' : 'var(--border)'}`, boxShadow: 'var(--shadow-float)' }}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}><span className="inline-flex items-center gap-1.5"><RepeatIcon size={14} />Make it a regular</span></div>
-                  <div className="text-xs mt-0.5" style={{ color: 'var(--text-subtle)' }}>Same time every {weekdayPlural(date).slice(0, -1)}</div>
-                </div>
-                <button role="switch" aria-checked={regular} aria-label="Make it a regular" onClick={() => setRegular(r => !r)}
-                  style={{ width: 44, height: 24, borderRadius: 12, flexShrink: 0, background: regular ? 'var(--brand-primary)' : 'var(--bg-raised)', border: '1px solid var(--border)', position: 'relative', transition: 'background 0.15s' }}>
-                  <div style={{ position: 'absolute', top: 2, left: regular ? 22 : 2, width: 18, height: 18, borderRadius: 9, background: '#fff', transition: 'left 0.15s' }} />
-                </button>
+            <div className="rounded-[20px] overflow-hidden" data-testid="regular-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+              <div role="radiogroup" aria-label="Same time every week?">
+                {([[false, 'calendar', 'Just this once', formatDate(date), 'week-once'], [true, 'repeat', `Every ${weekdayPlural(date).slice(0, -1)}`, 'We hold the court. Skip any week', 'week-every']] as const).map(([val, icon, title, sub, id]) => {
+                  const on = regular === val
+                  return (
+                    <button key={id} type="button" role="radio" aria-checked={on} data-testid={id} onClick={() => { setRegular(val); playSelectionSound() }}
+                      className="w-full flex items-center gap-3 px-3.5 py-3 text-left" style={{ minHeight: 68, borderTop: val ? '1px solid var(--border)' : undefined, background: on ? 'linear-gradient(120deg, #2f6fd6, #1f4a9c)' : undefined, color: on ? '#ffffff' : 'var(--text-primary)' }}>
+                      <span aria-hidden className="shrink-0 grid place-items-center rounded-[13px] text-[21px]" style={{ width: 42, height: 42, background: on ? 'rgba(255,255,255,.18)' : 'var(--bg-raised)' }}><Glyph name={icon} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15.5px] font-extrabold leading-tight">{title}</span>
+                        <span className="block text-[12.5px] mt-0.5 leading-snug" style={{ color: on ? '#dbe7fb' : 'var(--text-muted)' }}>{sub}</span>
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
               {regular && (
-                <>
-                  <div className="flex gap-2 mt-3">
+                <div className="px-3.5 pt-3.5 pb-3.5" data-testid="regular-weeks-box">
+                  <div className="flex gap-1.5" role="radiogroup" aria-label="How many weeks">
                     {WEEK_OPTIONS.map(w => (
-                      <button key={w} onClick={() => setRegularWeeks(w)} aria-pressed={regularWeeks === w}
-                        className="flex-1 rounded-xl py-2.5 text-sm font-bold"
-                        style={{ background: regularWeeks === w ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', border: `1px solid ${regularWeeks === w ? 'var(--brand-primary)' : 'var(--border)'}`, color: regularWeeks === w ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                      <button key={w} type="button" role="radio" aria-checked={regularWeeks === w} onClick={() => setRegularWeeks(w)}
+                        className="flex-1 rounded-[13px] text-[14px] font-extrabold"
+                        style={{ minHeight: 42, ...(regularWeeks === w ? { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)' } : { background: 'var(--bg-raised)', color: 'var(--text-primary)' }) }}>
                         {w} weeks
                       </button>
                     ))}
                   </div>
                   {!regularPlan ? (
-                    <div className="text-xs mt-3" style={{ color: 'var(--text-subtle)' }}>Checking the later weeks…</div>
+                    <p className="text-[13px] mt-3" style={{ color: 'var(--text-muted)' }}>Checking the later weeks…</p>
                   ) : (
                     <>
-                      <div className="grid grid-cols-4 gap-2 mt-3">
-                        <div className="rounded-xl py-2 text-center text-xs font-bold" style={{ background: 'var(--brand-primary-muted)', border: '1px solid var(--brand-primary)' }}>
-                          {dateLabel(date).num} {dateLabel(date).month}<div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>This week</div>
+                      <div className="grid grid-cols-4 gap-1.5 mt-2.5" data-testid="plan-weeks">
+                        <div className="rounded-[12px] pt-2 pb-1.5 text-center text-[13.5px] font-extrabold leading-tight" style={{ border: '1px solid #22b06c', background: 'var(--brand-green-muted)', color: 'var(--text-primary)' }}>
+                          {dateLabel(date).num} {dateLabel(date).month}<div className="text-[11.5px] font-bold mt-0.5" style={{ color: 'var(--brand-green)' }}>This one</div>
                         </div>
                         {regularPlan.map(p => {
                           const skipped = regularSkips.includes(p.date)
                           const lab = dateLabel(p.date)
                           if (!p.court) {
                             return (
-                              <div key={p.date} className="rounded-xl py-2 text-center text-xs font-bold" style={{ background: 'var(--bg-raised)', border: '1px dashed var(--brand-yellow)', color: 'var(--text-muted)' }}>
-                                {lab.num} {lab.month}<div className="text-[10px] font-semibold" style={{ color: 'var(--busy-amber)' }}>{p.reason === 'closed' ? 'Closed' : p.reason === 'peak_cap' ? 'Peak full' : 'Taken'}</div>
+                              <div key={p.date} className="rounded-[12px] pt-2 pb-1.5 text-center text-[13.5px] font-extrabold leading-tight" style={{ border: '1px dashed var(--border)', color: 'var(--text-subtle)' }}>
+                                {lab.num} {lab.month}<div className="text-[11.5px] font-bold mt-0.5">{p.reason === 'closed' ? 'Closed' : p.reason === 'peak_cap' ? 'Peak full' : 'Taken'}</div>
                               </div>
                             )
                           }
                           return (
-                            <button key={p.date} onClick={() => setRegularSkips(prev => skipped ? prev.filter(d => d !== p.date) : [...prev, p.date])}
-                              aria-pressed={!skipped} aria-label={`${lab.num} ${lab.month}, ${skipped ? 'skipped' : 'booked'}`}
-                              className="rounded-xl py-2 text-center text-xs font-bold"
-                              style={{ background: 'var(--bg-raised)', border: `1px ${skipped ? 'dashed' : 'solid'} var(--border)`, opacity: skipped ? 0.55 : 1, color: 'var(--text-primary)' }}>
+                            <button key={p.date} type="button" onClick={() => setRegularSkips(prev => skipped ? prev.filter(d => d !== p.date) : [...prev, p.date])}
+                              aria-pressed={!skipped} aria-label={`${lab.num} ${lab.month}, ${skipped ? 'skipped' : 'booked'}`} data-testid="plan-week"
+                              className="rounded-[12px] pt-2 pb-1.5 text-center text-[13.5px] font-extrabold leading-tight"
+                              style={{ border: `1px ${skipped ? 'dashed' : 'solid'} var(--border)`, color: skipped ? 'var(--text-subtle)' : 'var(--text-primary)' }}>
                               {lab.num} {lab.month}
-                              <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>{skipped ? 'Skipped' : formatPrice(computeCourtPrice(p.court as any, p.date, time, duration!, discount, priceTests), currency)}</div>
+                              <div className="text-[11.5px] font-bold mt-0.5" style={{ color: skipped ? 'inherit' : 'var(--text-muted)' }}>{skipped ? 'Skipped' : formatPrice(computeCourtPrice(p.court as any, p.date, time, duration!, discount, priceTests), currency)}</div>
                             </button>
                           )
                         })}
                       </div>
-                      <div className="text-xs mt-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                        {regularBlocked.length > 0 && <>{regularBlocked.length === 1 ? '1 week is' : `${regularBlocked.length} weeks are`} already taken, so we&apos;ll skip {regularBlocked.length === 1 ? 'it' : 'them'}. </>}
-                        {prepayActive
-                          ? <>Tap a week to skip it. Every week is paid now, and a week you skip later is refunded to your card.</>
-                          : <>Tap a week to skip it. You pay for this week now. {regularBookable.length} more {regularBookable.length === 1 ? 'week is' : 'weeks are'} held, each paid about a week before.</>}
-                      </div>
-                      {prepayOn && regularBookable.length > 0 && (
-                        <div role="radiogroup" aria-label="How do you want to pay?" data-testid="pay-mode" className="mt-4">
-                          <div className="text-[11px] font-extrabold uppercase mb-2" style={{ letterSpacing: '0.12em', color: 'var(--text-subtle)' }}>How do you want to pay?</div>
-                          <div className="flex flex-col gap-2.5">
-                            {([[false, 'Week by week', 'Pay this week now. Each later week is held and paid about 48 hours before.', firstCents], [true, `All ${regularBookable.length + 1} weeks now`, 'One payment. Every week is paid and locked in.', firstCents + laterCents]] as const).map(([val, title, sub, cents]) => (
-                              <button key={String(val)} type="button" role="radio" aria-checked={prepay === val} onClick={() => setPrepay(val)} data-testid={val ? 'pay-all-weeks' : 'pay-weekly'}
-                                className="flex items-start gap-3 rounded-2xl px-3.5 py-3 text-left"
-                                style={{ background: prepay === val ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', border: `1px solid ${prepay === val ? 'var(--brand-primary)' : 'var(--border)'}` }}>
-                                <span className="mt-0.5 shrink-0 rounded-full" style={{ width: 18, height: 18, border: `2px solid ${prepay === val ? 'var(--brand-primary)' : 'var(--text-subtle)'}`, background: prepay === val ? 'radial-gradient(var(--brand-primary) 45%, transparent 50%)' : 'transparent' }} />
-                                <span className="min-w-0 flex-1">
-                                  <span className="block text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
-                                  <span className="block text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</span>
-                                </span>
-                                <span className="text-sm font-extrabold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{formatPrice(cents / 100, currency)}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
+                      <p className="text-[13px] mt-2.5 leading-snug" style={{ color: 'var(--text-muted)' }}>
+                        Tap a week to skip it.{regularBlocked.length > 0 && <> {regularBlocked.length === 1 ? 'One week is' : `${regularBlocked.length} weeks are`} already taken, so we&apos;ll skip {regularBlocked.length === 1 ? 'it' : 'them'}.</>}
+                        {!prepayOn && regularBookable.length > 0 && <> You pay for this one now. We hold the other {regularBookable.length === 1 ? 'week' : regularBookable.length}, and you pay for each at least 2 days before.</>}
+                      </p>
                     </>
                   )}
-                </>
+                </div>
+              )}
+              {regular && regularPlan && prepayOn && regularBookable.length > 0 && (
+                <div role="radiogroup" aria-label="How do you want to pay?" data-testid="pay-mode">
+                  {([[false, 'Week by week', 'Pay this one now, and each later week at least 2 days before', firstCents], [true, `All ${regularBookable.length + 1} weeks now`, 'One payment, every week locked in. A week you skip later is refunded to your card', firstCents + laterCents]] as const).map(([val, title, sub, cents]) => (
+                    <button key={String(val)} type="button" role="radio" aria-checked={prepay === val} onClick={() => setPrepay(val)} data-testid={val ? 'pay-all-weeks' : 'pay-weekly'}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left" style={{ minHeight: 62, borderTop: '1px solid var(--border)' }}>
+                      <span aria-hidden className="shrink-0 rounded-full" style={{ width: 22, height: 22, border: prepay === val ? '7px solid var(--lime)' : '2px solid var(--text-subtle)' }} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</span>
+                        <span className="block text-[12.5px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</span>
+                      </span>
+                      <span className="text-[15.5px] price-figure whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{formatPrice(cents / 100, currency)}</span>
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
           )}
 
           {splitEnabled && regular && regularAllowed && regularBookable.length > 0 && splitPlayers.length > 0 && (
-                  <div role="radiogroup" aria-label="Which weeks to split" data-testid="split-weeks" className="pt-3 flex flex-col gap-2.5">
-                    {([[true, 'Everyone, every week', `${splitNames.length > 0 && splitNames.length === splitPlayers.length ? `${joinNames(splitNames)} ${splitNames.length === 1 ? 'is' : 'are'}` : 'They are'} asked to pay their share of each week. You pay ${formatPrice(bookerShareCents(computeCourtPrice(assignedCourt as any, date!, time!, duration!, discount, priceTests), splitPlayers.length + 1) / 100, currency)} a week.`], [false, 'Just this week', 'The later weeks stay with you.']] as const).map(([val, title, sub]) => (
-                      <button key={String(val)} type="button" role="radio" aria-checked={splitAllWeeks === val} onClick={() => setSplitAllWeeks(val)} data-testid={val ? 'split-all-weeks' : 'split-this-week'}
-                        className="flex items-start gap-3 rounded-2xl px-3.5 py-3 text-left"
-                        style={{ background: splitAllWeeks === val ? 'var(--brand-primary-muted)' : 'var(--bg-raised)', border: `1px solid ${splitAllWeeks === val ? 'var(--brand-primary)' : 'var(--border)'}` }}>
-                        <span className="mt-0.5 shrink-0 rounded-full" style={{ width: 18, height: 18, border: `2px solid ${splitAllWeeks === val ? 'var(--brand-primary)' : 'var(--text-subtle)'}`, background: splitAllWeeks === val ? 'radial-gradient(var(--brand-primary) 45%, transparent 50%)' : 'transparent' }} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
-                          <span className="block text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-          <button type="button" onClick={() => { setConfirmStage('pay'); playSelectionSound() }} data-testid="confirm-continue"
-            className="btn-main">Continue</button>
-          </div>, { title: 'Same time every week?', subtitle: 'A regular holds the court for you. You can skip any week.' })}
-
-          {confirmStage === 'pay' && askCard(<div className="flex flex-col gap-4">
-          <div className="rounded-2xl p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-            {[
-              ['Venue', venue?.name],
-              ['Court', assignedCourt ? `${assignedCourt.name} — ${assignedCourt.type}` : '—'],
-              ['Date', date ? formatDate(date) : ''],
-              ['Time', time && duration ? fmtClockRange(time, addHoursDecimal(time, duration)) : ''],
-              ['Duration', duration ? durationLabel(duration) : ''],
-              ['Pricing', isPeak ? 'Peak rate' : 'Off-peak rate'],
-            ].map(([label, value]) => (
-              <div key={label} className="flex justify-between py-2 text-sm"
-                style={{ borderBottom: '1px solid var(--border)' }}>
-                <span className="font-semibold" style={{ color: 'var(--label-blue)' }}>{label}</span>
-                <span className="font-semibold text-right ml-4" style={{ color: 'var(--text-primary)' }}>{value}</span>
+            <div>
+              <h3 className="text-[16px] font-bold mb-2 px-0.5" style={{ color: 'var(--text-primary)' }}>Split which weeks?</h3>
+              <div role="radiogroup" aria-label="Which weeks to split" data-testid="split-weeks" className="rounded-[20px] overflow-hidden" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+                {([[true, 'Everyone, every week', `${splitNames.length > 0 && splitNames.length === splitPlayers.length ? `${joinNames(splitNames)} ${splitNames.length === 1 ? 'is' : 'are'}` : 'They are'} asked to pay their share of each week. You pay ${formatPrice(bookerShareCents(computeCourtPrice(assignedCourt as any, date!, time!, duration!, discount, priceTests), splitPlayers.length + 1) / 100, currency)} a week.`], [false, 'Just this week', 'The later weeks stay with you.']] as const).map(([val, title, sub], n) => (
+                  <button key={String(val)} type="button" role="radio" aria-checked={splitAllWeeks === val} onClick={() => setSplitAllWeeks(val)} data-testid={val ? 'split-all-weeks' : 'split-this-week'}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-left" style={{ minHeight: 62, borderTop: n ? '1px solid var(--border)' : undefined }}>
+                    <span aria-hidden className="shrink-0 rounded-full" style={{ width: 22, height: 22, border: splitAllWeeks === val ? '7px solid var(--lime)' : '2px solid var(--text-subtle)' }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)' }}>{title}</span>
+                      <span className="block text-[12.5px] mt-0.5 leading-snug" style={{ color: 'var(--text-muted)' }}>{sub}</span>
+                    </span>
+                  </button>
+                ))}
               </div>
-            ))}
-            {saving > 0 && <>
-              <div className="flex justify-between py-2 text-sm" style={{ borderBottom: '1px solid var(--border)' }} data-testid="pay-list-price">
-                <span className="font-semibold" style={{ color: 'var(--label-blue)' }}>Court price</span>
-                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{formatPrice(listPrice, currency)}</span>
-              </div>
-              <div className="flex justify-between py-2 text-sm" style={{ borderBottom: '1px solid var(--border)' }} data-testid="pay-discount">
-                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{discountLabel}</span>
-                <span className="font-extrabold" style={{ color: 'var(--go-text)' }}>−{formatPrice(saving, currency)}</span>
-              </div>
-            </>}
-            <div className="flex justify-between pt-3">
-              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{seatCount > 0 ? 'Court total' : 'Total'}</span>
-              <span className="text-xl price-figure" style={{ color: seatCount > 0 ? 'var(--text-muted)' : 'var(--brand-primary-text)'}}>{formatPrice(courtPrice, currency)}</span>
-            </div>
-            {seatCount > 0 && (
-              <div className="flex justify-between items-baseline pt-3" data-testid="your-share">
-                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Your share <span className="text-xs font-normal" style={{ color: 'var(--text-subtle)' }}>split {seatCount + 1} ways</span></span>
-                <span className="text-xl price-figure" style={{ color: 'var(--brand-primary-text)'}}>{formatPrice(bookerShareCents(courtPrice, seatCount + 1) / 100, currency)}</span>
-              </div>
-            )}
-            {prepayActive && (
-              <div className="flex justify-between items-baseline pt-3" data-testid="prepay-row">
-                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Plus {weeksPhrase(regularBookable.length)} now</span>
-                <span className="text-xl" style={{ color: 'var(--brand-primary-text)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 700 }}>{formatPrice(laterCents / 100, currency)}</span>
-              </div>
-            )}
-          </div>
-
-
-          {giftOffered && (
-            <div className="rounded-[16px] p-4" data-testid="gift-at-checkout" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-              <button type="button" role="switch" aria-checked={useGift} onClick={() => setUseGift(u => !u)} data-testid="gift-toggle"
-                className="w-full flex items-center justify-between gap-3 text-left">
-                <span>
-                  <span className="block text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>Use my Padel Wallet</span>
-                  <span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{formatPrice(giftLeft / 100, currency)} to spend</span>
-                </span>
-                <span aria-hidden className="relative shrink-0 rounded-full transition-colors" style={{ width: 46, height: 28, background: useGift ? 'var(--brand-green)' : 'var(--bg-raised)', border: '1px solid var(--border)' }}>
-                  <span className="absolute rounded-full bg-white transition-all" style={{ width: 22, height: 22, top: 2, left: useGift ? 20 : 2, boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
-                </span>
-              </button>
-              {giftCents > 0 && (
-                <div className="mt-3 pt-3 text-sm" style={{ borderTop: '1px solid var(--border)' }}>
-                  <div className="flex justify-between py-0.5"><span style={{ color: 'var(--text-muted)' }}>Padel Wallet</span><span className="font-semibold" style={{ color: 'var(--brand-green)' }} data-testid="gift-line">−{formatPrice(giftCents / 100, currency)}</span></div>
-                  <div className="flex justify-between py-0.5"><span className="font-semibold" style={{ color: 'var(--text-primary)' }}>To pay</span><span className="font-bold" style={{ color: 'var(--text-primary)' }} data-testid="to-pay-line">{formatPrice(toPayCents / 100, currency)}</span></div>
-                </div>
-              )}
             </div>
           )}
+          <button type="button" onClick={() => { setConfirmStage('pay'); playSelectionSound() }} data-testid="confirm-continue"
+            className="btn-main">Continue</button>
+          </div>, { title: 'Same time every week?' })}
+
+          {confirmStage === 'pay' && askCard(<div className="flex flex-col gap-3.5">
+          {/* Only the money: the club, court, day and time are on the ticket just above. One line when there's nothing to add up. */}
+          <div className="rounded-[20px] overflow-hidden" data-testid="pay-lines" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+            {(() => {
+              const others = Math.round(courtPrice * 100) - firstCents, known = splitNames.length === seatCount && !firstCome
+              const lines: { id: string; label: React.ReactNode; cents: number; take?: boolean; good?: boolean }[] = [
+                { id: 'pay-list-price', label: `${duration ? durationLabel(duration) : ''}, ${isPeak ? 'peak' : 'off-peak'}`, cents: toCents(listPrice) * 100 },
+                ...(saving > 0 ? [{ id: 'pay-discount', label: discountLabel, cents: Math.round(saving * 100), take: true, good: true }] : []),
+                ...(seatCount > 0 ? [{ id: 'others-share', label: known ? `${joinNames(splitNames)} ${seatCount === 1 ? 'pays' : 'pay'}` : seatCount === 1 ? 'The other player pays' : `The other ${seatCount} pay`, cents: others, take: true }] : []),
+                ...(prepayActive ? [{ id: 'prepay-row', label: `Plus ${weeksPhrase(regularBookable.length)} now`, cents: laterCents }] : []),
+              ]
+              const adds = lines.length > 1 || giftOffered
+              return <>
+                {lines.map((l, n) => (
+                  <div key={l.id} data-testid={l.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[14.5px]" style={{ minHeight: 48, borderTop: n ? '1px solid var(--border)' : undefined }}>
+                    <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{l.label}</span>
+                    <span className="price-figure whitespace-nowrap" style={{ color: l.good ? 'var(--go-text)' : 'var(--text-primary)' }}>{l.take ? '−' : ''}{formatPrice(l.cents / 100, currency)}</span>
+                  </div>
+                ))}
+                {giftOffered && (
+                  <div data-testid="gift-at-checkout" className="flex items-center justify-between gap-3 px-4 py-2.5" style={{ minHeight: 56, borderTop: '1px solid var(--border)' }}>
+                    <span className="min-w-0">
+                      <span className="block text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>Use my Padel Wallet</span>
+                      <span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{formatPrice(giftLeft / 100, currency)} to spend</span>
+                    </span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      {giftCents > 0 && <span className="price-figure text-[14.5px]" style={{ color: 'var(--go-text)' }} data-testid="gift-line">−{formatPrice(giftCents / 100, currency)}</span>}
+                      <Toggle on={useGift} label="Use my Padel Wallet" onClick={() => setUseGift(u => !u)} testId="gift-toggle" />
+                    </span>
+                  </div>
+                )}
+                {adds && (
+                  <div data-testid="your-share" className="flex items-center justify-between gap-3 px-4 py-2.5" style={{ minHeight: 52, borderTop: '1px solid var(--border)' }}>
+                    <span className="text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>{seatCount > 0 && !giftCents && !prepayActive ? 'Your share' : 'To pay'}</span>
+                    <span className="price-figure text-[21px]" style={{ color: 'var(--text-primary)' }} data-testid="to-pay-line">{formatPrice(toPayCents / 100, currency)}</span>
+                  </div>
+                )}
+              </>
+            })()}
+          </div>
+
           {giftCovers
             ? <button type="button" onClick={handleConfirm} disabled={submitting} className="btn-main btn-main-lime" style={{ borderRadius: 16, minHeight: 60, fontSize: 17 }} data-testid="booking-gift-pay">{submitting ? 'Booking…' : 'Book it, paid from my wallet'}</button>
             : <PayButton amount={formatPrice(toPayCents / 100, currency)} onClick={handleConfirm} busy={submitting} busyText="Confirming…" testId="booking-pay-now" ariaLabel={`Pay ${formatPrice(toPayCents / 100, currency)}`} />}
           {regular && regularBookable.length > 0 && date && (() => {
             const day = weekdayPlural(date).slice(0, -1), days = weekdayPlural(date), n = regularBookable.length
             return (
-              <p className="text-xs text-center leading-relaxed" data-testid="pay-note" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-[13px] leading-snug px-0.5" data-testid="pay-note" style={{ color: 'var(--text-muted)' }}>
                 {prepayActive
                   ? `This ${day} and the next ${n} ${n === 1 ? day : days} are all paid now. Every week is locked in.`
-                  : `This ${day} now. The next ${n} ${n === 1 ? day : days} ${n === 1 ? 'is' : 'are'} held and paid about 48 hours before.`}
+                  : `You pay for this ${day} now. We hold the next ${n === 1 ? day : `${n} ${days}`}, and you pay for ${n === 1 ? 'it' : 'each'} at least 2 days before.`}
               </p>
             )
           })()}
+          {seatCount > 0 && splitPlayers.length > 0 && !firstCome && (
+            <p className="text-[13px] leading-snug px-0.5" data-testid="pay-split-note" style={{ color: 'var(--text-muted)' }}>{splitNames.length === splitPlayers.length ? joinNames(splitNames) : 'The others'} {splitPlayers.length === 1 ? 'is' : 'are'} asked for {formatPrice(friendShareCents(courtPrice, seatCount + 1) / 100, currency)}{splitPlayers.length > 1 ? ' each' : ''} once you&apos;ve paid.</p>
+          )}
+          {ruleLines && <p className="text-[13px] leading-snug px-0.5" data-testid="cancel-rule" style={{ color: 'var(--text-muted)' }}><b style={{ color: 'var(--text-primary)' }}>{ruleLines.title}.</b> {ruleLines.note}</p>}
           </div>, { title: 'Check and pay' })}
         </>
       )}
