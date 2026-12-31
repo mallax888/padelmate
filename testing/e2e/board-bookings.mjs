@@ -21,6 +21,9 @@ try {
   ok('…seven days, Monday first, each saying how full it is', await p.locator(Q('strip-day')).evaluateAll(e => e.length === 7 && /^Monday/.test(e[0].ariaLabel) && e.every(x => /, (quiet|filling up|nearly full)$/.test(x.ariaLabel) && x.getBoundingClientRect().height >= 44)))
   ok('…and no boxes of numbers in front of them', !/Paying members|Players today|Quick actions/.test(await p.locator('main').innerText()))
   ok('The arrows and the days agree', await go(p, day(N)) === 1 && await go(w, day(N)) === 1 && await go(owner.page, day(N)) === 1)
+  const free = pg => pg.evaluate(() => { const see = s => [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()), pills = see('[data-testid=day-phone-pill]'), games = see('[data-testid=day-phone-game]'); return { pills: pills.length, under: pills.filter(q => games.some(g => q.left < g.right - 1 && q.right > g.left + 1 && q.top < g.bottom - 1 && q.bottom > g.top + 1)).length } })
+  const [half, same] = [await free(p), await w.locator(`${Q('day-pill')}:visible`).count()]
+  ok('Phone: a soft pill for every free half hour, the same ones as on a computer, none under a game', half.pills > 0 && half.pills === same && half.under === 0, `${half.pills} on the phone, ${same} on the computer, ${half.under} under a game`)
   const look = async (pg, sel, who) => pg.locator(`${sel}:visible`, { hasText: who }).first().evaluate(e => getComputedStyle(e).backgroundImage)
   const [a, z] = [await look(p, Q('day-phone-game'), 'Alice'), await look(w, Q('day-block'), 'Alice')]
   ok('A booked game is the same blue on a phone and a computer', a === z && /gradient/.test(a), `${a} | ${z}`)

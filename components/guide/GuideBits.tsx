@@ -29,12 +29,12 @@ const Pill = ({ children, lime = false }: { children: ReactNode; lime?: boolean 
 export function GuidePic({ pic }: { pic: Pic }) {
   const box = (inner: ReactNode, pad = 'p-4') => <div aria-hidden className={`rounded-[16px] mt-3 max-w-[420px] ${pad}`} style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid="guide-pic">{inner}</div>
   if (pic.kind === 'board') {
-    const cell = 'rounded-[10px] grid place-items-center text-[13px] font-extrabold', free = { border: '1.5px dashed var(--border-strong, var(--text-subtle))', height: 40 }, game = { background: '#2f6fd6', color: '#fff', height: 40 }
+    const cell = 'rounded-[10px] grid place-items-center text-[13px] font-extrabold', half = <span className="rounded-[7px]" style={{ background: 'var(--bg-raised)' }} />, free = <span className="grid gap-[3px]" style={{ height: 40 }}>{half}{half}</span>, game = { background: '#2f6fd6', color: '#fff', height: 40 }
     return box(
       <div className="grid gap-2 items-center" style={{ gridTemplateColumns: '42px 1fr 1fr' }}>
         <span /><span className="text-[12px]" style={quiet}>Court 1</span><span className="text-[12px]" style={quiet}>Court 2</span>
-        <span className="text-[12px]" style={quiet}>6 pm</span><span className={cell} style={{ ...game, ...ring }}>Alice</span><span className={cell} style={free} />
-        <span className="text-[12px]" style={quiet}>7 pm</span><span className={cell} style={free} /><span className={cell} style={game}>Ben</span>
+        <span className="text-[12px]" style={quiet}>6 pm</span><span className={cell} style={{ ...game, ...ring }}>Alice</span>{free}
+        <span className="text-[12px]" style={quiet}>7 pm</span>{free}<span className={cell} style={game}>Ben</span>
       </div>)
   }
   if (pic.kind === 'row') return box(
