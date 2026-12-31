@@ -1,7 +1,7 @@
 // Server-only: tell players who asked ("Tell me when a game opens", database 061) about new open games at their home
 // club around their level. Each game is announced once (open_matches.alerted_at); each player gets at most one alert
 // a day. Run every 15 minutes with the booking reminders.
-import { sendPushToUser } from '@/lib/push'
+import { tell } from '@/lib/tell'
 import { venueInstant, timezoneForVenueSlug } from '@/lib/timezone'
 import { getVenue } from '@/lib/venues'
 import { fmtClock } from '@/lib/clock'
@@ -29,13 +29,12 @@ export async function alertNewOpenGames(admin: any, nowMs = Date.now()): Promise
     const fits = ((people ?? []) as any[]).filter(p => p.skill_rating == null || (Number(p.skill_rating) >= min && Number(p.skill_rating) <= max))
     if (!fits.length) continue
     // At most one alert a day each.
-    const { data: recent } = await admin.from('notifications').select('user_id').eq('type', 'open_play_alert').gte('created_at', since).in('user_id', fits.map(p => p.id))
+    const { data: recent } = await admin.from('notifications').select('user_id').like('type', 'open_play_alert%').gte('created_at', since).in('user_id', fits.map(p => p.id))
     const already = new Set(((recent ?? []) as any[]).map(r => r.user_id))
     const club = getVenue(g.venue_slug).name
     const when = `${formatDate(g.date)} at ${fmtClock(g.start_time)}`
     for (const p of fits.filter(p => !already.has(p.id))) {
-      await admin.from('notifications').insert({ user_id: p.id, type: 'open_play_alert', message: `A game at your level just opened at ${club}: ${when}. Tap to join.` }).then(() => {}, () => {})
-      await sendPushToUser(admin, p.id, { title: 'A game at your level just opened', body: `${club} · ${when}`, url: '/find-a-game' }).catch(() => {})
+      await tell(admin, p.id, { type: 'open_play_alert', url: `/find-a-game?game=${g.id}`, title: 'A game at your level', body: `A game at your level just opened at ${club}: ${when}. Tap to join.` })
       sent++
     }
   }

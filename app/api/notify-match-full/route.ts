@@ -1,4 +1,4 @@
-import { fmtClockRange } from '@/lib/clock'
+import { fmtClock, fmtClockRange } from '@/lib/clock'
 import { resend, emailFrom } from '@/lib/resend'
 import { renderEmailShell } from '@/lib/email-template'
 import { NextResponse } from 'next/server'
@@ -6,6 +6,8 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { formatDate } from '@/lib/utils'
 import { getVenue } from '@/lib/venues'
+import { tell } from '@/lib/tell'
+import { withLink } from '@/lib/notify-links'
 import { syncClubs } from '@/lib/clubs-sync'
 
 // Previously trusted an arbitrary `players` array of {email, name} straight
@@ -30,7 +32,7 @@ export async function POST(request: Request) {
 
   const { data: match } = await admin
     .from('open_matches')
-    .select('organizer_id, date, start_time, end_time, venue_slug, status, courts(name)')
+    .select('organizer_id, booking_id, date, start_time, end_time, venue_slug, status, courts(name)')
     .eq('id', matchId)
     .maybeSingle()
   if (!match?.organizer_id) {
@@ -45,9 +47,14 @@ export async function POST(request: Request) {
 
   const { data: accepted } = await admin
     .from('open_match_players')
-    .select('profiles!player_id(email, full_name, nickname)')
+    .select('player_id, profiles!player_id(email, full_name, nickname)')
     .eq('match_id', matchId)
     .eq('status', 'accepted')
+  // The organiser has just filled it themselves, and the last player in has just been told they're in.
+  const url = match.booking_id ? `/chat/${match.booking_id}` : `/find-a-game?game=${matchId}`
+  const { data: justIn } = await admin.from('notifications').select('user_id').eq('type', withLink('join_accepted', url)).gte('created_at', new Date(Date.now() - 2 * 60000).toISOString())
+  const skip = new Set([match.organizer_id, ...((justIn ?? []) as any[]).map(n => n.user_id)])
+  await tell(admin, (accepted ?? []).map(a => a.player_id).filter(id => !skip.has(id)), { type: 'match_full', url, title: 'Your game is full', body: `All the spots are filled: ${(match.courts as any)?.name ?? 'Court'}, ${formatDate(match.date)} at ${fmtClock(match.start_time)}. See you on court!` })
   const recipients = (accepted ?? [])
     .map(a => a.profiles as any)
     .filter(p => p?.email)

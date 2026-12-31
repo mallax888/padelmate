@@ -287,7 +287,7 @@ async function alertOthers(admin: any, game: Game, members: string[], senderId: 
       if ((existing ?? []).length) await admin.from('notifications').update({ message: line, created_at: new Date(atMs).toISOString() }).eq('id', existing[0].id)
       else await admin.from('notifications').insert({ user_id: id, type, message: line })
       if (shouldAlert(s, atMs)) {
-        await sendPushToUser(admin, id, { title: `${who} · ${title}`, body: body.slice(0, 140), url: `/chat/${game.id}` }).catch(() => null)
+        await sendPushToUser(admin, id, { title: `${who} · ${title}`, body: body, url: `/chat/${game.id}` }).catch(() => null)
         await admin.from('game_chat_state').upsert({ user_id: id, booking_id: game.id, alerted_at: new Date(atMs).toISOString() }, { onConflict: 'user_id,booking_id' })
       }
     }

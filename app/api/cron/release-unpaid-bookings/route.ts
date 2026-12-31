@@ -160,7 +160,7 @@ export async function GET(request: Request) {
       message: `Your booking for ${courtName.get(b.court_id) ?? 'the court'} on ${formatDate(b.date)} at ${fmtClock(b.start_time)} wasn\u2019t paid for within ${HOLD_MINUTES} minutes, so the court was released and you haven\u2019t been charged. Book again if you still want it.`,
     }))
     if (notes.length) await supabase.from('notifications').insert(notes)
-    for (const n of notes) await sendPushToUser(supabase as any, n.user_id, { title: 'Court released', body: n.message.slice(0, 140), url: '/book' }).catch(() => {})
+    for (const n of notes) await sendPushToUser(supabase as any, n.user_id, { title: 'Court released', body: n.message, url: '/book' }).catch(() => {})
   } catch (err) { console.error('Could not tell bookers about released courts', err) }
 
   // The released courts are free again: tell anyone waiting for those times.

@@ -6,6 +6,7 @@ import { getVenue } from '@/lib/venues'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { fmtClock } from '@/lib/clock'
 import { sendPushToUser } from '@/lib/push'
+import { destinationFor } from '@/lib/notify-links'
 import { saveMatch, type SetScore } from '@/lib/match-record'
 import { recordFromClaim } from '@/lib/leagues-server'
 
@@ -135,9 +136,9 @@ const cleanSets = (raw: unknown): SetScore[] | null => {
   return out
 }
 
-async function tell(admin: any, userId: string, type: string, title: string, message: string) {
+async function tellResult(admin: any, userId: string, type: string, title: string, message: string) {
   await admin.from('notifications').insert({ user_id: userId, type, message: message.slice(0, 500) })
-  await sendPushToUser(admin, userId, { title, body: message, url: '/home' }).catch(() => null)
+  await sendPushToUser(admin, userId, { title, body: message, url: destinationFor(type) }).catch(() => null)
 }
 
 type Saved = { ok: true } | { ok: false; status: number; error: string; /** The 087 change hasn't been run. */ needsUpdate?: boolean }
@@ -163,7 +164,7 @@ async function askTheOthers(admin: any, userId: string, r: Extract<Sides, { ok: 
   const winners = r.winner === 1 ? r.team1 : r.team2, nm = await names(admin, r.all)
   const score = r.sets.length ? ` (${r.sets.map(s => `${s.t1}-${s.t2}`).join(' ')})` : ''
   for (const id of r.all.filter(x => x !== userId)) {
-    await tell(admin, id, 'result_confirm', 'Is this result right?', `${nm.get(userId) ?? 'A player'} says ${winners.map(w => (w === id ? 'you' : nm.get(w) ?? 'Player')).join(' & ')} won${score}. Tap to say yes or no.`)
+    await tellResult(admin, id, 'result_confirm', 'Is this result right?', `${nm.get(userId) ?? 'A player'} says ${winners.map(w => (w === id ? 'you' : nm.get(w) ?? 'Player')).join(' & ')} won${score}. Tap to say yes or no.`)
   }
 }
 
@@ -221,9 +222,9 @@ export async function decideClaim(admin: any, userId: string, claimId: string, y
     if (r.matchId) await admin.from('result_claims').update({ match_id: r.matchId }).eq('id', claimId)
     // A league match: the table updates too.
     await recordFromClaim(admin, c.booking_id, c.team1, c.team2, c.winner_team)
-    await tell(admin, c.claimed_by, 'result_confirmed', 'Result confirmed', `${nm.get(userId) ?? 'A player'} confirmed the result. Rankings are updated.`)
+    await tellResult(admin, c.claimed_by, 'result_confirmed', 'Result confirmed', `${nm.get(userId) ?? 'A player'} confirmed the result. Rankings are updated.`)
   } else {
-    await tell(admin, c.claimed_by, 'result_rejected', 'Result not confirmed', `${nm.get(userId) ?? 'A player'} says that result isn't right. Check together and send it again from Record match.`)
+    await tellResult(admin, c.claimed_by, 'result_rejected', 'Result not confirmed', `${nm.get(userId) ?? 'A player'} says that result isn't right. Check together and send it again from Record match.`)
   }
   return { ok: true }
 }

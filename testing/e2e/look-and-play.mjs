@@ -11,7 +11,7 @@ const V = 'auckland-takapuna'
 const clean = () => {
   sql(`delete from open_matches where notes = 'look-test'`)
   sql(`delete from bookings where notes = 'look-test'`)
-  sql(`delete from notifications where type = 'open_play_alert'`)
+  sql(`delete from notifications where type like 'open_play_alert%'`)
   sql(`update profiles set open_play_alerts = false where id in ('${PEOPLE.alice.id}', '${PEOPLE.ben.id}')`)
   sql(`delete from gift_cards where to_email = 'jonesy@look.test'`)
 }
@@ -98,9 +98,9 @@ try {
   sql(`insert into open_matches (booking_id, organizer_id, venue_slug, court_id, date, start_time, end_time, skill_min, skill_max, notes) values ('${game}', '${PEOPLE.ben.id}', '${V}', '${court}', current_date + 4, '19:00', '20:30', 0, 7, 'look-test')`)
   const cron = () => fetch(`${BASE}/api/cron/booking-reminders`, { headers: { authorization: 'Bearer cron_test_padelmate' } }).then(r => r.json()).catch(() => ({}))
   const r1 = await cron()
-  const alerts = () => Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.alice.id}' and type = 'open_play_alert'`))
+  const alerts = () => Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.alice.id}' and type like 'open_play_alert%'`))
   ok('a player who asked is told about a new game', alerts() === 1, JSON.stringify(r1))
-  ok('…the organiser is not', Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.ben.id}' and type = 'open_play_alert'`)) === 0)
+  ok('…the organiser is not', Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.ben.id}' and type like 'open_play_alert%'`)) === 0)
   await cron()
   ok('…and the same game is never announced twice', alerts() === 1)
   ok('no page errors', p.errors.length === 0, p.errors.join(' | '))

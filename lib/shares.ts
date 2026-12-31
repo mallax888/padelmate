@@ -1,4 +1,5 @@
 import { withLink } from '@/lib/notify-links'
+import { tell } from '@/lib/tell'
 // Server side of the unpaid-share deadline (see supabase/migrations/028_share_deadline.sql
 // and lib/share-rules.ts): after the deadline the booker is asked to cover what is
 // still unpaid, and if they don't in time the court is released and everyone who
@@ -54,7 +55,7 @@ export async function releaseForUnpaidShares(admin: Admin, booking: any, unpaidC
     const { data: paid } = await db.from('booking_splits').select('user_id').eq('booking_id', booking.id).in('status', ['paid', 'refunded'])
     const who = new Set<string>([booking.user_id, ...((paid ?? []) as any[]).map(p => p.user_id).filter(Boolean)])
     const message = `Your ${formatDate(booking.date)}, ${fmtClock(booking.start_time)} court was released because ${unpaidCount === 1 ? 'a share was' : `${unpaidCount} shares were`} not paid in time. Everyone who had paid is being refunded in full.`
-    await db.from('notifications').insert(Array.from(who).map(user_id => ({ user_id, type: 'booking_released', message })))
+    await tell(db, Array.from(who), { type: 'booking_released', url: '/mybookings', title: 'Court released', body: message })
   } catch { /* best effort */ }
   return true
 }

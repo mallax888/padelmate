@@ -8,6 +8,7 @@ import { sendPushToUser } from '@/lib/push'
 import { formatPrice, currencyForVenueSlug } from '@/lib/currency'
 import { formatDate } from '@/lib/utils'
 import { getAppUrl } from '@/lib/env'
+import { withLink } from '@/lib/notify-links'
 import { getVenue } from '@/lib/venues'
 import { shareText, shortWhen } from '@/lib/sms'
 import { stopUrl, textPlayer } from '@/lib/sms-server'
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   const date = formatDate(split.bookings.date)
   const time = fmtClock(String(split.bookings.start_time))
   const amount = formatPrice(Number(split.amount_nzd) || 0, currencyForVenueSlug(venueSlug))
-  const url = `${getAppUrl(request)}/mybookings?open=${split.booking_id}`
+  const url = `/mybookings?open=${split.booking_id}`
 
   const { data: people } = await admin.from('profiles').select('id, full_name, nickname').in('id', [split.user_id, split.invited_by].filter(Boolean))
   const first = (id: string | null) => { const p = (people ?? []).find((x: any) => x.id === id); return p?.nickname ?? p?.full_name?.split(' ')[0] ?? 'A player' }
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
   }
   for (const m of messages) {
     await sendPushToUser(admin, m.to, { title: m.title, body: m.body, url })
-    const { error } = await admin.from('notifications').insert({ user_id: m.to, type: 'split_reminder', message: m.body })
+    const { error } = await admin.from('notifications').insert({ user_id: m.to, type: withLink('split_reminder', url), message: m.body })
     if (error) console.error('Could not write an overdue-share reminder to the bell for', m.to, error)
   }
   // And a text to the friend who owes it, when texts are on and they have a mobile (at most one per share every 12 hours).

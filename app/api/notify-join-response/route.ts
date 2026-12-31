@@ -1,4 +1,4 @@
-import { fmtClockRange } from '@/lib/clock'
+import { fmtClock, fmtClockRange } from '@/lib/clock'
 import { resend, emailFrom } from '@/lib/resend'
 import { renderEmailShell, EMAIL_BRAND } from '@/lib/email-template'
 import { NextResponse } from 'next/server'
@@ -6,6 +6,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { formatDate } from '@/lib/utils'
 import { getVenue } from '@/lib/venues'
+import { tell } from '@/lib/tell'
 import { syncClubs } from '@/lib/clubs-sync'
 
 // Previously this trusted a client-supplied `accepted` boolean and raw
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
 
   const { data: match } = await admin
     .from('open_matches')
-    .select('organizer_id, date, start_time, end_time, venue_slug, courts(name)')
+    .select('organizer_id, booking_id, date, start_time, end_time, venue_slug, courts(name)')
     .eq('id', matchId)
     .maybeSingle()
   if (!match?.organizer_id) {
@@ -51,6 +52,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'No resolved request found for this player' }, { status: 404 })
   }
   const accepted = joinRequest.status === 'accepted'
+
+  // In the app and on their phone first, whether or not they have an email address.
+  const game = `${(match.courts as any)?.name ?? 'Court'}, ${formatDate(match.date)} at ${fmtClock(match.start_time)}`
+  await tell(admin, playerId, accepted
+    ? { type: 'join_accepted', url: match.booking_id ? `/chat/${match.booking_id}` : `/find-a-game?game=${matchId}`, title: 'You\u2019re in!', body: `You\u2019re in the game: ${game}. Say hi in the chat.` }
+    : { type: 'join_declined', url: '/find-a-game', title: 'Not this time', body: `Your request for ${game} wasn\u2019t accepted. There may be another game open on Play.` })
 
   const { data: player } = await admin.from('profiles').select('email, full_name, nickname').eq('id', playerId).single()
   if (!player?.email) {

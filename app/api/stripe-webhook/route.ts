@@ -1,5 +1,6 @@
 import { askFriendsToPay } from '@/lib/share-requests-server'
-import { fmtClockRange } from '@/lib/clock'
+import { fmtClock, fmtClockRange } from '@/lib/clock'
+import { withLink } from '@/lib/notify-links'
 import { loadBookingRule } from '@/lib/cancellation-server'
 import { afterText, freeUntilLine } from '@/lib/cancellation-rules'
 import { NextResponse } from 'next/server'
@@ -158,7 +159,7 @@ export async function POST(request: Request) {
         try {
           await supabase.from('notifications').insert({
             user_id: userId, type: 'regular_paid',
-            message: `Your regular is paid for ${weeksPhrase(paid)} (${formatPrice(paidCents / 100, paidCurrency)}). ${gaveBack > 0 ? `${weeksPhrase(gaveBack)} could not be kept, so that part was refunded. ` : ''}Skip any week up to 24 hours before and it is refunded to your card.`,
+            message: `Your weekly game is paid for ${weeksPhrase(paid)} (${formatPrice(paidCents / 100, paidCurrency)}). ${gaveBack > 0 ? `${weeksPhrase(gaveBack)} could not be kept, so that part was refunded. ` : ''}Cancel any week in time and it is refunded to your card.`,
           })
         } catch (err) { console.error('Failed to notify of a prepaid regular:', err) }
         if (paid > 0) await syncReceiveMoneyToXero(supabase, appUrl, {
@@ -175,7 +176,7 @@ export async function POST(request: Request) {
         .update({ status: 'paid', stripe_payment_id: session.payment_intent })
         .eq('id', splitId)
         .eq('status', 'pending')
-        .select('invited_by, booking_id, amount_nzd, profiles!booking_splits_user_id_fkey(full_name, nickname)')
+        .select('invited_by, booking_id, amount_nzd, profiles!booking_splits_user_id_fkey(full_name, nickname), bookings(date, start_time)')
         .maybeSingle()
       if (split) {
         const payerName = split.profiles?.nickname ?? split.profiles?.full_name ?? 'Someone'
@@ -189,13 +190,14 @@ export async function POST(request: Request) {
         await settleGame(supabase, (split as any).booking_id).catch(() => null)
         const { error: notifyError } = await supabase.from('notifications').insert({
           user_id: split.invited_by,
-          type: 'split_paid',
+          type: withLink('split_paid', `/mybookings?open=${(split as any).booking_id}`),
           // paidCurrency is what Stripe actually charged, so the message
           // can't disagree with the payment behind it. A bare '$' told a
           // Johannesburg organiser their mate had paid "$37" for a share
           // that went through as R37.
           message: payerName + ' paid their share of '
-            + formatPrice(split.amount_nzd, paidCurrency),
+            + formatPrice(split.amount_nzd, paidCurrency)
+            + ((split as any).bookings ? ` for ${formatDate((split as any).bookings.date)} at ${fmtClock((split as any).bookings.start_time)}.` : '.'),
         })
         if (notifyError) {
           console.error('Failed to notify', split.invited_by, 'of split payment:', notifyError)
@@ -246,11 +248,11 @@ export async function POST(request: Request) {
         const keptAmount = perShareCents > 0 ? (result.covered.length * perShareCents) / 100 : amountPaid
         try {
           await supabase.from('notifications').insert({
-            user_id: userId, type: 'share_covered',
+            user_id: userId, type: withLink('share_covered', `/mybookings?open=${bookingId}`),
             message: `You covered ${result.covered.length === 1 ? 'a share' : `${result.covered.length} shares`} (${formatPrice(keptAmount, paidCurrency)}). The court is yours.`,
           })
           const { data: friends } = await supabase.from('booking_splits').select('user_id').in('id', result.covered)
-          const friendRows = ((friends ?? []) as any[]).filter(f => f.user_id).map(f => ({ user_id: f.user_id, type: 'share_covered', message: `${bookerName} covered your share of the court, so you're all set.` }))
+          const friendRows = ((friends ?? []) as any[]).filter(f => f.user_id).map(f => ({ user_id: f.user_id, type: withLink('share_covered', `/mybookings?open=${bookingId}`), message: `${bookerName} covered your share of the court, so you're all set.` }))
           if (friendRows.length > 0) await supabase.from('notifications').insert(friendRows)
         } catch (err) {
           console.error('Failed to notify of covered shares:', err)

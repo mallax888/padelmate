@@ -36,7 +36,7 @@ async function profilesOf(admin: any, ids: string[]) {
 async function tell(admin: any, ids: string[], type: string, title: string, message: string, url: string) {
   for (const id of Array.from(new Set(ids))) {
     try { await admin.from('notifications').insert({ user_id: id, type, message: message.slice(0, 500) }) } catch { /* best effort */ }
-    await sendPushToUser(admin, id, { title, body: message.slice(0, 140), url }).catch(() => null)
+    await sendPushToUser(admin, id, { title, body: message, url }).catch(() => null)
   }
 }
 
