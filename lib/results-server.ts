@@ -20,7 +20,7 @@ export type ClaimToConfirm = { id: string; by: string; when: string; team1: stri
 
 const nameOf = (p: any) => (p?.nickname || p?.full_name?.split(' ')[0] || 'Player') as string
 
-async function playersOf(admin: any, bookingIds: string[]): Promise<Map<string, string[]>> {
+export async function playersOf(admin: any, bookingIds: string[]): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>()
   if (!bookingIds.length) return out
   const [{ data: bookings }, { data: splits }, { data: joined }] = await Promise.all([
@@ -228,8 +228,9 @@ export async function decideClaim(admin: any, userId: string, claimId: string, y
   return { ok: true }
 }
 
-// "Skip": this player isn't asked about this game again.
-export async function skipGame(admin: any, userId: string, bookingId: string): Promise<boolean> {
+// "Skip": this player isn't asked about this game again. null = not a game they're in.
+export async function skipGame(admin: any, userId: string, bookingId: string): Promise<boolean | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(bookingId) || !(await playersOf(admin, [bookingId])).get(bookingId)?.includes(userId)) return null
   const { error } = await admin.from('result_skips').insert({ user_id: userId, booking_id: bookingId })
   return !error || error.code === '23505'
 }

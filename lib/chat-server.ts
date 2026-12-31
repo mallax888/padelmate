@@ -7,6 +7,7 @@ import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { fmtClock } from '@/lib/clock'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { sendPushToUser } from '@/lib/push'
+import { playersOf } from '@/lib/results-server'
 import { noteOwners } from '@/lib/owner-notes-server'
 import { isDeleted } from '@/lib/deleted'
 import {
@@ -467,9 +468,11 @@ export async function reportMessage(admin: any, viewerId: string, messageId: str
 
 // New messages in each of these games since the player last read them (not counting game updates or their own).
 export async function unreadCounts(admin: any, userId: string, bookingIds: string[]): Promise<Record<string, number>> {
-  const ids = bookingIds.filter(id => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100)
-  if (!ids.length) return {}
+  const asked = bookingIds.filter(id => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100)
+  if (!asked.length) return {}
   try {
+    const players = await playersOf(admin, asked), ids = asked.filter(id => players.get(id)?.includes(userId)) // only games they're in
+    if (!ids.length) return {}
     // A deleted or hidden message isn't a new one (deleted_at came with 071; the count works without it).
     const messages = (extra: string) => admin.from('game_chat_messages').select(`booking_id, user_id, kind, created_at, hidden_at${extra}`).in('booking_id', ids).neq('kind', 'update').order('created_at', { ascending: false }).limit(2000)
     const [{ data: states }, first] = await Promise.all([

@@ -22,6 +22,16 @@ export function holdsSpot(e: Entry, nowMs: number): boolean {
 export function spotsTaken(rosterCount: number, entries: Entry[], nowMs: number): number {
   return rosterCount + entries.filter(e => (e.status === 'paying' || e.status === 'offered') && holdsSpot(e, nowMs)).length
 }
+// Many people joining in the same moment: spots go in the order they joined. Everyone counts the people ahead of them (on
+// the list already, holding an offered spot, or joined before them), so the last spots are filled and never sold twice.
+export function gotASpot(max: number | null, me: Entry, rosterIds: (string | null)[], entries: Entry[], nowMs: number): boolean {
+  if (max == null || rosterIds.includes(me.user_id)) return true
+  const before = (e: Entry) => ms(e.created_at) < ms(me.created_at) || (ms(e.created_at) === ms(me.created_at) && e.created_at + e.id < me.created_at + me.id)
+  // 'paid' but not on the list yet: a free place being filled in right now.
+  const joining = (e: Entry) => e.status === 'paid' ? nowMs - ms(e.created_at) < 60000 : holdsSpot(e, nowMs)
+  const ahead = entries.filter(e => e.id !== me.id && !rosterIds.includes(e.user_id) && joining(e) && (e.status === 'offered' || before(e))).length
+  return rosterIds.length + ahead < max
+}
 export const spotsLeft = (max: number | null, taken: number): number | null => (max == null ? null : Math.max(0, max - taken))
 
 // The waiting list in order (oldest first).
