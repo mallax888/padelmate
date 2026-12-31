@@ -70,7 +70,7 @@ ok('Not now hides it for 30 days', await p.locator('[data-testid=suggestion-cour
 
 // The monthly report.
 await visit(p, `/admin/report?venue=${CLUB}`)
-const month = sql(`select to_char(date_trunc('month', current_date) - interval '1 month', 'YYYY-MM')`)
+const month = sql(`select to_char(date_trunc('month', now() at time zone 'Pacific/Auckland') - interval '1 month', 'YYYY-MM')`)
 const takings = Number(sql(`select coalesce(round(sum(price_nzd), 2), 0) from bookings b join courts c on c.id = b.court_id where c.venue_slug = '${CLUB}' and b.status in ('confirmed', 'completed') and to_char(b.date, 'YYYY-MM') = '${month}'`))
 const shown = (await p.textContent('[data-testid=report-takings]'))?.trim()
 ok('Report: last month\'s takings', shown === `$${takings.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, `${shown} vs ${takings}`)
@@ -83,7 +83,7 @@ ok('Report: ideas for the month ahead, and a way to Suggestions', await p.locato
 ok('Owner menu: Suggestions; Money links to the Monthly report', await p.locator('[data-testid=owner-main] a[href="/admin/suggestions"]').count() === 1 && await p.evaluate(async () => (await (await fetch('/admin/money')).text()).includes('/admin/report?')))
 
 // The monthly job: sends once on the 1st (club time), never twice.
-const at = sql(`select to_char(date_trunc('month', current_date) + interval '9 hours' - interval '13 hours', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`)
+const at = sql(`select to_char(date_trunc('month', now() at time zone 'Pacific/Auckland') + interval '9 hours' - interval '13 hours', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`)
 const runJob = () => p.evaluate(async at => { const r = await fetch(`/api/cron/monthly-report?venue=auckland-takapuna&at=${at}`, { headers: { Authorization: 'Bearer cron_test_padelmate' } }); return r.json() }, at)
 // The report goes to a club's own owners (the platform admin gets none), so the owner covers New Zealand for this.
 sql(`update profiles set managed_country = 'New Zealand' where id = '${PEOPLE.owner.id}'`)

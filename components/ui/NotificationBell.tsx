@@ -1,7 +1,7 @@
 'use client'
-import { baseType, destinationFor } from '@/lib/notify-links'
+import { destinationFor } from '@/lib/notify-links'
+import { noticeOf } from '@/lib/notice'
 import { clubSideFor, rememberViewMode } from '@/lib/view-mode'
-import type React from 'react'
 import Glyph from '@/components/ui/Glyph'
 
 import { useState, useEffect, useLayoutEffect, useRef, useId, useCallback } from 'react'
@@ -157,50 +157,29 @@ export default function NotificationBell({ userId, role, panelPosition = 'top-ri
     if (left === 0) setTimeout(() => setOpen(false), 1200)
   }
 
-  const timeAgo = (dateStr: string) => {
-    const diff = Date.now() - new Date(dateStr).getTime()
-    const mins = Math.floor(diff / 60000)
-    const hours = Math.floor(mins / 60)
-    const days = Math.floor(hours / 24)
-    if (days > 0) return `${days}d ago`
-    if (hours > 0) return `${hours}h ago`
-    if (mins > 0) return `${mins}m ago`
-    return 'just now'
+  // Short, beside the heading; read out in full.
+  const timeAgo = (dateStr: string): [string, string] => {
+    const mins = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000), hours = Math.floor(mins / 60), days = Math.floor(hours / 24)
+    const say = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'} ago`
+    if (days > 0) return [`${days}d`, say(days, 'day')]
+    if (hours > 0) return [`${hours}h`, say(hours, 'hour')]
+    if (mins > 0) return [`${mins}m`, say(mins, 'minute')]
+    return ['now', 'just now']
   }
 
   // Where a notification takes you (lib/notify-links.ts): the exact game or page it's about.
 
-  // What kind of thing it is: the tile's colour and mark, and which filter it falls under.
-  const kindOf = (full: string): { tone: 'paid' | 'todo' | 'game' | 'news'; mark: React.ReactNode; group: 'money' | 'games' | 'other' } => {
-    const type = baseType(full)
-    if (type === 'share_covered' || type === 'split_paid' || type === 'invite_joined' || type === 'join_accepted') return { tone: 'paid', mark: type === 'join_accepted' ? '✓' : '$', group: type === 'join_accepted' ? 'games' : 'money' }
-    if (/split|share_cover_due|regular_payment|booking_released/.test(type)) return { tone: 'todo', mark: '!', group: 'money' }
-    if (type === 'chat') return { tone: 'game', mark: <Glyph name="chat" />, group: 'games' }
-    if (type === 'game') return { tone: 'game', mark: '★', group: 'games' }
-    if (type === 'chat_report') return { tone: 'todo', mark: '!', group: 'other' }
-    if (type === 'join_request') return { tone: 'todo', mark: '?', group: 'games' }
-    if (type === 'club_open') return { tone: 'paid', mark: '★', group: 'games' }
-    if (/ladder|challenge/.test(type)) return { tone: 'game', mark: '↑', group: 'games' }
-    if (/tournament|match_full|match/.test(type)) return { tone: 'game', mark: '★', group: 'games' }
-    if (type === 'referral_credit') return { tone: 'paid', mark: '$', group: 'money' }
-    if (type === 'result_confirm' || type === 'result_rejected') return { tone: 'todo', mark: '?', group: 'games' }
-    if (type === 'result_confirmed') return { tone: 'paid', mark: '✓', group: 'games' }
-    if (/^booking_(rescheduled|moved|cancelled)|^rain_alert|^waitlist/.test(type)) return { tone: 'game', mark: '◷', group: 'games' }
-    if (/court_offer|last_minute|weekly_offer|waitlist|reschedul|regular_created|regular_keep/.test(type)) return { tone: 'game', mark: '◷', group: 'other' }
-    if (type.startsWith('membership_')) return { tone: type === 'membership_given' ? 'paid' : 'game', mark: <Glyph name="card" />, group: 'other' }
-    return { tone: 'news', mark: 'i', group: 'other' }
-  }
   const TONE = {
     paid: { background: 'rgba(34,176,108,.18)', color: '#22b06c' },
     todo: { background: 'rgba(245,158,11,.18)', color: 'var(--busy-amber)' },
     game: { background: 'rgba(59,130,246,.18)', color: 'var(--label-blue)' },
     news: { background: 'var(--bg-raised)', color: 'var(--text-muted)' },
   } as const
-  const shown = notifications.filter(n => filter === 'all' || kindOf(n.type).group === filter)
+  const shown = notifications.filter(n => filter === 'all' || noticeOf(n.type, n.message).group === filter)
   const dayKey = (d: string) => new Date(d).toDateString()
   const todayKey = new Date().toDateString()
   const groups = [['Today', shown.filter(n => dayKey(n.created_at) === todayKey)], ['Earlier', shown.filter(n => dayKey(n.created_at) !== todayKey)]] as const
-  const count = (g: 'money' | 'games') => notifications.filter(n => kindOf(n.type).group === g).length
+  const count = (g: 'money' | 'games') => notifications.filter(n => noticeOf(n.type, n.message).group === g).length
   const PICKED = { background: 'var(--today-block-bg)', color: 'var(--today-block-fg)', boxShadow: 'var(--today-block-shadow)', border: '1px solid transparent' } as const
   const PILL = { background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 
@@ -216,7 +195,7 @@ export default function NotificationBell({ userId, role, panelPosition = 'top-ri
           )}
           {/* A plain way out (Back, a tap outside or the bell also close it). */}
           <button type="button" onClick={() => setOpen(false)} aria-label="Close notifications" data-testid="notif-close"
-            className="inline-grid place-items-center rounded-full" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)', fontSize: 14, fontWeight: 800 }}>✕</button>
+            className="inline-grid place-items-center rounded-full" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)', fontSize: 14, fontWeight: 800 }}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M18 6L6 18M6 6l12 12" /></svg></button>
         </span>
       </div>
       {notifications.length > 0 && (
@@ -237,25 +216,30 @@ export default function NotificationBell({ userId, role, panelPosition = 'top-ri
           <div className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Payments, games and club news show up here.</div>
         </div>
       ) : (
-        <div style={{ maxHeight: 420, overflowY: 'auto' }}>
+        <div style={{ maxHeight: 'min(560px, calc(100dvh - 250px))', overflowY: 'auto' }}>
           {groups.map(([label, rows]) => rows.length > 0 && (
             <div key={label}>
               <div className="px-4 pt-2.5 pb-1.5 text-[13px] font-black" style={{ color: 'var(--label-blue)' }}>{label}</div>
               {rows.map(n => {
-                const k = kindOf(n.type), isNew = freshIds.has(n.id)
+                const k = noticeOf(n.type, n.message), isNew = freshIds.has(n.id), [ago, agoFull] = timeAgo(n.created_at)
                 return (
                   <div key={n.id} onClick={() => { markRead(n.id); closeToGo(); go(destinationFor(n.type)) }} data-testid="notif-row"
-                    className="group flex items-start gap-3 px-4 py-3 cursor-pointer" style={{ borderTop: '1px solid var(--border)', opacity: label === 'Earlier' && !isNew ? 0.8 : 1 }}>
-                    <span aria-hidden className="shrink-0 inline-flex items-center justify-center rounded-[12px] text-[15px] font-black" style={{ width: 38, height: 38, ...TONE[k.tone] }}>{k.mark}</span>
+                    className="flex items-center gap-3 pl-4 pr-2 py-[11px] cursor-pointer" style={{ borderTop: '1px solid var(--border)' }}>
+                    <span aria-hidden className="shrink-0 inline-flex items-center justify-center rounded-[12px] text-[19px]" style={{ width: 40, height: 40, ...TONE[k.tone] }}><Glyph name={k.icon as any} /></span>
                     <div className="flex-1 min-w-0">
-                      <div className={`text-[13.5px] leading-snug ${isNew ? 'font-extrabold' : 'font-semibold'}`} style={{ color: 'var(--text-primary)' }}>{n.message}</div>
-                      <div className="text-[12px] mt-1" style={{ color: 'var(--text-muted)' }}>{timeAgo(n.created_at)}</div>
+                      <div className={`text-[14px] leading-tight ${isNew ? 'font-black' : 'font-bold'}`} style={{ color: 'var(--text-primary)' }} data-testid="notif-title">{k.title}</div>
+                      <div className="text-[12.5px] leading-snug mt-[3px] line-clamp-3" style={{ color: 'var(--text-muted)', overflowWrap: 'anywhere' }} data-testid="notif-detail">{k.detail}</div>
                     </div>
-                    {isNew && <span className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style={{ background: '#3b82f6' }} data-testid="notif-dot" />}
-                    <button onClick={e => { e.stopPropagation(); deleteNotification(n.id) }} aria-label="Delete notification"
-                      className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center opacity-60 hover:opacity-100" style={{ color: 'var(--text-muted)', background: 'var(--bg-raised)' }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    </button>
+                    <div className="shrink-0 self-stretch flex flex-col items-end justify-between gap-1" style={{ minWidth: 34 }}>
+                      <span className="flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap pr-2" style={{ color: 'var(--text-muted)' }}>
+                        <span aria-hidden>{ago}</span><span className="sr-only">{agoFull}</span>
+                        {isNew && <span className="w-[9px] h-[9px] rounded-full" style={{ background: '#3b82f6' }} data-testid="notif-dot" />}
+                      </span>
+                      <button onClick={e => { e.stopPropagation(); deleteNotification(n.id) }} aria-label={`Delete: ${k.title}`} data-testid="notif-delete"
+                        className="inline-grid place-items-center rounded-full -mb-1.5" style={{ width: 30, height: 30, color: 'var(--text-muted)' }}>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M18 6L6 18M6 6l12 12" /></svg>
+                      </button>
+                    </div>
                   </div>
                 )
               })}

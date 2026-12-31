@@ -12,7 +12,7 @@ import PrintButton from '@/components/club/PrintButton'
 import BackLink from '@/components/ui/BackLink'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Club poster | PadelTech' }
+export const metadata = { title: 'Club poster' }
 
 // The club's wall poster (A4) or desk card (A5): club name, "BOOK. PLAY. CONNECT.", a big QR code to the club's
 // booking link, three steps and the opening hours. Looks: dark (default), lime, or light (white paper, saves ink).

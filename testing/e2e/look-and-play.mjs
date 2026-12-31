@@ -62,7 +62,7 @@ try {
   {
     // The WhatsApp message: message A, with a full link (https://…) that opens, not just "/c/…".
     const msg = decodeURIComponent((await cel.locator('[data-testid=booked-share]').getAttribute('href') ?? '').split('text=')[1] ?? '')
-    ok('…the message says when, where and has a full link', /Padel is on!/.test(msg) && /📅 .+ · .+ – .+/.test(msg) && /📍 /.test(msg) && /https?:\/\/[^\s]+\/(g|join)\/[\w-]+/.test(msg), msg)
+    ok('…the message says when, where and has a full link', /^\*Padel, \w{3} \d+ \w{3} at \d+:\d\d [ap]m\*\n.+, .+\n\n/.test(msg) && !/\p{Extended_Pictographic}/u.test(msg) && /https?:\/\/[^\s]+\/(g|join)\/[\w-]+/.test(msg), msg)
     const gm = msg.match(/https?:\/\/[^\s]+\/g\/[\w-]+/)
     if (gm) {
       const html = await (await fetch(gm[0].replace(/^https?:\/\/[^/]+/, BASE))).text()

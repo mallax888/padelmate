@@ -49,6 +49,7 @@ import { canKeepGoing, canSkipWeek, nextRunDates, weekRows, upcomingWeeks, booke
 import PushRemindersPrompt from '@/components/ui/PushRemindersPrompt'
 import BookedCelebration from '@/components/booking/BookedCelebration'
 import InviteShare from '@/components/invites/InviteShare'
+import { inviteMessage } from '@/lib/invite-message'
 import { CourtTile } from '@/components/booking/BookingTicket'
 import PayButton from '@/components/ui/PayButton'
 import PastHistory from '@/components/booking/PastHistory'
@@ -919,21 +920,12 @@ function MyBookingsListInner({
         return (
           <BookedCelebration firstName={String(profile?.full_name ?? '').split(' ')[0]} onDone={() => router.replace('/mybookings')}
             shareText={(origin: string) => {
-              // Message A: when, where, your share, then one link. An open spot gets its own join link (each person who
-              // taps it takes the next one); otherwise the game link, which opens My bookings to pay or chat.
-              const open = outgoingSplits.filter(x => x.booking_id === paidBooking.id && x.invite_token && !x.user_id)
-              const owes = splits.length > 0
-              const venueName = VENUES.find(v => v.slug === venueSlug)?.name ?? 'the club'
-              const lines = [
-                '🎾 *Padel is on!*',
-                `📅 ${formatDate(paidBooking.date)} · ${fmtClock(paidBooking.start_time)} – ${fmtClock(paidBooking.end_time)}`,
-                `📍 ${paidBooking.courts?.name ?? 'Court'} · ${venueName}`,
-                ...(owes ? [`💳 Your share: *${formatPrice(share, currency)}*`] : []),
-              ]
-              const link = open.length
-                ? `🏃 *${open.length === 1 ? '1 spot' : `${open.length} spots`}, first come, first serve.* Pay and you're in 👇\n${origin}/join/${open[0].invite_token}`
-                : `${owes ? 'Pay and chat here' : 'Game details and chat'} 👇\n${origin}/g/${paidBooking.id}`
-              return `${lines.join('\n')}\n\n${link}`
+              // When, where, what it costs, then one link. An open spot gets its own join link (each person who taps it takes
+              // the next one); otherwise the game link, which opens My bookings to pay or chat.
+              const open = outgoingSplits.filter(x => x.booking_id === paidBooking.id && x.invite_token && !x.user_id && !isFreeSeat(x))
+              const each = formatPrice(share, currency)
+              return inviteMessage({ bold: true, when: `${formatDate(paidBooking.date)} at ${fmtClock(paidBooking.start_time)}`, court: paidBooking.courts?.name ?? 'Court', venueName: VENUES.find(v => v.slug === venueSlug)?.name ?? 'the club',
+                ...(open.length ? { kind: 'spots', left: open.length, each, link: `${origin}/join/${open[0].invite_token}` } : { kind: 'game', share: splits.length > 0 ? each : undefined, link: `${origin}/g/${paidBooking.id}` }) })
             }}
             calendar={VENUES.find(v => v.slug === venueSlug) ? <AddToCalendarButton booking={paidBooking} courtLabel={`${paidBooking.courts?.name} — ${paidBooking.courts?.type}`} venueAddress={VENUES.find(v => v.slug === venueSlug)!.address} full /> : null}
             ticket={{ courtName: paidBooking.courts?.name ?? 'Court', dateLabel: formatDate(paidBooking.date), time: fmtClock(paidBooking.start_time), endTime: fmtUntil(paidBooking.start_time, paidBooking.end_time),

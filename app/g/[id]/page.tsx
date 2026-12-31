@@ -8,10 +8,10 @@ export const dynamic = 'force-dynamic'
 // is sent on to My bookings, where they pay their share or open the game chat (logging in first if they need to).
 export async function generateMetadata({ params }: { params: { id: string } }) {
   const g = await loadGameLink(createAdminClient() as any, params.id)
-  if (!g) return { title: 'Padel game | PadelTech' }
-  const title = `Padel · ${g.court}, ${g.club}`
-  const description = `${g.date}, ${g.time} to ${g.until}. Tap to pay your share or chat.`
-  return { title: `${title} | PadelTech`, description, openGraph: { title, description, images: [`/g/${params.id}/card`] } }
+  if (!g) return { title: 'Padel game' }
+  const title = `Padel, ${g.date} at ${g.time}`
+  const description = 'Tap to pay your share or chat.'
+  return { title, description, openGraph: { title, description, siteName: 'PadelTech', images: [{ url: `/g/${params.id}/card`, width: 1200, height: 630 }] }, twitter: { card: 'summary_large_image', title, description, images: [`/g/${params.id}/card`] } }
 }
 
 export default async function GameLinkPage({ params }: { params: { id: string } }) {
