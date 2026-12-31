@@ -86,7 +86,7 @@
 
 /* ---- How it works (option A): one column on a phone, the three steps side by side on a computer ---- */
 .how { max-width: 980px; margin: 0 auto; padding: 8px 0 0; }
-.kicker { font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--lime); }
+.kicker { font-size: 15px; font-weight: 800; color: var(--lime); }
 .howTitle { font-size: clamp(27px, 4vw, 38px); font-weight: 800; letter-spacing: -.03em; line-height: 1.08; margin: 8px 0 0; color: var(--ink); border: none; padding: 0; }
 
 /* Tighter hero (one column, no phone pictures) */

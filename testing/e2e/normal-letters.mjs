@@ -23,6 +23,11 @@ await Promise.all(Object.entries(PAGES).map(async ([who, pages]) => {
   for (const path of pages) { await visit(s.page, path); await s.page.waitForTimeout(250); const c = await caps(s.page); if (c.length) found.push(`${path}: ${c.join(' | ')}`); await s.page.setViewportSize({ width: 375, height: 667 }); await s.page.waitForTimeout(150); const m = (await caps(s.page)).filter(x => !c.includes(x)); if (m.length) found.push(`${path} (phone): ${m.join(' | ')}`); await s.page.setViewportSize({ width: 1440, height: 900 }) }
   ok(`${who}: normal letters on ${pages.length} pages, phone and computer`, found.length === 0, found.join('\n      '))
 }))
+for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 667 }]) {
+  const c = await b.newContext({ viewport }), f = await c.newPage(), found = []
+  for (const path of ['/', '/club', '/contact']) { await visit(f, path); await f.waitForTimeout(250); const x = await caps(f); if (x.length) found.push(`${path}: ${x.join(' | ')}`) }
+  ok(`Before logging in: normal letters too, ${viewport.width} wide`, found.length === 0, found.join('\n      ')); await c.close()
+}
 const s = await open(b, 'alice', { ...devices['iPhone SE'], viewport: { width: 375, height: 667 }, colorScheme: 'dark', timezoneId: 'Pacific/Auckland' }), p = s.page, pic = async n => { if (process.env.PICS) { await p.setViewportSize({ width: 375, height: 1000 }); await p.locator(Q('level-range')).evaluate(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 170)); await p.waitForTimeout(700); console.log(`PIC|${n}|` + (await p.screenshot()).toString('base64')) } }
 await visit(p, `/book?club=${C}`); await pickDay(p, 5); await p.locator(Q('length-dial')).nth(1).click(); await p.locator('button:has-text("10:00 am")').first().click(); await p.waitForTimeout(600)
 if (!(await p.locator(Q('open-play-toggle')).count())) { await p.locator(Q('court-any')).click(); await p.locator(Q('open-play-toggle')).waitFor() }

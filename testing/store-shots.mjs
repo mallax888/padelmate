@@ -21,6 +21,14 @@ sql(`set session_replication_role = replica; delete from booking_splits; delete 
 const game = row(`insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id) values ('${alice.id}', '${court}', '${day(2)}', '18:00', '19:30', 90, 'confirmed', 120, 'card', 'pi_store') returning id`)
 for (const id of [ben.id, cara.id, RUBY]) sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${game}', '${alice.id}', '${id}', 30, 'paid')`)
 
+// Three open games to join, for Play
+const other = sql(`select id from courts where venue_slug = '${CLUB}' and name = 'Court 2'`)
+for (const [n, start, end, host, guests, type, note] of [[1, '18:30', '20:00', ben.id, [RUBY], 'casual', 'Friendly game, all welcome'], [3, '17:00', '18:30', cara.id, [], 'casual', ''], [4, '09:00', '10:30', RUBY, [ben.id, cara.id], 'competitive', '']]) {
+  const g = row(`insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, stripe_payment_id) values ('${host}', '${other}', '${day(n)}', '${start}', '${end}', 90, 'confirmed', 120, 'card', 'pi_open${n}') returning id`)
+  const m = row(`insert into open_matches (booking_id, organizer_id, venue_slug, court_id, date, start_time, end_time, visibility, match_type, skill_min, skill_max, spots_total, notes, status) values ('${g}', '${host}', '${CLUB}', '${other}', '${day(n)}', '${start}', '${end}', 'public', '${type}', 2.5, 4.5, 4, nullif('${note}', ''), 'open') returning id`)
+  for (const id of [host, ...guests]) sql(`set session_replication_role = replica; insert into open_match_players (match_id, player_id, status) values ('${m}', '${id}', 'accepted')`)
+}
+
 const b = await chromium.launch()
 const post = (page, url, body) => page.evaluate(async ([u, x]) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }); return r.json().catch(() => ({})) }, [url, body])
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, colorScheme: 'dark', isMobile: true, hasTouch: true }
@@ -47,6 +55,7 @@ await say('ben', 'Can\u2019t wait for this one!'); await say('cara', 'I\u2019ll 
 
 sql(`delete from notifications`)
 const shots = {}
+const weekday = [3, 4, 5].find(n => ![0, 6].includes(new Date(`${day(n)}T12:00:00Z`).getUTCDay())) // off-peak times too, not a weekend's all peak
 const tidy = () => p.evaluate(name => { // the made-up club's name, and nothing half-loaded
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n
   while ((n = w.nextNode())) n.textContent = n.textContent.replace(/Pacific Padel Takapuna/g, name).replace(/\bTakapuna\b/g, 'Harbourside').replace(/Indoor Padel Browns Bay/g, 'Lakeside').replace(/^\s*TA\s*$/, 'HP').replace(/^\s*IN\s*$/, 'LS')
@@ -57,7 +66,7 @@ const shoot = async (key, path, before) => {
   catch (e) { console.log('MISSED', key, String(e).slice(0, 200)) }
 }
 await shoot('home', '/play')
-await shoot('book', '/book?club=' + CLUB, async () => { await pickDay(p, 3); await p.locator('[data-testid=length-dial]').nth(1).click(); await p.waitForTimeout(900) })
+await shoot('book', '/book?club=' + CLUB, async () => { await pickDay(p, weekday); await p.locator('[data-testid=length-dial]').nth(1).click(); await p.waitForTimeout(900) })
 await shoot('booking', '/mybookings?open=' + game)
 await shoot('find-a-game', '/find-a-game')
 await shoot('live-tournament', '/tournaments/' + t.id + '/live')
@@ -69,7 +78,7 @@ const PICS = [
   ['home', ['LET\u2019S', 'PLAY PADEL'], '.', 'Your next game, one tap away.'],
   ['book', ['BOOK IN', 'SECONDS'], '.', 'Every free court at your club.'],
   ['booking', ['SPLIT', 'THE COST'], '.', 'Everyone pays their own share.'],
-  ['find-a-game', ['FIND', 'A GAME'], '.', 'Matched with players at your level.'],
+  ['find-a-game', ['FIND', 'A GAME'], '.', 'Join an open game near you.'],
   ['live-tournament', ['FOLLOW', 'IT LIVE'], '.', 'Tournaments, scored as you play.'],
   ['chat', ['CHAT WITH', 'YOUR GROUP'], '.', 'A chat for every game.'],
 ]
