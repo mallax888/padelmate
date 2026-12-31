@@ -100,9 +100,16 @@ ok('…and the server refuses if they try', gr === 403)
 // 5. A drier time, even inside the club's free-cancellation window
 sql(`insert into cancellation_rules (venue_slug, free_hours) values ('${CLUB}', 48) on conflict (venue_slug) do update set free_hours = 48`)
 const move = (body) => p.evaluate(async x => { const r = await fetch('/api/reschedule-booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }); return { s: r.status, j: await r.json() } }, body)
-const later = dates.find(d => d > slot.date && !wetDates.has(d))
+const dry = dates.filter(d => d > slot.date && !wetDates.has(d))
+const busy = d => Number(sql(`select count(*) from bookings where court_id = '${outC}' and date = '${d}' and status in ('pending', 'confirmed', 'blocked') and start_time < '${end}' and end_time > '${start}'`)) > 0
+const later = dry.find(d => !busy(d)) // a dry day with the court free at that time
 let m = await move({ bookingId: id, newDate: later, newStartTime: start })
 ok('Without rain the usual window applies', m.s === 400)
+// Someone else has that exact time on the drier day: it says so, and the game stays where it is.
+const other = sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes) values ('${PEOPLE[guest].id}', '${outC}', '${later}', '${start}', '${end}', 90, 'confirmed', 80, 'card', '${NOTE}') returning id`).split('\n').find(l => /^[0-9a-f-]{36}$/.test(l))
+m = await move({ bookingId: id, newDate: later, newStartTime: start, rain: true })
+ok('A time someone else has: “just been taken”, and nothing moves', m.s >= 400 && /just been taken/.test(m.j.error ?? '') && sql(`select date from bookings where id = '${id}'`) === slot.date, JSON.stringify(m))
+sql(`delete from bookings where id = '${other}'`)
 m = await move({ bookingId: id, newDate: later, newStartTime: start, rain: true })
 ok('With rain likely, a drier time is allowed', m.s === 200 && sql(`select date from bookings where id = '${id}'`) === later, JSON.stringify(m))
 await visit(p, `/rain/${id}`)
