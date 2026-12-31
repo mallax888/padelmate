@@ -8,7 +8,7 @@ export const createAdminClient = () => {
     {
       auth: { autoRefreshToken: false, persistSession: false },
       // Always ask the database. Next.js otherwise keeps an answer read before a route looks at its request, and hands
-      // out the same one from then on: a cancelled game would still show its picture.
+      // out the same one from then on: a tournament's picture would keep an old score.
       global: { fetch: (url, init) => fetch(url, { ...init, cache: 'no-store' }) },
     }
   )

@@ -1,5 +1,8 @@
 // The message that goes with an invite or a game link (pure). When and where first, so it still makes sense in an app that
-// doesn't show the ticket picture; then what's asked of them; then one link. No emoji.
+// doesn't show a preview; then what's asked of them; then one link. No emoji.
+// The picture that goes with every invite and game link: only the logo, as the message already has the day, time and court.
+export const INVITE_PICTURE = { url: '/brand/invite.png', width: 1200, height: 630, alt: 'PadelTech' }
+
 const day = (when: string) => when.replace(/^(\w{3}), /, '$1 ')
 
 export type InviteMessage = {

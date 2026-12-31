@@ -1,4 +1,4 @@
-// The invite and the notifications list: the link shows the ticket, the message is tidy, and each notification has a
+// The invite and the notifications list: the link shows the logo, the message is tidy, and each notification has a
 // heading, a line of detail and the right group, on a small phone and a computer.
 import { chromium, open, visit, ok, done, PEOPLE, BASE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
@@ -11,14 +11,12 @@ sql(`insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, st
 const png = async path => { const r = await fetch(BASE + path), b = Buffer.from(await r.arrayBuffer()); return { s: r.status, png: b.subarray(1, 4).toString() === 'PNG', w: b.length > 24 ? b.readUInt32BE(16) : 0, h: b.length > 24 ? b.readUInt32BE(20) : 0, b } }
 const j = await (await fetch(`${BASE}/join/${T}`)).text(), meta = (html, k) => (html.match(new RegExp(`(?:property|name)="${k}" content="([^"]*)"`)) ?? [])[1] ?? ''
 ok('An invite link shows "You’re invited to play padel", not the advert', /invited to play padel/.test(meta(j, 'og:title')) && !/BOOK\. PLAY/.test(meta(j, 'og:title')), meta(j, 'og:title'))
-ok('…with the ticket picture', new RegExp(`/join/${T}/card`).test(meta(j, 'og:image')) && !/og-padeltech/.test(meta(j, 'og:image')), meta(j, 'og:image'))
-const a = await png(`/join/${T}/card`), g = await png(`/g/${G}/card`)
-ok('…which is a real 1200 × 630 picture, the same for a game link', a.s === 200 && a.png && a.w === 1200 && a.h === 630 && a.b.equals(g.b), JSON.stringify([a.s, a.w, a.h, g.s, a.b.length]))
-ok('…that phones check again after five minutes, as a game can move', (await fetch(`${BASE}/g/${G}/card`)).headers.get('cache-control') === 'public, max-age=300')
+const gh = await (await fetch(`${BASE}/g/${G}`)).text(), pic = await png('/brand/invite.png')
+ok('…with just the logo as its picture, the same for a game link', [j, gh].every(h => /\/brand\/invite\.png$/.test(meta(h, 'og:image')) && /\/brand\/invite\.png$/.test(meta(h, 'twitter:image'))), meta(j, 'og:image') + ' ' + meta(gh, 'og:image'))
+ok('…a real 1200 × 630 picture, small enough for WhatsApp', pic.s === 200 && pic.png && pic.w === 1200 && pic.h === 630 && pic.b.length < 300000, JSON.stringify([pic.s, pic.w, pic.h, pic.b.length]))
 const title = ((await (await fetch(`${BASE}/g/${G}`)).text()).match(/<title>([^<]*)/) ?? [])[1] ?? ''; ok('The game link has a tidy page name', /^Padel, \w{3}, .+ \| PadelTech$/.test(title) && title.split('PadelTech').length === 2, title)
-if (process.env.PICS) console.log(`PIC|ticket.png|${a.b.toString('base64')}`)
-ok('A link nobody was sent has no picture', (await png('/join/' + 'z'.repeat(24) + '/card')).s === 404)
-sql(`update bookings set status = 'cancelled' where id = '${G}'`); ok('A cancelled game has none either', (await png(`/join/${T}/card`)).s === 404); sql(`update bookings set status = 'confirmed' where id = '${G}'`)
+ok('A link nobody was sent isn’t called an invite', !/invited to play/.test(await (await fetch(`${BASE}/join/${'z'.repeat(24)}`)).text().then(h => meta(h, 'og:title'))))
+sql(`update bookings set status = 'cancelled' where id = '${G}'`); ok('A cancelled game isn’t either', !/invited to play/.test(meta(await (await fetch(`${BASE}/join/${T}`)).text(), 'og:title'))); sql(`update bookings set status = 'confirmed' where id = '${G}'`)
 
 const rows = [['rain_alert:/rain/x', 'Rain likely for your game tomorrow: 80% chance at 6 pm on Court 1. Tap to see what you can do.', false, '4 minutes'], ['split_request:/mybookings', 'Ben Carter booked Court 1 on Mon, 11 Jan at 2:00 pm with you. Your share is $26.25.', false, '35 minutes'],
   ['split_paid:/mybookings', 'Cara paid their share of $26.25 for Mon, 11 Jan at 2:00 pm.', false, '1 hour'], ['chat:x', 'Mon 11 Jan 2:00 pm · Court 1 · Ben: Anyone got a spare racket?', true, '3 hours'], ['refund:/mybookings', 'Your game moved to a cheaper time, so $6.57 is going back to your card.', true, '5 hours'],

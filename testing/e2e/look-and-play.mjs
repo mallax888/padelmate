@@ -66,8 +66,8 @@ try {
     const gm = msg.match(/https?:\/\/[^\s]+\/g\/[\w-]+/)
     if (gm) {
       const html = await (await fetch(gm[0].replace(/^https?:\/\/[^/]+/, BASE))).text()
-      ok('…the game link has a preview picture for WhatsApp', /property="og:image"[^>]+\/g\/[\w-]+\/card/.test(html))
-      const img = await fetch(gm[0].replace(/^https?:\/\/[^/]+/, BASE) + '/card')
+      ok('…the game link has a preview picture for WhatsApp', /property="og:image"[^>]+\/brand\/invite\.png/.test(html))
+      const img = await fetch(BASE + '/brand/invite.png')
       ok('…and the picture loads', img.status === 200 && /image\/png/.test(img.headers.get('content-type') ?? ''))
     }
   }
