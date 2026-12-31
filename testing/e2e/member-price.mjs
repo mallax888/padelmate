@@ -11,7 +11,7 @@ try {
   const o = await open(b, 'ben', { viewport: { width: 1280, height: 900 } }); const p = o.page
   await visit(p, '/book?club=auckland-takapuna')
   await pickDay(p, 2)
-  const lens = await p.locator('[data-testid=length-dial]').allInnerTexts()
+  const lens = await p.locator('[data-testid=length-dial] [data-testid=row-price]').allInnerTexts()
   const off = Number(sql(`select min(price_per_hour) from courts where venue_slug = 'auckland-takapuna' and is_active`))
   ok('How long? shows the club price, not the member price', money(lens[1]) === off && money(lens[0]) === off / 2, `${lens.join(' | ')} vs ${off}/hr`)
   await p.locator('[data-testid=length-dial]').nth(1).click()

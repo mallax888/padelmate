@@ -5,6 +5,8 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import OpenPlayAlerts from '@/components/matches/OpenPlayAlerts'
 import { loadMatchCounts } from '@/lib/matchmaking-server'
 import PlayHero from '@/components/findgame/PlayHero'
+import { gameCountriesFromRequest } from '@/lib/your-area-server'
+import { inCountries } from '@/lib/your-area'
 import { waitingGame } from '@/lib/find-game-server'
 
 export const metadata = { title: 'Play' }
@@ -21,7 +23,7 @@ export default async function FindGamePage() {
   // hiding a currently-open one for venues ahead of UTC (all of NZ/AU/SA).
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
-  const { data: matches } = await supabase
+  const { data: allMatches } = await supabase
     .from('open_matches')
     .select(`
       *,
@@ -40,6 +42,9 @@ export default async function FindGamePage() {
   const { data: me } = session
     ? await supabase.from('profiles').select('skill_rating, home_venue_slug').eq('id', session.user.id).maybeSingle()
     : { data: null }
+  // Games in your country (and the one you're in now). One you started or asked to join always shows.
+  const countries = gameCountriesFromRequest(me?.home_venue_slug ?? null), uid = session?.user?.id
+  const matches = ((allMatches ?? []) as any[]).filter(m => inCountries(m.venue_slug, countries) || m.organizer_id === uid || (m.open_match_players ?? []).some((p: any) => p.player_id === uid))
   const viewerRating = me?.skill_rating !== null && me?.skill_rating !== undefined && Number.isFinite(Number(me.skill_rating))
     ? Number(me.skill_rating)
     : null
@@ -48,7 +53,7 @@ export default async function FindGamePage() {
   // rating can be marked Reliable or New. null (can't be read) hides that.
   const playerIds = [
     ...(session?.user?.id ? [session.user.id] : []),
-    ...((matches ?? []) as any[]).flatMap(m => (m.open_match_players ?? []).map((p: any) => p.player_id as string)),
+    ...matches.flatMap(m => (m.open_match_players ?? []).map((p: any) => p.player_id as string)),
   ]
   const matchCounts = await loadMatchCounts(supabase, playerIds)
   // "Tell me when a game opens" (database 061), read by the server: users can't read that column themselves.
@@ -61,7 +66,7 @@ export default async function FindGamePage() {
     <div>
       <PlayHero waiting={waiting} rating={viewerRating} />
       <FindGameList
-        matches={matches ?? []}
+        matches={matches}
         currentUserId={session?.user?.id ?? ''}
         viewerRating={viewerRating}
         homeVenueSlug={me?.home_venue_slug ?? null}

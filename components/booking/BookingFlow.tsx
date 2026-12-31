@@ -1388,7 +1388,8 @@ export default function BookingFlow({
                   <span className="shrink-0 flex flex-col items-center justify-center rounded-[14px] text-white" style={{ width: 50, height: 50, background: on ? 'rgba(255,255,255,.18)' : 'linear-gradient(160deg, #3a78de, #1f4497)' }}>
                     <span className="text-[19px] font-black leading-none">{d.value * 60}</span>{' '}<span className="text-[11.5px] font-bold leading-none mt-1" style={{ color: '#dbe7fb' }}>min</span>
                   </span>
-                  <span className="min-w-0 flex-1">
+                  {/* Money on the right, one under the other, like the total on the ticket: the court, then each player's share. */}
+                  <span className="min-w-0 flex-1 text-right">
                     {cost !== null && <>
                       <span className="block text-[18px] price-figure leading-tight" data-testid="row-price">{formatPrice(cost, currency)}</span>
                       <span className="block text-[12.5px] mt-0.5" style={{ color: on ? '#dbe7fb' : 'var(--text-muted)' }}>{formatPrice(friendShareCents(cost, 4) / 100, currency)} each with four</span>

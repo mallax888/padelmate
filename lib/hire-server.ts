@@ -7,6 +7,7 @@ import { REFUND_APPLICATION_FEE } from '@/lib/connect-rules'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { fmtClock } from '@/lib/clock'
+import { toMinutes } from '@/lib/venue-hours'
 import { formatDate } from '@/lib/utils'
 import { withLink } from '@/lib/notify-links'
 import { addOrders, canAddHire, checkOrder, deskState, gearLine, hireOffered, racketsLeft, rentsBalls, rentsRackets, settingsFromRow, type DeskState, type HireOrder, type HireSettings, type HireView } from '@/lib/hire-rules'
@@ -57,6 +58,21 @@ async function racketsTakenAt(admin: any, game: GameRow, nowMs: number): Promise
   return ((data ?? []) as any[])
     .filter(h => live(h, nowMs) && h.bookings?.status !== 'cancelled' && String(h.bookings.start_time) < String(game.end_time) && String(h.bookings.end_time) > String(game.start_time))
     .reduce((t, h) => t + Number(h.rackets), 0)
+}
+
+// A booking that moves keeps the rackets paid for with it, so a new time needs that many free. Null when it has none (or
+// hire isn't on); otherwise whether a start time that day has enough.
+export async function racketsForMove(admin: any, bookingId: string, slug: string, date: string, nowMs: number): Promise<{ rackets: number; fits: (startMin: number, minutes: number) => boolean } | null> {
+  const { data: own, error } = await admin.from('booking_hires').select('rackets, status, created_at').eq('booking_id', bookingId).gt('rackets', 0).in('status', ['paid', 'pending'])
+  const rackets = ((error ? [] : own ?? []) as any[]).filter(h => live(h, nowMs)).reduce((t, h) => t + Number(h.rackets), 0)
+  if (rackets === 0) return null
+  const s = await loadHireSettings(admin, slug)
+  if (!s) return null
+  const { data } = await admin.from('booking_hires').select('rackets, status, created_at, bookings!inner(date, start_time, end_time, status)')
+    .eq('venue_slug', slug).gt('rackets', 0).in('status', ['paid', 'pending']).neq('booking_id', bookingId).eq('bookings.date', date)
+  const others = ((data ?? []) as any[]).filter(h => live(h, nowMs) && h.bookings?.status !== 'cancelled')
+    .map(h => ({ from: toMinutes(h.bookings.start_time), to: toMinutes(h.bookings.end_time) || 1440, n: Number(h.rackets) }))
+  return { rackets, fits: (start, minutes) => racketsLeft(s.racketStock, others.filter(o => o.from < start + minutes && o.to > start).reduce((t, o) => t + o.n, 0)) >= rackets }
 }
 
 export async function hireViews(admin: any, games: GameRow[], userId: string, nowMs: number): Promise<Record<string, HireView> | null> {

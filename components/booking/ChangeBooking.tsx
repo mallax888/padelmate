@@ -14,7 +14,7 @@ import { changeWords, shortMoney } from '@/lib/wallet'
 import { giftToApply } from '@/lib/gift-cards'
 
 type Row = { start: string; courts: { id: string; cents: number }[] }
-type Day = { rows: Row[]; now: { date: string; start: string; courtId: string }; minutes: number; courts: { id: string; name: string; type: string | null }[]; paid: boolean; walletCents: number; cardCents: number }
+type Day = { rows: Row[]; /** Some times left out: their hired rackets are taken then. */ gearShort?: boolean; now: { date: string; start: string; courtId: string }; minutes: number; courts: { id: string; name: string; type: string | null }[]; paid: boolean; walletCents: number; cardCents: number }
 const MUTED = { color: 'var(--text-muted)' } as const
 
 export default function ChangeBooking({ bookingId, venueName, currency, today, startDate, windowDays, onClose, onChanged, rain = false }: {
@@ -93,8 +93,9 @@ export default function ChangeBooking({ bookingId, venueName, currency, today, s
       <DayPills near={near} date={date} min={today} max={last} onPick={setDate} testId="change-day" />
       {failed ? <div className="mt-5"><p className="text-[13.5px]" style={MUTED}>{failed}</p><button type="button" onClick={() => setTries(n => n + 1)} className="text-[13px] font-extrabold" style={{ minHeight: 40, color: 'var(--label-blue)' }}>Try again</button></div>
         : !day ? <p className="text-[13.5px] mt-5" style={MUTED}>Finding free courts…</p>
-        : rows.length === 0 ? <p className="text-[13.5px] mt-5" style={MUTED}>No court is free for {day.minutes} minutes that day. Try another day.</p> : (
+        : rows.length === 0 ? <p className="text-[13.5px] mt-5" style={MUTED}>{day.gearShort ? 'The rackets you hired are taken at every free time that day.' : `No court is free for ${day.minutes} minutes that day.`} Try another day.</p> : (
         <div className="mt-4" data-testid="change-list">
+          {day.gearShort && <p className="text-[13px] pb-2" style={MUTED} data-testid="change-gear">You hired rackets, so only times when they&apos;re free are shown.</p>}
           {!early && later.length > 0 && sooner > 0 && <button type="button" onClick={() => setEarly(true)} className="text-[13px] font-extrabold" style={{ minHeight: 40, color: 'var(--label-blue)' }}>Earlier times ›</button>}
           <div className="flex justify-between text-[13px] font-bold pb-1.5" style={MUTED}><span>Start</span><span>Free courts</span></div>
           {show.map(r => {

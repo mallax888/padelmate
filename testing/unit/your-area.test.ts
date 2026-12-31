@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { areaFor, citiesFirst, cityKm, inYourCountry, NO_AREA } from '../../lib/your-area'
+import { areaFor, citiesFirst, cityKm, gameCountries, inCountries, inYourCountry, NO_AREA } from '../../lib/your-area'
 import { currencyForRegion, currencyForVenueSlug } from '../../lib/currency'
-import { COUNTRIES } from '../../lib/venues'
+import { COUNTRIES, VENUES } from '../../lib/venues'
 
 // Your area: the home club decides it; otherwise the city and country the phone connects from.
 const home = areaFor({ homeSlug: 'wellington', ipCountry: 'ZA', ipCity: 'Durban' })
@@ -27,4 +27,13 @@ assert.equal(inYourCountry('Cape Town', byName), false); assert.equal(inYourCoun
 assert.equal(currencyForRegion('Auckland'), 'nzd'); assert.equal(currencyForRegion('Johannesburg'), 'zar'); assert.equal(currencyForRegion('Sydney'), 'aud')
 assert.equal(currencyForVenueSlug('cpt-africa-campsbay'), 'zar')
 for (const c of COUNTRIES) assert.ok(/^[A-Z]{2}$/.test(c.code) && ['nzd', 'aud', 'zar'].includes(c.currency), `${c.name} has a code and a currency`)
+// Open games: your country, plus the one you're in; nothing hidden when neither is known
+assert.deepEqual(gameCountries('wellington', 'ZA'), ['New Zealand', 'South Africa'], 'a New Zealander travelling sees both')
+assert.deepEqual(gameCountries('wellington', 'NZ'), ['New Zealand'])
+assert.deepEqual(gameCountries(null, 'GB'), [])
+const saClub = VENUES.find(v => COUNTRIES.find(c => c.name === 'South Africa')!.regions.includes(v.region))!.slug
+assert.equal(inCountries(saClub, ['New Zealand']), false)
+assert.equal(inCountries('auckland-takapuna', ['New Zealand']), true)
+assert.equal(inCountries(saClub, []), true, 'not known: nothing hidden')
+
 console.log('your area: all good')

@@ -1,3 +1,5 @@
+import { gameCountriesFromRequest } from '@/lib/your-area-server'
+import { inCountries } from '@/lib/your-area'
 import { keepClubAccountsOut } from '@/lib/club-guard'
 import { claimToConfirm, gameToRecord } from '@/lib/results-server'
 import { venueClock } from '@/lib/today'
@@ -92,7 +94,9 @@ export default async function HomePage({ searchParams }: { searchParams?: { [key
     .select('*, courts(name, type), open_match_players(id, player_id, status, profiles!player_id(id, skill_rating))')
     .eq('visibility', 'public').in('status', ['open', 'full']).gte('date', cutoff)
     .order('date', { ascending: true }).order('start_time', { ascending: true })
-  const openGames = ((matchRows ?? []) as any[]).map(m => {
+  // In your country, and the one you're in now.
+  const countries = gameCountriesFromRequest(homeSlug)
+  const openGames = ((matchRows ?? []) as any[]).filter(m => inCountries(m.venue_slug, countries)).map(m => {
     const players = (m.open_match_players ?? []) as any[]
     const accepted = players.filter(p => p.status === 'accepted')
     return {

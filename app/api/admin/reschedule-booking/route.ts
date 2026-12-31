@@ -6,6 +6,7 @@ import { notifyWaitlistForSlot } from '@/lib/waitlist'
 import { loadTeamCaller } from '@/lib/team-server'
 import { covers } from '@/lib/team'
 import { afterMove, outsideHours, syncOpenPlay } from '@/lib/move-booking'
+import { racketsForMove } from '@/lib/hire-server'
 
 // Staff-side counterpart to /api/reschedule-booking: that route is
 // member-facing, locked to the booking's own owner and a 24-hour notice
@@ -92,9 +93,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Booking not found, already cancelled, or outside your venue' }, { status: 400 })
   }
 
+  // The club decides, so a move is never stopped for this; they are told to sort the rackets.
+  const gear = current.status === 'blocked' ? null : await racketsForMove(admin, bookingId, slug, finalDate, Date.now()).catch(() => null)
+  const racketsShort = gear && !gear.fits(h * 60 + m, current.duration_minutes) ? gear.rackets : 0
+
   if (quiet === true) {
     await syncOpenPlay(admin, bookingId)
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, racketsShort })
   }
 
   // The time the booking left is free again: tell anyone waiting for it.
@@ -105,5 +110,5 @@ export async function POST(request: Request) {
   // The Play page follows, and the players are told.
   const told = await afterMove(admin, bookingId, { date: current.date, start: current.start_time, courtId: current.court_id }, session.user.id, true)
 
-  return NextResponse.json({ success: true, told })
+  return NextResponse.json({ success: true, told, racketsShort })
 }
