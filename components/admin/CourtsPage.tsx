@@ -73,7 +73,7 @@ export default function CourtsPage({ clubs, venue, currency, hours, courts, coac
       {clubs.length > 1 && <ClubPicker choices={clubs} current={venue.slug} hrefPrefix={`${here}?venue=`} className="mb-4 w-full lg:w-auto" />}
       <div className="grid gap-x-6 gap-y-6 lg:grid-cols-[1.15fr_1fr] lg:grid-rows-[auto_1fr] items-start">
         <section>
-          <Head right={courts.length > 0 && <span className="text-[13px] font-semibold" style={{ color: 'var(--text-muted)' }}>Price an hour</span>}>Courts</Head>
+          <Head right={courts.length > 0 && <span className="text-[13px] font-semibold" style={{ color: 'var(--text-muted)' }}>Price an hour</span>}>Your courts</Head>
           {courts.length === 0 ? (
             <div className="rounded-[18px] px-5 py-9 text-center" style={card} data-testid="no-courts"><p className="text-[15px] font-extrabold" style={{ color: 'var(--text-primary)' }}>No courts yet</p><p className="text-[13.5px] mt-1" style={{ color: 'var(--text-muted)' }}>Add your first court and its price, and players can book it.</p></div>
           ) : (

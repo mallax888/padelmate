@@ -53,7 +53,7 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
           <p className="text-[13.5px] font-semibold mt-1.5" style={blueWords}>{n.revenue.change == null || !n.before ? 'Everything the club took' : n.revenue.change === 0 ? `The same as ${than}` : `${Math.abs(n.revenue.change)}% ${n.revenue.change > 0 ? 'more' : 'less'} than ${than}`}</p>
           {n.revenue.vsBudget != null
             ? <p className="text-[13.5px] font-extrabold mt-1" style={{ color: '#d4f53c' }}>{Math.abs(n.revenue.vsBudget)}% {n.revenue.vsBudget >= 0 ? 'ahead of' : 'behind'} budget</p>
-            : budgetReady && investor ? <Link href={setupLink('budget')} className="inline-flex items-center text-[13.5px] font-extrabold min-h-[36px]" style={{ color: '#d4f53c' }} data-testid="numbers-set-budget">Set a budget ›</Link> : null}
+            : null}
         </div>
         <BlueSwitch label="Period" testId="numbers-periods" items={NUMBERS_PERIODS.map(p => ({ key: p.key, label: p.label, href: `/admin/numbers?${q({ p: p.key })}`, on: p.key === n.period, testId: `numbers-${p.key}` }))} />
       </BlueCard>

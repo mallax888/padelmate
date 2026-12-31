@@ -9,7 +9,7 @@ await visit(p, '/book?club=auckland-takapuna')
 await pickDay(p, 6)
 await p.locator('[data-testid=length-dial]').nth(1).click()
 await p.getByRole('button', { name: /^9:00 am/ }).first().click()
-await p.click('[data-testid=court-continue]')
+await p.click('[data-testid=court-any]')
 const money = async k => Number((await p.locator(`[data-testid=who-${k}-price]`).innerText()).replace(/[^\d.]/g, '')), on = k => p.locator(`[data-testid=who-${k}]`).getAttribute('aria-checked')
 await p.locator('[data-testid=who-me]').waitFor({ timeout: 15000 })
 const whole = await money('me')
@@ -37,7 +37,7 @@ ok('Continue moves on', await p.locator('[data-testid=who-me]').waitFor({ state:
 // On a computer the tip beside it is a small card, not a tall empty box.
 const pc = (await open(b, 'cara', { viewport: { width: 1200, height: 800 } })).page
 await visit(pc, '/book?club=auckland-takapuna'); await pickDay(pc, 6); await pc.locator('[data-testid=length-dial]').nth(1).click()
-await pc.getByRole('button', { name: /^9:00 am/ }).first().click(); await pc.click('[data-testid=court-continue]'); await pc.locator('[data-testid=who-me]').waitFor({ timeout: 15000 }); await pc.waitForTimeout(700)
+await pc.getByRole('button', { name: /^9:00 am/ }).first().click(); await pc.click('[data-testid=court-any]'); await pc.locator('[data-testid=who-me]').waitFor({ timeout: 15000 }); await pc.waitForTimeout(700)
 const tip = await pc.locator('[data-testid=split-card]').evaluate(e => e.offsetHeight)
 ok('Computer: the tip at the side keeps its own size', tip > 40 && tip < 160, `${tip}px`)
 ok('No page errors', a.errors.length === 0, a.errors.join(' | '))

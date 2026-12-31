@@ -258,6 +258,7 @@ export default function BookingFlow({
   const [time, setTime] = useState<string | null>(null)
   // The court the player chose on the "Which court?" step. null means any court: we pick the lowest-numbered free one.
   const [pickedCourtId, setPickedCourtId] = useState<string | null>(null)
+  const [courtAnswered, setCourtAnswered] = useState(false)
   const courtChoiceRef = useRef(false)
   const [busyByCourt, setBusyByCourt] = useState<Record<string, Set<number>>>({})
   // ?open=1 (Open play's "Start an open game"): the booking starts with Open play already on.
@@ -1106,7 +1107,7 @@ export default function BookingFlow({
   const whereBack = step !== visibleSteps[0]
 
   // Beside the questions on a computer (components/booking/BookingPanel.tsx).
-  const at = (st: Step) => visibleSteps.indexOf(step) >= visibleSteps.indexOf(st)
+  const at = (st: Step) => STEPS.indexOf(step) >= STEPS.indexOf(st)
   const fromEach = (() => {
     const cs = venue ? courts.filter(c => (c as any).venue_slug === venue.slug) : [], hours = duration && at('duration') ? duration : 1
     const low = shownPrice || (cs.length ? Math.min(...cs.map(c => toCents(c.price_per_hour * hours))) : 0)
@@ -1388,7 +1389,8 @@ export default function BookingFlow({
                   <span className="shrink-0 flex flex-col items-center justify-center rounded-[14px] text-white" style={{ width: 50, height: 50, background: on ? 'rgba(255,255,255,.18)' : 'linear-gradient(160deg, #3a78de, #1f4497)' }}>
                     <span className="text-[19px] font-black leading-none">{d.value * 60}</span>{' '}<span className="text-[11.5px] font-bold leading-none mt-1" style={{ color: '#dbe7fb' }}>min</span>
                   </span>
-                  <span className="min-w-0 flex-1">
+                  {/* Money on the right, one under the other, like the total on the ticket: the court, then each player's share. */}
+                  <span className="min-w-0 flex-1 text-right">
                     {cost !== null && <>
                       <span className="block text-[18px] price-figure leading-tight" data-testid="row-price">{formatPrice(cost, currency)}</span>
                       <span className="block text-[12.5px] mt-0.5" style={{ color: on ? '#dbe7fb' : 'var(--text-muted)' }}>{formatPrice(friendShareCents(cost, 4) / 100, currency)} each with four</span>
@@ -1530,11 +1532,8 @@ export default function BookingFlow({
       )}
 
       {step === 'court' && venue && date && time && duration && (
-        <CourtPicker courts={selectableCourts} listed={VENUES.find(v => v.slug === venue.slug)?.courts ?? null}
-          freeIds={new Set(freeAtTime.map(c => c.id))} timeLabel={fmtClock(time)} pickedId={pickedCourt?.id ?? null}
-          priceLabel={id => { const c = selectableCourts.find(x => x.id === id); if (!c) return ''; return formatPrice(computeCourtPrice(c, date, time, duration, 0, priceTests), currency) }}
-          onPick={id => { setPickedCourtId(id); playSelectionSound() }}
-          onContinue={() => { setStep('confirm'); playSelectionSound() }} />
+        <CourtPicker courts={selectableCourts} freeIds={new Set(freeAtTime.map(c => c.id))} timeLabel={fmtClock(time)} pickedId={pickedCourt?.id ?? null} answered={courtAnswered}
+          onPick={id => { setPickedCourtId(id); setCourtAnswered(true); setStep('confirm'); playSelectionSound() }} />
       )}
 
       </>, { title: stepMeta[step].title, subtitle: stepMeta[step].subtitle, back: groupNow === 'where' && whereBack && stepsBack === 0 })}

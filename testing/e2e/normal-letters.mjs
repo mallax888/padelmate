@@ -25,7 +25,7 @@ await Promise.all(Object.entries(PAGES).map(async ([who, pages]) => {
 }))
 const s = await open(b, 'alice', { ...devices['iPhone SE'], viewport: { width: 375, height: 667 }, colorScheme: 'dark', timezoneId: 'Pacific/Auckland' }), p = s.page, pic = async n => { if (process.env.PICS) { await p.setViewportSize({ width: 375, height: 1000 }); await p.locator(Q('level-range')).evaluate(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 170)); await p.waitForTimeout(700); console.log(`PIC|${n}|` + (await p.screenshot()).toString('base64')) } }
 await visit(p, `/book?club=${C}`); await pickDay(p, 5); await p.locator(Q('length-dial')).nth(1).click(); await p.locator('button:has-text("10:00 am")').first().click(); await p.waitForTimeout(600)
-if (!(await p.locator(Q('open-play-toggle')).count())) { await p.locator('button.btn-main:visible').first().click(); await p.locator(Q('open-play-toggle')).waitFor() }
+if (!(await p.locator(Q('open-play-toggle')).count())) { await p.locator(Q('court-any')).click(); await p.locator(Q('open-play-toggle')).waitFor() }
 await p.locator(Q('open-play-toggle')).click(); await p.locator(Q('level-range')).waitFor(); const box = p.locator(Q('level-range')), on = async t => (await p.locator(Q(`level-preset-${t}`)).getAttribute('aria-checked')) === 'true'
 await box.getByText(/\d+ players?/).first().waitFor({ timeout: 10000 }).catch(() => {})
 ok('Who should join? is four choices, each saying how many players it reaches', await box.getByRole('radio').count() === 4 && await box.getByText(/^\d+ players?$/).count() === 3, (await box.innerText()).replace(/\n/g, ' ')); await pic('level-1.png')

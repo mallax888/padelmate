@@ -143,7 +143,6 @@ export default function MoneyTab({ clubs, venueSlug, clubName, currency, tab: t,
             <div className="mt-2 flex flex-col">
               {([
                 ['Numbers for investors: how full, per court hour, players, budget', `/admin/numbers?${q()}`],
-                ['Who still owes, and remind them', `/admin?tab=analytics&${q()}#unpaid-shares`],
                 ['Busy times: how full, hour by hour', `/admin?tab=analytics&${q()}`],
                 ['What each court earns', `/admin/courts?${q()}`],
                 ['Takings: courts, top players, Excel and PDF', `/admin?tab=reports&${q()}`],

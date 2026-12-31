@@ -160,7 +160,6 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
   const signedOutLines = session ? null : (
     <div className="note-under text-center">
       <p>New here? You&apos;ll make a free account at the next step and join {venue.name}.</p>
-      <p className="mt-1">Already have an account? <Link href={loginPathFor(venue.slug)} className="font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="club-link-login">Log in</Link></p>
     </div>
   )
 
@@ -181,7 +180,6 @@ export default async function ClubLinkPage({ params }: { params: { slug: string 
           {!session && (
             <div className="flex items-center gap-2">
               <Link href={loginPathFor(venue.slug)} className="rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold" style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }} data-testid="club-link-login-top">Log in</Link>
-              {open && <Link href={go} className="hidden md:inline-block rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold" style={{ background: '#d4f53c', color: '#17240a' }}>Sign up free</Link>}
             </div>
           )}
         </div>

@@ -23,7 +23,7 @@ async function toCheckout(page, time) {
   await pickDay(page, 3)
   await page.locator('[data-testid=length-dial]').nth(1).click()
   await page.getByRole('button', { name: new RegExp(`^${time}`) }).first().click()
-  await page.click('[data-testid=court-continue]')
+  await page.click('[data-testid=court-any]')
   for (let i = 0; i < 4; i++) {
     if (await page.locator('[data-testid=booking-pay-now], [data-testid=booking-gift-pay]').first().isVisible().catch(() => false)) break
     await page.click('[data-testid=confirm-continue]').catch(() => {})

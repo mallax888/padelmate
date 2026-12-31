@@ -62,7 +62,7 @@ export default function BookingPanel({ game: g, look }: { game: PanelGame; /** T
       ) : (
         <section className="rounded-[20px] p-5 flex items-center gap-4" data-testid="split-card" data-panel-free style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
           <span aria-hidden className="flex shrink-0">
-            {[0, 1, 2, 3].map(i => <span key={i} className="grid place-items-center rounded-full font-black" style={{ width: 34, height: 34, marginLeft: i ? -9 : 0, fontSize: i ? 14 : 10.5, ...(i ? { background: 'var(--bg-surface)', border: '2px dashed var(--text-subtle)', color: 'var(--text-muted)' } : { background: LIME, color: '#17240a' }) }}>{i ? '+' : 'You'}</span>)}
+            {[0, 1, 2, 3].map(i => <span key={i} className="relative grid place-items-center rounded-full font-black" style={{ width: 34, height: 34, marginLeft: i ? -9 : 0, zIndex: 4 - i, fontSize: i ? 14 : 10.5, ...(i ? { background: 'var(--bg-surface)', border: '2px dashed var(--text-subtle)', color: 'var(--text-muted)' } : { background: LIME, color: '#17240a' }) }}>{i ? '+' : 'You'}</span>)}
           </span>
           <span className="text-[13.5px] leading-snug" style={{ color: 'var(--text-muted)' }}><b className="block font-black" style={{ color: 'var(--text-primary)' }}>Split it four ways</b>{g.court ? '' : 'Add friends at the end. '}Everyone pays their own share.</span>
         </section>

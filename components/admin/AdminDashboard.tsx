@@ -806,7 +806,7 @@ function BoardView({
   const MONTH_CELL_HEIGHT = 76
   // Day view runs the other way round: courts across, hours down, the whole day on one screen. An hour is HOUR_PX tall
   // whatever is booked, and a booking is exactly as long as it lasts. A drop lands on the half hour.
-  const HOUR_PX = 40
+  const HOUR_PX = 42
   const HEAD_PX = 52
   // The day timeline's now line: header height plus the minutes since the first hour shown.
   const dayNowTop = viewMode === 'day' && boardDate === today && nowHour != null && nowHour >= rowFrom && nowHour < rowFrom + TIME_ROWS.length
@@ -1143,24 +1143,33 @@ function BoardView({
                   ))}
                   <div style={{ position: 'relative', height: TIME_ROWS.length * HOUR_PX }}>
                     {TIME_ROWS.map((t, i) => (
-                      <span key={t} data-testid="day-hour" className="absolute left-1 whitespace-nowrap text-[11.5px] font-extrabold leading-none" style={{ top: i * HOUR_PX + 4, color: boardDate === today && nowHour === parseInt(t) ? 'var(--lime-text)' : 'var(--text-muted)' }}>{fmtHour(t)}</span>
+                      <Fragment key={t}>
+                        <span data-testid="day-hour" className="absolute right-2.5 whitespace-nowrap text-[11.5px] font-extrabold leading-none" style={{ top: i * HOUR_PX + 4, color: boardDate === today && nowHour === parseInt(t) ? 'var(--lime-text)' : 'var(--text-muted)' }}>{fmtHour(t)}</span>
+                        <span aria-hidden className="absolute right-2.5 text-[10.5px] font-semibold leading-none" style={{ top: (i + 0.5) * HOUR_PX + 4.5, color: 'var(--text-subtle)' }}>:30</span>
+                      </Fragment>
                     ))}
                   </div>
-                  {venueCourts.map((court: any) => (
+                  {venueCourts.map((court: any) => {
+                    const theirs = dayBookings.filter((b: any) => b.court_id === court.id)
+                    return (
                     <div key={court.id} style={{ position: 'relative', height: TIME_ROWS.length * HOUR_PX }} data-testid="day-col">
                       {TIME_ROWS.flatMap((t, i) => [0, 30].map(half => {
                         const time = `${t.slice(0, 2)}:${half ? '30' : '00'}`
                         const cellKey = `${court.id}-${time}`
                         const over = dragOverCell === cellKey && !isPastDay
+                        // Every free half hour is a soft pill; a game takes the place of the ones it covers.
+                        const from = toMin(time), taken = theirs.some((b: any) => toMin(b.start_time) < from + 30 && (toMin(b.end_time) || 1440) > from)
                         return (
-                          <div key={cellKey} data-over={over ? 'true' : undefined} data-testid="day-slot" data-slot={`${court.name}@${time}`}
+                          <div key={cellKey} data-over={over ? 'true' : undefined} data-taken={taken ? 'yes' : undefined} data-testid="day-slot" data-slot={`${court.name}@${time}`}
                             onDragOver={e => { if (!isPastDay) { e.preventDefault(); setDragOverCell(cellKey) } }}
                             onDragLeave={() => setDragOverCell(prev => (prev === cellKey ? null : prev))}
                             onDrop={dropOn(court.id, time)}
-                            style={{ position: 'absolute', left: 0, right: 0, top: (i + (half ? 0.5 : 0)) * HOUR_PX, height: HOUR_PX / 2, background: over ? 'var(--brand-primary-muted)' : undefined, borderTop: half ? undefined : '1px solid var(--border)' }} />
+                            style={{ position: 'absolute', left: 0, right: 0, top: (i + (half ? 0.5 : 0)) * HOUR_PX, height: HOUR_PX / 2, padding: '1.5px 3px' }}>
+                            {(!taken || over) && <span aria-hidden className="block h-full rounded-[7px]" data-testid="day-pill" style={{ background: over ? 'var(--brand-primary)' : 'var(--bg-raised)' }} />}
+                          </div>
                         )
                       }))}
-                      {dayBookings.filter((b: any) => b.court_id === court.id).map((b: any) => {
+                      {theirs.map((b: any) => {
                         const appearance = cellAppearance(b)
                         const mins = (toMin(b.end_time) - toMin(b.start_time)) > 0 ? toMin(b.end_time) - toMin(b.start_time) : Number(b.duration_minutes) || 60
                         const blockTop = ((toMin(b.start_time) - fromMin) / 60) * HOUR_PX + 1.5
@@ -1199,7 +1208,8 @@ function BoardView({
                         )
                       })}
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )
             })()}

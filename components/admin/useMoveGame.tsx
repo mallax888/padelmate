@@ -33,6 +33,8 @@ export function useMoveGame({ bookings, courts, today, clubNow, week, onMoved }:
     const data = res ? await res.json().catch(() => ({})) : {}
     setMoving(false)
     if (!res?.ok) { toast.error(data.error ?? 'Could not move that game. Check your connection and try again.'); return false }
+    if (data.racketsShort > 0) toast(`They hired ${data.racketsShort} ${data.racketsShort === 1 ? 'racket' : 'rackets'}, and there aren\u2019t enough free then. Keep some aside for them.`, { id: `rackets-${bookingId}`, duration: 9000 })
+    else toast.dismiss(`rackets-${bookingId}`)
     router.refresh()
     return true
   }

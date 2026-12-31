@@ -54,3 +54,14 @@ export function inYourCountry(region: string, area: Area): boolean {
   if (!area.country) return true
   return COUNTRIES.find(c => c.name === area.country)?.regions.includes(region) ?? true
 }
+
+// The countries whose open games are for you: your home club's and, when you're travelling, the one you're in. Empty when
+// neither is known (then nothing is hidden).
+export function gameCountries(homeSlug: string | null | undefined, ipCountry: string | null | undefined): string[] {
+  const both = [areaFor({ homeSlug }).country, areaFor({ ipCountry }).country].filter((c): c is string => !!c)
+  return Array.from(new Set(both))
+}
+export function inCountries(slug: string | null | undefined, countries: string[]): boolean {
+  const v = VENUES.find(x => x.slug === slug)
+  return countries.length === 0 || !v || COUNTRIES.some(c => countries.includes(c.name) && c.regions.includes(v.region))
+}
