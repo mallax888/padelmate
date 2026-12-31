@@ -8,12 +8,14 @@ const fromChanges = (rows: any): Money[] => ((rows ?? []) as any[]).filter(c => 
 
 // Newest first, so a refund for moving back comes off what was paid to move.
 export async function cardMoney(admin: any, booking: { id: string; stripe_payment_id: string | null }, fallbackDollars: number): Promise<Money[]> {
-  const { data: changes } = await admin.from('booking_changes').select('id, stripe_payment_id, card_left_cents').eq('booking_id', booking.id).eq('status', 'done').gt('card_left_cents', 0).order('done_at', { ascending: false })
-  // Paid for with wallet credit: only what was paid by card to move it.
-  if (!booking.stripe_payment_id) return fromChanges(changes)
   // paid_cents: this booking's own part of its payment, when that isn't all of it (a week paid as part of several, or
   // some of it already given back). Empty means the whole payment is still in it.
-  const { data: row } = await admin.from('bookings').select('paid_cents').eq('id', booking.id).maybeSingle()
+  const [{ data: changes }, { data: row }] = await Promise.all([
+    admin.from('booking_changes').select('id, stripe_payment_id, card_left_cents').eq('booking_id', booking.id).eq('status', 'done').gt('card_left_cents', 0).order('done_at', { ascending: false }),
+    booking.stripe_payment_id ? admin.from('bookings').select('paid_cents').eq('id', booking.id).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  // Paid for with wallet credit: only what was paid by card to move it.
+  if (!booking.stripe_payment_id) return fromChanges(changes)
   const part = row?.paid_cents == null ? null : Number(row.paid_cents)
   const list = fromChanges(changes)
   const own = part ?? await amountPaidCents(booking.stripe_payment_id, fallbackDollars)

@@ -10,6 +10,7 @@ import { addCredit, walletReady } from '@/lib/wallet-server'
 import { shareMove, type OtherShare } from '@/lib/wallet'
 import { bookerShareCents } from '@/lib/share-rules'
 import { afterMove } from '@/lib/move-booking'
+import { afterAnswer } from '@/lib/after-answer'
 import { notifyWaitlistForSlot } from '@/lib/waitlist'
 import { reportMoneyIssue } from '@/lib/report'
 import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
@@ -35,13 +36,18 @@ export type ChangeInfo = {
 }
 
 export async function loadChange(admin: any, bookingId: string): Promise<ChangeInfo | null> {
-  const [{ data: b }, pricer, ready] = await Promise.all([admin.from('bookings').select('*, courts(name, type, venue_slug)').eq('id', bookingId).maybeSingle(), loadPricer(admin, bookingId), walletReady(admin)])
-  if (!b || !pricer) return null
-  const slug = b.courts?.venue_slug as string
-  const [{ data: courts }, { data: splits }] = await Promise.all([
-    admin.from('courts').select('id, name, type, price_per_hour, price_per_hour_peak').eq('venue_slug', slug).eq('is_active', true).order('name'),
+  // The club's courts need the booking's club first; everything else is read at the same time.
+  const loadBooking = async () => {
+    const { data: b } = await admin.from('bookings').select('*, courts(name, type, venue_slug, is_indoor)').eq('id', bookingId).maybeSingle()
+    const { data: courts } = b ? await admin.from('courts').select('id, name, type, price_per_hour, price_per_hour_peak').eq('venue_slug', b.courts?.venue_slug).eq('is_active', true).order('name') : { data: null }
+    return { b, courts }
+  }
+  const [{ b, courts }, pricer, ready, { data: splits }] = await Promise.all([
+    loadBooking(), loadPricer(admin, bookingId), walletReady(admin),
     admin.from('booking_splits').select('id, amount_nzd, status').eq('booking_id', bookingId).in('status', ['pending', 'paid']),
   ])
+  if (!b || !pricer) return null
+  const slug = b.courts?.venue_slug as string
   const priceCents = cents(b.price_nzd)
   // Free seats carry no share.
   const others: OtherShare[] = ((splits ?? []) as any[]).filter(s => !(s.status === 'paid' && Number(s.amount_nzd) === 0)).map(s => ({ id: s.id, cents: cents(s.amount_nzd), paid: s.status === 'paid' }))
@@ -78,12 +84,12 @@ export async function gearFree(admin: any, c: ChangeInfo, date: string, nowMs: n
 // were left out because their hired rackets are taken then.
 export async function changeRows(admin: any, c: ChangeInfo, date: string, nowMs: number): Promise<{ rows: ChangeRow[]; short: boolean }> {
   const clock = venueClock(c.slug, nowMs)
-  const [{ data: rows }, settings, { data: lessons }] = await Promise.all([
+  const [{ data: rows }, settings, { data: lessons }, coachIn, gear] = await Promise.all([
     admin.from('bookings').select('id, court_id, date, start_time, end_time, status').in('court_id', c.courts.map(x => x.id)).eq('date', date).in('status', ['pending', 'confirmed', 'blocked']),
     loadVenueSettings(admin),
     c.coachId ? admin.from('bookings').select('id, start_time, end_time').eq('coach_id', c.coachId).eq('date', date).in('status', ['pending', 'confirmed']).neq('id', c.id) : Promise.resolve({ data: [] }),
+    coachWorks(admin, c, date), gearFree(admin, c, date, nowMs),
   ])
-  const [coachIn, gear] = await Promise.all([coachWorks(admin, c, date), gearFree(admin, c, date, nowMs)])
   const coachBusy = ((lessons ?? []) as any[]).map(l => [toMinutes(l.start_time), toMinutes(l.end_time) || 1440])
   const free = freeSpots({ courtIds: c.courts.map(x => x.id), bookings: (rows ?? []) as any[], week: weekFor(settings, c.slug), date, minutes: c.minutes, moving: { ...c.booking }, today: clock.date, nowMin: clock.minutes + 1 })
     .filter(r => coachIn(r.start) && !coachBusy.some(([from, to]) => from < r.start + c.minutes && to > r.start))
@@ -121,26 +127,31 @@ export async function applyChange(admin: any, c: ChangeInfo, to: Spot, o: { chan
     if (backCents < due && !refundFailed) reportMoneyIssue('A cheaper move gave back less than it should have', { bookingId: c.id, due, given: backCents })
   }
   await moveShares(admin, c, share.others, o.changeId)
-  // The time it left is free again; the Play page follows, and everyone else in the game is told.
-  await notifyWaitlistForSlot(admin, { courtId: c.now.courtId, date: c.now.date, startTime: c.booking.start_time, durationMinutes: c.minutes })
-  await afterMove(admin, c.id, { ...c.now, start: c.booking.start_time }, c.userId, false, o.quietInChat === true)
+  // The time it left is free again; the Play page follows, and everyone else in the game is told. The player doesn't wait
+  // for any of that: their game has moved.
+  await afterAnswer('telling people about a moved game', async () => {
+    await Promise.all([
+      notifyWaitlistForSlot(admin, { courtId: c.now.courtId, date: c.now.date, startTime: c.booking.start_time, durationMinutes: c.minutes }),
+      afterMove(admin, c.id, { ...c.now, start: c.booking.start_time }, c.userId, false, o.quietInChat === true),
+    ])
+  })
   return { ok: true, backCents, backTo: toCard && toWallet ? 'both' : toCard ? 'card' : toWallet ? 'wallet' : null, refundFailed }
 }
 
 // Friends still to pay owe their share of the new price; friends who have paid get their part of a saving back on their card.
 async function moveShares(admin: any, c: ChangeInfo, next: { id: string; cents: number; backCents: number }[], changeId: string) {
-  for (const s of next) {
+  await Promise.all(next.map(async s => {
     const was = c.others.find(o => o.id === s.id)!
-    if (was.cents === s.cents) continue
+    if (was.cents === s.cents) return
     const { data: row } = await admin.from('booking_splits').update({ amount_nzd: s.cents / 100 }).eq('id', s.id).eq('status', was.paid ? 'paid' : 'pending').select('user_id, stripe_payment_id, covered_by').maybeSingle()
-    if (!row || s.backCents <= 0 || !row.stripe_payment_id) continue
-    if (!await refundPartial(row.stripe_payment_id, s.backCents, `change-${changeId}-${s.id}`)) continue // reported by refundPartial
+    if (!row || s.backCents <= 0 || !row.stripe_payment_id) return
+    if (!await refundPartial(row.stripe_payment_id, s.backCents, `change-${changeId}-${s.id}`)) return // reported by refundPartial
     const who = row.covered_by ?? row.user_id
-    if (!who) continue
+    if (!who) return
     const url = `/mybookings?open=${c.id}`, message = `Your game moved to a cheaper time, so ${formatPrice(s.backCents / 100, currencyForVenueSlug(c.slug))} is going back to your card.`
     try { await admin.from('notifications').insert({ user_id: who, type: withLink('refund', url), message }) } catch { /* best effort */ }
     await sendPushToUser(admin, who, { title: 'Money back', body: message, url }).catch(() => {})
-  }
+  }))
 }
 
 // The card payment for a dearer time has landed: make the move. If the time went while they paid, all of it goes back.

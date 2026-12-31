@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { localDateStr } from '@/lib/utils'
+import { formatDate, localDateStr } from '@/lib/utils'
 import { hoursUntilBooking } from '@/lib/timezone'
 import { loadBookingRule } from '@/lib/cancellation-server'
 import { hoursWord, isFree } from '@/lib/cancellation-rules'
@@ -26,22 +26,31 @@ import { randomUUID } from 'node:crypto'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/, UUID = /^[0-9a-f-]{36}$/i
 
-// What a booking could change to on one day: every start time with its free courts, and what each would cost or give back.
+// What a booking could change to: every start time with its free courts, and what each would cost or give back.
+// ?date= one day, or ?dates= a few at once (the pop-up asks for the days it shows, so tapping one is instant).
+// ?part=money: only how much could go back to their card. That one asks Stripe, so the list never waits for it.
 export async function GET(request: Request) {
-  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  const url = new URL(request.url), id = url.searchParams.get('bookingId') ?? '', date = url.searchParams.get('date') ?? ''
-  if (!UUID.test(id) || !DATE.test(date)) return NextResponse.json({ error: 'Pick a day.' }, { status: 400 })
+  const url = new URL(request.url), id = url.searchParams.get('bookingId') ?? '', one = url.searchParams.get('date'), money = url.searchParams.get('part') === 'money'
+  const dates = Array.from(new Set((one ?? url.searchParams.get('dates') ?? '').split(','))).slice(0, 3)
+  if (!UUID.test(id) || (!money && !dates.every(d => DATE.test(d)))) return NextResponse.json({ error: 'Pick a day.' }, { status: 400 })
+  await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const admin = createAdminClient() as any, c = await loadChange(admin, id)
   if (!c || c.userId !== session.user.id || c.booking.status !== 'confirmed') return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
-  const own = Math.max(0, bookerShareCents(c.priceCents / 100, c.others.length + 1) - (Number(c.booking.gift_cents) || 0))
-  const [{ rows, short }, wallet, money] = await Promise.all([changeRows(admin, c, date, Date.now()), giftBalanceAt(admin, session.user.id, c.slug), c.kind === 'paid' ? cardMoney(admin, c.booking, own / 100) : Promise.resolve([])])
+  if (money) {
+    // The most that could go back to their card. The rest was wallet credit and goes back there.
+    const own = Math.max(0, bookerShareCents(c.priceCents / 100, c.others.length + 1) - (Number(c.booking.gift_cents) || 0))
+    const list = c.kind === 'paid' ? await cardMoney(admin, c.booking, own / 100) : []
+    return NextResponse.json({ cardCents: list.reduce((t, m) => t + m.cents, 0) })
+  }
+  const nowMs = Date.now()
+  const [found, wallet] = await Promise.all([Promise.all(dates.map(d => changeRows(admin, c, d, nowMs))), giftBalanceAt(admin, session.user.id, c.slug)])
+  const days = Object.fromEntries(dates.map((d, i) => [d, { rows: found[i].rows, gearShort: found[i].short }]))
   return NextResponse.json({
-    rows, gearShort: short, now: c.now, minutes: c.minutes, courts: c.courts.map(x => ({ id: x.id, name: x.name, type: x.type })),
-    // cardCents: the most that could go back to their card. The rest was wallet credit and goes back there.
-    paid: c.kind === 'paid', walletCents: wallet, cardCents: money.reduce((t, m) => t + m.cents, 0),
+    ...(one ? days[one] : { days }), now: c.now, minutes: c.minutes, courts: c.courts.map(x => ({ id: x.id, name: x.name, type: x.type })),
+    paid: c.kind === 'paid', walletCents: wallet,
   })
 }
 
@@ -85,9 +94,13 @@ export async function POST(request: Request) {
     booking.start_time,
     (booking.courts as any)?.venue_slug,
   )
-  const rule = await loadBookingRule(admin, booking.id, (booking.courts as any)?.venue_slug)
+  const slug = (booking.courts as any)?.venue_slug, day = typeof newDate === 'string' && DATE.test(newDate) && typeof newStartTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(newStartTime)
+  // Everything the answer depends on, read at the same time so the player isn't kept waiting. Checked in order below.
   // Rain likely on an outdoor court: moving to a drier time is allowed whatever the notice (checked again here).
-  const wet = rain === true ? await rainFor(booking as any) : null
+  const [rule, wet, closed, change] = await Promise.all([
+    loadBookingRule(admin, booking.id, slug), rain === true ? rainFor(booking as any) : null,
+    day ? outsideHours(admin, slug, newDate, newStartTime, booking.duration_minutes) : null, day ? loadChange(admin as any, bookingId) : null,
+  ])
   const rainMove = !!wet && wet.pct >= RAIN_FREE
   if (rain === true && !rainMove) {
     return NextResponse.json({ error: 'Rain is no longer likely for this game, so the usual rules apply.' }, { status: 400 })
@@ -96,23 +109,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Reschedule is only available more than ${hoursWord(rule.freeHours)} before your booking.` }, { status: 400 })
   }
 
-  if (typeof newDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(newDate) || typeof newStartTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(newStartTime)) return NextResponse.json({ error: 'Pick a day and a start time.' }, { status: 400 })
-  const slug = (booking.courts as any)?.venue_slug
-  const closed = await outsideHours(admin, slug, newDate, newStartTime, booking.duration_minutes)
+  if (!day) return NextResponse.json({ error: 'Pick a day and a start time.' }, { status: 400 })
   if (closed) return NextResponse.json({ error: closed }, { status: 400 })
   if (hoursUntilBooking(newDate, newStartTime, slug) <= 0) return NextResponse.json({ error: 'That time has already gone. Pick a later one.' }, { status: 400 })
 
-  const change = await loadChange(admin as any, bookingId)
   if (!change) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
   const to = { date: newDate, start: newStartTime, courtId: typeof newCourtId === 'string' && !rainMove ? newCourtId : booking.court_id }
   if (to.courtId !== booking.court_id && !change.courts.some(c => c.id === to.courtId)) return NextResponse.json({ error: 'Pick a court at the same club.' }, { status: 400 })
   if (to.courtId === change.now.courtId && to.date === change.now.date && to.start === change.now.start) return NextResponse.json({ error: 'That is where your booking already is. Pick another time.' }, { status: 400 })
 
-  if (change.coachId && !(await coachWorks(admin, change, to.date))(toMinutes(to.start))) {
+  const [coachIn, gear] = await Promise.all([coachWorks(admin, change, to.date), gearFree(admin, change, to.date, Date.now())])
+  if (change.coachId && !coachIn(toMinutes(to.start))) {
     return NextResponse.json({ error: `${(await loadCoach(admin, change.coachId))?.name.split(' ')[0] ?? 'The coach'} isn\u2019t working then. Pick another time.` }, { status: 400 })
   }
 
-  if (!(await gearFree(admin, change, to.date, Date.now()))(toMinutes(to.start))) return NextResponse.json({ error: 'The rackets you hired are all taken then. Pick another time.' }, { status: 400 })
+  if (!gear(toMinutes(to.start))) return NextResponse.json({ error: 'The rackets you hired are all taken then. Pick another time.' }, { status: 400 })
 
   // Moving out of the rain costs nothing and gives nothing back: it is the weather's doing.
   const cents = rainMove ? 0 : change.centsFor(to.courtId, to.date, to.start), currency = currencyForVenueSlug(slug)
@@ -142,7 +153,7 @@ export async function POST(request: Request) {
       try {
         const checkout = await createCheckout({
           payment_method_types: ['card'], mode: 'payment',
-          line_items: [{ price_data: { currency, product_data: { name: `Change booking — ${getVenue(slug).name}`, description: `${court}, ${newDate} at ${fmtClock(newStartTime)}${held > 0 ? ` · ${formatPrice(held / 100, currency)} from your Padel Wallet` : ''}` }, unit_amount: card }, quantity: 1 }],
+          line_items: [{ price_data: { currency, product_data: { name: `Change booking — ${getVenue(slug).name}`, description: `${court}, ${formatDate(newDate)} at ${fmtClock(newStartTime)}${held > 0 ? ` · ${formatPrice(held / 100, currency)} from your Padel Wallet` : ''}` }, unit_amount: card }, quantity: 1 }],
           success_url: `${getAppUrl(request)}/mybookings?change=done`, cancel_url: `${getAppUrl(request)}/mybookings?open=${bookingId}`,
           metadata: { type: 'booking_change', changeId, userId: session.user.id },
         }, await paymentTarget(admin, slug, card))
@@ -165,7 +176,7 @@ export async function POST(request: Request) {
 
   if (rainMove) {
     await setChoice(admin, bookingId, 'moved', wet!.pct).catch(() => {})
-    await postUpdate(admin, bookingId, `🌤️ Moved to a drier time because of rain: ${newDate} at ${fmtClock(newStartTime)}`)
+    await postUpdate(admin, bookingId, `🌤️ Moved to a drier time because of rain: ${formatDate(newDate)} at ${fmtClock(newStartTime)}`)
   }
   return NextResponse.json({ success: true, newDate, newStartTime, paidCents: held, backCents: result.backCents, backTo: result.backTo, refundFailed: result.refundFailed })
 }

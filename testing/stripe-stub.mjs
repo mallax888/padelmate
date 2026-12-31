@@ -16,6 +16,7 @@ ${s.customer_email ? `<p data-testid="payer-email">${s.customer_email}</p>` : ''
 <button data-testid="pay" style="margin-top:16px;width:100%;padding:12px;font-size:18px">Pay</button></form>${s.declined ? '<p data-testid="declined" style="color:#c00">Your card was declined.</p>' : ''}</body>`
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), body = await read(req)
+  if (process.env.STUB_DELAY_MS) await new Promise(r => setTimeout(r, 10 * Number(process.env.STUB_DELAY_MS)))
   if (req.method === 'POST' && url.pathname === '/v1/checkout/sessions') {
     const p = parse(body), id = `cs_test_${++n}`
     const amount = Object.values(p.line_items ?? {}).reduce((t, li) => t + Number(li.price_data?.unit_amount ?? 0) * Number(li.quantity ?? 1), 0)

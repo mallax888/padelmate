@@ -1036,8 +1036,12 @@ function MyBookingsListInner({
   )
 }
 
-function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsible, startOpen = false, startChange = false, splits = [], bookingWindowDays = 14, venueSettings = {}, sharesOn = false, hire, run, lastOfRun = false, weekly = null }: { /** The weekly run this game is part of, if it's still going. */ run?: RegularSeries; lastOfRun?: boolean; /** The run's details, for when it's opened. */ weekly?: React.ReactNode; hire?: HireView; sharesOn?: boolean; startOpen?: boolean; startChange?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; venueSettings?: VenueSettingsMap }) {
+function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collapsible, startOpen = false, startChange = false, splits = [], bookingWindowDays = 14, venueSettings = {}, sharesOn = false, hire, run, lastOfRun = false, weekly = null }: { /** The weekly run this game is part of, if it's still going. */ run?: RegularSeries; lastOfRun?: boolean; /** The run's details, for when it's opened. */ weekly?: React.ReactNode; hire?: HireView; sharesOn?: boolean; startOpen?: boolean; startChange?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; venueSettings?: VenueSettingsMap }) {
   const router = useRouter()
+  // Just moved: the card says where the game is now straight away, until the page has caught up.
+  const spotOf = (x: BookingWithCourt) => `${x.date} ${x.start_time} ${x.court_id}`
+  const [moved, setMoved] = useState<{ was: string; to: Partial<BookingWithCourt> } | null>(null)
+  const b = moved && moved.was === spotOf(saved) ? { ...saved, ...moved.to } : saved
   // The court's clock, matching the server -- otherwise the Change
   // button offers itself on bookings the API will refuse, or hides on ones
   // it would allow.
@@ -1145,7 +1149,7 @@ function BookingRow({ booking: b, onCancel, cancelling, past, isNext, collapsibl
 
   const changeSheet = showReschedule && venue ? (
     <ChangeBooking bookingId={b.id} venueName={venue.name} currency={currencyForRegion(venue.region)} today={venueClock(venue.slug, Date.now()).date} startDate={b.date} windowDays={bookingWindowDays}
-      onClose={() => setShowReschedule(false)} onChanged={() => { setShowReschedule(false); router.refresh() }} />
+      onClose={() => setShowReschedule(false)} onChanged={to => { setMoved({ was: spotOf(saved), to: { date: to.date, start_time: `${to.start}:00`, end_time: `${to.end}:00`, court_id: to.court.id, courts: { ...(saved.courts as any), name: to.court.name, type: to.court.type } } }); setShowReschedule(false); router.refresh() }} />
   ) : null
 
   // An opened booking is a set of tiles: the ticket across the top, then where, what you pay, the friends, sharing,
