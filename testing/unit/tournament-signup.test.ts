@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
-import { holdsSpot, spotsTaken, spotsLeft, waitingList, waitPosition, signupState, fullRefund, offerEnds, validSignup, refundWord, type Entry } from '../../lib/tournament-signup'
+import { gotASpot, holdsSpot, spotsTaken, spotsLeft, waitingList, waitPosition, signupState, fullRefund, offerEnds, validSignup, refundWord, type Entry } from '../../lib/tournament-signup'
 
 const now = Date.parse('2026-12-24T10:00:00Z')
 const ago = (min: number) => new Date(now - min * 60000).toISOString()
 const e = (id: string, status: Entry['status'], createdMinAgo = 5, offeredUntil: string | null = null): Entry => ({ id, user_id: 'u' + id, status, created_at: ago(createdMinAgo), offered_until: offeredUntil })
+
+// Ten people join in the same moment with three spots left (one already on the list): the first three get in, whoever looks first
+const rush = Array.from({ length: 10 }, (_, i) => e(String(i), 'paying', 1 - i / 100))
+assert.deepEqual(rush.map(x => gotASpot(4, x, ['guest'], rush, now)), rush.map((_, i) => i < 3), 'spots go in the order people joined')
+assert.deepEqual(rush.map(x => gotASpot(4, x, ['guest'], [...rush].reverse(), now)), rush.map((_, i) => i < 3), '...however the list comes back')
+assert.equal(gotASpot(4, rush[2], ['guest', 'u0'], rush, now), true, 'someone ahead who is on the list already is counted once')
+assert.equal(gotASpot(4, rush[2], ['guest'], [e('o', 'offered', 0, new Date(now + 60000).toISOString()), ...rush], now), false, 'a spot held for someone off the waiting list counts')
+assert.equal(gotASpot(null, rush[9], [], rush, now), true, 'no limit: everyone gets in')
 
 // Spots
 assert.equal(holdsSpot(e('1', 'paid'), now), true)

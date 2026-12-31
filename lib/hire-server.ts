@@ -113,8 +113,18 @@ export async function startHire(admin: any, input: { bookingId: string; userId: 
   const check = checkOrder(s, { rackets: input.rackets, balls: input.balls }, left)
   if ('error' in check) return { error: check.error, status: 400 }
   const currency = currencyForVenueSlug(slug)
-  const { data: hire, error } = await admin.from('booking_hires').insert({ booking_id: game.id, user_id: input.userId, venue_slug: slug, rackets: check.order.rackets, balls: check.order.balls, amount: check.amount, currency }).select('id').single()
-  if (error || !hire) return { error: hireMissing(error) ? 'Hire isn’t switched on yet.' : 'Could not add that. Please try again.', status: hireMissing(error) ? 503 : 500 }
+  // Put aside, then counted again: two players taking the last rackets at the same moment both looked before either had
+  // them. Whoever finds too many promised lets theirs go and tries again a moment later, so never more than there are.
+  let hire: { id: string } | null = null
+  for (let go = 0; go < 5 && !hire; go++) {
+    const { data, error } = await admin.from('booking_hires').insert({ booking_id: game.id, user_id: input.userId, venue_slug: slug, rackets: check.order.rackets, balls: check.order.balls, amount: check.amount, currency }).select('id').single()
+    if (error || !data) return { error: hireMissing(error) ? 'Hire isn’t switched on yet.' : 'Could not add that. Please try again.', status: hireMissing(error) ? 503 : 500 }
+    if (check.order.rackets === 0 || await racketsTakenAt(admin, game, Date.now()) <= s.racketStock) { hire = data; break }
+    await admin.from('booking_hires').update({ status: 'cancelled' }).eq('id', data.id)
+    await new Promise(r => setTimeout(r, 60 + Math.random() * 240 * (go + 1)))
+    if (racketsLeft(s.racketStock, await racketsTakenAt(admin, game, Date.now())) < check.order.rackets) break
+  }
+  if (!hire) return { error: 'Someone just took the last rackets for that time. Try fewer, or ask at the desk.', status: 409 }
   const cents = Math.round(check.amount * 100)
   const line = (name: string, unit: number, qty: number) => ({ price_data: { currency, product_data: { name, description: `${game.courts?.name ?? 'Court'} · ${formatDate(game.date)} · ${fmtClock(game.start_time)} · pick up at the desk` }, unit_amount: Math.round(unit * 100) }, quantity: qty })
   try {

@@ -16,7 +16,9 @@ export async function POST(request: Request) {
   const admin = createAdminClient() as any
   if (b?.skip === true) {
     if (typeof b.bookingId !== 'string') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
-    return (await skipGame(admin, userId, b.bookingId)) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
+    const skipped = await skipGame(admin, userId, b.bookingId)
+    if (skipped === null) return NextResponse.json({ error: 'That game can’t be found.' }, { status: 404 })
+    return skipped ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
   }
   const r = await createClaim(admin, userId, b)
   return r.ok === false ? NextResponse.json({ error: r.error }, { status: r.status }) : NextResponse.json({ ok: true })

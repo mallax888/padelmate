@@ -12,7 +12,7 @@ import { canManage, type Caller } from '@/lib/tournament-server'
 import { fmtClock } from '@/lib/clock'
 import { formatDate } from '@/lib/utils'
 import { isRotationFormat } from '@/lib/tournament-formats'
-import { PAY_HOLD_MINUTES, fullRefund, holdsSpot, offerEnds, refundUntil, refundWord, signupState, spotsLeft, spotsTaken, validSignup, waitPosition, waitingList, type Entry, type SignupSettings } from '@/lib/tournament-signup'
+import { PAY_HOLD_MINUTES, fullRefund, gotASpot, holdsSpot, offerEnds, refundUntil, refundWord, signupState, spotsLeft, spotsTaken, validSignup, waitPosition, waitingList, type Entry, type SignupSettings } from '@/lib/tournament-signup'
 
 type Fail = { error: string; status: number }
 const fail = (status: number, error: string): Fail => ({ status, error })
@@ -158,9 +158,11 @@ export async function joinTournament(admin: any, viewerId: string, tid: string, 
   const free = t.entry_cents === 0
   const { data: entry, error } = await admin.from('tournament_entries').insert({ tournament_id: tid, user_id: viewerId, status: free ? 'paid' : 'paying', amount_cents: t.entry_cents }).select('*').single()
   if (error || !entry) return fail(400, "You're already signed up.")
-  // Two people taking the last spot at the same moment: the later one goes on the waiting list instead.
-  const again = await load(admin, tid)
-  if (again?.entries && s.maxPlayers != null && spotsTaken(again.roster, again.entries, nowMs) + (free ? 1 : 0) > s.maxPlayers) {
+  // Several people taking the last spots at the same moment: they go to whoever joined first, and the rest wait. The short
+  // pause lets everyone who joined just before this be counted.
+  if (s.maxPlayers != null) await new Promise(r => setTimeout(r, 250))
+  const again = s.maxPlayers != null ? await load(admin, tid) : null
+  if (again?.entries && !gotASpot(s.maxPlayers, entry, again.rosterRows.map(r => r.player_id), again.entries, nowMs)) {
     if (s.waitlist) { await admin.from('tournament_entries').update({ status: 'waiting', amount_cents: 0 }).eq('id', entry.id); return { ok: true, waiting: waitPosition((await load(admin, tid))?.entries ?? [], viewerId) ?? 1 } }
     await admin.from('tournament_entries').delete().eq('id', entry.id)
     return fail(400, 'This tournament just filled up.')
