@@ -27,6 +27,8 @@ ok('Two half hours to drop on in every hour, one under the other', halves.length
 ok('The whole day fits on one computer screen', await p.evaluate(() => { const d = document.querySelector('[data-testid=day-timeline]').getBoundingClientRect(); return d.height <= 700 && d.width <= innerWidth }))
 const short = await p.evaluate(() => { const x = document.querySelector('[data-testid=day-block][data-start="09:30"]'); if (!x) return null; const [a, b] = x.querySelectorAll('span'); return { same: Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 6, fits: x.scrollHeight <= x.clientHeight + 1 } })
 ok('A half-hour booking shows its name and time on one line', !!short && short.same && short.fits, JSON.stringify(short))
+const pills = await p.evaluate(() => [...document.querySelectorAll('[data-testid=day-col]')].map(c => ({ taken: c.querySelectorAll('[data-taken=yes]').length, pills: c.querySelectorAll('[data-testid=day-pill]').length, slots: c.querySelectorAll('[data-testid=day-slot]').length })))
+ok('Every free half hour is a pill, and a 90 minute game takes the place of three', pills[1].taken === 3 && pills[0].taken === 2 && pills[3].taken === 1 && pills.every(c => c.pills === c.slots - c.taken), JSON.stringify(pills))
 const at = (label) => g.hours.find(h => h.label === label)?.top
 const blk = (s) => g.blocks.find(x => x.start === s)
 ok('11:30 booking starts half way down the 11 am hour', !!blk('11:30') && Math.abs(blk('11:30').top - (at('11 am') + HOUR / 2)) <= 4, `${blk('11:30')?.top} vs ${at('11 am') + HOUR / 2}`)

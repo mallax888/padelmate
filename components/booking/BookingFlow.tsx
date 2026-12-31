@@ -258,6 +258,7 @@ export default function BookingFlow({
   const [time, setTime] = useState<string | null>(null)
   // The court the player chose on the "Which court?" step. null means any court: we pick the lowest-numbered free one.
   const [pickedCourtId, setPickedCourtId] = useState<string | null>(null)
+  const [courtAnswered, setCourtAnswered] = useState(false)
   const courtChoiceRef = useRef(false)
   const [busyByCourt, setBusyByCourt] = useState<Record<string, Set<number>>>({})
   // ?open=1 (Open play's "Start an open game"): the booking starts with Open play already on.
@@ -1106,7 +1107,7 @@ export default function BookingFlow({
   const whereBack = step !== visibleSteps[0]
 
   // Beside the questions on a computer (components/booking/BookingPanel.tsx).
-  const at = (st: Step) => visibleSteps.indexOf(step) >= visibleSteps.indexOf(st)
+  const at = (st: Step) => STEPS.indexOf(step) >= STEPS.indexOf(st)
   const fromEach = (() => {
     const cs = venue ? courts.filter(c => (c as any).venue_slug === venue.slug) : [], hours = duration && at('duration') ? duration : 1
     const low = shownPrice || (cs.length ? Math.min(...cs.map(c => toCents(c.price_per_hour * hours))) : 0)
@@ -1531,11 +1532,8 @@ export default function BookingFlow({
       )}
 
       {step === 'court' && venue && date && time && duration && (
-        <CourtPicker courts={selectableCourts} listed={VENUES.find(v => v.slug === venue.slug)?.courts ?? null}
-          freeIds={new Set(freeAtTime.map(c => c.id))} timeLabel={fmtClock(time)} pickedId={pickedCourt?.id ?? null}
-          priceLabel={id => { const c = selectableCourts.find(x => x.id === id); if (!c) return ''; return formatPrice(computeCourtPrice(c, date, time, duration, 0, priceTests), currency) }}
-          onPick={id => { setPickedCourtId(id); playSelectionSound() }}
-          onContinue={() => { setStep('confirm'); playSelectionSound() }} />
+        <CourtPicker courts={selectableCourts} freeIds={new Set(freeAtTime.map(c => c.id))} timeLabel={fmtClock(time)} pickedId={pickedCourt?.id ?? null} answered={courtAnswered}
+          onPick={id => { setPickedCourtId(id); setCourtAnswered(true); setStep('confirm'); playSelectionSound() }} />
       )}
 
       </>, { title: stepMeta[step].title, subtitle: stepMeta[step].subtitle, back: groupNow === 'where' && whereBack && stepsBack === 0 })}
