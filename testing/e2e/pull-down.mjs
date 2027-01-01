@@ -7,13 +7,20 @@ const pick = out => out.split('\n').find(l => /^[0-9a-f-]{36}$/.test(l))
 const CLUB = 'auckland-takapuna', phone = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }
 const clean = () => sql(`delete from bookings where notes = 'pull-down'`)
 clean()
-const drag = async (p, x, from, by, hold = 60, steps = 10) => {
+const drag = async (p, x, from, by, hold = 60) => {
   const c = await p.context().newCDPSession(p), at = v => [{ x, y: v, id: 1 }]
   await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) })
-  for (let i = 1; i <= steps; i++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + by * i / steps) }); await p.waitForTimeout(16) }
+  for (let i = 1; i <= 10; i++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + by * i / 10) }); await p.waitForTimeout(16) }
   if (hold) await p.waitForTimeout(hold)
   if (process.env.SHOT && hold > 500) console.log(`PIC|pull.png|${(await p.screenshot()).toString('base64')}`)
   await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(450); await c.detach()
+}
+// A flick: 75px in 48 thousandths of a second, each touch stamped with its own time as a phone's screen does, so a busy
+// test machine can't turn it into a slow drag. (slow = the same short pull, but unhurried: that one springs back.)
+const flick = async (p, x, from, gap = 16) => {
+  const c = await p.context().newCDPSession(p), t0 = Date.now() / 1000 - gap * 4 / 1000, send = (type, i, y) => c.send('Input.dispatchTouchEvent', { type, timestamp: t0 + i * gap / 1000, touchPoints: y === null ? [] : [{ x, y, id: 1 }] })
+  await send('touchStart', 0, from); for (let i = 1; i <= 3; i++) await send('touchMove', i, from + 25 * i); await send('touchEnd', 3.5, null)
+  await p.waitForTimeout(450); await c.detach()
 }
 const b = await chromium.launch()
 // Opens it, tries a push up and a small pull (both leave it open and in place), then a real pull (it closes).
@@ -28,7 +35,8 @@ async function pulls(p, name, openIt, panel) {
   ok(`${name}: the page behind didn\u2019t move`, await p.evaluate(() => Math.round(scrollY)) === y)
   await openIt(); await bar.waitFor({ timeout: 8000 }); await p.waitForTimeout(300)
   ok(`${name}: it opens again in place`, await top() === was, `${was} -> ${await top()}`)
-  await drag(p, 187, was + 4, 75, 0, 3); await p.waitForTimeout(100)
+  await flick(p, 187, was + 4, 120); ok(`${name}: the same short pull, unhurried, springs back`, await is() && await top() === was)
+  await flick(p, 187, was + 4); await p.waitForTimeout(100)
   ok(`${name}: a quick flick closes it too`, await bar.count() === 0)
 }
 try {
