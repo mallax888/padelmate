@@ -9,12 +9,13 @@ import toast from 'react-hot-toast'
 import Avatar from '@/components/ui/Avatar'
 import BackLink from '@/components/ui/BackLink'
 import { StatusDot } from '@/components/ui/Icons'
+import { CourtTile } from '@/components/booking/BookingTicket'
 import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
-import { QUICK_REPLIES, MAX_LENGTH, EDIT_MINUTES } from '@/lib/chat'
+import { QUICK_REPLIES, MAX_LENGTH, EDIT_MINUTES, updateText } from '@/lib/chat'
 import type { ChatView, ChatMessage } from '@/lib/chat-server'
 
 const POLL_MS = 4000
-const tint = (id: string) => ['#1F5FB5', '#7c4dff', '#14a37f', '#e07a2f', '#c2417a', '#2a8fbd'][parseInt(id.replace(/[^0-9a-f]/gi, '').slice(-2) || '0', 16) % 6]
+const tint = (id: string) => ['#1F5FB5', '#7c4dff', '#14a37f', '#5b6b8c', '#c2417a', '#2a8fbd'][parseInt(id.replace(/[^0-9a-f]/gi, '').slice(-2) || '0', 16) % 6]
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit' }).replace(' ', ' ')
 const dayKey = (iso: string) => new Date(iso).toDateString()
 function dayHeading(iso: string): string {
@@ -27,11 +28,10 @@ function dayHeading(iso: string): string {
 
 const CARD: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 18 }
 
-function BellIcon({ off }: { off: boolean }) {
+function MuteIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-      {off && <path d="M3 3l18 18" />}
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /><path d="M3 3l18 18" />
     </svg>
   )
 }
@@ -39,31 +39,46 @@ function BellIcon({ off }: { off: boolean }) {
 // The title and the message box stay put while the messages scroll, lined up with them. On a wide screen the game sits beside the chat.
 const RAIL = 'fixed z-30 left-0 right-0 md:left-[220px] px-3 sm:px-4 md:pl-[52px] md:pr-8'
 const COLS = 'max-w-[640px] xl:max-w-[1100px] mx-auto xl:grid xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-8 xl:items-start'
-const PARTY = { host: ['paid', 'Booked it'], paid: ['paid', 'Paid'], owes: ['owe', 'Still to pay'], playing: ['none', 'Playing'], link: ['none', 'Link sent'], open: ['none', 'On Open play'] } as const
+const PARTY = { host: ['none', 'Booked it'], paid: ['paid', 'Paid'], owes: ['owe', 'To pay'], playing: ['none', 'Playing'], link: ['none', 'Link sent'], open: ['none', 'Open play'] } as const
 
+type Party = ChatView['party'][number]
+const Face = ({ p, size }: { p: Party; size: number }) => p.id
+  ? <Avatar name={p.name} photoUrl={p.photo} size={size} bg={tint(p.id)} />
+  : <span aria-hidden className="grid place-items-center rounded-full font-black shrink-0" style={{ width: size, height: size, background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>+</span>
+
+// Who's playing and who has paid, under the game on a phone.
+function Players({ view, hidden }: { view: ChatView; hidden: boolean }) {
+  return (
+    <div className={`${hidden ? 'hidden md:flex' : 'flex'} xl:hidden flex-wrap justify-center pb-3`} data-testid="chat-players">
+      {view.party.map((p, i) => (
+        <div key={p.id ?? i} className="w-1/4 px-0.5 min-w-0 flex flex-col items-center text-center" data-testid="chat-player">
+          <Face p={p} size={38} />
+          <b className="block w-full truncate text-[13px] mt-1" style={{ color: 'var(--text-primary)' }}>{p.id === view.me.id ? 'You' : p.name}</b>
+          <StatusDot kind={PARTY[p.state][0]} text={PARTY[p.state][1]} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// The same on a computer, beside the chat, with Directions and Calendar. The day, time and court are in the title.
 function GamePanel({ view }: { view: ChatView }) {
   const { game, me, party } = view
   return (
-    <div className="p-[18px] overflow-y-auto" style={{ ...CARD, borderRadius: 20, maxHeight: 'calc(100vh - 48px)' }} data-testid="chat-game">
-      <div className="text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}>{game.club}</div>
-      <div className="text-[21px] font-black leading-tight mt-0.5" style={{ color: 'var(--text-primary)' }}>{game.day} {game.hours}</div>
-      <div className="text-[14px] mt-1" style={{ color: 'var(--text-muted)' }}>{game.court} · {game.dateLabel}</div>
+    <div className="overflow-y-auto pl-8 pt-6 pb-6" style={{ height: '100vh', borderLeft: '1px solid var(--border)' }} data-testid="chat-game">
       {game.phase === 'before' && game.address && (
-        <div className="grid grid-cols-2 gap-2 mt-3.5">
+        <div className="grid grid-cols-2 gap-2 mb-4">
           <DirectionsButton address={game.address} full testId="chat-directions" />
           <CalendarButton booking={{ id: game.id, date: game.date, start_time: game.startTime, end_time: game.endTime }} courtLabel={game.court} venueAddress={game.address} full testId="chat-calendar" />
         </div>
       )}
-      <div className="mt-4 pt-1.5" style={{ borderTop: '1px solid var(--border)' }}>
-        {party.map((p, i) => (
-          <div key={p.id ?? i} className="flex items-center gap-3 py-2" data-testid="chat-party">
-            {p.id ? <Avatar name={p.name} photoUrl={p.photo} size={34} bg={tint(p.id)} />
-              : <span aria-hidden className="grid place-items-center rounded-full font-black shrink-0" style={{ width: 34, height: 34, background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>+</span>}
-            <b className="flex-1 min-w-0 truncate text-[15px]" style={{ color: 'var(--text-primary)' }}>{p.id === me.id ? 'You' : p.name}</b>
-            <StatusDot kind={PARTY[p.state][0]} text={PARTY[p.state][1]} />
-          </div>
-        ))}
-      </div>
+      {party.map((p, i) => (
+        <div key={p.id ?? i} className="flex items-center gap-3 py-2" data-testid="chat-party">
+          <Face p={p} size={36} />
+          <b className="flex-1 min-w-0 truncate text-[15px]" style={{ color: 'var(--text-primary)' }}>{p.id === me.id ? 'You' : p.name}</b>
+          <StatusDot kind={PARTY[p.state][0]} text={PARTY[p.state][1]} />
+        </div>
+      ))}
     </div>
   )
 }
@@ -79,6 +94,11 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   const [topH, setTopH] = useState(0)
   const [headH, setHeadH] = useState(0)
   const head = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [fill, setFill] = useState(0)
+  // While you type on a phone the players fold away, so the messages keep the room above the keyboard.
+  const [typing, setTyping] = useState(false)
+  const isTyping = useRef(false)
   // Edit and delete your own messages: the menu (press and hold, or tap), the message being edited, and the delete check.
   const [menuFor, setMenuFor] = useState<ChatMessage | null>(null)
   const [editing, setEditing] = useState<ChatMessage | null>(null)
@@ -112,12 +132,19 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   const open = !!view && !error
   useLayoutEffect(() => {
     const tall = (id: string) => (document.querySelector(`[data-testid=${id}]`) as HTMLElement | null)?.offsetHeight ?? 0
-    const measure = () => { setNavH(tall('tab-bar')); setTopH(tall('top-bar')); setHeadH(head.current?.offsetHeight ?? 0) }
+    const measure = () => { setNavH(tall('tab-bar')); setTopH(tall('top-bar')); if (!isTyping.current) setHeadH(head.current?.offsetHeight ?? 0) }
     measure(); window.addEventListener('resize', measure)
     const ro = new ResizeObserver(measure)
     if (head.current) ro.observe(head.current)
     return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
   }, [open])
+  // A short chat sits just above the message box, not at the top with a gap under it.
+  useLayoutEffect(() => {
+    const el = list.current; if (!el) return
+    let below = 0
+    for (let n = el.parentElement; n; n = n.parentElement) below += parseFloat(getComputedStyle(n).paddingBottom) || 0
+    setFill(Math.ceil(el.getBoundingClientRect().top + window.scrollY + below))
+  }, [view, headH, navH, topH])
   useEffect(() => {
     const onScroll = () => { nearBottom.current = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160 }
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -211,41 +238,42 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
 
   const { game, me, people, messages, extras } = view
   const closed = extras.closed
-  const names = people.map(p => (p.id === me.id ? 'You' : p.name)).sort((a, b) => Number(b === 'You') - Number(a === 'You'))
-  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] === 'You' ? 'Just you so far' : names[0] ?? ''
+  const others = people.filter(p => p.id !== me.id).map(p => p.name)
+  const who = others.length > 1 ? `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}` : others[0] ?? ''
+  const quiet = !closed && !messages.some(m => m.kind !== 'update') // nobody has written yet
+  const numbered = /^court\s*\d+$/i.test(game.court.trim()) // otherwise the tile's one letter isn't enough to go by
 
   return (
     <div data-testid="game-chat">
       {/* Who and when, with mute: always in view, however long the chat gets. On a computer the game sits beside it. */}
       <div className={`${RAIL} pointer-events-none`} style={{ top: topH }}>
       <div className={COLS}>
-      <div ref={head} className="pointer-events-auto flex items-center gap-3 pt-4 md:pt-6 pb-3" style={{ background: 'linear-gradient(to bottom, var(--bg-base) 82%, transparent)' }} data-testid="chat-head">
-        <span className="hidden md:inline"><BackLink fallback="/mybookings" label="" className="text-[22px] leading-none px-1" /></span>
-        <div className="flex shrink-0" aria-hidden>
-          {people.slice(0, 4).map((p, i) => (
-            <span key={p.id} style={{ marginLeft: i ? -10 : 0, borderRadius: 999, boxShadow: '0 0 0 2px var(--bg-base)' }}><Avatar name={p.name} photoUrl={p.photo} size={34} bg={tint(p.id)} /></span>
-          ))}
+      <div ref={head} className="pointer-events-auto -mx-3 px-3 sm:-mx-4 sm:px-4 md:mx-0 md:px-0 md:pt-3" style={{ background: 'var(--bg-base)', borderBottom: '1px solid var(--border)' }} data-testid="chat-head">
+        <div className="flex items-center gap-3 py-3">
+          <span className="hidden md:inline"><BackLink fallback="/mybookings" label="" className="grid place-items-center w-9 h-9 rounded-full text-[22px] leading-none" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', padding: 0, margin: 0 }} /></span>
+          <CourtTile name={game.court} size={50} />
+          <div className="flex-1 min-w-0">
+            <div role="heading" aria-level={1} className="text-[17px] min-[390px]:text-[18px] font-black leading-snug tracking-tight" style={{ color: 'var(--text-primary)' }} data-testid="chat-title">{game.when}<span className="sr-only">, {game.court}</span></div>
+            <div className="text-[13.5px] truncate" style={{ color: 'var(--text-muted)' }} data-testid="chat-club">{numbered ? '' : `${game.court} · `}{game.club}</div>
+          </div>
+          {me.member && !closed && (
+            <button type="button" className="min-h-[44px] inline-flex items-center justify-center gap-1.5 text-[13px] font-bold shrink-0" data-testid="chat-mute"
+              aria-label={me.muted ? 'Turn alerts back on for this chat' : 'Mute alerts for this chat'} aria-pressed={me.muted}
+              style={{ color: me.muted ? 'var(--text-primary)' : 'var(--text-muted)' }}
+              disabled={busy === 'mute'} onClick={() => act('mute', `/api/chat/${bookingId}`, 'PATCH', { action: me.muted ? 'unmute' : 'mute' }, me.muted ? 'Alerts are back on for this game.' : "Muted. You won't get alerts for this game.")}>
+              <MuteIcon />{me.muted ? 'Muted' : 'Mute'}
+            </button>
+          )}
         </div>
-        <div className="flex-1 min-w-0">
-          <div role="heading" aria-level={1} className="text-[16px] font-black leading-snug line-clamp-2" style={{ color: 'var(--text-primary)' }} data-testid="chat-title">{game.title}</div>
-          <div className="text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }} data-testid="chat-who"><span className={me.member ? 'hidden sm:inline' : ''}>{game.club} · </span>{who}</div>
-        </div>
-        {me.member && !closed && (
-          <button type="button" className="h-10 w-10 sm:w-auto rounded-full sm:px-3 inline-flex items-center justify-center gap-1.5 text-[13px] font-extrabold shrink-0" data-testid="chat-mute"
-            aria-label={me.muted ? 'Turn alerts back on for this chat' : 'Mute alerts for this chat'} aria-pressed={me.muted}
-            style={{ background: me.muted ? 'var(--bg-raised)' : 'transparent', color: me.muted ? 'var(--text-muted)' : 'var(--text-primary)', border: '1px solid var(--border)' }}
-            disabled={busy === 'mute'} onClick={() => act('mute', `/api/chat/${bookingId}`, 'PATCH', { action: me.muted ? 'unmute' : 'mute' }, me.muted ? 'Alerts are back on for this game.' : "Muted. You won't get alerts for this game.")}>
-            <BellIcon off={me.muted} /><span className="hidden sm:inline">{me.muted ? 'Muted' : 'Mute'}</span>
-          </button>
-        )}
+        <Players view={view} hidden={typing} />
       </div>
 
-      <div className="hidden xl:block pointer-events-auto pt-6"><GamePanel view={view} /></div>
+      <div className="hidden xl:block pointer-events-auto"><GamePanel view={view} /></div>
       </div>
       </div>
 
       <div className={COLS}>
-      <div className="min-w-0" style={{ paddingTop: Math.max(0, headH - 24) }}>
+      <div className="min-w-0" style={{ paddingTop: Math.max(0, headH - 24 + 12) }}>
       {/* What needs doing for this game, right where everyone's talking. */}
       <div className="flex flex-col gap-2 mb-3">
         {extras.myShare && (
@@ -256,11 +284,6 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
             </div>
             <button type="button" onClick={() => payShare()} disabled={busy === 'pay'} data-testid="chat-pay-button" className="rounded-full px-4 text-[14px] font-black shrink-0 disabled:opacity-60"
               style={{ minHeight: 44, background: 'var(--brand-primary)', color: '#fff' }}>{busy === 'pay' ? 'Opening…' : `Pay ${extras.myShare.amount}`}</button>
-          </div>
-        )}
-        {extras.unpaid.length > 0 && (
-          <div className="xl:hidden text-[12.5px] font-bold rounded-full px-3 py-1.5 self-start" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="chat-unpaid">
-            Still to pay: {extras.unpaid.join(', ')}
           </div>
         )}
         {extras.fourth.canAsk && (
@@ -300,14 +323,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
       </div>
 
       {/* The conversation. */}
-      <div className="flex flex-col gap-1.5" style={{ paddingBottom: closed ? 12 : me.member ? 104 : 64 }} data-testid="chat-messages">
-        {messages.length === 0 && (
-          <div className="text-center py-10" data-testid="chat-empty">
-            <div className="text-[34px]" aria-hidden><Glyph name="chat" /></div>
-            <p className="font-extrabold mt-1" style={{ color: 'var(--text-primary)' }}>No messages yet</p>
-            <p className="text-[13.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{closed ? 'This chat has closed.' : 'Say hi, or tap a quick reply below.'}</p>
-          </div>
-        )}
+      <div ref={list} className="flex flex-col justify-end gap-1.5" style={{ minHeight: fill ? `calc(100dvh - ${fill}px)` : undefined, paddingBottom: closed ? 12 : me.member ? 104 : 64 }} data-testid="chat-messages">
         {messages.map((m, i) => {
           const prev = messages[i - 1]
           const newDay = !prev || dayKey(prev.at) !== dayKey(m.at)
@@ -322,6 +338,9 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
             </div>
           )
         })}
+        {(quiet || messages.length === 0) && (
+          <p className="text-center text-[15px] font-bold py-5" style={{ color: 'var(--text-primary)' }} data-testid="chat-empty">{me.member && quiet && who ? `Say hi to ${who}` : 'No messages yet'}</p>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -340,7 +359,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
           {me.member && !editing && (
             <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1" style={{ scrollbarWidth: 'none' }} data-testid="chat-quick">
               {QUICK_REPLIES.map(q => (
-                <button key={q} type="button" className="whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold shrink-0" style={{ minHeight: 36, background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+                <button key={q} type="button" className="whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold shrink-0" style={{ minHeight: 38, background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
                   disabled={sending} onClick={() => send(q)}>{q}</button>
               ))}
             </div>
@@ -362,12 +381,13 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
             <textarea ref={box} rows={1} value={text} maxLength={MAX_LENGTH} data-testid="chat-input"
               placeholder={me.member ? 'Message the group…' : 'Ask the players a question…'} aria-label="Message"
               className="flex-1 resize-none rounded-[22px] px-4 py-[11px] text-[15px] leading-[22px] outline-none"
-              style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)', maxHeight: 132 }}
+              style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', maxHeight: 132 }}
+              onFocus={() => { isTyping.current = true; setTyping(true) }} onBlur={() => { isTyping.current = false; setTyping(false) }}
               onChange={e => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px' }}
               onKeyDown={e => { if (e.key === 'Escape' && editing) { e.preventDefault(); cancelEdit() } else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text) } }} />
             <button type="submit" aria-label={editing ? 'Save' : 'Send'} data-testid="chat-send" {...whyNot(!sending && !text.trim() && 'Type a message first')} disabled={sending}
               className="w-[46px] h-[46px] rounded-full flex items-center justify-center shrink-0 transition-colors"
-              style={text.trim() ? { background: 'var(--lime)', color: '#14181d' } : { background: 'var(--bg-raised)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
+              style={text.trim() ? { background: 'var(--lime)', color: '#14181d' } : { background: 'var(--bg-surface)', color: 'var(--text-muted)' }}>
               {editing
                 ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                 : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>}
@@ -434,7 +454,7 @@ function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, me
 }) {
   const hold = useRef<ReturnType<typeof setTimeout> | null>(null)
   if (m.kind === 'update') {
-    return <div className="flex justify-center my-1"><span className="text-[12px] font-semibold rounded-full px-3 py-1 text-center" style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }} data-testid="chat-update">{m.body}</span></div>
+    return <div className="text-center text-[13px] my-1 px-4" style={{ color: 'var(--text-muted)' }} data-testid="chat-update">{updateText(m.body)}</div>
   }
   if (m.kind === 'rematch' && m.rematch) {
     const r = m.rematch
@@ -509,7 +529,7 @@ function Message({ m, sameRun, open, onToggle, onReport, onVote, onPay, busy, me
             className="text-left text-[15px] leading-[1.35] px-3.5 py-2 whitespace-pre-wrap break-words select-none md:select-text transition-opacity"
             style={mine
               ? { background: 'var(--brand-primary)', color: '#fff', borderRadius: '18px 18px 6px 18px', opacity: beingEdited ? 0.45 : 1, outline: beingEdited ? '2px solid var(--brand-primary)' : undefined, outlineOffset: 2, WebkitTouchCallout: 'none' }
-              : { background: 'var(--bg-surface)', color: m.hidden ? 'var(--text-muted)' : 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: '18px 18px 18px 6px', fontStyle: m.hidden ? 'italic' : undefined }}>
+              : { background: 'var(--bg-raised)', color: m.hidden ? 'var(--text-muted)' : 'var(--text-primary)', borderRadius: '18px 18px 18px 6px', fontStyle: m.hidden ? 'italic' : undefined }}>
             {m.body}
           </button>
         )}

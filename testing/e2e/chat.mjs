@@ -36,7 +36,7 @@ const a = await open(b, 'alice'); const ap = a.page
 let r = await visit(ap, `/chat/${soon}`)
 await ap.locator('[data-testid=game-chat]').waitFor({ timeout: 10000 }).catch(() => {})
 ok('Chat opens for the booker', r.status === 200 && !r.broken && await ap.locator('[data-testid=game-chat]').count() === 1)
-ok('…titled with the day, time and court', /\d{1,2}:\d{2}\s?[ap]m · /i.test(await ap.locator('[data-testid=chat-title]').innerText()))
+ok('…titled with the day, time and court', /^\w{3} \d{1,2} \w{3}, \d{1,2}:\d{2}\s?[ap]m/i.test(await ap.locator('[data-testid=chat-title]').innerText()) && await ap.locator('[data-testid=chat-head] [data-testid=ticket-court]').isVisible())
 ok('…empty to start, with quick replies', await ap.locator('[data-testid=chat-empty]').count() === 1 && await ap.locator('[data-testid=chat-quick] button').count() === 3)
 await ap.locator('[data-testid=chat-input]').fill("Who's bringing balls?")
 await ap.locator('[data-testid=chat-input]').press('Enter')
@@ -50,7 +50,7 @@ await ap.waitForTimeout(1200)
 ok('A quick reply sends in one tap', sql(`select count(*) from game_chat_messages where booking_id = '${soon}' and body = 'Running 5 late'`) === '1')
 ok('Still one bell line each, now showing the latest message', sql(`select count(*) from notifications where type = 'chat:${soon}' and read = false`) === '2' && /Running 5 late/.test(sql(`select message from notifications where type = 'chat:${soon}' and user_id = '${PEOPLE.ben.id}'`)))
 ok('No second phone alert within 10 minutes', sql(`select alerted_at from game_chat_state where user_id = '${PEOPLE.ben.id}' and booking_id = '${soon}'`) === benAlert1)
-ok('Alice sees who still owes', /Still to pay: Cara/.test(await ap.locator('[data-testid=chat-unpaid]').innerText().catch(() => '')))
+ok('Alice sees who still owes', (await ap.locator('[data-testid=chat-player]:visible, [data-testid=chat-party]:visible').allInnerTexts()).some(t => /Cara[\s\S]*To pay/.test(t)))
 ok('Alice (3 players) is offered "Need a 4th?"', await ap.locator('[data-testid=chat-fourth]').count() === 1)
 
 const bn = await open(b, 'ben'); const bp = bn.page
