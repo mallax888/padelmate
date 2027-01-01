@@ -34,7 +34,7 @@ try {
   ok('Waiting list: Book opens the day you tapped', await ph.page.locator(`[data-testid=waiting-card] a[href*="ud=${day}"]`).count() === 1)
 
   // The four actions stay two by two when it's too late to change, and Change says why.
-  sql(`${R} update bookings set date = ((now() at time zone 'Pacific/Auckland') + interval '5 hours')::date, start_time = date_trunc('hour', (now() at time zone 'Pacific/Auckland') + interval '5 hours')::time, end_time = (date_trunc('hour', (now() at time zone 'Pacific/Auckland') + interval '5 hours') + interval '1 hour')::time where id = '${first}'`)
+  sql(`${R} update bookings set date = ((now() at time zone 'Pacific/Auckland') + interval '5 hours')::date, start_time = date_trunc('hour', (now() at time zone 'Pacific/Auckland') + interval '5 hours')::time, end_time = (date_trunc('hour', (now() at time zone 'Pacific/Auckland') + interval '5 hours') + interval '59 minutes')::time where id = '${first}'`)
   await visit(ph.page, `/mybookings?open=${first}`)
   const acts = ph.page.locator('[data-testid=booking-actions] > *'); await acts.first().waitFor()
   const boxes = await acts.evaluateAll(l => l.map(e => { const q = e.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.top), Math.round(q.width)] }))
