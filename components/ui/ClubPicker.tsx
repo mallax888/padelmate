@@ -2,6 +2,7 @@
 // Choosing a club when you look after more than one: a slim pill with the club's badge, its name, city and country.
 // Tapping it opens "Switch club": the country first (flags), then its cities, then its clubs as cards. A sheet from
 // the bottom on a phone, a pop-up in the middle on a computer. Used on every owner and front desk page with clubs.
+import PullBar from '@/components/ui/PullBar'
 import { SheetHead, SheetLabel } from '@/components/ui/Sheet'
 import { rememberAdminClub } from '@/lib/admin-club'
 import Link from 'next/link'
@@ -89,7 +90,7 @@ export default function ClubPicker({ choices, current, hrefPrefix, onPick, class
           <div role="dialog" aria-modal="true" aria-label="Switch club" data-testid="club-picker-panel"
             className="sheet-panel w-full sm:max-w-[520px] max-h-[88vh] overflow-y-auto rounded-t-[26px] sm:rounded-[24px] px-4 sm:px-5 pt-2.5 sm:pt-5"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 30px 60px rgba(0,0,0,.45)', paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
-            <div aria-hidden className="sm:hidden mx-auto mb-3 rounded-full" style={{ width: 40, height: 5, background: 'var(--border)' }} />
+            <PullBar className="sm:hidden mb-3" onClose={() => setOpen(false)} />
             <SheetHead title="Switch club" onClose={() => setOpen(false)} />
 
             <SheetLabel>Country</SheetLabel>

@@ -1,5 +1,6 @@
 'use client'
 
+import PullBar from '@/components/ui/PullBar'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { SWITCH_LABEL, switchHome, rememberViewMode, type SwitchMode } from '@/lib/view-mode'
@@ -93,7 +94,7 @@ export default function ViewSwitch({ mode, modes = ['player', 'manager'], onNavi
           <div className="absolute inset-0" style={{ background: 'rgba(10,12,15,0.55)' }} onClick={() => setOpen(null)} />
           <div className="relative w-full max-w-md rounded-t-[26px] px-3 pt-3"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', paddingBottom: 'calc(18px + env(safe-area-inset-bottom))' }}>
-            <div className="mx-auto mb-3" style={{ width: 42, height: 4, borderRadius: 4, background: 'var(--text-subtle)', opacity: 0.6 }} />
+            <PullBar onClose={() => setOpen(null)} />
             <h2 className="page-title px-2.5 pb-2.5" style={{ fontSize: 24 }}>View the app as</h2>
             {list}
           </div>

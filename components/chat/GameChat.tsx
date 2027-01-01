@@ -1,6 +1,7 @@
 'use client'
 // A game's chat (lib/chat-server.ts): the players' messages, game updates in grey, quick replies, and the buttons
 // that only make sense in a chat about a booking: pay your share, find a 4th on Open play, and "Same time next week?".
+import PullBar from '@/components/ui/PullBar'
 import { whyNot } from '@/lib/why'
 import Glyph from '@/components/ui/Glyph'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -423,7 +424,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
         <div className="fixed inset-0 z-[80] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Delete this message?" data-testid="chat-delete-sheet">
           <button type="button" aria-label="Close" className="absolute inset-0" onClick={() => setConfirmDel(null)} style={{ background: 'rgba(5,8,12,.6)' }} />
           <div className="sheet-panel relative w-full md:max-w-[400px] rounded-t-[24px] md:rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div aria-hidden className="mx-auto mb-4 rounded-full md:hidden" style={{ width: 40, height: 5, background: 'var(--border-strong, var(--border))' }} />
+            <PullBar className="md:hidden mb-4" onClose={() => setConfirmDel(null)} />
             <h2 className="page-title is-question" style={{ fontSize: 24 }}>Delete this message?</h2>
             <p className="text-[13.5px] mt-1 mb-4 leading-snug" style={{ color: 'var(--text-muted)' }}>&ldquo;{confirmDel.body.length > 80 ? confirmDel.body.slice(0, 80) + '…' : confirmDel.body}&rdquo; will be removed for everyone in this chat.</p>
             <button type="button" onClick={() => remove(confirmDel)} disabled={busy === 'delete'} data-testid="chat-delete-confirm"

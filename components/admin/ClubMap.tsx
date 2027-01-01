@@ -1,5 +1,6 @@
 'use client'
 
+import PullBar from '@/components/ui/PullBar'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -443,7 +444,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
           <div className="lg:hidden fixed inset-0 z-[70] flex items-end" role="dialog" aria-modal="true" aria-label={`${selected.name} briefing`}>
             <div className="absolute inset-0" style={{ background: 'rgba(8,10,14,0.55)' }} onClick={() => setSel(null)} />
             <div className="relative w-full max-h-[85vh] overflow-y-auto rounded-t-[26px] px-4 pt-3" style={{ background: 'var(--bg-surface)', borderTop: '1px solid var(--border)', paddingBottom: 'calc(22px + env(safe-area-inset-bottom))' }}>
-              <div className="mx-auto mb-3" style={{ width: 42, height: 4, borderRadius: 4, background: 'var(--text-subtle)', opacity: 0.6 }} />
+              <PullBar onClose={() => setSel(null)} />
               {briefing({ c: selected, testid: 'court-briefing-m' })}
             </div>
           </div>
