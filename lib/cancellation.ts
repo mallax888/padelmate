@@ -302,6 +302,6 @@ async function tellSharePlayers(admin: SupabaseClient<Database>, booking: Cancel
     const tail = p.refunded > 0 ? ` Your ${formatPrice(p.refunded, currency)} share is being refunded to your card.` : ' There\u2019s nothing to pay.'
     const message = how + tail
     try { await db.from('notifications').insert({ user_id: p.id, type: withLink('booking_cancelled', '/mybookings'), message: message.slice(0, 500) }) } catch { /* best effort */ }
-    try { await sendPushToUser(db, p.id, { title: options.unpaid ? 'Court released' : 'Game cancelled', body: message.slice(0, 140), url: '/mybookings' }) } catch { /* best effort */ }
+    try { await sendPushToUser(db, p.id, { title: options.unpaid ? 'Court released' : 'Game cancelled', body: message, url: '/mybookings' }) } catch { /* best effort */ }
   }
 }

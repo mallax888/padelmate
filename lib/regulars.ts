@@ -21,6 +21,7 @@ import { friendShareCents } from '@/lib/share-rules'
 import { currencyForRegion, formatPrice } from '@/lib/currency'
 import { hhmm } from '@/lib/waitlist-rules'
 import { withLink } from '@/lib/notify-links'
+import { tell } from '@/lib/tell'
 import {
   MAX_ACTIVE_REGULARS, MIN_SKIP_HOURS, RUN_WEEKS, addDays, canKeepGoing, extendedRun, lastRunStart, nextRunDates, payByFor, planWeeks, releaseDue, reminderDue, runOver, seriesDates, weekdayPlural,
   type DatedBusy, type PlannedWeek, type WeekReason,
@@ -398,8 +399,7 @@ export async function releaseOverdueRegularWeeks(admin: Admin, nowMs: number = D
     }
     try {
       const tz = timezoneForVenueSlug(b.courts?.venue_slug)
-      const message = `Your ${formatDate(b.date)}, ${fmtClock(b.start_time)} court was released because it wasn't paid by ${fmtPayBy(b.pay_by, tz)}. Your regular carries on with the other weeks.`
-      await db.from('notifications').insert({ user_id: b.user_id, type: 'booking_released', message })
+      await tell(db, b.user_id, { type: 'booking_released', url: '/mybookings', title: 'Court released', body: `Your ${formatDate(b.date)}, ${fmtClock(b.start_time)} court was released because it wasn't paid by ${fmtPayBy(b.pay_by, tz)}. Your other weekly games carry on.` })
     } catch { /* best effort */ }
   }
   if (released.length > 0) {
@@ -424,10 +424,10 @@ export async function sendRegularReminders(admin: Admin, nowMs: number = Date.no
     // Claim it first so two overlapping cron runs can't both send it.
     const { data: claimed } = await db.from('bookings').update({ pay_reminded_at: new Date(nowMs).toISOString() }).eq('id', b.id).is('pay_reminded_at', null).select('id').maybeSingle()
     if (!claimed) continue
-    const message = `Your regular on ${formatDate(b.date)}, ${fmtClock(b.start_time)} needs paying by ${fmtPayBy(b.pay_by, tz)}. Tap to pay.`
+    const message = `Your weekly game on ${formatDate(b.date)} at ${fmtClock(b.start_time)} needs paying by ${fmtPayBy(b.pay_by, tz)}. Tap to pay.`
     try {
-      await db.from('notifications').insert({ user_id: b.user_id, type: 'regular_payment', message })
-      await sendPushToUser(admin as any, b.user_id, { title: 'Pay for your regular', body: message, url: '/mybookings' })
+      await db.from('notifications').insert({ user_id: b.user_id, type: withLink('regular_payment', `/mybookings?open=${b.id}`), message })
+      await sendPushToUser(admin as any, b.user_id, { title: 'Pay for your weekly game', body: message, url: `/mybookings?open=${b.id}` })
       sent++
     } catch { /* best effort */ }
   }

@@ -89,7 +89,7 @@ export async function walletClubs(admin: any, userId: string, home: string | nul
 
 export async function tellWallet(admin: any, userId: string, title: string, message: string): Promise<void> {
   try { await admin.from('notifications').insert({ user_id: userId, type: withLink('wallet', '/wallet'), message: message.slice(0, 500) }) } catch { /* best effort */ }
-  try { await sendPushToUser(admin, userId, { title, body: message.slice(0, 140), url: '/wallet' }) } catch { /* best effort */ }
+  try { await sendPushToUser(admin, userId, { title, body: message, url: '/wallet' }) } catch { /* best effort */ }
 }
 
 // Credit that runs out within 30 days: told once, in the daytime at the club. Run by the scheduled jobs.

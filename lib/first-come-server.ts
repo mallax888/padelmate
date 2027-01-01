@@ -159,7 +159,7 @@ export async function claimPaidSeat(admin: any, input: { splitId: string; bookin
       : already?.length ? 'You were already in that game' : 'The game filled up while you were paying'
     const message = back ? `${why}, so your ${money} is being refunded to your card.` : `${why}. We're refunding your ${money} and will be in touch.`
     await admin.from('notifications').insert({ user_id: input.userId, type: withLink('first_come_refund', '/find-a-game'), message })
-    await sendPushToUser(admin, input.userId, { title: 'Refunded', body: message.slice(0, 140), url: '/find-a-game' }).catch(() => {})
+    await sendPushToUser(admin, input.userId, { title: back ? 'Refunded' : 'About your payment', body: message, url: '/find-a-game' }).catch(() => {})
     return { joined: false, payerName }
   }
   // Tell the booker, and the game's chat.

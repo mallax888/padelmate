@@ -24,7 +24,7 @@ const matchType = (id: string) => `game:${id}`
 async function tell(admin: any, userIds: string[], matchId: string, title: string, body: string) {
   for (const id of userIds) {
     try { await admin.from('notifications').insert({ user_id: id, type: matchType(matchId), message: `${title} ${body}`.slice(0, 500) }) } catch { /* best effort */ }
-    await sendPushToUser(admin, id, { title, body: body.slice(0, 160), url: `/find-a-game/match/${matchId}` }).catch(() => null)
+    await sendPushToUser(admin, id, { title, body: body, url: `/find-a-game/match/${matchId}` }).catch(() => null)
   }
 }
 

@@ -4,6 +4,7 @@ import { withLink } from '@/lib/notify-links'
 import { getVenue } from '@/lib/venues'
 import { hoursUntilBooking } from '@/lib/timezone'
 import { fmtHour } from '@/lib/clock'
+import { venueClock } from '@/lib/today'
 import { sendPushToUser } from '@/lib/push'
 import { postUpdate } from '@/lib/chat-server'
 import { fetchForecast, type WxDay } from '@/lib/weather-server'
@@ -110,8 +111,8 @@ export async function rainJobs(admin: any): Promise<number | null> {
     const r = await rainFor(b, forecast)
     if (!r || r.pct < RAIN_ALERT) continue
     const when = fmtHour(r.at), court = b.courts?.name ?? 'your court'
-    const soon = hoursUntil <= 12 ? 'today' : "tomorrow's"
-    const title = due === 'first' ? `Rain likely for ${soon === 'today' ? "today's" : soon} game 🌧️` : 'Still looking wet for your game 🌧️'
+    const { date: today } = venueClock(b.courts?.venue_slug ?? '', Date.now()), whose = b.date === today ? "today's game" : 'your game tomorrow'
+    const title = due === 'first' ? `Rain likely for ${whose}` : 'Still looking wet for your game'
     const body = `${r.pct}% chance at ${when} on ${court} (outdoor). Tap to move indoors, pick a drier time or cancel.`
     // Claim the slot first, so two overlapping runs can't both send.
     if (due === 'first') {
@@ -123,8 +124,8 @@ export async function rainJobs(admin: any): Promise<number | null> {
     }
     const people = await gamePeople(admin, b)
     for (const id of people) await sendPushToUser(admin, id, { title, body, url: `/rain/${b.id}` }).catch(() => {})
-    if (people.length) await admin.from('notifications').insert(people.map(user_id => ({ user_id, type: withLink('rain_alert', `/rain/${b.id}`), message: `${title.replace(' 🌧️', '')}: ${body}` })))
-    if (due === 'first') await postUpdate(admin, b.id, `🌧️ Rain is likely at ${when} (${r.pct}%). ${await bookerName(admin, b.user_id)} can move the game indoors, pick a drier time or cancel.`)
+    if (people.length) await admin.from('notifications').insert(people.map(user_id => ({ user_id, type: withLink('rain_alert', `/rain/${b.id}`), message: `${title}: ${body}` })))
+    if (due === 'first') await postUpdate(admin, b.id, `Rain is likely at ${when} (${r.pct}%). ${await bookerName(admin, b.user_id)} can move the game indoors, pick a drier time or cancel.`)
     count++
   }
   return count

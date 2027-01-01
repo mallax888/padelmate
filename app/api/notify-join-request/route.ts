@@ -1,4 +1,4 @@
-import { fmtClockRange } from '@/lib/clock'
+import { fmtClock, fmtClockRange } from '@/lib/clock'
 import { resend, emailFrom } from '@/lib/resend'
 import { renderEmailShell } from '@/lib/email-template'
 import { NextResponse } from 'next/server'
@@ -6,6 +6,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { formatDate } from '@/lib/utils'
 import { getVenue } from '@/lib/venues'
+import { tell } from '@/lib/tell'
 import { syncClubs } from '@/lib/clubs-sync'
 
 // Previously this route trusted every field (organizerEmail, playerName,
@@ -55,17 +56,18 @@ export async function POST(request: Request) {
     admin.from('profiles').select('email, full_name, nickname').eq('id', match.organizer_id).single(),
     admin.from('profiles').select('full_name, nickname').eq('id', session.user.id).single(),
   ])
-  if (!organizer?.email) {
-    return NextResponse.json({ success: true }) // nothing to notify, not an error
-  }
-
   const venue = getVenue(match.venue_slug)
   const court = (match.courts as any)?.name ?? 'Court'
   const date = formatDate(match.date)
   const time = fmtClockRange(match.start_time, match.end_time)
   const playerName = me?.nickname ?? me?.full_name ?? 'A player'
-  const organizerName = organizer.nickname ?? organizer.full_name ?? 'Organizer'
+  const organizerName = organizer?.nickname ?? organizer?.full_name ?? 'Organizer'
   const matchUrl = `${new URL(request.url).origin}/find-a-game`
+
+  await tell(admin, match.organizer_id, { type: 'join_request', url: `/find-a-game?game=${matchId}`, title: `${playerName} wants to join`, body: `${playerName} asked to join your game: ${court}, ${date} at ${fmtClock(match.start_time)}. Say yes or no.` })
+  if (!organizer?.email) {
+    return NextResponse.json({ success: true })
+  }
 
   try {
     await resend.emails.send({
@@ -90,11 +92,6 @@ export async function POST(request: Request) {
     console.error('Failed to send join-request email:', error)
   }
 
-  await admin.from('notifications').insert({
-    user_id: match.organizer_id,
-    type: 'join_request',
-    message: `${playerName} wants to join your match on ${court} — ${date} at ${time}`,
-  })
 
   return NextResponse.json({ success: true })
 }

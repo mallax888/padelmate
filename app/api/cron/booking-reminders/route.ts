@@ -116,7 +116,7 @@ export async function GET(request: Request) {
     const court = b.courts as any
     await sendPushToUser(admin, b.user_id!, {
       title: 'Court time in 2 hours',
-      body: `${court?.name ?? 'Your court'}${court?.type ? ' — ' + court.type : ''} at ${fmtClock(b.start_time)}`,
+      body: `${court?.name ?? 'Your court'} at ${fmtClock(b.start_time)}. See you there!`,
       url: `/mybookings?open=${b.id}`,
     })
     await emailReminder(admin, b, getAppUrl(request))

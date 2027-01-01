@@ -20,10 +20,10 @@ try {
   const game = pick(sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
     values ('${PEOPLE.ben.id}', '${court}', ${NZ}, '00:00', '00:30', 30, 'confirmed', 35, 'card', 'job-dates') returning id`))
   sql(`insert into open_matches (booking_id, organizer_id, venue_slug, court_id, date, start_time, end_time, skill_min, skill_max, notes) values ('${game}', '${PEOPLE.ben.id}', '${CLUB}', '${court}', ${NZ}, '00:00', '00:30', 0, 7, 'job-dates')`)
-  sql(`update profiles set open_play_alerts = true where id = '${PEOPLE.alice.id}'; delete from notifications where user_id = '${PEOPLE.alice.id}' and type = 'open_play_alert'`)
+  sql(`update profiles set open_play_alerts = true where id = '${PEOPLE.alice.id}'; delete from notifications where user_id = '${PEOPLE.alice.id}' and type like 'open_play_alert%'`)
   const r = await cron()
   ok('The 15-minute job sends gift cards whose day has come', (r.giftCardsSent ?? 0) >= 1 && sql(`select sent_at is not null from gift_cards where code = 'PM-JOBD-ATES'`) === 't', JSON.stringify(r))
-  ok('An open game that has already started is not announced', Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.alice.id}' and type = 'open_play_alert'`)) === 0
+  ok('An open game that has already started is not announced', Number(sql(`select count(*) from notifications where user_id = '${PEOPLE.alice.id}' and type like 'open_play_alert%'`)) === 0
     && sql(`select alerted_at is not null from open_matches where notes = 'job-dates'`) === 't')
 
   // A card that expired yesterday at the club is refused.

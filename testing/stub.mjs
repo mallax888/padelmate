@@ -14,6 +14,7 @@ http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', '*'); res.setHeader('Access-Control-Allow-Methods', '*'); res.setHeader('Access-Control-Expose-Headers', '*')
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end() }
   if (url.pathname.startsWith('/rest/v1')) {
+    if (process.env.STUB_DELAY_MS) await new Promise(r => setTimeout(r, Number(process.env.STUB_DELAY_MS))) // timing tests: the distance to a real database
     const data = await body(req); const headers = { ...req.headers }; delete headers.host
     const auth = headers.authorization || ''
     if (!auth || auth === `Bearer ${headers.apikey}` && !auth.includes('.')) delete headers.authorization

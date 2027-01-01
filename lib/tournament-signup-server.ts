@@ -23,7 +23,7 @@ const first = (p: any) => ((p?.nickname ?? p?.full_name ?? '') as string).trim()
 async function tell(admin: any, ids: string[], type: string, title: string, message: string, url: string) {
   for (const id of Array.from(new Set(ids.filter(Boolean)))) {
     try { await admin.from('notifications').insert({ user_id: id, type: url.startsWith('/') ? withLink(type, url) : type, message: message.slice(0, 500) }) } catch { /* best effort */ }
-    await sendPushToUser(admin, id, { title, body: message.slice(0, 140), url }).catch(() => null)
+    await sendPushToUser(admin, id, { title, body: message, url }).catch(() => null)
   }
 }
 

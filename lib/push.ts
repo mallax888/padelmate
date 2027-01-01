@@ -27,6 +27,9 @@ function isConfigured(): boolean {
 
 export type PushPayload = { title: string; body: string; url?: string }
 
+// A phone shows about four lines, so a long message ends at a whole word with an ellipsis.
+export const pushBody = (s: string, max = 178): string => (s.length <= max ? s : `${s.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[,.:;]$/, '')}…`)
+
 type Subscription = { id: string; endpoint: string; p256dh: string; auth: string }
 
 async function sendToSubscriptions(admin: SupabaseClient<Database>, subs: Subscription[], payload: PushPayload) {
@@ -47,7 +50,8 @@ async function sendToSubscriptions(admin: SupabaseClient<Database>, subs: Subscr
   }))
 }
 
-export async function sendPushToUser(admin: SupabaseClient<Database>, userId: string, payload: PushPayload) {
+export async function sendPushToUser(admin: SupabaseClient<Database>, userId: string, message: PushPayload) {
+  const payload = { ...message, body: pushBody(message.body) }
   // The iPhone app's alerts go through Apple (lib/apns.ts); browsers' through web push. Either can be set up alone.
   await sendToApps(admin, userId, payload)
   if (!isConfigured()) return

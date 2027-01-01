@@ -598,7 +598,7 @@ export async function endTournament(db: Db, caller: Caller | null, tournamentId:
   const ids = Array.from(new Set(players.map(p => p.player_id).filter(Boolean))) as string[]
   for (const id of ids) {
     try { await (db as any).from('notifications').insert({ user_id: id, type: withLink('tournament_ended', `/tournaments/${t.id}`), message: message.slice(0, 500) }) } catch { /* best effort */ }
-    await sendPushToUser(db, id, { title: 'Tournament ended', body: message.slice(0, 140), url: `/tournaments/${t.id}` }).catch(() => null)
+    await sendPushToUser(db, id, { title: 'Tournament ended', body: message, url: `/tournaments/${t.id}` }).catch(() => null)
   }
   return { ok: true, scored: sum.scored, message: sum.scored === 0 ? 'Ended. No matches were scored, so there are no results.' : 'Ended. The standings are final.' }
 }

@@ -131,7 +131,7 @@ async function friendRewards(admin: any, ideas: ClubIdea[], nowMs: number): Prom
     const amount = formatPrice(cents / 100, currencyForVenueSlug(r.venue_slug)), club = getVenue(r.venue_slug).name
     for (const [who, other] of [[r.referrer_id, 'your friend'], [r.friend_id, 'you']] as const) {
       if (await giveCredit(admin, r.venue_slug, who, cents, today)) {
-        await tell(admin, who, 'referral_credit', `${amount} credit at ${club}`, `Thanks for playing! ${amount} credit is on your account to spend at ${club}, because ${other === 'you' ? 'you joined with a friend\'s link' : 'your friend played their first game'}.`, '/gift')
+        await tell(admin, who, 'referral_credit', `${amount} credit at ${club}`, `Thanks for playing! ${amount} credit is on your account to spend at ${club}, because ${other === 'you' ? 'you joined with a friend\'s link' : 'your friend played their first game'}.`, '/wallet')
       }
     }
     done++

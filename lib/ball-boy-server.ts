@@ -39,7 +39,7 @@ async function people(admin: any, job: Pick<Job, 'venue_slug' | 'scope' | 'kind'
 async function alert(admin: any, ids: string[], o: { title: string; body: string; url: string; buzz: boolean }) {
   if (!ids.length) return
   try { await admin.from('notifications').insert(ids.map(user_id => ({ user_id, type: withLink('ball_boy', o.url), message: `${o.title}. ${o.body}`.slice(0, 500) }))) } catch (e) { console.error('Ball Boy: could not save an alert', e) }
-  if (o.buzz) await Promise.all(ids.map(id => sendPushToUser(admin, id, { title: o.title, body: o.body.slice(0, 140), url: o.url }).catch(() => null)))
+  if (o.buzz) await Promise.all(ids.map(id => sendPushToUser(admin, id, { title: o.title, body: o.body, url: o.url }).catch(() => null)))
 }
 const clubUrl = (j: Job) => (j.scope === 'padeltech' ? `/platform/ball-boy?job=${j.id}` : `/admin/ball-boy?venue=${j.venue_slug}&job=${j.id}`)
 const hourAt = (slug: string) => venueClock(slug, Date.now()).hour

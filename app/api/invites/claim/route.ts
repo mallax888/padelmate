@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { sendPushToUser } from '@/lib/push'
+import { withLink } from '@/lib/notify-links'
+import { formatDate } from '@/lib/utils'
+import { fmtClock } from '@/lib/clock'
 import { claimInvite } from '@/lib/invites'
 import { postUpdate } from '@/lib/chat-server'
 
@@ -34,12 +37,12 @@ export async function POST(request: Request) {
       .eq('id', session.user.id)
       .maybeSingle()
     const name = me?.nickname ?? me?.full_name?.split(' ')[0] ?? 'Your friend'
-    const message = `${name} accepted your invite and joined ${record.booking.courtName ?? 'your court'}`
+    const message = `${name} accepted your invite and joined your game on ${formatDate(record.booking.date)} at ${fmtClock(String(record.booking.start_time))}.`
     const { error: notifyError } = await admin
       .from('notifications')
-      .insert({ user_id: record.organiserId, type: 'invite_joined', message })
+      .insert({ user_id: record.organiserId, type: withLink('invite_joined', `/mybookings?open=${record.bookingId}`), message })
     if (notifyError) console.error('Could not notify', record.organiserId, 'of an accepted invite', notifyError)
-    await sendPushToUser(admin, record.organiserId, { title: `${name} joined your game`, body: message, url: '/mybookings' })
+    await sendPushToUser(admin, record.organiserId, { title: `${name} joined your game`, body: message, url: `/mybookings?open=${record.bookingId}` })
     await postUpdate(admin, record.bookingId, `${name} joined the game`)
   }
 
