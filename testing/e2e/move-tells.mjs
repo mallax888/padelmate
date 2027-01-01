@@ -21,9 +21,10 @@ try {
   ok('…and the Play page shows the new time and court', sql(`select left(start_time::text, 5) || ' ' || left(end_time::text, 5) || ' ' || court_id from open_matches where id = '${m}'`) === `12:00 13:00 ${cs[2]}`)
   const night = await post(d, club, { bookingId: id, newStartTime: '03:00' }), late = await post(d, club, { bookingId: id, newStartTime: '21:30' })
   ok('Outside opening hours: refused, with the hours', night.status === 400 && /open 7:00 am/.test(night.error) && late.status === 400 && told(alice.id).length === 1, JSON.stringify([night, late]))
-  const p1 = await post(a, mine, { bookingId: id, newDate: day(7), newStartTime: '15:00' })
+  // A week later, so the same weekday and price: an unpaid game can't move to a dearer day (a Friday to a Saturday).
+  const p1 = await post(a, mine, { bookingId: id, newDate: day(13), newStartTime: '15:00' })
   ok('The player moves it: the others are told, not the person who moved it', p1.success === true && told(alice.id).length === 1 && told(ben.id).length === 2 && told(cara.id).length === 2 && /^Your game moved: Court 3, .+ at 3:00 pm \(was .+ at 12:00 pm\)\.$/.test(told(ben.id)[1] ?? ''), JSON.stringify([p1, told(ben.id)]))
-  ok('…the Play page follows to the new day', sql(`select to_char(date, 'YYYY-MM-DD') || ' ' || left(start_time::text, 5) from open_matches where id = '${m}'`) === `${day(7)} 15:00`)
+  ok('…the Play page follows to the new day', sql(`select to_char(date, 'YYYY-MM-DD') || ' ' || left(start_time::text, 5) from open_matches where id = '${m}'`) === `${day(13)} 15:00`)
   const p2 = await post(a, mine, { bookingId: id, newDate: day(7), newStartTime: '03:00' }), p3 = await post(a, mine, { bookingId: id, newDate: day(7), newStartTime: 'soon' })
   ok('A player can\'t move to 3 am, or to nonsense', p2.status === 400 && p3.status === 400, JSON.stringify([p2, p3]))
   const block = make(desk, cs[1], '10:00', '11:00', { status: 'blocked' }), br = await post(d, club, { bookingId: block, newStartTime: '11:00' }); ok('Blocked time moves and tells nobody', br.success === true && br.told === 0 && told(desk).length === 0, JSON.stringify(br))

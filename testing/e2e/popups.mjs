@@ -26,7 +26,9 @@ const b = await chromium.launch(), errs = []
 const who = async (w, o = phone) => { const s = await open(b, w, o); errs.push(s.errors); return s.page }
 try {
   sql(`update profiles set skill_rating = 2.5, membership_tier = '${plan}' where id = '${alice.id}'`)
-  const moving = book(alice.id, courts[0], 6, '09:00', '10:00', 60), taken = book(ben.id, courts[0], 1, '10:00', '11:00', 60)
+  // Two weekdays in a row at the same price, whatever today is: an unpaid game can't move to a dearer day (a Saturday).
+  const M = [6, 7, 8, 9].find(n => [1, 2, 3, 4].includes(new Date(`${day(n)}T12:00:00Z`).getUTCDay()))
+  const moving = book(alice.id, courts[0], M, '09:00', '10:00', 60), taken = book(ben.id, courts[0], 1, '10:00', '11:00', 60)
   const reg = sql(`insert into regulars (user_id, venue_slug, court_type, start_time, duration_minutes, start_date, weeks) values ('${alice.id}', '${CLUB}', 'popups', '14:00', 60, ${T} + 3, 4) returning id`)
   const weeks = [0, 1, 2, 3].map(i => book(alice.id, courts[1], 3 + i * 7, '14:00', '15:00', 60, { regular_id: `'${reg}'`, stripe_payment_id: i ? 'null' : `'pi_popups'` }))
   courts.forEach(c => book(ben.id, c, 5, '15:00', '16:00', 60))
@@ -56,10 +58,10 @@ try {
       ok('Change: its own spot can\'t be picked', await x.locator('[data-start="09:00"] [data-testid=change-court]').first().isDisabled())
       await x.locator('[data-start="12:00"] [data-testid=change-court]').nth(1).click()
       await look(p, 'Change a booking', 'change-booking', [/Tap a court to move it/, /More days/, /Court 2, 12:00 pm/])
-      await x.locator('input[type=date]').fill(day(10)); await p.waitForTimeout(700); ok('…any other day, through the calendar', !/More days/.test(await x.innerText()))
+      await x.locator('input[type=date]').fill(day(M + 4)); await p.waitForTimeout(700); ok('…any other day, through the calendar', !/More days/.test(await x.innerText()))
       await x.locator('[data-testid=change-day]').nth(1).click(); await p.waitForTimeout(900); await x.locator('[data-start="12:30"] [data-testid=change-court]').first().click(); await x.locator('[data-testid=sheet-action]').click()
       const more = p.locator('[data-testid=change-money] [data-testid=sheet-action]'); await p.waitForTimeout(900); if (await more.count()) { await more.click(); await p.waitForTimeout(1200) }
-      ok('…and it moves the booking', sql(`select to_char(date, 'YYYY-MM-DD') || ' ' || left(start_time::text, 5) from bookings where id = '${moving}'`) === `${day(7)} 12:30`, sql(`select date || ' ' || start_time from bookings where id = '${moving}'`))
+      ok('…and it moves the booking', sql(`select to_char(date, 'YYYY-MM-DD') || ' ' || left(start_time::text, 5) from bookings where id = '${moving}'`) === `${day(M + 1)} 12:30`, sql(`select date || ' ' || start_time from bookings where id = '${moving}'`))
     })(),
     (async () => { // 3 Skip a week
       const p = await who('alice'); await visit(p, '/mybookings'); await p.locator(`#booking-${weeks[0]} [data-testid=booking-row]`).click(); const card = p.locator('[data-testid=regular-series]', { hasText: /2:00 pm/ }).first()
