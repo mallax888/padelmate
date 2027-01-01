@@ -1,13 +1,17 @@
 // Unit checks for game chat rules (lib/chat.ts).
 // Run: npx -y tsx@4.19.2 testing/unit/chat.test.ts
 import assert from 'node:assert/strict'
-import { phaseOf, cleanBody, shouldAlert, guestCanAsk, nextWeek, seenBy, everyoneIn, previewLine, chatType, chatIdFromType, ALERT_GAP_MS, MAX_LENGTH } from '@/lib/chat'
+import { phaseOf, cleanBody, shouldAlert, guestCanAsk, nextWeek, seenBy, everyoneIn, previewLine, chatType, chatIdFromType, ALERT_GAP_MS, MAX_LENGTH, updateText } from '@/lib/chat'
 
 let pass = 0
 const check = (name: string, fn: () => void) => { fn(); pass++; console.log('PASS ' + name) }
 const H = 3600000, D = 24 * H
 const start = Date.parse('2026-12-18T05:00:00Z'), end = start + 1.5 * H
 
+check('a moved game says the day first; anything else is left alone', () => {
+  assert.equal(updateText('Moved to Court 1, Sun, 3 Jan at 2:00 pm'), 'Moved to Sun 3 Jan at 2:00 pm, Court 1')
+  assert.equal(updateText('Ben joined the game'), 'Ben joined the game')
+})
 check('phase: before, playing, after (a week), closed; cancelled is closed', () => {
   assert.equal(phaseOf(start, end, start - 1, false), 'before')
   assert.equal(phaseOf(start, end, start + H, false), 'playing')

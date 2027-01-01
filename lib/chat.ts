@@ -6,6 +6,9 @@ export const MAX_LENGTH = 1000
 export const QUICK_REPLIES = ['Running 5 late', "I'll bring balls", 'On my way'] as const
 export const REMATCH_QUESTION = 'Same time next week?'
 
+// A moved game's line, the day first: "Moved to Court 1, Sun, 3 Jan at 2:00 pm" reads "Moved to Sun 3 Jan at 2:00 pm, Court 1".
+export const updateText = (body: string) => body.replace(/^Moved to (.+?), ([A-Z][a-z]{2}), (\d{1,2} [A-Z][a-z]{2,3}) at (.+)$/, 'Moved to $2 $3 at $4, $1')
+
 const DAY = 24 * 3600 * 1000
 
 // Where a game is up to: before it starts, on now, finished (chat still open), or closed (a week after, or cancelled).

@@ -11,7 +11,7 @@ const tourney = one(`select id from tournaments limit 1`)
 // Pages people are sent to, and what should be on screen when they arrive.
 const PLAYER = [['/mybookings', /My bookings/i], ['/home', /Good (morning|afternoon|evening)|Book a court/i], ['/book', /Book a court/], ['/book?offer=1', /Book a court/],
   ['/find-a-game', /up for a game|Open games/], ['/membership', /Membership|plan/i], ['/gift', /gift/i]]
-const ANY = [...(booking ? [[`/chat/${booking}`, /chat|message/i], [`/g/${booking}`, /My bookings|Opening your game/i], [`/rain/${booking}`, /rain|weather|option|game|booking/i]] : []),
+const ANY = [...(booking ? [[`/chat/${booking}`, /Running 5 late|not in this game yet/i], [`/g/${booking}`, /My bookings|Opening your game/i], [`/rain/${booking}`, /rain|weather|option|game|booking/i]] : []),
   ...(league ? [[`/leagues/${league}`, /league/i]] : []), ...(tourney ? [[`/tournaments/${tourney}`, /tournament|round|sign|matches played|leaderboard/i]] : [])]
 const CLUB = [['/admin/today', /Today|court-hours|Good (morning|afternoon|evening)/i], ['/admin/setup', /Settings|Opening hours|Courts/]]
 const b = await chromium.launch()
@@ -19,7 +19,7 @@ const stuck = page => page.locator('[data-testid=player-page-notice]').count().t
 const path = page => { const u = new URL(page.url()); return u.pathname + u.search }
 
 // Logged out: log in, then land on the page the link was for.
-for (const [to, re] of [['/mybookings', /My bookings/i], [`/chat/${booking}`, /chat|message/i]]) {
+for (const [to, re] of [['/mybookings', /My bookings/i], [`/chat/${booking}`, /Running 5 late/i]]) {
   if (to.endsWith('/')) continue
   const ctx = await b.newContext(devices['iPhone SE']); const p = await ctx.newPage()
   await p.goto(BASE + to, { waitUntil: 'networkidle' })
