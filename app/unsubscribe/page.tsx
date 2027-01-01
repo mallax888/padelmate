@@ -7,7 +7,7 @@ import { syncClubs } from '@/lib/clubs-sync'
 import BackLink from '@/components/ui/BackLink'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Unsubscribe | PadelTech', robots: { index: false } }
+export const metadata = { title: 'Unsubscribe', robots: { index: false } }
 
 // The page behind the Unsubscribe link in an invite or reminder. Asks first: opening the link alone changes nothing.
 export default async function UnsubscribePage({ searchParams }: { searchParams: { c?: string; s?: string } }) {

@@ -9,6 +9,7 @@ for (const forGood of [false, true]) {
   await p.locator('a[href="/wallet"]:visible').first().click()
   if (!forGood) {
     const there = await p.getByRole('heading', { name: 'Padel Wallet' }).waitFor({ timeout: 12000 }).then(() => true).catch(() => false)
+    for (let i = 0; i < 40 && !loads; i++) await p.waitForTimeout(100) // the heading shows a moment before the page counts as loaded
     ok('A tap on a page whose file is gone: the app reloads itself and the page opens', there && asked > 0 && loads === 1 && await healed(p), `there ${there}, asked ${asked}, ${loads} loads`)
   } else { await p.waitForTimeout(5000); ok('…and if it is gone for good, it stops after one reload', asked > 0 && loads === 1 && await healed(p), `asked ${asked}, ${loads} loads`) }
   await s.ctx.close()

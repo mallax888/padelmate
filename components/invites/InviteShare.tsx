@@ -1,6 +1,7 @@
 'use client'
 
 import toast from 'react-hot-toast'
+import { inviteMessage } from '@/lib/invite-message'
 
 // WhatsApp's own brand green, not a theme colour -- the same one RemindButton in
 // MyBookingsList uses for the same reason: it says "this opens WhatsApp" before
@@ -31,17 +32,16 @@ export default function InviteShare({ token, court, venueName, when, amount, fre
   free?: boolean
 }) {
   const link = () => `${window.location.origin}/join/${token}`
-  const message = () => spotsLeft > 0 && !free && amount
-    ? `🎾 Padel on ${when} at ${venueName} (${court}).\n🏃 ${spotsLeft === 1 ? '1 spot' : `${spotsLeft} spots`} left, first come, first serve: pay ${amount} and you're in 👇\n${link()}`
-    : `Hey! I've booked ${court} at ${venueName} on ${when} and saved you a spot. ${free || !amount ? "It's on me, nothing to pay." : `Your share is ${amount}.`}\n\nJoin here: ${link()}`
+  const firstCome = spotsLeft > 0 && !free && !!amount
+  const message = (bold: boolean) => inviteMessage({ when, court, venueName, link: link(), bold, ...(firstCome ? { kind: 'spots', left: spotsLeft, each: amount! } : { kind: 'saved', share: free ? undefined : amount }) })
 
   const whatsapp = () => {
-    window.open(`https://wa.me/?text=${encodeURIComponent(message())}`, '_blank', 'noopener,noreferrer')
+    window.open(`https://wa.me/?text=${encodeURIComponent(message(true))}`, '_blank', 'noopener,noreferrer')
   }
 
   const email = () => {
-    const subject = spotsLeft > 0 && !free ? `Padel on ${when}: first come, first serve` : `Padel on ${when} — I've saved you a spot`
-    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message())}`
+    const subject = firstCome ? `Padel on ${when}: first to pay is in` : `Padel on ${when}: I\u2019ve saved you a spot`
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message(false))}`
   }
 
   const copy = async () => {

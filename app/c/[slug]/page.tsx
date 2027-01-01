@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const st = (await clubStates())[params.slug]
   const v = st && st !== 'off' ? getVenue(params.slug) : null
   const known = VENUES.find(x => x.slug === params.slug)
-  return { title: v ? `${v.name} | ${st === 'soon' ? 'Coming soon' : 'Book a court'}` : known ? `${known.name} | PadelTech` : 'Page not found | PadelTech' }
+  return { title: v ? `${v.name} | ${st === 'soon' ? 'Coming soon' : 'Book a court'}` : known ? known.name : 'Page not found' }
 }
 
 const byName = (a: PageCourt, b: PageCourt) => a.name.localeCompare(b.name, undefined, { numeric: true })

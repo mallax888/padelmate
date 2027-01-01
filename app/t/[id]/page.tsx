@@ -13,9 +13,9 @@ export const dynamic = 'force-dynamic'
 // shows names (first name and last initial) and scores, nothing else.
 export async function generateMetadata({ params }: { params: { id: string } }) {
   const s = await loadShared(createAdminClient() as any, params.id)
-  if (!s) return { title: 'Tournament | PadelTech' }
+  if (!s) return { title: 'Tournament' }
   const title = `${s.name} · ${s.club}`
-  return { title: `${title} | PadelTech`, description: `${s.summary.heading}: ${s.summary.detail}`, openGraph: { title, description: `${s.summary.heading}. ${s.summary.detail}`, images: [`/t/${params.id}/card`] } }
+  return { title, description: `${s.summary.heading}: ${s.summary.detail}`, openGraph: { title, description: `${s.summary.heading}. ${s.summary.detail}`, images: [`/t/${params.id}/card`] } }
 }
 
 // Each line of points in its medal's colour (silver a shade darker in light mode, so it shows); blue from fourth down.

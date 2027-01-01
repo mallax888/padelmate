@@ -6,7 +6,7 @@ import TextsSwitch from '@/components/club/TextsSwitch'
 import BackLink from '@/components/ui/BackLink'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Reminder texts | PadelTech', robots: { index: false } }
+export const metadata = { title: 'Reminder texts', robots: { index: false } }
 
 // Behind the "Stop texts" link in every reminder text.
 export default async function TextsPage({ searchParams }: { searchParams: { u?: string; s?: string } }) {

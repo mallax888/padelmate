@@ -111,7 +111,7 @@ export async function applyChange(admin: any, c: ChangeInfo, to: Spot, o: { chan
     .update({ date: to.date, start_time: `${to.start}:00`, end_time: `${fromMinutes(end)}:00`, court_id: to.courtId, ...(target.priceCents !== c.priceCents ? { price_nzd: target.priceCents / 100 } : {}), ...(c.booking.offer_id && !target.offerKept ? { offer_id: null } : {}) })
     .eq('id', c.id).eq('status', 'confirmed').eq('court_id', c.now.courtId).eq('date', c.now.date).eq('start_time', c.booking.start_time)
     .select('id').maybeSingle()
-  if (error) return error.code === '23P01' ? { ok: false, taken: true, error: 'That time has just been taken. Pick another one.' } : { ok: false, taken: false, error: 'Could not change the booking. Please try again.' }
+  if (error) return error.code === '23P01' || error.code === '23505' ? { ok: false, taken: true, error: 'That time has just been taken. Pick another one.' } : { ok: false, taken: false, error: 'Could not change the booking. Please try again.' }
   if (!moved) return { ok: false, taken: false, error: 'This booking has already changed. Refresh to see where it is now.' }
 
   let backCents = 0, toCard = 0, toWallet = 0, refundFailed = false

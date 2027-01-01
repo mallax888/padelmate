@@ -28,7 +28,8 @@ try {
   const v = await p.locator('[data-testid=weather-verdict]:visible').innerText(); ok('Drizzle is never “great padel weather”', /shower/.test(v) && /Possible/.test(await p.locator('[data-testid=weather-rain]:visible').innerText()), v)
   ok('…and its arrow is as bright as its words', await p.locator('[data-testid=weather-link]:visible').evaluate(e => new Set([...e.children].map(c => getComputedStyle(c).color)).size === 1))
   const sv = await p.locator('[data-testid=saved-card]').innerText(); ok('No plan now: it says “as a member”, not “your plan discount”', /You saved .* as a member/.test(sv) && !/plan discount/.test(sv), sv)
-  const d = await p.locator('[data-testid=score-digits]').innerText(); ok('No streak: games coming up instead of a big 0', /7|5/.test(d) && /coming up/i.test(d) && !/streak/i.test(d), d.replace(/\s+/g, ' '))
+  const d = await p.locator('[data-testid=score-digits]').innerText(); const streak = Number(sql(`select extract(isodow from ${T})`)) >= 5 // from a Friday, 11 days ago is last week, so it is a real two-week streak
+  ok(streak ? 'Played the last two weeks: a 2 week streak' : 'No streak: games coming up instead of a big 0', streak ? /2\s+week streak/i.test(d) : /7|5/.test(d) && /coming up/i.test(d) && !/streak/i.test(d), d.replace(/\s+/g, ' '))
   sql(`update profiles set membership_tier = 'club' where id = '${A}'`); await visit(p, '/home'); ok('A member: “your plan discount”', /You.ve saved .*last 30 days/s.test(await p.locator('[data-testid=saved-card]').innerText()))
   sql(`${R} update bookings set discount_applied = 0 where notes = '${NOTE}'`); await visit(p, '/home'); ok('Nothing saved: no card', await p.locator('[data-testid=saved-card]').count() === 0); await level('Without one')
   sql(`${R} update bookings set regular_id = null where notes = '${NOTE}'`); await visit(p, '/home'); const u = await p.locator('[data-testid=book-court]:visible').first().innerText()

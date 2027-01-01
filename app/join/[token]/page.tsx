@@ -3,9 +3,16 @@ import { firstComeReady, spotView } from '@/lib/first-come-server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { invitePreview, inviteState, loadInvite, nextOpenSeat } from '@/lib/invites'
+import { INVITE_PICTURE } from '@/lib/invite-message'
 import JoinInvite from '@/components/invites/JoinInvite'
 
-export const metadata = { title: 'Join a game' }
+// What WhatsApp shows with the link: that it's an invite, not the app's advert.
+export async function generateMetadata({ params }: { params: { token: string } }) {
+  const { record } = await loadInvite(createAdminClient(), params.token)
+  if (!record || record.booking.status === 'cancelled') return { title: 'Join a game' }
+  const title = 'You\u2019re invited to play padel', description = 'Tap to see who\u2019s in and take a spot.'
+  return { title: 'Join a game', description, openGraph: { title, description, siteName: 'PadelTech', images: [INVITE_PICTURE] }, twitter: { card: 'summary_large_image', title, description, images: [INVITE_PICTURE.url] } }
+}
 
 // Outside the (app) group on purpose. That layout sends anyone without a
 // session to the login page, which is exactly wrong here: the person opening

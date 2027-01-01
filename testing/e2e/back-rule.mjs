@@ -35,8 +35,12 @@ for (const [dev, width] of [['phone', 375], ['computer', 1280]]) {
     const p = await sign(who, width), bad = []; let n = 0
     for (const path of paths) {
       await p.goto(BASE + path, { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.waitForTimeout(700)
-      const at = await p.evaluate(() => location.pathname + location.search), want = NONE[who][dev].includes(at) || NONE[who][dev].includes(at.split('?open=')[0]) ? 0 : 1
-      let got = await backs(p); if (got.length !== want) { await p.waitForTimeout(1500); got = await backs(p) }
+      // Some pages send you on (a shared game link, All clubs with one club). Mid-move there is nothing to count, so look again
+      // once it has settled: the answer must be right on the page you end up on.
+      const look = async () => { const u = new URL(p.url()), at = u.pathname + u.search; return { got: await backs(p), want: NONE[who][dev].includes(at) || NONE[who][dev].includes(at.split('?open=')[0]) ? 0 : 1 } }
+      let r = null
+      for (let i = 0; i < 4 && (!r || r.got.length !== r.want); i++) { if (i) await p.waitForTimeout(1200); r = await look().catch(e => { if (/context was destroyed|navigation/i.test(e.message)) return null; throw e }) }
+      const got = r?.got ?? ['page never settled', ''], want = r?.want ?? 1
       n++; if (got.length !== want) bad.push(`${path}: ${got.length} (${got.join(', ')}), want ${want}`)
     }
     ok(`${dev}, ${who}: ${n} pages, one Back where it's needed and none in the menu`, bad.length === 0, bad.join(' | '))

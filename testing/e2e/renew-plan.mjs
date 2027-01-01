@@ -53,7 +53,7 @@ try {
   ok('Cleared from the bell: no second email the next day', (await job()).reminded === 0 && mails(ben).length === 1)
 
   // Ben lets it go
-  psql(`${R} update membership_subscriptions set ends_at = now() - interval '2 hours' where user_id = '${ben.id}'`); await job()
+  psql(`${R} update membership_subscriptions set ends_at = now() - interval '3 minutes' where user_id = '${ben.id}'`); await job()
   await visit(bn.page, '/home'); const el = await bn.page.innerText('[data-testid=renew-card]')
   ok('After it ends: Home offers it back', /Pro plan ended/.test(el) && /Get it back/.test(el), el.replace(/\n/g, ' '))
   await visit(bn.page, '/membership'); ok('…and so does Membership, a month from today', /has ended/.test(await bn.page.innerText('[data-testid=plan-renew]')) && await bn.page.locator('[data-testid=plan-renew-pay]').count() === 1)
