@@ -17,6 +17,11 @@ change to, not a nice-to-have. In practice:
 - Nothing that looks like a 2010 admin panel. Generous spacing, real type
   hierarchy, calm colour.
 
+**Better than Playtomic.** The owner wants every feature to be better, more
+modern and easier to use than the same thing in Playtomic. Before building one,
+ask what Playtomic does there and how this beats it: fewer taps, clearer words,
+or something it doesn't do at all. Matching it isn't enough.
+
 ## Working rules
 
 **Never invent data.** No placeholder bookings, no sample players, no badges or

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { cronGate } from '@/lib/cron-gate'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { sendPushToUser } from '@/lib/push'
 import { getAppUrl } from '@/lib/env'
@@ -16,8 +17,8 @@ import { loadNumbers } from '@/lib/numbers-server'
 // (monthly_report_log). A club with no bookings last month is skipped.
 //   ?venue=slug  run one club only      ?at=ISO-time  pretend it is that time (for checking by hand)
 export async function GET(request: Request) {
-  if (!process.env.CRON_SECRET) return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET is not set' }, { status: 500 })
-  if (request.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const stop = await cronGate(request, 'monthly-report')
+  if (stop) return stop
 
   const url = new URL(request.url)
   const only = url.searchParams.get('venue')

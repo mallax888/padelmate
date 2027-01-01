@@ -48,6 +48,7 @@ export function destinationFor(type: string): string {
     case 'monthly_report': return '/admin/report'
     case 'briefing': return '/admin/today'
     case 'fee_change': return '/admin/money'
+    case 'timer_late': return '/platform/launch'
     case 'club_request': case 'club_added': return '/platform'
   }
   return '/find-a-game'

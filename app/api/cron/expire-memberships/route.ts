@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { cronGate } from '@/lib/cron-gate'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { clearOldPhotos } from '@/lib/ball-boy-server'
 import { tellPlanEnded } from '@/lib/club-plans'
@@ -15,14 +16,8 @@ import { syncClubs } from '@/lib/clubs-sync'
 // that month is up, same as /api/membership/downgrade does for a
 // user-initiated downgrade, just on a schedule instead of on request.
 export async function GET(request: Request) {
-  if (!process.env.CRON_SECRET) {
-    console.error('CRON_SECRET is not set on this deployment — the membership expiry cron cannot run')
-    return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET is not set' }, { status: 500 })
-  }
-  const auth = request.headers.get('authorization')
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const stop = await cronGate(request, 'expire-memberships')
+  if (stop) return stop
 
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createAdminClient()
