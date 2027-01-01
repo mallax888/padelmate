@@ -26,6 +26,8 @@ export default function NotificationBell({ userId, role, panelPosition = 'top-ri
   const [open, setOpen] = useState(false)
   // An alert about the club opens the club's side first: in Player view its money pages would send you Home.
   const go = (to: string) => {
+    // Already on that page: show it fresh. Going there again would put it in the history twice, and Back would seem dead.
+    if (new URL(to, window.location.origin).href === window.location.href) { router.refresh(); return }
     const side = clubSideFor(to, role)
     if (side) rememberViewMode(side)
     router.push(to); if (side) router.refresh()
