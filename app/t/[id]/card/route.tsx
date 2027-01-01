@@ -35,5 +35,6 @@ export async function GET(request: Request, { params }: { params: { id: string }
     { width: 1080, height: 1080 },
   )
   if (download) img.headers.set('Content-Disposition', `attachment; filename="${s.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png"`)
+  img.headers.set('Cache-Control', 'public, max-age=300') // ImageResponse says a year; scores change
   return img
 }

@@ -2,6 +2,7 @@
 // can't be read (an older database, say) counts as nothing rather than stopping the page.
 import { entryTakings } from '@/lib/entry-takings'
 import { venueClock } from '@/lib/today'
+import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import { loadVenueSettings, weekFor } from '@/lib/venue-settings'
 import { loadCostsFor } from '@/lib/running-costs-server'
 import { loadStatement } from '@/lib/fee-statement-server'
@@ -81,13 +82,15 @@ export async function loadNumbers(admin: any, slug: string, period: NumbersPerio
     const { data: people } = await allRows(admin.from('profiles').select('id').eq('home_venue_slug', slug))
     const ids = ((people ?? []) as any[]).map(p => p.id as string)
     // Someone left when their plan ended and nothing came after it. A renewed plan leaves its old month behind as ended too.
+    // Days are the club's own: a plan that ends on the morning of the 1st belongs to the new month, not the old one.
+    const tz = timezoneForVenueSlug(slug), after = venueInstant(now.from, '00:00', tz).toISOString(), until = venueInstant(now.to, '23:59:59', tz).toISOString()
     const left = new Set<string>()
     for (let k = 0; k < ids.length; k += 300) {
       const { data } = await admin.from('membership_subscriptions').select('user_id, ends_at').eq('status', 'cancelled').is('granted_by', null)
-        .gte('ends_at', `${now.from}T00:00:00Z`).lte('ends_at', `${now.to}T23:59:59Z`).in('user_id', ids.slice(k, k + 300))
+        .gte('ends_at', after).lte('ends_at', until).in('user_id', ids.slice(k, k + 300))
       const ended = (data ?? []) as { user_id: string; ends_at: string }[]
       if (!ended.length) continue
-      const { data: later } = await admin.from('membership_subscriptions').select('user_id, ends_at').in('user_id', Array.from(new Set(ended.map(r => r.user_id)))).gt('ends_at', `${now.from}T00:00:00Z`)
+      const { data: later } = await admin.from('membership_subscriptions').select('user_id, ends_at').in('user_id', Array.from(new Set(ended.map(r => r.user_id)))).gt('ends_at', after)
       for (const e of ended) if (!((later ?? []) as any[]).some(l => l.user_id === e.user_id && Date.parse(l.ends_at) > Date.parse(e.ends_at))) left.add(e.user_id)
     }
     const cancelled = left.size

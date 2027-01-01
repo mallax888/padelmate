@@ -10,7 +10,7 @@ import PrintButton from '@/components/club/PrintButton'
 import BackLink from '@/components/ui/BackLink'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Desk guide | PadelTech' }
+export const metadata = { title: 'Desk guide' }
 
 const INK = '#0f151c', MUTED = '#4A5663', BLUE = '#2f5fb8', LINE = 'rgba(15,21,28,.12)'
 const display = { fontFamily: 'var(--font-display), Manrope, sans-serif' } as const
