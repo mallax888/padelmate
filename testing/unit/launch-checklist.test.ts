@@ -40,9 +40,15 @@ assert.equal(daysToGo('2027-02-27', '2027-02-28'), 1); assert.equal(daysToGo('20
 const fullEnv = { STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_WEBHOOK_SECRET: 'w', NEXT_PUBLIC_APP_URL: 'https://padeltech.co.nz', RESEND_API_KEY: 'r',
   RESEND_FROM: 'hello@padeltech.co.nz', CRON_SECRET: 'c', NEXT_PUBLIC_VAPID_PUBLIC_KEY: 'v', VAPID_PRIVATE_KEY: 'v', SMS_PROVIDER: 'clicksend',
   NEXT_PUBLIC_SENTRY_DSN: 's', NEXT_PUBLIC_GOOGLE_SIGNIN: 'on' }
-const ready = { liveClubs: ['a'], stripeReady: ['a'], teamClubs: ['a'], pricedClubs: ['a'] }
+const ready = { liveClubs: ['a'], stripeReady: ['a'], teamClubs: ['a'], pricedClubs: ['a'], clock: { state: 'on' as const, detail: 'On time.' } }
 const ticked = Object.fromEntries(manualKeys().map(k => [k, { done: true, by: 'MP', at: null }]))
 assert.equal(allItems(buildChecklist(fullEnv, ready, ticked)).every(isDone), true, 'all done → finished')
 const oneLeft = { ...ticked, 'real-test': { done: false, by: null, at: null } }
 assert.equal(allItems(buildChecklist(fullEnv, ready, oneLeft)).every(isDone), false, 'one step left → still shown')
 console.log('launch checklist: all passed')
+
+// The jobs step goes by when they really last ran, never by a setting.
+const jobs = (clock?: any) => allItems(buildChecklist({ CRON_SECRET: 'x' }, { ...none, clock }, {})).find(i => i.key === 'jobs')!
+assert.equal(jobs().auto, 'off')
+assert.equal(jobs({ state: 'on', detail: 'On time. Last ran 4 minutes ago.' }).auto, 'on')
+assert.equal(jobs({ state: 'warn', detail: 'Running late.' }).auto, 'warn')

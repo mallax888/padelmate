@@ -1,5 +1,6 @@
 import { UNPAID_HOLD_MINUTES } from '@/lib/unpaid-hold'
 import { NextResponse } from 'next/server'
+import { cronGate } from '@/lib/cron-gate'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { applyCancellationRefund } from '@/lib/cancellation'
 import { reportMoneyIssue } from '@/lib/report'
@@ -18,17 +19,8 @@ import { fmtClock } from '@/lib/clock'
 const HOLD_MINUTES = UNPAID_HOLD_MINUTES
 
 export async function GET(request: Request) {
-  if (!process.env.CRON_SECRET) {
-    // Distinct from a bad caller: this deployment was never given the
-    // secret, so every cron trigger would otherwise silently 401 forever
-    // with nothing in the logs pointing at why.
-    console.error('CRON_SECRET is not set on this deployment — the cleanup cron cannot run')
-    return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET is not set' }, { status: 500 })
-  }
-  const auth = request.headers.get('authorization')
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const stop = await cronGate(request, 'release-unpaid-bookings')
+  if (stop) return stop
 
   const supabase = createAdminClient()
   const cutoff = new Date(Date.now() - HOLD_MINUTES * 60 * 1000).toISOString()

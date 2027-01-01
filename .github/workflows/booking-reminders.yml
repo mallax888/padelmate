@@ -1,9 +1,8 @@
 name: Booking reminders
 
-# Vercel Hobby plan only allows daily cron jobs, but the "court time in 2
-# hours" push notification needs to be checked much more often than that --
-# this workflow is the free workaround, calling the same endpoint on GitHub's
-# scheduler instead of Vercel's.
+# The backup clock. The database starts this job on time (supabase/migrations/088_on_time.sql). GitHub's free scheduler
+# often runs hours late, so this call stands down while the database's clock is working. If that clock ever stops, this
+# one still runs the job and tells the people running PadelTech (lib/cron-gate.ts).
 on:
   schedule:
     - cron: '*/15 * * * *'
@@ -15,5 +14,5 @@ jobs:
     steps:
       - name: Call booking-reminders endpoint
         run: |
-          curl -sS -f -X GET "${{ vars.APP_URL }}/api/cron/booking-reminders" \
+          curl -sS -f -X GET "${{ vars.APP_URL }}/api/cron/booking-reminders?backup=1" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

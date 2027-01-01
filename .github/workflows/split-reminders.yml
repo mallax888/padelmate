@@ -1,8 +1,8 @@
 name: Unpaid share reminders
 
-# Same reason as booking-reminders.yml: Vercel Hobby only runs cron daily, and
-# the first nudge is meant to land ten minutes after the invite rather than
-# the next morning.
+# The backup clock. The database starts this job on time (supabase/migrations/088_on_time.sql). GitHub's free scheduler
+# often runs hours late, so this call stands down while the database's clock is working. If that clock ever stops, this
+# one still runs the job and tells the people running PadelTech (lib/cron-gate.ts).
 on:
   schedule:
     - cron: '*/15 * * * *'
@@ -14,5 +14,5 @@ jobs:
     steps:
       - name: Call split-reminders endpoint
         run: |
-          curl -sS -f -X GET "${{ vars.APP_URL }}/api/cron/split-reminders" \
+          curl -sS -f -X GET "${{ vars.APP_URL }}/api/cron/split-reminders?backup=1" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

@@ -1,6 +1,7 @@
 import { withLink } from '@/lib/notify-links'
 import { fmtClock } from '@/lib/clock'
 import { NextResponse } from 'next/server'
+import { cronGate } from '@/lib/cron-gate'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { sendPushToUser } from '@/lib/push'
 import { resend, emailFrom } from '@/lib/resend'
@@ -87,14 +88,9 @@ const firstName = (p: { full_name?: string | null; nickname?: string | null } | 
   p?.nickname ?? p?.full_name?.split(' ')[0] ?? null
 
 export async function GET(request: Request) {
+  const stop = await cronGate(request, 'split-reminders')
+  if (stop) return stop
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
-  if (!process.env.CRON_SECRET) {
-    console.error('CRON_SECRET is not set on this deployment — split reminders cannot run')
-    return NextResponse.json({ error: 'Server misconfigured: CRON_SECRET is not set' }, { status: 500 })
-  }
-  if (request.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
 
   const admin = createAdminClient()
   const appUrl = getAppUrl(request)

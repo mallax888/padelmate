@@ -37,6 +37,7 @@ const KINDS: Record<string, [string, string, Tone, Notice['group']]> = {
   photo_removed: ['Photo removed', 'camera', 'news', 'other'], ball_boy: ['Ball Boy', 'tool', 'news', 'other'],
   briefing: ['Your morning briefing', 'sun', 'news', 'other'], monthly_report: ['Your monthly report', 'trend', 'news', 'other'], fee_change: ['A change to your fee', 'dollar', 'news', 'other'],
   price_change: ['Prices changed', 'tag', 'news', 'other'], team_change: ['Your team changed', 'people', 'news', 'other'], idea_suggestion: ['An idea from your manager', 'bulb', 'news', 'other'],
+  timer_late: ['Reminders ran late', 'clock', 'todo', 'other'],
   club_request: ['A club to approve', 'house', 'todo', 'other'], club_added: ['Your club is added', 'house', 'paid', 'other'],
 }
 

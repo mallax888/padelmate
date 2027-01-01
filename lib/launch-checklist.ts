@@ -1,6 +1,6 @@
 // The launch checklist (pure, server-side). Sections of steps; some the app checks itself from its settings and
 // database ("auto"), the rest someone ticks by hand. Never shows a key or a password, only on / off.
-export type Facts = { liveClubs: string[]; stripeReady: string[]; teamClubs: string[]; pricedClubs: string[] }
+export type Facts = { liveClubs: string[]; stripeReady: string[]; teamClubs: string[]; pricedClubs: string[]; clock?: { state: 'on' | 'warn'; detail: string } }
 export type Tick = { done: boolean; by: string | null; at: string | null }
 export type Item = {
   key: string; title: string; detail: string; link?: { href: string; label: string }
@@ -50,7 +50,7 @@ export function buildChecklist(env: Env, facts: Facts, ticks: Record<string, Tic
       m('support', 'Support inbox working', 'support@padeltech.co.nz is on the Contact page: set up the mailbox and check mail arrives (store reviewers may write to it).'),
     ] },
     { title: 'Site', items: [
-      a('jobs', 'Scheduled jobs', onOff(!!env.CRON_SECRET), env.CRON_SECRET ? 'Reminders and clean-ups run.' : 'Add CRON_SECRET.'),
+      a('jobs', 'Scheduled jobs', facts.clock?.state ?? 'off', facts.clock?.detail ?? 'Not checked yet.'),
       a('alerts', 'Phone alerts', onOff(!!(env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY)), env.VAPID_PRIVATE_KEY ? 'Players who allow alerts get them.' : 'Add the VAPID keys.'),
       a('texts', 'Reminder texts (optional)', sms && sms !== 'log' ? 'on' : 'warn', sms && sms !== 'log' ? 'Texts are sent.' : 'Off: reminders go by app and email.'),
       a('sentry', 'Error reports', onOff(!!env.NEXT_PUBLIC_SENTRY_DSN), env.NEXT_PUBLIC_SENTRY_DSN ? 'You hear about errors before players do.' : 'Add NEXT_PUBLIC_SENTRY_DSN from Sentry.'),

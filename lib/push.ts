@@ -52,6 +52,12 @@ async function sendToSubscriptions(admin: SupabaseClient<Database>, subs: Subscr
 
 export async function sendPushToUser(admin: SupabaseClient<Database>, userId: string, message: PushPayload) {
   const payload = { ...message, body: pushBody(message.body) }
+  // The test copy keeps alerts in the same outbox as emails (lib/resend.ts), so tests can read who was told what.
+  if (process.env.EMAIL_OUTBOX_DIR && process.env.STRIPE_API_HOST === 'localhost') {
+    const { mkdirSync, writeFileSync } = await import('node:fs')
+    mkdirSync(process.env.EMAIL_OUTBOX_DIR, { recursive: true })
+    writeFileSync(`${process.env.EMAIL_OUTBOX_DIR}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.push`, JSON.stringify({ user: userId, ...payload }))
+  }
   // The iPhone app's alerts go through Apple (lib/apns.ts); browsers' through web push. Either can be set up alone.
   await sendToApps(admin, userId, payload)
   if (!isConfigured()) return
