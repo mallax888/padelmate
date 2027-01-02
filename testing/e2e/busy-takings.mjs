@@ -29,6 +29,11 @@ try {
   ok('A 1:00 to 2:30 game shows at 2 pm too', cells.filter(c => c.h === 14).every(c => c.pct > 0), cells.filter(c => c.h === 14).map(c => c.pct).join(' '))
   await p.locator('[data-testid=heat-cell][data-day="0"][data-hour="14"]').click()
   ok('Tapping an hour reads it out', /Mondays 2 pm: \d+% full/.test(await p.innerText('[data-testid=heat-line]')), await p.innerText('[data-testid=heat-line]'))
+  const blues = await p.evaluate(() => { const c = [...document.querySelectorAll('[data-testid=heat-cell]')].filter(x => x.dataset.pct !== 'closed').map(x => [+x.dataset.pct, getComputedStyle(x).backgroundColor]).sort((a, b) => b[0] - a[0]); return { top: c[0], rest: [...new Set(c.filter(x => x[0] > 0).map(x => x[1]))], none: [...new Set(c.filter(x => x[0] === 0).map(x => x[1]))] } })
+  ok('The busiest hour is the deepest blue, the same blue as on Numbers, and hours with no games are one plain grey', blues.top[0] > 0 && blues.top[1] === 'rgb(29, 95, 224)' && blues.none.length <= 1 && !blues.none.some(x => blues.rest.includes(x)), JSON.stringify(blues))
+  const blueOf = async scheme => { await p.emulateMedia({ colorScheme: scheme }); await p.waitForTimeout(400); return (await p.locator('[data-testid=heat-cell]').evaluateAll(e => e.filter(x => +x.dataset.pct > 0).map(x => getComputedStyle(x).backgroundColor))).join() }
+  const inLight = await blueOf('light'), inDark = await blueOf('dark'); await p.emulateMedia({ colorScheme: 'light' })
+  ok('…and every blue is the same in light and dark mode', inLight.length > 0 && inLight === inDark)
   ok('The times to fill are ringed on the picture', await p.locator('[data-testid=heat-cell][data-fill=yes]').count() > 0)
   await visit(p, `/admin/numbers?venue=${CLUB}&p=month`)
 

@@ -1,3 +1,4 @@
+import { busiestOf, busyLook, BUSY_KEY } from '@/lib/busy-blues'
 import Link from 'next/link'
 import ClubPicker from '@/components/ui/ClubPicker'
 import type { CurrencyCode } from '@/lib/currency'
@@ -12,12 +13,6 @@ const hourShort = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'a' : 
 // One blue, light to dark, for "how full" (sequential)
 const heatBg = (v: number | null) => (v == null ? 'transparent' : `color-mix(in srgb, #3f8ce0 ${Math.round(12 + v * 0.88)}%, var(--bg-raised))`)
 const heatFg = (v: number | null) => (v != null && v >= 55 ? '#ffffff' : 'var(--text-primary)')
-
-// How full the courts are: paler to deeper blue, the same four in light and dark mode, measured against the club's own
-// busiest hour so a quiet month still shows when people play. An hour with no games is plain grey.
-const BUSY = [['#d3e3fb', '#15233b'], ['#97bcf3', '#15233b'], ['#3a73dc', '#ffffff'], ['#1b48a6', '#ffffff']] as const
-const NO_GAMES = 'color-mix(in srgb, var(--text-subtle) 16%, var(--bg-surface))'
-const busyLook = (v: number | null, most: number) => { if (v == null) return { background: 'transparent' }; if (v <= 0 || most <= 0) return { background: NO_GAMES }; const [background, color] = BUSY[Math.min(3, Math.ceil(v / most * 4) - 1)]; return { background, color } }
 
 // The club investor dashboard: six headline numbers, how full the courts are, where the money comes from, revenue
 // against budget, and whether new players stick.
@@ -35,7 +30,7 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
   const than1 = n.before ? n.before.label : 'before'
   // "2 points more than Nov": plain words, no arrows or colours to work out.
   const change = (c: number | null, words: (n: number) => string) => (c == null ? null : c === 0 ? 'No change' : `${words(Math.abs(c))} ${c > 0 ? 'more' : 'less'} than ${than1}`)
-  const o = n.occupancy, most = Math.max(0, ...o.heat.flat().map(v => v ?? 0))
+  const o = n.occupancy, most = busiestOf(o.heat)
   const budgetLink = <Link href={`/admin/setup?${q({ open: 'budget' })}`} className="font-bold" style={{ color: 'var(--brand-primary-text)' }} data-testid="numbers-set-budget">Set a budget</Link>
 
   // Revenue against budget: one line for actual, a dashed line for the plan (same scale, one axis)
@@ -84,7 +79,7 @@ export default function NumbersBoard({ n, clubs, venueSlug, clubName, currency, 
             </table>
             {most > 0 && (
               <div className="flex items-center justify-end gap-[5px] mt-2.5 text-[12px] font-bold" style={MUTED} data-testid="numbers-heat-key">
-                <span className="mr-0.5">Quiet</span>{[NO_GAMES, ...BUSY.map(x => x[0])].map(c => <i key={c} aria-hidden className="rounded-[4px]" style={{ width: 22, height: 12, background: c }} />)}<span className="ml-0.5">Busiest, {most}% full</span>
+                <span className="mr-0.5">Quiet</span>{BUSY_KEY.map(c => <i key={c} aria-hidden className="rounded-[4px]" style={{ width: 22, height: 12, background: c }} />)}<span className="ml-0.5">Busiest, {most}% full</span>
               </div>
             )}
           </div>

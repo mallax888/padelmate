@@ -7,6 +7,7 @@ import Sheet from '@/components/ui/Sheet'
 import OfferSheet from '@/components/admin/OfferSheet'
 import { FillAllSheet, OffersSent, WaitingList, WhoOwes } from '@/components/admin/MoneyDemand'
 import { Box, CARD, DateSquare, Facts, FULL, Head, LIME, More, OpenRow, Tile } from '@/components/admin/ReportParts'
+import { busiestOf, busyLook, BUSY_KEY, NO_GAMES } from '@/lib/busy-blues'
 import { busiestHour, busyTimes, cellOf, inDateOrder, timesToFill, versus, type BusyMember, type ToFill } from '@/lib/busy-times'
 import { fmtHour, fmtShortRange } from '@/lib/clock'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
@@ -20,8 +21,6 @@ import { weekBounds, type WeekHours } from '@/lib/venue-hours'
 import type { WaitDemand } from '@/lib/waitlist-rules'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
-const EMPTY = 'color-mix(in srgb, var(--text-subtle) 20%, var(--bg-surface))'
-const shade = (pct: number) => (pct <= 0 ? EMPTY : `color-mix(in srgb, ${FULL} ${Math.round(12 + pct * 0.88)}%, ${EMPTY})`)
 const hourWord = (h: number) => (h === 12 ? 'noon' : fmtHour(`${String(h % 24).padStart(2, '0')}:00`))
 const muted = { color: 'var(--text-muted)' } as const, main = { color: 'var(--text-primary)' } as const
 
@@ -51,7 +50,7 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
   const full = (v: number, n: number) => (v === 0 && n > 0 ? 'under 1%' : `${v}%`)
   const peak = busiestHour(b), shown = picked ? { day: picked.day, hour: b.hours[picked.k], pct: b.heat[picked.day][picked.k] } : null
   const line = shown ? <><b style={main}>{LONG[shown.day]} {hourWord(shown.hour)}</b>: {shown.pct === null ? 'closed' : `${shown.pct}% full`}</> : peak ? <><b style={main}>Busiest</b>: {LONG[peak.day]} {hourWord(peak.hour)}, {peak.pct}% full</> : 'Nothing played in these dates yet.'
-  const shut = b.heat.some(r => r.some(p => p === null)), maxTrend = Math.max(1, ...b.trend.map(t => t.bookings)), latest = b.trend[b.trend.length - 1]
+  const most = busiestOf(b.heat), shut = b.heat.some(r => r.some(p => p === null)), maxTrend = Math.max(1, ...b.trend.map(t => t.bookings)), latest = b.trend[b.trend.length - 1]
 
   const slot = (s: ToFill, usual = false) => (
     <div key={`${s.date}-${s.from}`} className="flex items-center gap-3 px-3.5 py-2.5" data-testid="best-slot-row">
@@ -82,13 +81,13 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
               ...DAYS.map((_, day) => {
                 const pct = b.heat[day][k], on = picked?.day === day && picked.k === k, first = ring.has(`${day}-${h}`)
                 return <span key={`${day}-${h}`} data-testid="heat-cell" data-day={day} data-k={k} data-hour={h} data-pct={pct ?? 'closed'} data-fill={first ? 'yes' : undefined} title={`${LONG[day]} ${hourWord(h)}: ${pct === null ? 'closed' : `${pct}% full`}`}
-                  className="rounded-[5px] h-[20px] lg:h-[22px] cursor-pointer" style={{ background: pct === null ? 'transparent' : shade(pct), border: pct === null ? '1px dashed var(--border)' : undefined, boxShadow: on ? '0 0 0 2px var(--bg-surface), 0 0 0 4px var(--text-primary)' : first ? '0 0 0 2px var(--bg-surface), 0 0 0 4px var(--lime-text)' : undefined, position: on || first ? 'relative' : undefined, zIndex: on ? 3 : first ? 2 : undefined }} />
+                  className="rounded-[5px] h-[20px] lg:h-[22px] cursor-pointer" style={{ background: busyLook(pct, most).background, border: pct === null ? '1px dashed var(--border)' : undefined, boxShadow: on ? '0 0 0 2px var(--bg-surface), 0 0 0 4px var(--text-primary)' : first ? '0 0 0 2px var(--bg-surface), 0 0 0 4px var(--lime-text)' : undefined, position: on || first ? 'relative' : undefined, zIndex: on ? 3 : first ? 2 : undefined }} />
               }),
             ])}
           </div>
           <p className="text-[13px] mt-3" style={muted} data-testid="heat-line" aria-live="polite">{line}</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 text-[12px] font-bold" style={muted}>
-            <span className="inline-flex items-center gap-1">Empty {[0, 25, 50, 75, 100].map(v => <i key={v} aria-hidden style={{ width: 16, height: 12, borderRadius: 4, background: shade(v) }} />)} Full</span>
+            <span className="inline-flex items-center gap-1">Quiet {BUSY_KEY.map(c => <i key={c} aria-hidden style={{ width: 16, height: 12, borderRadius: 4, background: c }} />)} Busiest</span>
             {shut && <span className="inline-flex items-center gap-1.5"><i aria-hidden style={{ width: 16, height: 12, borderRadius: 4, border: '1px dashed var(--text-subtle)' }} />Closed</span>}
             {ring.size > 0 && <span className="inline-flex items-center gap-1.5"><i aria-hidden style={{ width: 16, height: 12, borderRadius: 4, border: '2px solid var(--lime-text)' }} />Fill these first</span>}
           </div>
@@ -141,7 +140,7 @@ export default function BusyTimes({ venueSlug, week, courts, members, today, ran
           <div className="space-y-2.5 mt-4" data-testid="trend">
             {b.trend.map((t, i) => (
               <div key={i} className="flex items-center gap-3"><span className="shrink-0 text-[13px] font-bold" style={{ width: 74, ...muted }}>{t.label === 'This week' ? t.label : range.days <= 7 ? t.label : `To ${t.label}`}</span>
-                <span className="flex-1 rounded-full overflow-hidden" style={{ height: 14, background: EMPTY }}><span className="block h-full rounded-full" style={{ width: `${(t.bookings / maxTrend) * 100}%`, background: FULL }} /></span>
+                <span className="flex-1 rounded-full overflow-hidden" style={{ height: 14, background: NO_GAMES }}><span className="block h-full rounded-full" style={{ width: `${(t.bookings / maxTrend) * 100}%`, background: FULL }} /></span>
                 <b className="shrink-0 text-right text-[14px]" style={{ width: 36, ...main }}>{t.bookings}</b></div>
             ))}
           </div>
