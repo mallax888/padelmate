@@ -11,7 +11,7 @@ const THEME_COLORS = { light: '#F1F3F6', dark: '#262B31' }
 // keeps the browser chrome (Android status/address bar) in sync with
 // whichever theme is actually rendered, not just the OS default.
 export default function ThemeColorSync() {
-  const { resolvedTheme } = useTheme()
+  const { resolvedTheme: chosen, forcedTheme } = useTheme(), resolvedTheme = forcedTheme ?? chosen
 
   useEffect(() => {
     if (resolvedTheme !== 'light' && resolvedTheme !== 'dark') return
@@ -22,11 +22,8 @@ export default function ThemeColorSync() {
       document.head.appendChild(meta)
     }
     meta.setAttribute('content', THEME_COLORS[resolvedTheme])
-    // Say outright which scheme the page is in, so a browser's own dark mode (Android "Darken websites", Samsung Internet's night
-    // mode) has nothing to recolour on the light theme: "only light" opts out, and the dark theme is already dark.
-    let scheme = document.querySelector('meta[name="color-scheme"]') as HTMLMetaElement | null
-    if (!scheme) { scheme = document.createElement('meta'); scheme.setAttribute('name', 'color-scheme'); document.head.appendChild(scheme) }
-    scheme.setAttribute('content', resolvedTheme === 'light' ? 'only light' : 'dark')
+    // The color-scheme tag in layout.tsx stays "light dark": Samsung Internet reads it to learn that we have a dark theme of
+    // our own, and darkens a site that says it hasn't. Which one is showing is said in globals.css.
   }, [resolvedTheme])
 
   return null
