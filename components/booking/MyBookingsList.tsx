@@ -36,7 +36,7 @@ import SidePanelLayout from '@/components/ui/SidePanelLayout'
 import { HERO_BG } from '@/components/ui/PageHero'
 import MonthOfGames from '@/components/booking/MonthOfGames'
 import { VENUES, shortClub } from '@/lib/venues'
-import { DirectionsButton as SharedDirections, CalendarButton as SharedCalendar } from '@/components/booking/GameButtons'
+import { DirectionsButton as SharedDirections, CalendarButton as SharedCalendar, GameBar } from '@/components/booking/GameButtons'
 import ChatButton, { ChatUnread } from '@/components/chat/ChatButton'
 // The game's chat stays open a week after it (lib/chat.ts), for a rematch.
 const chatOpenFor = (b: { status: string; date: string }, past?: boolean) => b.status !== 'cancelled' && b.status !== 'blocked' && (!past || Date.now() - Date.parse(b.date + 'T00:00:00Z') < 8 * 864e5)
@@ -220,11 +220,21 @@ const MiniCourt = ({ name, muted }: { name: string | null | undefined; muted?: b
 // Price and status sit in one fixed-width column on every closed row, so the status dots line up down the page.
 const STATUS_COL = 92
 
+const TWO_LINE = 'w-full min-h-[54px] rounded-2xl px-2 py-2 text-[13.5px] font-extrabold leading-tight text-center'
+const TWO_LINE_SUB = 'block text-[11.5px] font-semibold mt-0.5'
 const longDate = (dateStr: string) => { const p = dateParts(dateStr); return `${p.weekday} ${p.day} ${p.month}` }
 
 // Directions and Calendar: the one shared look (components/booking/GameButtons.tsx).
 const DirectionsButton = ({ address, full = false }: { address: string; full?: boolean }) => <SharedDirections address={address} full={full} />
 const AddToCalendarButton = (p: { booking: { id: string; date: string; start_time: string; end_time: string }; courtLabel: string; venueAddress: string; full?: boolean }) => <SharedCalendar {...p} />
+
+// Closes an opened booking: a round up arrow on the blue ticket, the twin of the down arrow that opened it.
+const CloseArrow = ({ onClick, testId, className = '' }: { onClick: () => void; testId: string; className?: string }) => (
+  <button type="button" onClick={onClick} data-testid={testId} aria-label="Close" className={`relative shrink-0 grid place-items-center rounded-full before:absolute before:-inset-1.5 before:content-[''] ${className}`}
+    style={{ width: 34, height: 34, background: 'rgba(255,255,255,.16)', border: '1px solid rgba(255,255,255,.35)', color: '#ffffff' }}>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6"/></svg>
+  </button>
+)
 
 const BookAgainButton = ({ courtId, durationMinutes }: { courtId: string; durationMinutes: number }) => (
   <Link
@@ -927,7 +937,6 @@ function MyBookingsListInner({
               return inviteMessage({ bold: true, when: `${formatDate(paidBooking.date)} at ${fmtClock(paidBooking.start_time)}`, court: paidBooking.courts?.name ?? 'Court', venueName: VENUES.find(v => v.slug === venueSlug)?.name ?? 'the club',
                 ...(open.length ? { kind: 'spots', left: open.length, each, link: `${origin}/join/${open[0].invite_token}` } : { kind: 'game', share: splits.length > 0 ? each : undefined, link: `${origin}/g/${paidBooking.id}` }) })
             }}
-            calendar={VENUES.find(v => v.slug === venueSlug) ? <AddToCalendarButton booking={paidBooking} courtLabel={`${paidBooking.courts?.name} — ${paidBooking.courts?.type}`} venueAddress={VENUES.find(v => v.slug === venueSlug)!.address} full /> : null}
             ticket={{ courtName: paidBooking.courts?.name ?? 'Court', dateLabel: formatDate(paidBooking.date), time: fmtClock(paidBooking.start_time), endTime: fmtUntil(paidBooking.start_time, paidBooking.end_time),
               lengthLabel: durationLabel(paidBooking.duration_minutes), venueName: VENUES.find(v => v.slug === venueSlug)?.name ?? '', you: profile?.full_name ?? 'You', price: formatPrice(share, currency) }} />
         )
@@ -1050,6 +1059,9 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
   const tooLate = `It\u2019s too late to move this game. Changes close ${hoursWord(rule.freeHours)} before it starts.`
   const isLateCancel = !isFree(hoursUntil, rule)
   const isPaid = !!b.stripe_payment_id
+  // What cancelling gives back, in a few words (the pop-up says it in full). Paid from the Padel Wallet: it goes back there.
+  const byWallet = b.payment_method === 'gift'
+  const cancelLine = !isPaid && !byWallet ? 'no charge' : !isLateCancel ? (byWallet ? 'back in your wallet' : 'full refund') : rule.after === 'half' ? 'half back in wallet' : 'no refund'
   const payment = paymentLabel(b.payment_method, b.stripe_payment_id, (b as any).notes)
   const venue = VENUES.find(v => v.slug === (b.courts as any)?.venue_slug)
   const [showReschedule, setShowReschedule] = useState(false)
@@ -1154,26 +1166,20 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
     const label = { fontSize: 12, color: 'var(--text-subtle)' } as const
     return (
       <div className="rounded-[20px] p-3 sm:p-4" data-testid="booking-open" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-        <div className="flex justify-end mb-2.5">
-          <button onClick={() => setExpanded(false)} data-testid="booking-close" className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-extrabold"
-            style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6"/></svg>
-            Close
-          </button>
-        </div>
         <div className="grid grid-cols-2 gap-2">
           {/* Everything about the game on the ticket: when, where, what you pay and whether it's paid. */}
-          <div className="col-span-2 rounded-[18px] p-4 flex flex-wrap sm:flex-nowrap items-start gap-3.5" data-testid="booking-ticket" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }}>
+          <div className="relative col-span-2 rounded-[18px] p-4 flex flex-wrap sm:flex-nowrap items-start gap-x-3.5 gap-y-2.5" data-testid="booking-ticket" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }}>
             <CourtTile name={b.courts?.name ?? ''} size={66} />
             <div className="min-w-0 flex-1">
-              <div className="text-[12.5px] font-extrabold" style={{ color: '#cfe0ff' }}>
+              <div className="text-[12.5px] font-extrabold pr-11 sm:pr-0" style={{ color: '#cfe0ff' }}>
                 {isNext && 'Up next · '}{longDate(b.date)}{b.regular_id ? ' · Weekly' : ''}
               </div>
               <div className="font-black leading-none whitespace-nowrap mt-1" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
-              <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)}{b.courts?.type ? <> · <span className="whitespace-nowrap">{b.courts.type}</span></> : ''}</div>
+              <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {durationLabel(b.duration_minutes)}{b.courts?.type ? (/^Lesson with/.test(b.courts.type) ? <span className="block">{b.courts.type}</span> : <span className="hidden sm:inline whitespace-nowrap"> · {b.courts.type}</span>) : ''}</div>
               {venue && <div className="text-[13px] font-bold mt-0.5 truncate" style={{ color: '#ffffff' }} data-testid="booking-where"><span className="inline-flex items-center gap-1.5 max-w-full"><PinIcon size={13} /><span className="truncate">{venue.name}</span></span></div>}
             </div>
-            <div className="basis-full sm:basis-auto shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-x-2.5 gap-y-1 sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0" style={{ borderColor: 'rgba(255,255,255,.18)' }}>
+            <CloseArrow onClick={() => setExpanded(false)} testId="booking-close" className="max-sm:!absolute max-sm:right-4 max-sm:top-4 sm:order-last sm:self-center" />
+            <div className="basis-full sm:basis-auto shrink-0 flex flex-wrap sm:flex-col items-center sm:items-end gap-x-2.5 gap-y-1 sm:text-right pl-20 sm:pl-0">
               <div className="price-figure leading-none" style={{ fontSize: 28 }} data-testid="booking-price">{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</div>
               {b.stripe_payment_id || b.payment_method === 'gift'
                 ? <span style={{ ['--text-primary' as any]: '#ffffff' }}><StatusDot kind="paid" text="Paid" testId="ticket-status" /></span>
@@ -1214,27 +1220,18 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
                 style={{ background: 'transparent', border: '1.5px dashed var(--border-strong, var(--border))', color: 'var(--text-primary)' }}>
                 <RacketIcon size={16} />{hire.got.rackets + hire.got.balls > 0 ? 'Add more gear' : 'Hire a racket or balls'}
               </button>)}
-          {chatOpenFor(b, past) && <div className="col-span-2"><ChatButton bookingId={b.id} full quiet minHeight={44} testId="booking-chat" /></div>}
-          {/* The four things you can do, in one row (two by two on a phone). */}
-          {venue && (
-            <div className="col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="booking-actions">
-              <DirectionsButton address={venue.address} full />
-              <AddToCalendarButton booking={b} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} full />
-              {/* Too late to change: the button stays in its place, greyed, and says why, so Cancel never sits off to one side. */}
-              {canCancel && (
-                <button type="button" {...whyNot(!canReschedule && tooLate, () => setShowReschedule(true))} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold" data-testid="booking-reschedule"
-                  style={canReschedule ? { background: 'var(--bg-raised)', border: '1px solid var(--brand-primary)', color: 'var(--brand-primary-text)' } : { background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-subtle)' }}>Change booking</button>
-              )}
-              {canCancel && (
-                <button type="button" onClick={onCancel} disabled={cancelling} className="w-full min-h-[40px] rounded-xl text-xs font-extrabold disabled:opacity-60" data-testid="booking-cancel"
-                  style={{ background: 'var(--bg-raised)', border: '1px solid var(--brand-accent)', color: 'var(--brand-accent)' }}>{cancelling ? '…' : 'Cancel'}</button>
-              )}
+          <GameBar testId="booking-bar" chat={chatOpenFor(b, past) && <ChatButton bookingId={b.id} bar testId="booking-chat" />}
+            address={venue?.address} calendar={venue ? { booking: b, courtLabel: `${b.courts?.name} — ${b.courts?.type}`, venueAddress: venue.address } : undefined} />
+          {/* The two things that change the booking, each with what it costs under it. Too late to change: the button stays in
+              its place, greyed, and says why, so Cancel never sits off to one side. */}
+          {canCancel && (
+            <div className="col-span-2 grid grid-cols-2 gap-2" data-testid="booking-actions">
+              <button type="button" {...whyNot(!canReschedule && tooLate, () => setShowReschedule(true))} className={TWO_LINE} data-testid="booking-reschedule"
+                style={{ border: `1.5px solid ${canReschedule ? 'var(--brand-primary)' : 'var(--border)'}`, color: canReschedule ? 'var(--brand-primary-text)' : 'var(--text-muted)' }}>
+                Change booking<small className={TWO_LINE_SUB} style={{ color: 'var(--text-muted)' }}>{canReschedule ? 'pay any difference' : `closed ${hoursWord(rule.freeHours)} before`}</small></button>
+              <button type="button" onClick={onCancel} disabled={cancelling} className={`${TWO_LINE} disabled:opacity-60`} data-testid="booking-cancel" style={{ border: '1.5px solid var(--brand-accent)', color: 'var(--brand-accent)' }}>
+                {cancelling ? 'Cancelling…' : 'Cancel booking'}<small className={TWO_LINE_SUB} style={{ color: 'var(--text-muted)' }}>{cancelLine}</small></button>
             </div>
-          )}
-          {(canReschedule || canCancel) && (
-            <p className="col-span-2 text-center text-[11.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-              {[canReschedule ? 'Change: pay only a price difference' : `Changes closed ${hoursWord(rule.freeHours)} before`, canCancel ? `Cancel: ${!isPaid ? 'no charge' : isLateCancel ? (rule.after === 'half' ? 'half back as wallet credit' : 'no refund') : 'full refund'}` : null].filter(Boolean).join(' · ')}
-            </p>
           )}
 
           {!past && b.status === 'confirmed' && !b.stripe_payment_id && b.pay_by && (
@@ -1526,15 +1523,9 @@ function JoinedGameRow({ game: j, currentUserId, hire, startOpen = false }: { ga
   // Open: the blue ticket, then big even buttons.
   return (
     <div className="rounded-[20px] p-3 sm:p-4" data-testid="joined-open" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-      <div className="flex justify-end mb-2.5">
-        <button onClick={() => setOpen(false)} data-testid="joined-close" className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-extrabold"
-          style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6"/></svg>
-          Close
-        </button>
-      </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="col-span-2 rounded-[18px] p-4" data-testid="joined-ticket" style={{ background: 'linear-gradient(160deg, #2c5fc4, #1d3f8d)', color: '#ffffff' }}>
+          <div className="float-right ml-3"><CloseArrow onClick={() => setOpen(false)} testId="joined-close" /></div>
           <div className="text-[12.5px] font-extrabold" style={{ color: '#cfe0ff' }}>{longDate(b.date)} · {organizerFirst}&apos;s game</div>
           <div className="font-black leading-none whitespace-nowrap mt-1" style={{ fontSize: 36, letterSpacing: '-0.03em' }}>{fmtClock(b.start_time)}</div>
           <div className="text-[13px] font-bold mt-1" style={{ color: '#cfe0ff' }}>until {fmtClock(b.end_time)} · {b.courts?.name}{b.courts?.type ? <> · <span className="whitespace-nowrap">{b.courts.type}</span></> : null}</div>
@@ -1545,9 +1536,8 @@ function JoinedGameRow({ game: j, currentUserId, hire, startOpen = false }: { ga
           </div>
         </div>
         {gear && <div className="col-span-2"><PickupLine gear={gear} /></div>}
-        {bookingId && <div className="col-span-2"><ChatButton bookingId={bookingId} full quiet minHeight={44} testId="joined-chat" /></div>}
-        {venue && <DirectionsButton address={venue.address} full />}
-        {venue && <AddToCalendarButton booking={{ id: j.id, date: b.date, start_time: b.start_time, end_time: b.end_time }} courtLabel={`${b.courts?.name} — ${b.courts?.type}`} venueAddress={venue.address} full />}
+        <GameBar testId="joined-bar" chat={bookingId && <ChatButton bookingId={bookingId} bar testId="joined-chat" />} address={venue?.address}
+          calendar={venue ? { booking: { id: j.id, date: b.date, start_time: b.start_time, end_time: b.end_time }, courtLabel: `${b.courts?.name} — ${b.courts?.type}`, venueAddress: venue.address } : undefined} />
         {hire?.offer && bookingId && (addingGear
           ? <div className="col-span-2"><HireCard bookingId={bookingId} offer={hire.offer} title={gear ? 'Add more gear' : 'Need gear for this game?'} onSkip={() => setAddingGear(false)} /></div>
           : <button type="button" onClick={() => setAddingGear(true)} className="col-span-2 w-full min-h-[44px] rounded-xl text-[13px] font-extrabold inline-flex items-center justify-center gap-2" data-testid="joined-add-gear"

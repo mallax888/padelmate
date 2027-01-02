@@ -38,7 +38,7 @@ export function Avatars({ names, plus = false, size = 38 }: { names: string[]; p
   )
 }
 
-export default function BookingTicket({ courtName, dateLabel, time, endTime, lengthLabel, venueName, venueInside, you, friends, who, weekly, priceLabel, price, onEdit, onChangeVenue, onChangePlayers, onChangeWeekly, courtPicked, onChangeCourt, openPlay }: {
+export default function BookingTicket({ courtName, dateLabel, time, endTime, lengthLabel, venueName, venueInside, you, friends, who, weekly, priceLabel, price, onEdit, onChangeVenue, onChangePlayers, onChangeWeekly, courtPicked, onChangeCourt, openPlay, action }: {
   courtName: string; dateLabel: string; time: string; endTime: string; lengthLabel: string; venueName: string
   // venueInside: the club sits on the ticket under the tear line (used on "You're booked!", where nothing else goes there)
   venueInside?: boolean
@@ -51,6 +51,8 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
   courtPicked?: boolean; onChangeCourt?: () => void
   // openPlay: other members can take a spare spot in this game.
   openPlay?: boolean
+  // action: a button at the right of the top row ("Tell your group" on "You're booked!", on a computer)
+  action?: React.ReactNode
 }) {
   const bare = courtName.replace(/^court\s*/i, '').trim()
   const named = !(bare.length > 0 && bare.length <= 3)
@@ -64,6 +66,7 @@ export default function BookingTicket({ courtName, dateLabel, time, endTime, len
             <div className="font-black leading-none" style={{ fontSize: 40, letterSpacing: '-0.03em' }} data-testid="ticket-time">{time}</div>
             <div className="text-[15px] font-bold mt-1.5" style={{ color: SOFT }}>until {endTime}, {lengthLabel}</div>
           </div>
+          {action}
         </div>
         <div className="relative" style={{ height: 0 }} aria-hidden>
           <div style={{ position: 'absolute', left: 20, right: 20, top: -1, borderTop: '2px dashed #ffffff55' }} />

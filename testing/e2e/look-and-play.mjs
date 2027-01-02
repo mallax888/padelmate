@@ -48,20 +48,20 @@ try {
   const opened = p.page.locator('[data-testid=booking-open]').first()
   ok('open booking: where and price are on the ticket', await opened.locator('[data-testid=booking-ticket] [data-testid=booking-where]').count() === 1 && await opened.locator('[data-testid=booking-ticket] [data-testid=booking-price]').count() === 1)
   ok('…no separate Where box', !/^\s*Where\s*$/im.test(await opened.innerText()))
-  ok('…the actions sit in one row', await opened.locator('[data-testid=booking-actions] > *').count() >= 3)
-  ok('…and Close is a proper button', await opened.locator('[data-testid=booking-close]').isVisible())
+  ok('…Chat, Directions and Calendar sit in one bar, in that order', (await opened.locator('[data-testid=booking-bar]').innerText()).replace(/\d+/g, '').split(/\s+/).filter(Boolean).join(' ') === 'Chat Directions Calendar')
+  ok('…and a round arrow on the ticket closes it', await opened.locator('[data-testid=booking-close]').isVisible())
   await opened.locator('[data-testid=booking-close]').click()
   ok('Close closes it', await p.page.locator('[data-testid=booking-close]').count() === 0)
 
-  // "You're booked!": Tell your group and Add to calendar, and a small ✕ (no Done).
+  // "You're booked!": Tell your group (one button, no Calendar: that is in the booking), and a small ✕ (no Done).
   await visit(p.page, '/mybookings?payment=success')
   await p.page.locator('[data-testid=booked-celebration]').waitFor({ timeout: 8000 }).catch(() => {})
   const cel = p.page.locator('[data-testid=booked-celebration]')
-  ok('after booking: Tell your group (WhatsApp) and Add to calendar', /wa\.me/.test(await cel.locator('[data-testid=booked-share]').getAttribute('href') ?? '') && await cel.locator('[data-testid=booked-next] >> text=/calendar/i').count() === 1)
+  ok('after booking: one Tell your group (WhatsApp), and no Calendar', /wa\.me/.test(await cel.locator('[data-testid=booked-share]:visible').getAttribute('href') ?? '') && !/calendar/i.test(await cel.innerText()))
   ok('…and no Done button', !/\bDone\b/.test(await cel.innerText()))
   {
     // The WhatsApp message: message A, with a full link (https://…) that opens, not just "/c/…".
-    const msg = decodeURIComponent((await cel.locator('[data-testid=booked-share]').getAttribute('href') ?? '').split('text=')[1] ?? '')
+    const msg = decodeURIComponent((await cel.locator('[data-testid=booked-share]:visible').getAttribute('href') ?? '').split('text=')[1] ?? '')
     ok('…the message says when, where and has a full link', /^\*Padel, \w{3} \d+ \w{3} at \d+:\d\d [ap]m\*\n.+, .+\n\n/.test(msg) && !/\p{Extended_Pictographic}/u.test(msg) && /https?:\/\/[^\s]+\/(g|join)\/[\w-]+/.test(msg), msg)
     const gm = msg.match(/https?:\/\/[^\s]+\/g\/[\w-]+/)
     if (gm) {
