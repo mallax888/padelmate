@@ -2,7 +2,7 @@
 // the edge of the card it sits in (or the screen).
 import { chromium, open, visit, ok, done } from './kit.mjs'
 const PAGES = {
-  alice: ['/home', '/book', '/mybookings', '/find-a-game', '/membership', '/gift', '/lessons', '/players', '/record-match', '/tournaments', '/ladders'],
+  alice: ['/home', '/book', '/mybookings', '/chat', '/find-a-game', '/membership', '/gift', '/lessons', '/players', '/record-match', '/tournaments', '/ladders'],
   owner: ['/admin/money', '/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin?tab=analytics', '/admin?tab=reports', '/admin/setup', '/admin/team', '/admin/report', '/admin/suggestions'],
   desk: ['/admin/setup'],
 }

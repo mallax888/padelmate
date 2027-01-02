@@ -26,8 +26,8 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
   const { data: me } = await admin.from('profiles').select('home_venue_slug').eq('id', session!.user.id).maybeSingle()
 
   const off = await giftClubsOff(admin)
-  // The player's own club: their home club, else the club of their next game. If it has gift cards off, the page says
-  // so, so the other clubs on offer aren't mistaken for it.
+  // The player's own club: their home club, else the club of their next game. If it has gift cards off, the line
+  // under the club says so, so the other clubs on offer aren't mistaken for it.
   const { data: nextBk } = await admin.from('bookings').select('date, courts(venue_slug)').eq('user_id', session!.user.id).eq('status', 'confirmed')
     .gte('date', new Date().toISOString().slice(0, 10)).order('date').limit(1).maybeSingle()
   const ownClub: string | null = me?.home_venue_slug ?? (nextBk as any)?.courts?.venue_slug ?? null
@@ -59,14 +59,9 @@ export default async function GiftPage({ searchParams }: { searchParams?: { [key
             amount={formatPrice(justBought.amount_cents / 100, currencyForVenueSlug(justBought.venue_slug))} />
         </div>
       )}
-      {ownOff && (
-        <p className="rounded-[16px] px-4 py-3 mb-4 text-[13.5px]" data-testid="gift-own-off" style={{ background: 'var(--amber-muted)', border: '1px solid rgba(245,158,11,.45)', color: 'var(--text-primary)' }}>
-          {getVenue(ownClub!).name} isn&apos;t selling gift cards right now.{clubs.length > 0 ? ' These clubs are:' : ''}
-        </p>
-      )}
       {clubs.length > 0
-        ? <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} />
-        : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>No club is selling gift cards right now.</p>}
+        ? <GiftBuy clubs={clubs} initialClub={initialClub} today={today} christmas={christmasFor(today)} ownOff={ownOff ? getVenue(ownClub!).name : null} />
+        : <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{ownOff ? <span data-testid="gift-own-off">Your club, {getVenue(ownClub!).name}, isn&apos;t selling gift cards right now.</span> : 'No club is selling gift cards right now.'}</p>}
     </div>
   )
 }

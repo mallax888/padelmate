@@ -269,7 +269,7 @@ export default function NotificationBell({ userId, role, panelPosition = 'top-ri
           <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
         </svg>
         {unread > 0 && (
-          <div className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
+          <div className="bell-count absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
             style={{ background: 'var(--brand-accent)', color: '#fff' }}>
             {unread > 9 ? '9+' : unread}
           </div>

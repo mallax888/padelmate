@@ -37,13 +37,13 @@ const JOBS: Job[] = [
   { id: 'move', title: 'Move a game', group: 'At the desk', icon: 'move', sub: 'The players are told for you.', words: 'change time court reschedule swap court drag',
     steps: [
       { text: 'Open the Board and tap the game', pic: { kind: 'board' } },
-      { text: 'Tap *Move this game*' },
+      { text: 'Tap *Move this game*', note: 'On a computer the button just says *Move*.' },
       { text: 'Tap the new time or court', note: 'Changed your mind? Tap *Undo* straight after, and nobody is told.' },
     ], good: 'A game can’t go on a closed court or outside your opening hours.', open: { label: 'Open the Board', href: BOARD } },
   { id: 'cancel', title: 'Cancel and refund a game', group: 'At the desk', icon: 'cross', sub: 'The refund goes out by itself.', words: 'refund money back delete remove booking rain',
     steps: [
       { text: 'Open the Board and tap the game', pic: { kind: 'board' } },
-      { text: 'Tap *Cancel this booking*' },
+      { text: 'Tap *Cancel this booking*', note: 'On a computer the button just says *Cancel*.' },
       { text: 'Check it’s the right one, then tap *Cancel booking*' },
     ], good: 'If it was paid, the player gets all of it back, because the club is cancelling.', open: { label: 'Open the Board', href: BOARD } },
   { id: 'walk-in', title: 'Book someone at the counter', group: 'At the desk', icon: 'person', sub: 'They book on their own phone.', words: 'walk in walk-in qr code counter new customer pay cash card',

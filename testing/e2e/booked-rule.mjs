@@ -27,9 +27,9 @@ try {
   ok('…and a browser can’t send a kinder one', rule(sly.id) === '48 keep', rule(sly.id))
 
   await visit(p, `/mybookings?open=${one.id}`); let t = await p.locator('body').innerText()
-  ok('My bookings, 30 hours before, the older game: full refund, and it can be changed', /Cancel: full refund/.test(t) && /Change: pay only/.test(t))
+  ok('My bookings, 30 hours before, the older game: full refund, and it can be changed', /Cancel booking\s+full refund/.test(t) && /Change booking\s+pay any difference/.test(t))
   ok('…and one line says why two games differ', /Each booking keeps the cancellation rule it was made under/.test(t))
-  await visit(p, `/mybookings?open=${late.id}`); t = await p.locator('body').innerText(); ok('…the newer game: no refund', /Cancel: no refund/.test(t))
+  await visit(p, `/mybookings?open=${late.id}`); t = await p.locator('body').innerText(); ok('…the newer game: no refund', /Cancel booking\s+no refund/.test(t) && /Change booking\s+closed 48 hours before/.test(t))
   const mv = await post(p, '/api/reschedule-booking', { bookingId: late.id, newDate: sql(`select ${NOW}::date + 8`), newStartTime: '11:00' }); ok('Changing the newer game is too late', mv.status === 400 && /48 hours/.test(mv.error), mv.error)
   let r = await post(p, '/api/cancel-booking', { bookingId: one.id, moneyTo: 'card' }), back = await refunds(one.pi)
   ok('Cancelling the older game gives all of it back', r.status === 200 && back.length === 1 && (back[0].amount === null || back[0].amount === 6000), JSON.stringify([r, back]))

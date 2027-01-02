@@ -117,6 +117,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
     const d = await res.json().catch(() => ({}))
     // A hiccup while the chat is open keeps what's on the screen; only "not yours" or "gone" closes it.
     if (!res.ok) { if (!loaded.current || res.status === 403 || res.status === 404) setError(res.status === 401 ? 'Log in to open this chat.' : d.error ?? 'Could not open this chat.'); return }
+    if (!loaded.current) window.dispatchEvent(new Event('padelmate:chat-read')) // it's read now: the count in the side menu drops
     loaded.current = true
     setError(null); setView(d.view)
   }, [bookingId])

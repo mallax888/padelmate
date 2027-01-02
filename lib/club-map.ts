@@ -2,6 +2,7 @@
 // compares today with the same weekday last week, and the plain-English line about what is left to sell. Pure
 // functions of their inputs (the clock is passed in), so the cases that matter are tested without a browser.
 import { fmtClockRange, fmtMinutes } from '@/lib/clock'
+import { getInitials } from '@/lib/utils'
 import type { CourtDayRow } from '@/lib/court-day'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -28,11 +29,7 @@ export const hhmm = (m: number): string => `${pad(Math.floor(m / 60))}:${pad(m %
 export function clock12(m: number): string {
   return fmtMinutes(m)
 }
-export function initialsOf(name: string | null | undefined): string {
-  const w = (name ?? '').trim().split(/\s+/).filter(Boolean)
-  if (w.length === 0) return '?'
-  return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase()
-}
+export const initialsOf = getInitials
 
 const live = (b: MapBooking) => b.status !== 'cancelled'
 

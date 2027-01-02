@@ -33,12 +33,12 @@ try {
   await visit(ph.page, '/mybookings')
   ok('Waiting list: Book opens the day you tapped', await ph.page.locator(`[data-testid=waiting-card] a[href*="ud=${day}"]`).count() === 1)
 
-  // The four actions stay two by two when it's too late to change, and Change says why.
+  // Change and Cancel stay side by side when it's too late to change, and Change says why.
   sql(`${R} update bookings set date = ((now() at time zone 'Pacific/Auckland') + interval '5 hours')::date, start_time = date_trunc('hour', (now() at time zone 'Pacific/Auckland') + interval '5 hours')::time, end_time = (date_trunc('hour', (now() at time zone 'Pacific/Auckland') + interval '5 hours') + interval '59 minutes')::time where id = '${first}'`)
   await visit(ph.page, `/mybookings?open=${first}`)
   const acts = ph.page.locator('[data-testid=booking-actions] > *'); await acts.first().waitFor()
   const boxes = await acts.evaluateAll(l => l.map(e => { const q = e.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.top), Math.round(q.width)] }))
-  ok('Too late to change: still four buttons, two by two', boxes.length === 4 && boxes[2][1] === boxes[3][1] && boxes[0][0] === boxes[2][0] && boxes[1][0] === boxes[3][0], JSON.stringify(boxes))
+  ok('Too late to change: still Change and Cancel, side by side and the same width', boxes.length === 2 && boxes[0][1] === boxes[1][1] && boxes[0][2] === boxes[1][2], JSON.stringify(boxes))
   await ph.page.locator('[data-testid=booking-reschedule]').click({ force: true })
   ok('…and the greyed Change says why', await ph.page.getByText(/too late to move this game/).first().waitFor({ timeout: 5000 }).then(() => true, () => false))
 
