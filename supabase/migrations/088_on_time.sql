@@ -1,6 +1,6 @@
 -- 088: an on-time clock. The app's timed jobs (the 2-hour reminder, letting go of unpaid courts, share reminders, rain
--- alerts, the morning summary) were started by a free outside timer that often ran hours late. This starts them from
--- the database instead. The database makes its own private key, so there is no key to copy. Safe to run again.
+-- alerts, the morning summary) had a free outside timer that often ran hours late, and older database timers that were
+-- kept nowhere in the code. This is the one set, started from the database. The database makes its own private key, so there is no key to copy. Safe to run again.
 begin;
 
 -- Where the app is, and the key the database shows it. Only the server can read this.

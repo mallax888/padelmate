@@ -4,6 +4,7 @@
 // whole page fits about one screen; on a phone each is a row in a short list. Tapping one opens just that setting in a
 // drawer (on the right on a computer, a sheet from the bottom on a phone). Things still to do are flagged in lime.
 
+import PullBar from '@/components/ui/PullBar'
 import { useEffect, useRef } from 'react'
 import Glyph from '@/components/ui/Glyph'
 import { CardIcon, WalletIcon } from '@/components/ui/Icons'
@@ -83,7 +84,8 @@ export function SettingsDrawer({ title, onClose, children }: { title: string; on
       role="dialog" aria-modal="true" aria-label={title} onClick={e => { if (e.target === e.currentTarget) onClose() }} data-testid="settings-drawer">
       <div className="w-full md:w-[460px] max-h-[88vh] md:max-h-none md:h-full overflow-y-auto rounded-t-[22px] md:rounded-none md:rounded-l-[22px] sheet-panel"
         style={{ background: 'var(--bg-base)', borderLeft: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 pt-5 pb-3" style={{ background: 'var(--bg-base)' }}>
+        <PullBar className="md:hidden mt-2.5" onClose={onClose} />
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 pt-3 md:pt-5 pb-3" style={{ background: 'var(--bg-base)' }}>
           <h2 className="page-title" style={{ fontSize: 24 }}>{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" data-testid="settings-drawer-close"
             className="inline-flex items-center justify-center rounded-full shrink-0" style={{ width: 36, height: 36, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>

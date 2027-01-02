@@ -1,4 +1,5 @@
 'use client'
+import PullBar from '@/components/ui/PullBar'
 import { SheetHead } from '@/components/ui/Sheet'
 import { useEffect, useState } from 'react'
 import Glyph from '@/components/ui/Glyph'
@@ -31,7 +32,8 @@ export default function ShowOnScreen({ tournamentId, className = '', icon = fals
       {open && (
         <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Show on a screen" onClick={() => setOpen(false)}>
           <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,.5)' }} />
-          <div className="relative w-full sm:max-w-[440px] rounded-t-[24px] sm:rounded-[24px] p-5 flex flex-col gap-4" style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', maxHeight: '92vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()} data-testid="screen-sheet">
+          <div className="relative w-full sm:max-w-[440px] rounded-t-[24px] sm:rounded-[24px] p-5 pt-2.5 sm:pt-5 flex flex-col gap-4" style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', maxHeight: '92vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()} data-testid="screen-sheet">
+            <PullBar className="sm:hidden -mb-1 shrink-0" onClose={() => setOpen(false)} />
             <SheetHead title="Show on a screen" onClose={() => setOpen(false)} />
             <div className="rounded-2xl p-4" style={{ background: 'var(--bg-raised)' }}>
               <div className="text-[14.5px] font-bold">1. On the TV&apos;s browser</div>

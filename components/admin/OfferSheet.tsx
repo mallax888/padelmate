@@ -1,5 +1,6 @@
 'use client'
 
+import PullBar from '@/components/ui/PullBar'
 import { SheetHead, SheetLabel } from '@/components/ui/Sheet'
 import { fmtClock, fmtClockRange } from '@/lib/clock'
 import { useEffect, useMemo, useState } from 'react'
@@ -77,7 +78,8 @@ export default function OfferSheet({ venueSlug, date, from, to, bounds, onClose,
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(5,10,18,0.6)' }} role="dialog" aria-modal="true" aria-label="Fill empty courts" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5 pt-2.5 sm:pt-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+        <PullBar className="sm:hidden mb-3" onClose={onClose} />
         <SheetHead title="Fill empty courts" sub={`${formatDate(date)} at ${clubName}`} onClose={onClose} />
 
         <div className="mt-4 flex items-center gap-2 flex-wrap text-sm" style={{ color: 'var(--text-muted)' }}>

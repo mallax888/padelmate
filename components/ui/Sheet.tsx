@@ -1,6 +1,7 @@
 'use client'
 // One frame for every pop-up: a title in the pages' own lettering, the choices, then Cancel (grey, left) and the
 // action (lime, right) saying exactly what it will do. Centred on a computer; slides up from the bottom on a phone.
+import PullBar from '@/components/ui/PullBar'
 import { whyNot } from '@/lib/why'
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -60,8 +61,9 @@ export default function Sheet({ title, sub, showTitle = true, onClose, children,
     <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 ${phoneOnly ? 'md:hidden' : ''}`} style={{ background: 'rgba(5,10,18,0.6)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId}
-        className="sheet-panel w-full sm:max-w-[460px] max-h-[92vh] overflow-y-auto rounded-t-[22px] sm:rounded-[22px] px-5 pt-5"
+        className="sheet-panel w-full sm:max-w-[460px] max-h-[92vh] overflow-y-auto rounded-t-[22px] sm:rounded-[22px] px-5 pt-2.5 sm:pt-5"
         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: '0 30px 60px rgba(0,0,0,.45)' }}>
+        <PullBar className="sm:hidden mb-3" hold={busy} onClose={onClose} />
         <SheetHead title={showTitle ? title : undefined} sub={sub} onClose={onClose} />
         {children}
         {/* Pinned to the very bottom of the pop-up, so the buttons are always in reach however long it is, and nothing shows under them. */}

@@ -9,7 +9,7 @@ import { gapWords } from '@/lib/game-reminder'
 // made for itself (database 088), and the backups (GitHub, Vercel), which show CRON_SECRET. Returns null when the job
 // should run, or the answer to send back.
 //
-// GitHub's free timer was the only clock until 088 and typically ran hours late. It is kept as a backup: it stands
+// GitHub's free timer often runs hours late, so it is only a backup: it stands
 // down while the database's clock is working, and it is what notices, and says so, when that clock stops.
 const WATCHED = ['booking-reminders', 'release-unpaid-bookings', 'split-reminders']
 
