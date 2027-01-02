@@ -18,7 +18,7 @@ import { syncClubs } from '@/lib/clubs-sync'
 import { hireViews } from '@/lib/hire-server'
 
 export const metadata = { title: 'My bookings' }
-export default async function MyBookingsPage({ searchParams }: { searchParams?: { open?: string; payment?: string } }) {
+export default async function MyBookingsPage({ searchParams }: { searchParams?: { open?: string; payment?: string; back?: string } }) {
   await syncClubs() // clubs approved since this copy was built (lib/clubs-sync.ts)
   const supabase = createServerClient()
   await keepClubAccountsOut(supabase, '/mybookings')
@@ -98,7 +98,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams?: 
   // A link to a game that's no longer on (?open=<booking id>, e.g. an old "Pay your share" email for a game that was
   // since cancelled): say so plainly instead of dropping them at the top of the page. Only for someone who was in it.
   let openGone: { date: string; time: string; court: string; status: string } | null = null
-  const openId = searchParams?.open ?? ''
+  const openId = searchParams?.back ? '' : searchParams?.open ?? ''
   if (/^[0-9a-f-]{36}$/.test(openId)) {
     const admin = createAdminClient() as any
     const { data: g } = await admin.from('bookings').select('id, user_id, status, date, start_time, courts(name)').eq('id', openId).maybeSingle()

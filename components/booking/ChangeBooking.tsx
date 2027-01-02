@@ -12,6 +12,7 @@ import { fmtClock, fmtClockRange } from '@/lib/clock'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import { changeWords, shortMoney } from '@/lib/wallet'
 import { giftToApply } from '@/lib/gift-cards'
+import { nearDays, takeTimes } from '@/lib/change-times'
 
 type Row = { start: string; courts: { id: string; cents: number }[] }
 type Times = { rows: Row[]; /** Some times left out: their hired rackets are taken then. */ gearShort?: boolean }
@@ -19,28 +20,31 @@ type Info = { now: { date: string; start: string; courtId: string }; minutes: nu
 export type Changed = { date: string; start: string; end: string; court: { id: string; name: string; type: string | null } }
 const MUTED = { color: 'var(--text-muted)' } as const
 
-export default function ChangeBooking({ bookingId, venueName, currency, today, startDate, windowDays, onClose, onChanged, rain = false }: {
+export default function ChangeBooking({ bookingId, venueName, currency, today, startDate, windowDays, onClose, onChanged, onReady, rain = false }: {
   bookingId: string; venueName: string; currency: CurrencyCode; today: string; startDate: string; windowDays: number; onClose: () => void; onChanged: (to: Changed) => void
+  /** It's on the screen: nothing shows until its times are in, so it comes up once, complete. */ onReady?: () => void
   // Moving because rain is likely: allowed whatever the notice, on the same court, and the price stays as it was. (Moving
   // indoors is its own choice on that page.)
   rain?: boolean
 }) {
   const last = plusDays(today, windowDays), first = startDate > today ? startDate : today
-  const near = [first, plusDays(first, 1), plusDays(first, 2)].filter(d => d <= last)
+  const near = nearDays(today, startDate, windowDays)
   const [date, setDate] = useState(first), [info, setInfo] = useState<Info | null>(null), [days, setDays] = useState<Record<string, Times>>({}), [failed, setFailed] = useState<string | null>(null), [tries, setTries] = useState(0)
   const day = info && days[date] ? { ...info, ...days[date] } : null
   const asked = useRef(new Set<string>()), card = useRef<Promise<number | null> | null>(null), [cardCents, setCardCents] = useState(0)
   const [picked, setPicked] = useState<{ start: string; court: string; cents: number } | null>(null), [early, setEarly] = useState(false), [step, setStep] = useState<'pick' | 'money'>('pick')
   const [to, setTo] = useState<MoneyTo>('wallet'), [useWallet, setUseWallet] = useState(true), [busy, setBusy] = useState(false)
   const money = (n: number) => shortMoney(formatPrice(n, currency))
+  const shown = !!info || !!failed, tall = useRef(0)
+  useEffect(() => { if (shown) onReady?.() }, [shown]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The days on the buttons come together the first time, so tapping one shows its times at once; any other day is
   // fetched when it's picked. Every day is kept until something changes.
   const load = useCallback(async (which: string[]) => {
     which.forEach(d => asked.current.add(d))
-    const r = await fetch(`/api/reschedule-booking?bookingId=${bookingId}&dates=${which.join(',')}`).catch(() => null), d = r ? await r.json().catch(() => ({})) : null
-    if (!r?.ok || !d?.days) { which.forEach(x => asked.current.delete(x)); setFailed(d ? d.error ?? 'Could not load the times.' : 'Could not load the times. Check your connection.'); return }
-    const mine = d.now.courtId as string, { days: got, ...rest } = d
+    const d = await takeTimes(bookingId, which)
+    if (!d?.ok || !d.days) { which.forEach(x => asked.current.delete(x)); setFailed(d ? d.error ?? 'Could not load the times.' : 'Could not load the times. Check your connection.'); return }
+    const mine = d.now.courtId as string, { days: got, ok: _ok, ...rest } = d
     setInfo(rain ? { ...rest, courts: rest.courts.filter((c: any) => c.id === mine) } : rest)
     setDays(was => ({ ...was, ...(rain ? Object.fromEntries(Object.entries(got as Record<string, Times>).map(([k, v]) => [k, { ...v, rows: v.rows.map(x => ({ ...x, courts: x.courts.filter(c => c.id === mine).map(c => ({ ...c, cents: 0 })) })) }])) : got) }))
   }, [bookingId, rain])
@@ -114,15 +118,16 @@ export default function ChangeBooking({ bookingId, venueName, currency, today, s
     </Sheet>
   )
 
+  if (!shown) return null
   return (
     <Sheet title="Tap a court to move it" sub={info ? `Now ${court(info.now.courtId)}, ${shortDay(info.now.date)}, ${fmtClockRange(info.now.start, fromMinutes(toMinutes(info.now.start) + info.minutes))}` : venueName} onClose={onClose} testId="change-booking" busy={busy}
       action={busy ? 'Changing…' : picked ? label : 'Change'} disabled={!picked} why={!picked && 'Tap a free court first'}
       onAction={() => void next()}>
       <DayPills near={near} date={date} min={today} max={last} onPick={setDate} testId="change-day" />
       {failed ? <div className="mt-5"><p className="text-[13.5px]" style={MUTED}>{failed}</p><button type="button" onClick={again} className="text-[13px] font-extrabold" style={{ minHeight: 40, color: 'var(--label-blue)' }}>Try again</button></div>
-        : !day ? <p className="text-[13.5px] mt-5" style={MUTED}>Finding free courts…</p>
+        : !day ? <p className="text-[13.5px] mt-5" style={{ ...MUTED, minHeight: tall.current || undefined }}>Finding free courts…</p> /* as tall as the day before it, so the pop-up doesn't shrink and grow */
         : rows.length === 0 ? <p className="text-[13.5px] mt-5" style={MUTED}>{day.gearShort ? 'The rackets you hired are taken at every free time that day.' : `No court is free for ${day.minutes} minutes that day.`} Try another day.</p> : (
-        <div className="mt-4" data-testid="change-list">
+        <div className="mt-4" data-testid="change-list" ref={e => { if (e) tall.current = Math.max(0, e.offsetHeight - 4) }}>
           {day.gearShort && <p className="text-[13px] pb-2" style={MUTED} data-testid="change-gear">You hired rackets, so only times when they&apos;re free are shown.</p>}
           {!early && later.length > 0 && sooner > 0 && <button type="button" onClick={() => setEarly(true)} className="text-[13px] font-extrabold" style={{ minHeight: 40, color: 'var(--label-blue)' }}>Earlier times ›</button>}
           <div className="flex justify-between text-[13px] font-bold pb-1.5" style={MUTED}><span>Start</span><span>Free courts</span></div>

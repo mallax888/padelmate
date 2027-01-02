@@ -7,7 +7,7 @@ const A = PEOPLE.alice.id, made = []
 // Alice's next game, `mins` from now on the club's clock (nothing else of hers comes first).
 const game = mins => {
   const id = sql(`set session_replication_role = replica; insert into public.bookings (user_id, court_id, date, start_time, end_time, duration_minutes, price_nzd, status, payment_method, notes)
-    select '${A}', c.id, t::date, date_trunc('hour', t)::time, (date_trunc('hour', t) + interval '1 hour')::time, 60, 40, 'confirmed', 'card', 'home-change'
+    select '${A}', c.id, t::date, date_trunc('hour', t)::time, (date_trunc('hour', t) + interval '59 minutes')::time, 60, 40, 'confirmed', 'card', 'home-change'
     from public.courts c, (select (now() at time zone 'Pacific/Auckland') + interval '${mins} minutes' as t) x where c.venue_slug = 'auckland-takapuna' order by c.name limit 1 returning id`)
   const row = id === 'SET' ? sql(`select id from public.bookings where notes = 'home-change' order by created_at desc limit 1`) : id
   made.push(row); return row
