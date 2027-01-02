@@ -1,5 +1,6 @@
 'use client'
 
+import PullBar from '@/components/ui/PullBar'
 import { SheetHead } from '@/components/ui/Sheet'
 import { whyNot } from '@/lib/why'
 import { useEffect, useState } from 'react'
@@ -107,7 +108,8 @@ export default function AnnouncementCard({ venueSlug, venueName, groups, onGroup
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Message your players">
           <div className="absolute inset-0" style={{ background: 'rgba(10,12,15,0.55)' }} onClick={() => setOpen(false)} />
-          <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-[26px] md:rounded-[26px] px-5 pt-5" style={{ ...card, paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
+          <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-[26px] md:rounded-[26px] px-5 pt-2.5 md:pt-5" style={{ ...card, paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
+            <PullBar className="md:hidden mb-3" hold={busy} onClose={() => setOpen(false)} />
             <SheetHead title="Message your players" sub={venueName} onClose={() => setOpen(false)} />
             {asButton && whoPicker && <div className="mt-4">{whoPicker}</div>}
             {who !== 'all' && asButton ? <>

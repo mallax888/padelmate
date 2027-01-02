@@ -1,5 +1,6 @@
 ﻿'use client'
 
+import PullBar from '@/components/ui/PullBar'
 import { addDaysStr, venueClock } from '@/lib/today'
 import Glyph from '@/components/ui/Glyph'
 import PageTitle from '@/components/ui/PageTitle'
@@ -1230,7 +1231,8 @@ function BoardView({
               onClick={e => e.target === e.currentTarget && setDayDetail(null)}>
               <div className="sheet-panel rounded-t-[22px] sm:rounded-[22px] w-full max-w-md max-h-[80vh] flex flex-col"
                 style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
-                <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
+                <PullBar className="sm:hidden mt-2.5 shrink-0" onClose={() => setDayDetail(null)} />
+                <div className="flex items-center justify-between px-5 pt-3 sm:pt-4 pb-4" style={{ borderBottom: '1px solid var(--border)' }}>
                   <div>
                     <div className="font-semibold text-base" style={{ color: 'var(--text-primary)' }}>
                       {formatDate(dayDetail)}

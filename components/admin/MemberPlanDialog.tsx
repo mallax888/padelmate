@@ -1,5 +1,6 @@
 'use client'
 
+import PullBar from '@/components/ui/PullBar'
 import { SheetHead, SheetLabel } from '@/components/ui/Sheet'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -45,7 +46,8 @@ export default function MemberPlanDialog({ member, plans, onClose }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(5,10,18,0.6)' }} role="dialog" aria-modal="true" aria-label={`Change ${possessive(member.name)} plan`} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="w-full max-w-sm sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+      <div className="w-full max-w-sm sheet-panel rounded-t-[22px] sm:rounded-[22px] p-5 pt-2.5 sm:pt-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }}>
+        <PullBar className="sm:hidden mb-3" hold={busy} onClose={onClose} />
         <SheetHead title={`Change ${possessive(member.name)} plan`} onClose={onClose} />
 
         <label htmlFor="mp-plan" className="block"><SheetLabel>Plan</SheetLabel></label>
