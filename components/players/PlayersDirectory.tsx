@@ -8,13 +8,14 @@ import Avatar from '@/components/ui/Avatar'
 import { LEVELS, levelFor } from '@/lib/levels'
 import Sheet from '@/components/ui/Sheet'
 import PageHero from '@/components/ui/PageHero'
+import { usePlace } from '@/lib/use-place'
 
 const levelVar = (name: string) => `var(--level-${name.toLowerCase()})`
 const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 
 export default function PlayersDirectory({ players, meId = null }: { players: any[]; meId?: string | null }) {
-  const [query, setQuery] = useState('')
-  const [by, setBy] = useState<'points' | 'games'>('points')
+  const [query, setQuery] = usePlace('search', '')
+  const [by, setBy] = usePlace<'points' | 'games'>('by', 'points')
   const [help, setHelp] = useState(false)
 
   const shown = useMemo(() => {

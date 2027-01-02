@@ -1,6 +1,6 @@
 'use client'
 // Your games on a small month: a blue day has a game (tap it to go to that game), a lime ring is today.
-import { useState } from 'react'
+import { usePlace } from '@/lib/use-place'
 
 const HEAD = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const at = (d: string) => new Date(d + 'T12:00:00Z')
@@ -11,7 +11,7 @@ export default function MonthOfGames({ days, today, onPick }: { /** Every day wi
   const has = new Set(days), sorted = Array.from(has).sort()
   const now = today.slice(0, 7), next = sorted.find(d => d >= today)
   // Opens on this month, or on the month of your next game when there's nothing left in this one.
-  const [month, setMonth] = useState(next ? next.slice(0, 7) : now)
+  const [month, setMonth] = usePlace<string>('month', next ? next.slice(0, 7) : now)
   const from = [sorted[0]?.slice(0, 7) ?? now, now].sort()[0], to = [sorted[sorted.length - 1]?.slice(0, 7) ?? now, now].sort()[1]
   const first = `${month}-01`, blanks = (at(first).getUTCDay() + 6) % 7
   const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()

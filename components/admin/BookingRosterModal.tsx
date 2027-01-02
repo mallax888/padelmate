@@ -6,6 +6,7 @@ import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import Avatar from '@/components/ui/Avatar'
 import PopUp, { SheetHead } from '@/components/ui/Sheet'
 import { StatusDot, type DotKind } from '@/components/ui/Icons'
+import { useSlowNote } from '@/lib/slow-note'
 
 type RosterPlayer = {
   id: string
@@ -88,6 +89,9 @@ export default function BookingRosterModal({
   }, [bookingId])
 
   useEffect(() => { load() }, [load])
+  // As a pop-up it comes up once, with its players in it. (Beside the Board its place is already there.)
+  const waiting = !inline && !data && !error
+  useSlowNote(waiting && (everywhere || !window.matchMedia('(min-width: 768px)').matches), 'Opening the booking…')
 
   // Searches every member rather than the admin page's own list. That list is
   // loaded with .eq('role', 'member') and narrowed by the staff member's venue
@@ -139,6 +143,7 @@ export default function BookingRosterModal({
   // would list them twice and double-count them in the collected total.
   const alreadyOnBooking = new Set((data?.players ?? []).map(p => p.playerId).filter(Boolean) as string[])
   const memberMatches = results.filter(m => !alreadyOnBooking.has(m.id))
+  if (waiting) return null
 
   return (
     // Beside the board on a wide screen; on a phone, the app's usual pop-up from the bottom.

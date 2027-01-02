@@ -8,7 +8,7 @@ const today = sql(`select to_char((now() at time zone 'Pacific/Auckland')::date,
 const B = sql(`select id from bookings where user_id = '${PEOPLE.alice.id}' and status = 'confirmed' order by date desc limit 1`)
 const b = await chromium.launch()
 const o = await open(b, 'owner')
-const t = await o.page.evaluate(async x => (await fetch('/api/tournaments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) })).json(), { name: 'Text Fits Americano', format: 'americano', venueSlug: 'auckland-takapuna', date: today, courtIds: ['tak-1', 'tak-2'], pointsToWin: 24, totalRounds: 3,
+const t = await o.page.evaluate(async x => (await fetch('/api/tournaments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) })).json(), { name: 'Tuesday Night Text Fits Americano', format: 'americano', venueSlug: 'auckland-takapuna', date: today, courtIds: ['tak-1', 'tak-2'], pointsToWin: 24, totalRounds: 3,
   settings: { scoring: 'both', live: true, roundMinutes: 15 }, playerIds: [PEOPLE.alice.id, PEOPLE.ben.id, PEOPLE.cara.id], guestNames: ['Dan Kay', 'Eve West', 'Finn Jones', 'Grace Ross', 'Hugo Tate'] })
 await o.page.evaluate(async id => fetch('/api/tournaments/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tournamentId: id }) }), t.id); await o.ctx.close()
 const T = t.id
@@ -29,7 +29,11 @@ const cutOff = () => {
     if (/\\u[0-9a-f]{4}|\bundefined\b|\bNaN\b|\[object /.test(text) && !seen.has(text)) { seen.add(text); out.push(`"${text.slice(0, 40)}" shows code instead of words`) }
     const L = Math.min(...q.map(x => x.left)), R = Math.max(...q.map(x => x.right)); let ell = false, bad = null
     for (let p = e; p && p !== document.body; p = p.parentElement) {
-      const c = getComputedStyle(p), box = p.getBoundingClientRect(); if (c.textOverflow === 'ellipsis' || c.webkitLineClamp !== 'none') { ell = true; break }
+      const c = getComputedStyle(p), box = p.getBoundingClientRect(); if (c.textOverflow === 'ellipsis' || c.webkitLineClamp !== 'none') {
+        ell = true // a long name in a list may end in "…"; a title may not
+        if (parseFloat(cs.fontSize) >= 18 && p.scrollWidth > p.clientWidth + 1 && !seen.has(text)) { seen.add(text); out.push(`"${text.slice(0, 32)}" is a title cut off with …`) }
+        break
+      }
       if (box.width < 3 || box.height < 3) { ell = true; break } // hidden, for screen readers
       const drawn = c.overflowX === 'hidden' || c.borderTopWidth !== '0px' || (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') || c.backgroundImage !== 'none'
       if (drawn && !bad && p.tagName !== 'MAIN' && (R > box.right + 1 || L < box.left - 1)) bad = `out of its box by ${Math.round(Math.max(R - box.right, box.left - L))}px`

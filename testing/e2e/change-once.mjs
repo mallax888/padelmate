@@ -1,4 +1,5 @@
-// Change booking comes up once, complete: nothing small first that then grows, even when the times are slow. And a game's
+// Change booking, Invite a friend and the manager's booking details come up once, complete: nothing small first that then
+// grows, even when the connection is slow. And a game's
 // chat always shows four places, so a game with nobody else in it yet doesn't look broken.
 import { chromium, devices, open, visit, ok, done, PEOPLE } from './kit.mjs'
 import { execFileSync } from 'node:child_process'
@@ -13,7 +14,7 @@ try {
   clear(); const soon = game(5), played = game(-1)
   for (const [at, opts] of [['phone', { ...devices['iPhone SE'], viewport: { width: 375, height: 667 } }], ['computer', { viewport: { width: 1440, height: 900 } }]]) {
     const p = (r => r.page ?? r)(await open(b, 'alice', { ...opts, colorScheme: 'dark' }))
-    const pic = async name => { if (process.env.SHOT) console.log(`PIC|${at}-${name}.png|${(await p.screenshot()).toString('base64')}`) }
+    const pic = async (name, pg = p) => { if (process.env.SHOT) console.log(`PIC|${at}-${name}.png|${(await pg.screenshot()).toString('base64')}`) }
     for (const slow of [0, 1500]) {
       const say = `${at}${slow ? ', slow connection' : ''}`
       await p.unroute('**/api/reschedule-booking?*').catch(() => {})
@@ -42,7 +43,18 @@ try {
       ok(`${at}: a game ${what} with nobody else in it shows four places`, t.length === 4 && /You/.test(t[0]) && [2, 3, 4].every(n => t[n - 1].includes(`Spot ${n}`) && /Empty/.test(t[n - 1])), t.join(' | '))
       await pic(`chat-${id === soon ? 'soon' : 'played'}`)
     }
+    const grows = async (pg, api, tap, sheet, ready, name) => {
+      await pg.route(api, async r => { await new Promise(x => setTimeout(x, 1200)); await r.continue().catch(() => {}) })
+      await pg.evaluate(x => { window.__seen = []; const f = () => { const d = [...document.querySelectorAll(x)].pop(); if (d?.offsetHeight) window.__seen.push(d.offsetHeight); window.__raf = requestAnimationFrame(f) }; f() }, sheet)
+      await tap.click(); await pg.locator(ready).locator('visible=true').first().waitFor(); await pg.waitForTimeout(700)
+      const sizes = [...new Set(await pg.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__seen }))]
+      ok(`${at}, slow connection: ${name} comes up once, at its full size`, sizes.length === 1, sizes.join(', ')); await pic(name.replace(/ /g, '-'), pg)
+    }
+    await visit(p, '/home'); await grows(p, '**/api/invites/seat', p.locator('[data-testid=invite-seat]:visible, [data-testid=invite-mate]:visible').first(), '[data-testid=invite-mate-sheet]', '[data-testid=invite-mate-share]', 'Invite a friend')
     await p.context().close()
+    const o = await open(b, 'owner', { ...opts, colorScheme: 'dark' }); await o.ctx.addCookies([{ name: 'pc_view', value: 'admin', url: 'http://localhost:3000' }])
+    await visit(o.page, '/admin?tab=bookings&venue=auckland-takapuna'); await grows(o.page, '**/api/admin/booking-roster?*', o.page.locator('[data-testid=booking-face]:visible, button[data-testid=booking-row]:visible').first(), '[role=dialog]', '[data-testid=roster-list]', 'The booking details')
+    await o.ctx.close()
   }
 } finally { clear() }
 await done(b)

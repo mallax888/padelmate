@@ -15,6 +15,7 @@ import MessageSheet, { type MessageTarget } from '@/components/players/MessageSh
 import AnnouncementCard from '@/components/admin/AnnouncementCard'
 import ReminderSheet from '@/components/players/ReminderSheet'
 import { contactLabel, type Contact, type ContactSummary } from '@/lib/contact-rules'
+import { usePlace } from '@/lib/use-place'
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || '?'
 const PAGE = 25
@@ -35,8 +36,8 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
   initialSegment?: string; initialPlan?: string // from a link (e.g. a plan tile in Club settings: Club members on that plan)
 }) {
   const router = useRouter()
-  const [openId, setOpenId] = useState<string | null>(null)
-  const [asSheet, setAsSheet] = useState(false) // on a phone the player opens as a pop-up, on a computer beside the list
+  const [openId, setOpenId] = usePlace<string | null>('player', null)
+  const [asSheet, setAsSheet] = usePlace('sheet', false) // on a phone the player opens as a pop-up, on a computer beside the list
   const [planFor, setPlanFor] = useState<{ id: string; name: string; tier: string } | null>(null)
   const open = openId ? players.find(p => p.id === openId) ?? null : null
   // What a row shows on its right: credits, money owed (the one thing in orange), booked, or games.
@@ -48,13 +49,13 @@ export default function ClubPlayers({ players, today, venueSlug, club, currency,
     : showMoney && p.booked > 0 ? right(formatPrice(p.booked, currency), 'booked', 'row-booked')
     : p.games ? right(p.games, p.games === 1 ? 'game' : 'games', 'row-games') : null
   const choose = (e: React.MouseEvent, id: string) => { e.preventDefault(); setAsSheet(!window.matchMedia('(min-width: 1024px)').matches); setOpenId(id) }
-  const [view, setView] = useState<Segment | 'contacts'>(SEGMENTS.some(x => x.key === initialSegment) ? (initialSegment as Segment) : 'all')
-  const [planFilter, setPlanFilter] = useState<string>(initialPlan ?? 'all') // Club members: which plan
+  const [view, setView] = usePlace<Segment | 'contacts'>('group', SEGMENTS.some(x => x.key === initialSegment) ? (initialSegment as Segment) : 'all')
+  const [planFilter, setPlanFilter] = usePlace<string>('plan', initialPlan ?? 'all') // Club members: which plan
   const segment: Segment = view === 'contacts' ? 'all' : view
   const viewContacts = view === 'contacts'
   const [reminding, setReminding] = useState(false)
-  const [query, setQuery] = useState('')
-  const [shown, setShown] = useState(PAGE)
+  const [query, setQuery] = usePlace('search', '')
+  const [shown, setShown] = usePlace('shown', PAGE)
   const [target, setTarget] = useState<MessageTarget | null>(null)
   const counts = useMemo(() => countSegments(players, today), [players, today])
   const group = useMemo(() => filterPlayers(players, segment, today), [players, segment, today])

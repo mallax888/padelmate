@@ -11,6 +11,7 @@ import BookingRosterModal from '@/components/admin/BookingRosterModal'
 import BookingCards from '@/components/admin/BookingCards'
 import { BOARD_DOT, Dot } from '@/components/admin/BoardParts'
 import { useMoveGame } from '@/components/admin/useMoveGame'
+import { usePlace } from '@/lib/use-place'
 
 export type BookingRow = {
   id: string; date: string; start_time: string; end_time: string; status: string; price_nzd: number; court_id: string; notes?: string | null
@@ -31,7 +32,7 @@ export default function BookingsList({ rows, view, onView, bookings, courts, tod
   /** How many friends still have a share to pay, by booking. */ owing?: Record<string, number>
   onCancel: (id: string) => Promise<boolean>; onBoard: (date: string) => void
 }) {
-  const [find, setFind] = useState(''), [open, setOpen] = useState<BookingRow | null>(null)
+  const [find, setFind] = usePlace('find', ''), [open, setOpen] = useState<BookingRow | null>(null)
   const move = useMoveGame({ bookings, courts, today, clubNow, week })
   const publicIds = new Set(openPlay), term = find.trim().toLowerCase()
   const shown = term ? rows.filter(b => b.status !== 'blocked' && (b.profiles?.full_name ?? '').toLowerCase().includes(term)) : rows

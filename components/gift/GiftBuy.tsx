@@ -13,18 +13,19 @@ import { Choice, SheetLabel } from '@/components/ui/Sheet'
 import { GIFT_AMOUNTS, GIFT_MAX, GIFT_MIN, tidyEmail, validGiftAmount } from '@/lib/gift-cards'
 import { currencyForVenueSlug, formatPrice } from '@/lib/currency'
 import type { TreeClub } from '@/lib/club-tree'
+import { usePlace } from '@/lib/use-place'
 
 type When = 'now' | 'christmas' | 'day'
 
 export default function GiftBuy({ clubs, initialClub, today, christmas, ownOff = null }: { clubs: TreeClub[]; initialClub: string; today: string; christmas: string | null; /** Your own club's name, when it isn't selling gift cards. */ ownOff?: string | null }) {
-  const [club, setClub] = useState(initialClub)
-  const [preset, setPreset] = useState<number | 'other'>(100)
-  const [other, setOther] = useState('')
-  const [toName, setToName] = useState('')
-  const [toEmail, setToEmail] = useState('')
-  const [message, setMessage] = useState('')
-  const [when, setWhen] = useState<When>(christmas ? 'christmas' : 'now')
-  const [day, setDay] = useState('')
+  const [club, setClub] = usePlace('club', initialClub)
+  const [preset, setPreset] = usePlace<number | 'other'>('amount', 100)
+  const [other, setOther] = usePlace('other', '')
+  const [toName, setToName] = usePlace('name', '')
+  const [toEmail, setToEmail] = usePlace('email', '')
+  const [message, setMessage] = usePlace('message', '')
+  const [when, setWhen] = usePlace<When>('when', christmas ? 'christmas' : 'now')
+  const [day, setDay] = usePlace('day', '')
   const [busy, setBusy] = useState(false)
 
   const amount = preset === 'other' ? validGiftAmount(other) : preset

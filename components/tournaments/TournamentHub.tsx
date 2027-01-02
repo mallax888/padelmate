@@ -24,6 +24,7 @@ import ShowOnScreen from '@/components/live/ShowOnScreen'
 import { ActionRow, FactRows, GOLD_BG, GOLD_INK, Hero, HeroChip, HeroProgress, ListHead, NumTile, PhoneTabs, RankTile, RowBox } from '@/components/ui/BoardBits'
 import Sheet from '@/components/ui/Sheet'
 import { endSummary, endedLine, endedOf, needsResults, STALE_DAYS } from '@/lib/tournament-end'
+import { usePlace } from '@/lib/use-place'
 
 type Person = { id: string; full_name: string | null; nickname: string | null }
 type Tournament = VTournament & { name: string; venue_slug: string; date: string }
@@ -57,7 +58,7 @@ export default function TournamentHub({
   const [busy, setBusy] = useState<'generate' | 'roster' | null>(null)
   const [saving, setSaving] = useState(false)
   const [scoring, setScoring] = useState<ScoreFor | null>(null)
-  const [picked, setPicked] = useState<Tab | null>(null)
+  const [picked, setPicked] = usePlace<Tab | null>('tab', null)
   const [search, setSearch] = useState('')
   const [guestText, setGuestText] = useState('')
   const [ending, setEnding] = useState<'ask' | 'busy' | null>(null)

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { BODY_MAX, TITLE_MAX, ageLabel } from '@/lib/announcements'
+import { usePlace } from '@/lib/use-place'
 
 type Recent = { id: string; title: string; created_at: string; expires_at: string; told_count: number }
 const card = { background: 'var(--bg-surface)', border: '1px solid var(--border)' } as const
@@ -19,10 +20,10 @@ export default function AnnouncementCard({ venueSlug, venueName, groups, onGroup
   /** On a phone: just the lime button beside the page's title. Who it goes to is picked in the box it opens. */ asButton?: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
-  const [who, setWho] = useState<string>('all')
+  const [who, setWho] = usePlace<string>('who', 'all')
   const [info, setInfo] = useState<{ reach: number; available: boolean; recent: Recent[] } | null>(null)
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
+  const [title, setTitle] = usePlace('title', '')
+  const [body, setBody] = usePlace('words', '')
   const [push, setPush] = useState(true)
   const [email, setEmail] = useState(false)
   const [home, setHome] = useState(true)

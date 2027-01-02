@@ -5,6 +5,7 @@
 import { useState, type ReactNode } from 'react'
 import Sheet from '@/components/ui/Sheet'
 import InviteShare from '@/components/invites/InviteShare'
+import { useSlowNote } from '@/lib/slow-note'
 
 export type InviteInfo = { bookingId: string; court: string; venueName: string; when: string; currency: string }
 
@@ -27,11 +28,11 @@ export function useInviteMate(info: InviteInfo | null) {
     else setError(body.error ?? 'Could not make the invite. Check your connection and try again.')
   }
   const close = () => setOpen(false)
-  const sheet = open && info ? (
+  useSlowNote(open && busy, 'Making your link…')
+  const sheet = open && info && !busy ? (
     <Sheet title={seat?.free === false ? 'Send them their spot' : 'Bring a mate along'} onClose={close} action="Done" onAction={close} testId="invite-mate-sheet">
       <p className="text-[14px] mt-3" style={{ color: 'var(--text-muted)' }}>
-        {busy ? 'Making your link…'
-          : error ? error
+        {error ? error
           : seat?.free ? `It's on you: you've paid for the court, so your mate joins free and shows up on it. ${info.court} · ${info.when}.`
           : seat ? `This spot was set up when you booked. They pay their share (${new Intl.NumberFormat('en-NZ', { style: 'currency', currency: info.currency.toUpperCase() }).format(seat.share)}) when they join.`
           : ''}
