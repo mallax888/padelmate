@@ -2,14 +2,13 @@
 // The monthly owner report (owners only): what the club took, what PadelTech won back, what is still on the table,
 // how each court did, when people play, the players, and three ideas for the month ahead. The same numbers go out
 // by email on the 1st of each month.
+import { busiestOf, busyLook, BUSY_KEY } from '@/lib/busy-blues'
 import Link from 'next/link'
 import ClubPicker from '@/components/ui/ClubPicker'
 import MonthPicker from '@/components/ui/MonthPicker'
 import { BarRow, BigFigure, BlueCard, PageHead, Rows, Section, Stat, SURFACE, blueWords } from '@/components/ui/PageParts'
 import type { MonthlyReport as Report } from '@/lib/insights'
 
-// Quiet to full: grey, then deeper to brighter blue.
-const heatColour = (v: number | null) => (v == null ? 'transparent' : v < 25 ? 'var(--bg-raised)' : v < 50 ? '#1d3f8d' : v < 75 ? '#2c5fc4' : '#7fb0ff')
 const MUTED = { color: 'var(--text-muted)' } as const
 const compare = (n: number) => (n === 0 ? 'No change' : `${Math.abs(n).toLocaleString('en-NZ')} ${n > 0 ? 'more' : 'fewer'}`)
 
@@ -21,7 +20,7 @@ export type MonthlyReportProps = {
 export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months, report: r, ideas, nextMonthLabel, hasCourts }: MonthlyReportProps) {
   const money = (n: number) => `${n < 0 ? '−' : ''}${sign}${Math.abs(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const parts = ([['Fill-it offers', r.wonBack.offers], ['waitlist', r.wonBack.waitlist], ['unpaid shares chased', r.wonBack.chased]] as const).filter(([, v]) => v > 0)
-  const q = encodeURIComponent(venueSlug)
+  const q = encodeURIComponent(venueSlug), most = busiestOf(r.heat.cells)
 
   return (
     <div className="w-full" data-testid="monthly-report">
@@ -58,13 +57,13 @@ export default function MonthlyReport({ clubs, venueSlug, clubName, sign, months
                   <div key={b} className="contents">
                     <span className="text-[12.5px] font-bold self-center" style={MUTED}>{b}</span>
                     {r.heat.cells[bi].map((v, di) => (
-                      <span key={di} className="rounded-[8px] min-h-8" title={v == null ? 'Closed' : `${v}% full`} style={{ background: heatColour(v), border: v == null ? '1px dashed var(--border)' : undefined }} data-testid="heat-cell" data-pct={v ?? ''} />
+                      <span key={di} className="rounded-[8px] min-h-8" title={v == null ? 'Closed' : `${v}% full`} style={{ background: busyLook(v, most).background, border: v == null ? '1px dashed var(--border)' : undefined }} data-testid="heat-cell" data-pct={v ?? ''} />
                     ))}
                   </div>
                 ))}
               </div>
               <div className="flex items-center gap-1.5 mt-3 text-[12px] font-bold" style={MUTED}>
-                Quiet {[10, 30, 60, 90].map(v => <span key={v} className="inline-block rounded-[4px]" style={{ width: 14, height: 10, background: heatColour(v) }} />)} Full
+                Quiet {BUSY_KEY.map(c => <span key={c} className="inline-block rounded-[4px]" style={{ width: 16, height: 12, background: c }} />)} Busiest
               </div>
               {r.heatNote && <p className="text-[13px] mt-2.5" style={MUTED}>{r.heatNote}</p>}
             </div>

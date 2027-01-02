@@ -39,6 +39,7 @@ try {
   ok('The lesson is a booking holding a court, 60 min, $90', bk[0] !== '' && bk[1] === '90.00' && bk[2] === '60' && bk[3] === 'confirmed', bk.join(' '))
   await p.click('[data-testid=pay]'); await p.waitForURL(/\/mybookings/, { timeout: 20000 })
   ok('Paid', sql(`select coalesce(stripe_payment_id, '') from bookings where coach_id = '${coach[0]}'`).startsWith('pi_test_'))
+  await p.locator('main').getByText('Lesson with Test Coach').first().waitFor({ timeout: 15000 }).catch(() => {})
   ok('My bookings says it\'s a lesson with the coach', /Lesson with Test Coach/.test(await p.locator('main').innerText()))
 
   const n = await open(b, 'ben', { viewport: { width: 390, height: 844 } }); const q = n.page

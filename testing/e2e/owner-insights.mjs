@@ -79,6 +79,12 @@ ok('Report: six months to pick from, last month picked', await p.locator('[data-
 const courtsN = Number(sql(`select count(*) from courts where venue_slug = '${CLUB}' and is_active`))
 ok('Report: a bar for every court, the quiet one picked out', await p.locator('[data-testid=report-court]').count() === courtsN && /earned \d+% less than the others/.test((await p.textContent('[data-testid=report-courts]')) ?? ''))
 ok('Report: when people play, mornings to evenings, Monday to Sunday', await p.locator('[data-testid=heat-cell]').count() === 21 && /Busiest: weekday evenings, \d+% full\. Quietest: /.test((await p.textContent('[data-testid=report-heat]')) ?? ''))
+{ const c = (await p.locator('[data-testid=heat-cell]').evaluateAll(e => e.map(x => [x.dataset.pct, getComputedStyle(x).backgroundColor]))).filter(x => x[0] !== '').map(x => [+x[0], x[1]]).sort((a, b) => b[0] - a[0])
+  ok('…the busiest is the deepest blue, as on Numbers and Busy times', c[0][0] > 0 && c[0][1] === 'rgb(29, 95, 224)' && c.every(x => x[0] === c[0][0] || x[0] > 0 || x[1] !== c[0][1]), JSON.stringify(c.slice(0, 4)))
+  const blueOf = async scheme => { await p.emulateMedia({ colorScheme: scheme }); await p.waitForTimeout(400); return (await p.locator('[data-testid=heat-cell]').evaluateAll(e => e.filter(x => +x.dataset.pct > 0).map(x => getComputedStyle(x).backgroundColor))).join() }
+  const inLight = await blueOf('light'), inDark = await blueOf('dark'); await p.emulateMedia({ colorScheme: 'light' })
+  ok('…and every blue is the same in light and dark mode', inLight.length > 0 && inLight === inDark)
+}
 ok('Report: ideas for the month ahead, and a way to Suggestions', await p.locator('[data-testid=report-ideas]').count() === 1 && await p.locator('[data-testid=report-to-suggestions]').getAttribute('href') === `/admin/suggestions?venue=${CLUB}`)
 ok('Owner menu: Suggestions; Money links to the Monthly report', await p.locator('[data-testid=owner-main] a[href="/admin/suggestions"]').count() === 1 && await p.evaluate(async () => (await (await fetch('/admin/money')).text()).includes('/admin/report?')))
 
