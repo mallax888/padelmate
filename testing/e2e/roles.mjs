@@ -20,6 +20,7 @@ await p.locator('aside [data-testid=view-card]').click()
 ok('Owner: Viewing as card says Investor', (await p.locator('aside [data-testid=view-current]').innerText()).trim() === 'Investor')
 ok('Owner: switch has Player, Manager and Owner', await p.locator('aside [data-testid=view-player]').count() === 1 && await p.locator('aside [data-testid=view-manager]').count() === 1 && await p.locator('aside [data-testid=view-owner]').count() === 1)
 await p.keyboard.press('Escape')
+ok('Computer: the page does not repeat the menu\'s Investor', await p.locator('main [data-testid=page-hello]').count() === 1 && await p.locator('main [data-testid=role-tag]:visible').count() === 0)
 ok('Owner menu: Money, Suggestions, Club settings, Team', await p.locator('aside a[href="/admin/money"]', { hasText: 'Money' }).count() === 1 && await p.locator('aside a[href="/admin/suggestions"]').count() === 1 && await p.locator('aside').getByText('Club settings').count() === 1 && await p.locator('aside').getByText('Team', { exact: true }).count() === 1)
 
 // Running costs drive the answer

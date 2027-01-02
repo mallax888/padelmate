@@ -1,6 +1,10 @@
 // The words on the tournament page: first names (an initial when two share one), "You" first, and how many matches in all.
 import assert from 'node:assert/strict'
 import { matchSides, matchesInAll, shortNames, type VMatch, type VPlayer, type VTournament } from '../../lib/tournament-view'
+import { getInitials } from '../../lib/utils'
+
+// One set of initials for a person everywhere: first name and surname, never the middle name.
+assert.deepEqual(['Mary Jane Smith', 'Mary Smith', 'Mary', '  ', null].map(getInitials), ['MS', 'MS', 'M', '?', '?'])
 
 const p = (id: string, guest_name: string): VPlayer => ({ id, player_id: null, guest_name, total_points: 0, games_played: 0, games_won: 0 })
 const players = [p('a', 'Ben Friend'), p('b', 'Ben Stone'), p('c', 'Cara Other'), p('d', 'Dan')]
