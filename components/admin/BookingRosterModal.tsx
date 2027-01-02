@@ -142,7 +142,7 @@ export default function BookingRosterModal({
 
   return (
     // Beside the board on a wide screen; on a phone, the app's usual pop-up from the bottom.
-    <Shell inline={inline} everywhere={everywhere} onClose={onClose} onMove={onMove} title={title} sub={subtitle}>
+    <Shell inline={inline} everywhere={everywhere} onClose={onClose} onMove={onMove} onCancel={onCancel} title={title} sub={subtitle}>
         <div className={`rounded-[18px] ${inline ? 'px-3 mt-3 !shrink min-h-[64px] overflow-y-auto' : 'px-3.5 mt-4'}`} style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid="roster-list">
           {error ? (
             <div className="px-3 py-6 text-sm text-center" style={{ color: 'var(--text-subtle)' }}>{error}</div>
@@ -157,7 +157,7 @@ export default function BookingRosterModal({
                   <div className={`flex items-center ${inline ? 'gap-2.5 py-2' : 'gap-3 py-2.5'}`} style={{ borderTop: k ? '1px solid var(--border)' : 'none', minHeight: inline ? 52 : 58 }}>
                     <Avatar name={p.playerId ? p.name : '+'} size={inline ? 32 : 36} />
                     <div className="flex-1 min-w-0">
-                      <div className="text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}</div>
+                      <div className="text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{inline ? p.name.replace(/, not joined yet$/, '') : p.name}</div>
                       {/* Beside the board there is less room: two lines each, so four players fit without the panel outgrowing the board. */}
                       {inline ? (
                         <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
@@ -243,20 +243,25 @@ export default function BookingRosterModal({
             </span>
           </div>
         )}
-        {onCancel && <button type="button" onClick={onCancel} data-testid="roster-cancel" className={`w-full ${inline ? 'mt-3' : 'mt-4'} rounded-[14px] text-[14px] font-extrabold`} style={{ minHeight: 44, border: '1px solid var(--border)', color: 'var(--brand-crimson)' }}>Cancel this booking</button>}
+        {onCancel && !inline && <button type="button" onClick={onCancel} data-testid="roster-cancel" className="w-full mt-4 rounded-[14px] text-[14px] font-extrabold" style={{ minHeight: 44, border: '1px solid var(--border)', color: 'var(--brand-crimson)' }}>Cancel this booking</button>}
     </Shell>
   )
 }
 
 // Docked beside the board it is a card in the page, with its own heading; otherwise the app's pop-up.
-function Shell({ inline, everywhere, onClose, onMove, title, sub, children }: { inline: boolean; everywhere: boolean; onClose: () => void; onMove?: () => void; title: string; sub: string; children: React.ReactNode }) {
+function Shell({ inline, everywhere, onClose, onMove, onCancel, title, sub, children }: { inline: boolean; everywhere: boolean; onClose: () => void; onMove?: () => void; onCancel?: () => void; title: string; sub: string; children: React.ReactNode }) {
   if (!inline) return <PopUp title={title} sub={sub} onClose={onClose} cancelText="Done" action={onMove ? 'Move this game' : undefined} onAction={onMove} phoneOnly={!everywhere} testId="booking-details">{children}</PopUp>
   return (
     // Never taller than the board beside it: the players scroll inside it if they have to, and the buttons stay put.
     <div className="rounded-[22px] w-full p-4 max-h-full flex flex-col [&>*]:shrink-0" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="booking-details">
       <SheetHead title={title} sub={sub} onClose={onClose} />
       {children}
-      {onMove && <button type="button" onClick={onMove} data-testid="move-this" className="btn-main btn-main-lime mt-2.5" style={{ borderRadius: 14 }}>Move this game</button>}
+      {(onCancel || onMove) && (
+        <div className={`grid gap-2 mt-3 ${onCancel && onMove ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {onCancel && <button type="button" onClick={onCancel} data-testid="roster-cancel" aria-label="Cancel this booking" className="w-full rounded-[14px] text-[14px] font-extrabold" style={{ minHeight: 46, border: '1.5px solid var(--brand-crimson)', color: 'var(--brand-crimson)' }}>{onMove ? 'Cancel' : 'Cancel this booking'}</button>}
+          {onMove && <button type="button" onClick={onMove} data-testid="move-this" aria-label="Move this game" className="btn-main btn-main-lime" style={{ borderRadius: 14, minHeight: 46, fontSize: 14, padding: '0 8px' }}>{onCancel ? 'Move' : 'Move this game'}</button>}
+        </div>
+      )}
     </div>
   )
 }

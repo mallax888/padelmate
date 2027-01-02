@@ -38,6 +38,7 @@ import MonthOfGames from '@/components/booking/MonthOfGames'
 import { VENUES, shortClub } from '@/lib/venues'
 import { DirectionsButton as SharedDirections, CalendarButton as SharedCalendar, GameBar } from '@/components/booking/GameButtons'
 import ChatButton, { ChatUnread } from '@/components/chat/ChatButton'
+import { ChatsPill } from '@/components/chat/ChatsButton'
 // The game's chat stays open a week after it (lib/chat.ts), for a rematch.
 const chatOpenFor = (b: { status: string; date: string }, past?: boolean) => b.status !== 'cancelled' && b.status !== 'blocked' && (!past || Date.now() - Date.parse(b.date + 'T00:00:00Z') < 8 * 864e5)
 import dynamic from 'next/dynamic'
@@ -973,8 +974,9 @@ function MyBookingsListInner({
           "Upcoming" did nothing visible. */}
       <div className="flex gap-2 mb-5" data-testid="mine-tabs">
         {([[false, 'Coming up', upcoming.length + upcomingJoined.length], [true, 'Past', pastCount]] as const).map(([past, name, n]) => (
-          <button key={name} type="button" onClick={() => setShowHistory(past)} aria-pressed={showHistory === past} className="rounded-full px-4 text-[13.5px] font-extrabold" style={{ minHeight: 42, ...(showHistory === past ? LIME_PICKED : { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' }) }}>{name} {n}</button>
+          <button key={name} type="button" onClick={() => setShowHistory(past)} aria-pressed={showHistory === past} className="rounded-full px-3.5 md:px-4 text-[13.5px] font-extrabold whitespace-nowrap" style={{ minHeight: 42, ...(showHistory === past ? LIME_PICKED : { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' }) }}>{name} {n}</button>
         ))}
+        <ChatsPill />
       </div>
 
       {!showHistory && keepAlone.length > 0 && <div className="mb-5 space-y-3">{keepAlone.map(r => weekly(r, null))}</div>}
@@ -1130,9 +1132,12 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
         style={isToday ? { background: 'var(--today-grad)', border: '1px solid var(--today-edge)' } : { background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
         <MiniCourt name={b.courts?.name} />
         <span className="min-w-0 flex-1">
-          {isToday
-            ? <span data-testid="booking-today" className="inline-block text-[11.5px] font-extrabold rounded-lg px-2 py-0.5" style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' }}>Today</span>
-            : <span className="block text-[12px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{longDate(b.date)}</span>}
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            {isToday
+              ? <span data-testid="booking-today" className="inline-block text-[11.5px] font-extrabold rounded-lg px-2 py-0.5" style={{ background: 'var(--today-block-bg)', color: 'var(--today-block-fg)' }}>Today</span>
+              : <span className="block text-[12px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{longDate(b.date)}</span>}
+            {chatOpenFor(b, past) && <ChatUnread bookingId={b.id} />}
+          </span>
           <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(b.start_time)}</span>
           <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>
             {[String(b.courts?.type ?? '').startsWith('Lesson with') ? b.courts?.type : null, namedCourt ? b.courts?.name : null, venue ? shortClub(venue.name) : null, durationLabel(b.duration_minutes)].filter(Boolean).join(' · ')}{splits.length > 0 && <span className="hidden sm:inline"> · split</span>}
@@ -1141,7 +1146,7 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
         </span>
         <span className="shrink-0 flex flex-col items-start gap-1.5" style={{ width: STATUS_COL }} data-testid="booking-status-col">
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(yourShare ?? b.price_nzd, bookingCurrency)}</span>
-          <span className="flex items-center gap-1">{chip && <StatusDot kind={chip.kind as DotKind} text={chip.text} testId="booking-chip" />}{chatOpenFor(b, past) && <ChatUnread bookingId={b.id} />}</span>
+          {chip && <StatusDot kind={chip.kind as DotKind} text={chip.text} testId="booking-chip" />}
           {run && <span className="text-[11.5px] sm:text-[12.5px] font-bold leading-tight whitespace-nowrap" style={{ color: 'var(--text-muted)' }} data-testid="booking-weekly">{lastOfRun ? 'Weekly, last one' : 'Weekly'}</span>}
         </span>
         <span aria-hidden className="shrink-0 grid place-items-center rounded-full" data-testid="booking-open-arrow" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
@@ -1505,13 +1510,13 @@ function JoinedGameRow({ game: j, currentUserId, hire, startOpen = false }: { ga
         style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
         <MiniCourt name={b.courts?.name} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[12px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{longDate(b.date)}</span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap"><span className="text-[12px] font-extrabold" style={{ color: 'var(--text-muted)' }}>{longDate(b.date)}</span>{bookingId && <ChatUnread bookingId={bookingId} />}</span>
           <span className="block text-[19px] font-black leading-tight whitespace-nowrap" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmtClock(b.start_time)}</span>
           <span className="block text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{[venue ? shortClub(venue.name) : null, durationLabel(b.duration_minutes), `${organizerFirst}'s game`].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="shrink-0 flex flex-col items-start gap-1.5" style={{ width: STATUS_COL }}>
           <span className="text-[15px] font-black" style={{ color: 'var(--text-primary)' }}>{formatPrice(j.amount_nzd, currency)}</span>
-          <span className="flex items-center gap-1"><StatusDot kind="paid" text="Paid" testId="joined-chip" />{bookingId && <ChatUnread bookingId={bookingId} />}</span>
+          <StatusDot kind="paid" text="Paid" testId="joined-chip" />
         </span>
         <span aria-hidden className="shrink-0 grid place-items-center rounded-full" style={{ width: 30, height: 30, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>

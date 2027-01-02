@@ -4,7 +4,7 @@
 import { chromium, devices, open, visit, ok, done, pickDay } from './kit.mjs'
 const C = 'auckland-takapuna', Q = t => `[data-testid=${t}]`, b = await chromium.launch()
 const PAGES = {
-  alice: ['/home', `/book?club=${C}`, '/mybookings', '/find-a-game', '/wallet', '/gift', '/membership', '/lessons', '/players', '/record-match', '/tournaments', '/leagues', '/ladders', '/ball-boy', '/profile', `/c/${C}`],
+  alice: ['/home', `/book?club=${C}`, '/mybookings', '/chat', '/find-a-game', '/wallet', '/gift', '/membership', '/lessons', '/players', '/record-match', '/tournaments', '/leagues', '/ladders', '/ball-boy', '/profile', `/c/${C}`],
   desk: ['/admin/today', '/admin?tab=board', '/admin?tab=bookings', '/admin/team', '/admin/setup', '/admin/money', '/tournaments/new', '/leagues/new'],
   owner: ['/admin/today', '/admin/money', '/admin/report', '/admin/numbers', '/admin/suggestions', '/admin/setup', '/admin/team', '/admin/courts', '/admin/starter', '/admin?tab=reports', '/admin?tab=analytics'],
 }

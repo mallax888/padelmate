@@ -110,6 +110,7 @@ export default function AdminDashboard({
   reportBookings = [],
   publicBookingIds,
   unpaidShares = [],
+  owing = {},
   waitDemand = null,
   waitingNow = [],
   offers = null,
@@ -138,6 +139,7 @@ export default function AdminDashboard({
   reportBookings?: any[]
   publicBookingIds: string[]
   unpaidShares?: UnpaidShareRow[]
+  owing?: Record<string, number>
   // Waitlist demand per club for owners; null when the waitlist isn't set up.
   waitDemand?: Record<string, WaitDemand> | null
   waitingNow?: WaitingNow
@@ -537,7 +539,7 @@ export default function AdminDashboard({
           )
         })()}
         <BookingsList rows={visibleBookings as any} view={bookingsView} onView={setBookingsView} bookings={bookingsForVenue as any} courts={venueCourts} today={today} clubNow={clubNow} week={activeWeek} showMoney={canSeeMoney} currency={currencyForVenueSlug(activeVenue)}
-          openPlay={publicBookingIds} onCancel={cancelBooking} onBoard={date => { setBoardDate(date); setViewMode('day'); setTab('board') }} />
+          openPlay={publicBookingIds} owing={bookingsView === 'upcoming' ? owing : undefined} onCancel={cancelBooking} onBoard={date => { setBoardDate(date); setViewMode('day'); setTab('board') }} />
       </>)}
 
       {/* Members tab */}

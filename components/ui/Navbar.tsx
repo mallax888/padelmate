@@ -408,8 +408,8 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   // and More shows as the tab you are in.
   const ballBoy = !admin && (/^\/ball-boy(\/|$)/.test(pathname) || pathname === '/admin/ball-boy') // his own tab, next to More
   const onTabPage = (ballBoy && pathname === '/ball-boy') || (manager ? pathname !== '/admin/courts' && tabItems.some(managerTabActive) : TAB_BAR_ITEMS.some(i => pathname === i.href))
-  // Which tab to light: a game's chat is opened from a booking, so it lights Bookings (it still gets a Back button).
-  const lit = (href: string) => pathname.startsWith(href) || (href === '/mybookings' && pathname.startsWith('/chat/'))
+  // Which tab to light: a game's chat is opened from a booking, and so is the list of them, so they light Bookings (and still get a Back button).
+  const lit = (href: string) => pathname.startsWith(href) || (href === '/mybookings' && /^\/chat(\/|$)/.test(pathname))
   // More never repeats a tab that is already at the bottom of the screen.
   const inTabs = new Set((manager ? tabItems : TAB_BAR_ITEMS).map(i => i.href))
   const pick = (hrefs: string[]): MoreItem[] => hrefs.map(h => NAV_ITEMS.find(i => i.href === h)!)
@@ -443,7 +443,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
   const phoneBack = !onTabPage || steps > 0 || cameFrom
   const menuItems = admin ? adminItems : isOwner ? [...OWNER_TAB_ITEMS, ...OWNER_MORE_ITEMS]
     : manager ? [...(withMoney ? MANAGER_MONEY_TAB_ITEMS : MANAGER_TAB_ITEMS), ...MANAGER_CLUB_ITEMS, MANAGER_SETUP_ITEM, MANAGER_TEAM_ITEM, STARTER_ITEM, MANAGER_IDEAS_ITEM, GUIDE_ITEM] : NAV_ITEMS
-  const inMenu = pathname === '/ball-boy' || pathname === homeHref || (menuItems as { href: string; tab?: string | null }[]).some(i => i.tab ? pathname === '/admin' && tabParam === i.tab : pathname === i.href)
+  const inMenu = pathname === '/ball-boy' || (pathname === '/chat' && !manager && !admin) || pathname === homeHref || (menuItems as { href: string; tab?: string | null }[]).some(i => i.tab ? pathname === '/admin' && tabParam === i.tab : pathname === i.href)
   const computerBack = (!inMenu || steps > 0 || search?.get('hand') === '1') && !pathname.startsWith('/chat/') // a chat has its own, beside the names
   const goBack = () => {
     setMenuOpen(false)
@@ -611,7 +611,7 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
             <>
               <div className="flex flex-col gap-0.5">
                 {PRIMARY_NAV_ITEMS.map(item => (
-                  <SidebarLink key={item.href} href={item.href} label={item.label} active={lit(item.href)} />
+                  <SidebarLink key={item.href} href={item.href} label={item.label} active={lit(item.href) && !/^\/chat(\/|$)/.test(pathname)} />
                 ))}
               </div>
 

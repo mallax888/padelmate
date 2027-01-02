@@ -9,7 +9,7 @@ import { allRows } from '@/lib/paged'
 import { localDateStr } from '@/lib/utils'
 import { addDays, format } from 'date-fns'
 import { VENUES, COUNTRIES } from '@/lib/venues'
-import { mapUnpaidShares, unpaidSharesQuery } from '@/lib/unpaid-shares'
+import { countOwing, mapUnpaidShares, owingQuery, unpaidSharesQuery } from '@/lib/unpaid-shares'
 import { ADMIN_TABS, homePathFor, moneyLevel, tabsFor } from '@/lib/view-mode'
 import { currentMode } from '@/lib/view-mode-server'
 import { loadVenueSettings } from '@/lib/venue-settings'
@@ -141,6 +141,8 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   // The service client: players' access rule only shows a share to whoever owes it or booked the game, so read as the
   // owner this missed every other player's unpaid share. Scoped to the clubs this person manages.
   const unpaidSharesQ = unpaidSharesQuery(createAdminClient(), { venueSlug: managedVenueSlug, venueSlugs: managedCountryVenueSlugs })
+  // From yesterday, whatever country the club is in; a game already played owes nothing.
+  const owingQ = owingQuery(createAdminClient(), { venueSlug: managedVenueSlug, venueSlugs: managedCountryVenueSlugs }, format(addDays(new Date(), -1), 'yyyy-MM-dd'))
 
   if (managedVenueSlug) {
     bookingsQuery = bookingsQuery.eq('courts.venue_slug', managedVenueSlug)
@@ -172,7 +174,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   ])
   extrasP.catch(() => {})
 
-  const [{ data: bookings }, { data: members }, { data: courts }, { data: creditTxRows }, { data: openMatchRows }, { data: unpaidShareRows }, { data: reportRows }, { data: splitRows }] = await Promise.all([
+  const [{ data: bookings }, { data: members }, { data: courts }, { data: creditTxRows }, { data: openMatchRows }, { data: unpaidShareRows }, { data: reportRows }, { data: splitRows }, { data: owingRows }] = await Promise.all([
     allRows(bookingsQuery), // sorted by date, so without every page a busy club's newest games would be the ones missing
     allRows(membersQuery),
     courtsQuery,
@@ -181,6 +183,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
     unpaidSharesQ,
     takings ? allRows(reportQuery) : Promise.resolve({ data: [] as any[] }),
     takings ? allRows(splitsQuery) : Promise.resolve({ data: [] as any[] }),
+    allRows(owingQ),
   ])
 
   const unpaidShares = takings ? mapUnpaidShares(unpaidShareRows) : []
@@ -203,6 +206,6 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
   const initialVenue = pickable.length ? await pickAdminClub(pickable, { wanted: searchParams?.venue, managed: managedVenueSlug, home: (profile as any).home_venue_slug }) : undefined
 
   return (
-    <AdminDashboard waitingNow={waitingNow} bookings={withWalkInNames(isOwner ? (bookings ?? []) : (bookings ?? []).map((b: any) => ({ ...b, price_nzd: 0 })))} canSeeMoney={isOwner} level={level} members={members ?? []} courts={courts ?? []} managedVenueSlug={managedVenueSlug} managedCountry={managedCountry} creditTransactions={creditTransactions} reportBookings={takings ? (reportRows ?? []) : []} reportSplits={(splitRows ?? []).map((x: any) => ({ booking_id: x.booking_id, user_id: x.user_id }))} publicBookingIds={publicBookingIds} unpaidShares={unpaidShares} waitDemand={waitDemand} offers={offers} plans={plans} venueSettings={venueSettings} runningCosts={runningCosts} initialTab={(ADMIN_TABS as readonly string[]).includes(searchParams?.tab ?? '') ? (searchParams!.tab as typeof ADMIN_TABS[number]) : undefined} initialVenue={initialVenue} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} todayStr={initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()} nowMin={initialVenue ? venueClock(initialVenue, Date.now()).minutes : 0} staffName={(profile as any).nickname ?? (profile as any).full_name ?? null} />
+    <AdminDashboard waitingNow={waitingNow} bookings={withWalkInNames(isOwner ? (bookings ?? []) : (bookings ?? []).map((b: any) => ({ ...b, price_nzd: 0 })))} canSeeMoney={isOwner} level={level} members={members ?? []} courts={courts ?? []} managedVenueSlug={managedVenueSlug} managedCountry={managedCountry} creditTransactions={creditTransactions} reportBookings={takings ? (reportRows ?? []) : []} reportSplits={(splitRows ?? []).map((x: any) => ({ booking_id: x.booking_id, user_id: x.user_id }))} publicBookingIds={publicBookingIds} unpaidShares={unpaidShares} owing={countOwing(owingRows as any)} waitDemand={waitDemand} offers={offers} plans={plans} venueSettings={venueSettings} runningCosts={runningCosts} initialTab={(ADMIN_TABS as readonly string[]).includes(searchParams?.tab ?? '') ? (searchParams!.tab as typeof ADMIN_TABS[number]) : undefined} initialVenue={initialVenue} initialPlan={/^[a-z0-9_-]{1,40}$/i.test(searchParams?.plan ?? '') ? searchParams!.plan : undefined} todayStr={initialVenue ? venueClock(initialVenue, Date.now()).date : localDateStr()} nowMin={initialVenue ? venueClock(initialVenue, Date.now()).minutes : 0} staffName={(profile as any).nickname ?? (profile as any).full_name ?? null} />
   )
 }

@@ -10,7 +10,7 @@ import { sendPushToUser } from '@/lib/push'
 import { playersOf } from '@/lib/results-server'
 import { noteOwners } from '@/lib/owner-notes-server'
 import { isDeleted } from '@/lib/deleted'
-import {
+import { agoWord,
   phaseOf, cleanBody, shouldAlert, guestCanAsk, nextWeek, seenBy, everyoneIn, previewLine, chatType,
   HIDE_AFTER_REPORTS, OPEN_DAYS_AFTER, updateText, REMATCH_QUESTION, canChangeMessage, EDIT_MINUTES, UNDO_DELETE_MINUTES, type Phase,
 } from '@/lib/chat'
@@ -532,7 +532,7 @@ export async function unreadTotal(admin: any, userId: string, nowMs = Date.now()
 export type ChatRow = {
   id: string; day: string; time: string; court: string; club: string; finished: boolean; unread: number; muted: boolean
   people: { id: string; name: string; photo: string | null }[] // the others, not you
-  last: { by: string | null; body: string; at: string } | null // by: null for a line the app posts itself
+  last: { by: string | null; body: string; at: string; ago: string } | null // by: null for a line the app posts itself
 }
 
 // The Chats page: the newest message first, then games nobody has said anything in yet, soonest first.
@@ -559,7 +559,7 @@ export async function listChats(admin: any, userId: string, nowMs = Date.now()):
         id: c.id, day: dayLabel(c.date), time: fmtClock(c.startTime), court: c.court, club: c.slug ? getVenue(c.slug).name : '', finished: c.startMs < nowMs,
         unread: counts[c.id] ?? 0, muted: muted.has(c.id),
         people: c.players.filter(p => p !== userId).map(p => ({ id: p, name: nameOf(person.get(p)), photo: isDeleted(person.get(p)) ? null : person.get(p)?.avatar_url ?? null })),
-        last: m ? { by: m.kind === 'update' ? null : m.user_id === userId ? 'You' : nameOf(person.get(m.user_id)), body: updateText(m.body), at: new Date(m.created_at).toISOString() } : null,
+        last: m ? { by: m.kind === 'update' ? null : m.user_id === userId ? 'You' : nameOf(person.get(m.user_id)), body: updateText(m.body), at: new Date(m.created_at).toISOString(), ago: agoWord(Date.parse(m.created_at), nowMs, timezoneForVenueSlug(c.slug)) } : null,
       }
     })
 }
