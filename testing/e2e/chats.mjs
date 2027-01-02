@@ -5,8 +5,8 @@ import { execFileSync } from 'node:child_process'
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5434', '-U', 'postgres', '-d', 'padel', '-At', '-q', '-c', q]).toString().trim()
 const R = 'set session_replication_role = replica;', T = `(now() at time zone 'Pacific/Auckland')::date`, { alice, ben, cara, desk } = PEOPLE
 const court = sql(`select id from courts where venue_slug = 'auckland-takapuna' and is_active order by name limit 1`)
-// Only the games made here: everyone else's are out of the way, in this run's own copy of the database.
-sql(`${R} delete from game_chat_messages; delete from game_chat_state; update bookings set status = 'cancelled' where date >= ${T} - 9`)
+// Only the games made here: everyone else's are put away, and put back at the end for the tests after this one.
+sql(`${R} drop table if exists _put_away, _put_msgs, _put_state; create table _put_away as select id, status from bookings; create table _put_msgs as select * from game_chat_messages; create table _put_state as select * from game_chat_state; delete from game_chat_messages; delete from game_chat_state; update bookings set status = 'cancelled' where date >= ${T} - 9`)
 const game = (who, days, at) => sql(`${R} insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes) values ('${who.id}', '${court}', ${T} + ${days}, '${at}', time '${at}' + interval '1 hour', 60, 'confirmed', 60, 'card', 'chats-test') returning id`)
 const share = (g, by, who) => sql(`${R} insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${g}', '${by.id}', '${who.id}', 15, 'paid')`)
 const say = (g, who, body, ago) => sql(`${R} insert into game_chat_messages (booking_id, user_id, kind, body, created_at) values ('${g}', '${who.id}', 'text', '${body}', now() - interval '${ago}')`)
@@ -57,4 +57,7 @@ ok('With no shared games it says so, and how to get one', /No chats yet/.test(aw
 const staff = await open(b, 'desk', PC); await staff.ctx.addCookies([{ name: 'pc_view', value: 'manager', url: 'http://localhost:3000' }]); await visit(staff.page, '/admin/today')
 ok('The manager’s menu has no Chats button (it’s for players)', await staff.page.locator(Q('sidebar-chats')).count() === 0 && !!desk)
 ok('No page errors', [pc, ph, other, staff].every(s => s.errors.length === 0), [pc, ph, other, staff].flatMap(s => s.errors).join(' | '))
+const mine = `(select id from bookings where notes = 'chats-test')`
+sql(`${R} delete from open_match_players where match_id in (select id from open_matches where booking_id in ${mine}); delete from open_matches where booking_id in ${mine}; delete from booking_splits where booking_id in ${mine}; delete from game_chat_messages; delete from game_chat_state; delete from bookings where notes = 'chats-test';
+  update bookings b set status = p.status from _put_away p where p.id = b.id and b.status <> p.status; insert into game_chat_messages select * from _put_msgs; insert into game_chat_state select * from _put_state; drop table _put_away, _put_msgs, _put_state`)
 await done(b)

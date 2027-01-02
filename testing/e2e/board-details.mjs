@@ -7,7 +7,7 @@ const day = sql(`select to_char((now() at time zone 'Pacific/Auckland')::date, '
 const court = n => sql(`select id from courts where venue_slug = 'auckland-takapuna' and is_active order by name limit 1 offset ${n}`)
 const game = (c, hour, paid) => sql(`set session_replication_role = replica; insert into bookings (user_id, court_id, date, start_time, end_time, duration_minutes, status, price_nzd, payment_method, notes)
   values ('${PEOPLE.alice.id}', '${court(c)}', '${day}', make_time(${hour}, 0, 0), make_time(${hour + 1}, 30, 0), 90, 'confirmed', 78.75, 'card', 'details-test') returning id`)
-sql(`set session_replication_role = replica; delete from booking_splits where booking_id in (select id from bookings where notes = 'details-test'); delete from bookings where notes = 'details-test'; delete from bookings where date = '${day}' and court_id in ('${court(0)}', '${court(1)}')`)
+sql(`set session_replication_role = replica; delete from booking_splits where booking_id in (select id from bookings where notes = 'details-test'); delete from bookings where notes = 'details-test'; drop table if exists _bd_away; create table _bd_away as select id, status from bookings where date = '${day}' and court_id in ('${court(0)}', '${court(1)}'); update bookings set status = 'cancelled' where id in (select id from _bd_away)`) // put back at the end
 const one = game(0, 9), four = game(1, 13)
 sql(`set session_replication_role = replica; insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${four}', '${PEOPLE.alice.id}', null, 19.68, 'pending'), ('${four}', '${PEOPLE.alice.id}', null, 19.68, 'pending'), ('${four}', '${PEOPLE.alice.id}', '${PEOPLE.ben.id}', 19.68, 'paid')`)
 const b = await chromium.launch()
@@ -37,4 +37,5 @@ for (const view of ['Week', 'Day', 'Month']) {
   }
   ok(`${view}: no page errors`, errors.length === 0, errors.join(' | ')); await ctx.close()
 }
+sql(`set session_replication_role = replica; delete from booking_splits where booking_id in (select id from bookings where notes = 'details-test'); delete from bookings where notes = 'details-test'; update bookings b set status = a.status from _bd_away a where a.id = b.id; drop table _bd_away`)
 await done(b)
