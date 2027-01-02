@@ -58,6 +58,7 @@ import PayButton from '@/components/ui/PayButton'
 import PastHistory from '@/components/booking/PastHistory'
 import { buildPastHistory, type PastOwn, type PastShare } from '@/lib/past-history'
 import { useBackCloses } from '@/lib/use-back-closes'
+import { usePlace } from '@/lib/use-place'
 // Only fetched when someone taps Change booking.
 const ChangeBooking = dynamic(() => import('@/components/booking/ChangeBooking'), { ssr: false })
 
@@ -718,7 +719,7 @@ function MyBookingsListInner({
   }, [keepParam]) // eslint-disable-line react-hooks/exhaustive-deps
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [payingSplit, setPayingSplit] = useState<string | null>(null)
-  const [showHistory, setShowHistory] = useState(false)
+  const [showHistory, setShowHistory] = usePlace('past', false)
 
   // The member's plan at their home club (name and how many days ahead they can book).
   const legacy = MEMBERSHIP_CONFIG[profile?.membership_tier ?? 'casual'] ?? MEMBERSHIP_CONFIG['casual']

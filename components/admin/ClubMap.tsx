@@ -14,6 +14,7 @@ import MoneyBubble from '@/components/ui/MoneyBubble'
 import { DayStrip, GlowRing, Hours } from '@/components/admin/CourtMoney'
 import type { CourtRevenueRow } from '@/lib/court-revenue'
 import { GridIcon, LockIcon } from '@/components/ui/Icons'
+import { usePlace } from '@/lib/use-place'
 
 // The court as a blue tile: COURT over the number (a named court keeps its name). The text reads "Court 3" to a screen reader.
 export function CourtBadge({ name, testId = 'court-name' }: { name: string; testId?: string }) {
@@ -71,10 +72,10 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
   const router = useRouter()
   // The time on show. Until someone moves the slider it simply follows the clock, so when the page refreshes itself each
   // minute it stays on "now" instead of being left on the minute it first opened.
-  const [picked, setPicked] = useState<number | null>(null)
+  const [picked, setPicked] = usePlace<number | null>('time', null)
   const at = picked ?? nowMinutes
   const setAt = (m: number) => setPicked(m === nowMinutes ? null : m)
-  const [sel, setSel] = useState<string | null>(null)
+  const [sel, setSel] = usePlace<string | null>('court', null)
   const [offer, setOffer] = useState<{ from: string; to: string } | null>(null)
   const [sent, setSent] = useState<string[]>([])
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -84,7 +85,7 @@ export default function ClubMap({ venueSlug, date, courts, day, bookings, nowMin
   const playing = courts.filter(c => states.get(c.id)?.state === 'playing').length
   const free = courts.filter(c => states.get(c.id)?.state === 'free').length
   const chips = slotChips(nowMinutes, day.firstHour, day.endHour)
-  const [graph, setGraph] = useState(false) // owners: each court's day as hour columns instead of the ring and strip
+  const [graph, setGraph] = usePlace('graph', false) // owners: each court's day as hour columns instead of the ring and strip
   const maxFee = Math.max(0, ...Object.values(revenueByCourt ?? {}).flatMap(r => r.hours.map(h => h.fee)))
   const potential = takings + day.openValue
   const selected = courts.find(c => c.id === sel) ?? null

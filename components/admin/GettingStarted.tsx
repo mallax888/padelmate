@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { allDone, doneCount, type DeskTip, type StartAction, type StartStep } from '@/lib/getting-started'
+import { usePlace } from '@/lib/use-place'
 
 const CARD = { background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' } as const
 const ROW = { background: 'var(--bg-base)', border: '1px solid var(--border)' } as const
@@ -18,7 +19,7 @@ export type GettingStartedProps = { venueSlug: string; clubName: string; owner: 
 
 export default function GettingStarted({ venueSlug, clubName, owner, steps, tips }: GettingStartedProps) {
   const router = useRouter()
-  const [tab, setTab] = useState<'owner' | 'desk'>(owner ? 'owner' : 'desk')
+  const [tab, setTab] = usePlace<'owner' | 'desk'>('steps', owner ? 'owner' : 'desk')
   const [busy, setBusy] = useState(false)
   const [gone, setGone] = useState(false)
   const current = steps.find(s => !s.done)?.key

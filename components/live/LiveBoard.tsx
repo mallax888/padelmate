@@ -106,8 +106,9 @@ export default function LiveBoard({ tournamentId }: { tournamentId: string }) {
   const yours = state.status === 'in_progress' ? state.courts.find(c => c.ids.some(i => mine.has(i))) : undefined
   return (
     <div className="max-w-[560px] lg:max-w-none mx-auto flex flex-col gap-3" data-testid="live-board">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0"><div className="text-[19px] font-black truncate" style={{ color: 'var(--text-primary)' }}>{state.name}</div><div className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{state.round > 0 && state.status !== 'completed' ? `Round ${state.round} of ${state.totalRounds} · ` : ''}{state.club}</div></div>
+      {/* The name has the whole width to itself on a phone, so it's never cut off; the buttons sit under it, beside the club. */}
+      <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5">
+        <div className="contents lg:block lg:min-w-0"><div role="heading" aria-level={1} className="w-full text-[21px] lg:text-[19px] font-black leading-tight" style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }} data-testid="live-name">{state.name}</div><div className="flex-1 min-w-0 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{state.round > 0 && state.status !== 'completed' ? `Round ${state.round} of ${state.totalRounds} · ` : ''}{state.club}</div></div>
         <div className="flex items-center gap-1.5 shrink-0">
           <ReadOutsButton a={a} />
           {state.manage && <ShowOnScreen tournamentId={state.id} icon />}

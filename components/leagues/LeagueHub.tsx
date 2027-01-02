@@ -12,6 +12,7 @@ import Sheet from '@/components/ui/Sheet'
 import { ask } from '@/components/ui/AskHost'
 import { whyNot } from '@/lib/why'
 import { courtNumber } from '@/components/tournaments/MatchRow'
+import { usePlace } from '@/lib/use-place'
 
 const CARD: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 20 }
 const LIME: React.CSSProperties = { background: 'var(--lime)', color: '#0b1220' }, MAIN: React.CSSProperties = { color: 'var(--text-primary)' }, QUIET: React.CSSProperties = { color: 'var(--text-muted)' }
@@ -69,10 +70,10 @@ function PlayerPicker({ label, onPick, busy, cta, idle, testId }: { label: strin
 export default function LeagueHub({ view: v }: { view: LeagueView }) {
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
-  const [div, setDiv] = useState(() => v.divisions.find(d => d.table.some(r => r.mine))?.n ?? v.divisions[0]?.n ?? 1)
+  const [div, setDiv] = usePlace<number>('division', () => v.divisions.find(d => d.table.some(r => r.mine))?.n ?? v.divisions[0]?.n ?? 1)
   const [subOpen, setSubOpen] = useState(false)
   const [setting, setSetting] = useState<LeagueMatch | null>(null)
-  const [pickedRound, setRound] = useState<number | null>(null)
+  const [pickedRound, setRound] = usePlace<number | null>('round', null)
   const s = STATUS[v.status] ?? STATUS.finished
 
   const call = async (key: string, body: object, done?: string) => {

@@ -22,6 +22,7 @@ import { timezoneForVenueSlug, venueInstant } from '@/lib/timezone'
 import Faces from '@/components/ui/Faces'
 import { DayTile, dateTile } from '@/components/compete/Compete'
 import { LIME } from '@/components/ui/PageHero'
+import { usePlace } from '@/lib/use-place'
 
 const lv = (r: number) => levelNumber(Number(r)).replace(/\.0$/, '')
 const minutesOf = (m: { start_time: string; end_time: string }) => { const t = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)); return (t(m.end_time) - t(m.start_time) + 1440) % 1440 }
@@ -184,11 +185,11 @@ export default function FindGameList({
   const supabase = createClient()
   const router = useRouter()
   const [loading, setLoading] = useState<string | null>(null)
-  const [fitsOnly, setFitsOnly] = useState(false)
-  const [myClubOnly, setMyClubOnly] = useState(false)
-  const [todayOnly, setTodayOnly] = useState(false)
+  const [fitsOnly, setFitsOnly] = usePlace('fits', false)
+  const [myClubOnly, setMyClubOnly] = usePlace('my-club', false)
+  const [todayOnly, setTodayOnly] = usePlace('today', false)
   // The game whose level details are open, and a join the player has been warned about.
-  const [openDetails, setOpenDetails] = useState<string | null>(null)
+  const [openDetails, setOpenDetails] = usePlace<string | null>('game', null)
   const [warned, setWarned] = useState<{ match: OpenMatch; warning: JoinWarning } | null>(null)
 
   // The viewer's clock and calendar, read after mount. This component is

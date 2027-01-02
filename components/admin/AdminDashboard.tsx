@@ -47,6 +47,7 @@ import BoardFooterStrip from '@/components/admin/BoardFooterStrip'
 import BookingRosterModal from '@/components/admin/BookingRosterModal'
 import BookingsList from '@/components/admin/BookingsList'
 import type { FinancialCreditTx } from '@/lib/report-rules'
+import { usePlace } from '@/lib/use-place'
 
 
 // A small blue tile for a court, like the court tile on a booking: COURT / 3. A court with a name
@@ -204,11 +205,11 @@ export default function AdminDashboard({
   const [selectedVenueSlug, setSelectedVenueSlug] = useState<string>(initialVenue ?? '')
   const [selectedCountry, setSelectedCountry] = useState<string>(initialRegion ? COUNTRIES.find(c => c.regions.includes(initialRegion))?.name ?? '' : '')
   const [selectedCity, setSelectedCity] = useState<string>(initialRegion)
-  const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('day')
-  const [boardDate, setBoardDate] = useState(todayStr ?? localDateStr())
+  const [viewMode, setViewMode] = usePlace<'day' | 'week' | 'month'>('view', 'day')
+  const [boardDate, setBoardDate] = usePlace<string>('date', todayStr ?? localDateStr())
   const [showBlock, setShowBlock] = useState(false)
   // Upcoming, Past or Cancelled: one switch instead of the old "Show past bookings" tick box.
-  const [bookingsView, setBookingsView] = useState<'upcoming' | 'past' | 'cancelled'>('upcoming')
+  const [bookingsView, setBookingsView] = usePlace<'upcoming' | 'past' | 'cancelled'>('bookings', 'upcoming')
   const [memberSearch, setMemberSearch] = useState('')
   const [memberTierFilter, setMemberTierFilter] = useState<'all' | string>(initialPlan ?? 'all')
   const [planFor, setPlanFor] = useState<{ id: string; name: string; tier: string; home: string } | null>(null)

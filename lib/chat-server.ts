@@ -249,7 +249,7 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
       extras: {
         myShare: mine ? { splitId: mine.id, amount: formatPrice(Number(mine.amount_nzd), currency), courtName: game.court, date: game.date, time: fmtClock(game.startTime), invitedByName: person(mine.invited_by ?? game.hostId ?? '').name } : null,
         fourth: { canAsk: member && viewerId === game.hostId && game.phase === 'before' && spotsLeft > 0 && !open, onOpenPlay: !!open, spotsLeft },
-        rematch: { canAsk: member && game.phase === 'after' && !hasRematch },
+        rematch: { canAsk: member && game.phase === 'after' && !hasRematch && members.length > 1 /* somebody to ask */ },
         openGame: !!open && open.visibility === 'public',
         closed: game.phase === 'closed',
         cancelled: game.status === 'cancelled',
