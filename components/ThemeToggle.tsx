@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from 'next-themes'
+import { SHOW_TIP } from '@/lib/browser-darkens'
 
 export default function ThemeToggle() {
   // resolvedTheme is what the page looks like now. theme is only the saved choice, which stays "system" until someone taps,
   // so a phone set to dark would read "light" here and the first tap would change nothing.
-  const { resolvedTheme, setTheme } = useTheme()
+  const { resolvedTheme: chosen, forcedTheme, setTheme } = useTheme(), resolvedTheme = forcedTheme ?? chosen
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => setMounted(true), [])
@@ -16,7 +17,8 @@ export default function ThemeToggle() {
 
   return (
     <button
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      // While the browser darkens every page, light can't be shown: say what to change instead of doing nothing.
+      onClick={() => forcedTheme ? window.dispatchEvent(new Event(SHOW_TIP)) : setTheme(isDark ? 'light' : 'dark')}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       className="relative inline-flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-150 hover:bg-[var(--bg-raised)] text-[var(--text-muted)] hover:text-[var(--brand-primary-text)]"
     >

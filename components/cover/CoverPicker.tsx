@@ -9,6 +9,7 @@ import { useAuth } from '@/components/ui/AuthProvider'
 import Avatar from '@/components/ui/Avatar'
 import { getInitials } from '@/lib/utils'
 import { useTheme } from 'next-themes'
+import { SHOW_TIP } from '@/lib/browser-darkens'
 import { Logo } from '@/components/ui/BrandMark'
 import { homePathFor, rememberViewMode, type ViewMode } from '@/lib/view-mode'
 import { setCoverSkip } from '@/lib/cover'
@@ -91,7 +92,7 @@ export default function CoverPicker({ modes, lines, me, back, last, skip }: {
 
 // Your picture: who is signed in, your profile, light or dark, and Sign out.
 function CoverMenu({ id, name }: { id: string; name: string | null }) {
-  const router = useRouter(), { profile, signOut } = useAuth(), { resolvedTheme, setTheme } = useTheme(), photo = (profile as any)?.avatar_url as string | undefined
+  const router = useRouter(), { profile, signOut } = useAuth(), { resolvedTheme, forcedTheme, setTheme } = useTheme(), photo = (profile as any)?.avatar_url as string | undefined
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (!open) return
@@ -111,7 +112,7 @@ function CoverMenu({ id, name }: { id: string; name: string | null }) {
         <div role="menu" data-testid="cover-menu" className="absolute right-0 top-12 z-50 w-[220px] rounded-[16px] p-1.5" style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', boxShadow: '0 18px 40px rgba(0,0,0,0.45)' }}>
           <div className="px-3 pt-2 pb-2.5"><div className="text-[14px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{name ?? 'You'}</div><div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Signed in</div></div>
           <Link role="menuitem" href={`/players/${id}`} className={row} style={line} data-testid="cover-profile">My account</Link>
-          <button type="button" role="menuitem" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')} className={row} style={line} data-testid="cover-theme">Light or dark</button>
+          <button type="button" role="menuitem" onClick={() => forcedTheme ? window.dispatchEvent(new Event(SHOW_TIP)) : setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')} className={row} style={line} data-testid="cover-theme">Light or dark</button>
           <button type="button" role="menuitem" onClick={out} className={row} style={{ ...line, color: 'var(--brand-crimson)' }} data-testid="cover-signout">Sign out</button>
         </div>
       </>}
