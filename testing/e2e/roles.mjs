@@ -53,6 +53,10 @@ ok('Owner in Manager mode: Xero sends them back to Today', p.url().includes('/ad
 await p.locator('aside [data-testid=view-card]').click(); await p.locator('aside [data-testid=view-owner]').click(); await p.waitForURL(/\/admin\/money/)
 ok('Manager → Owner opens Money again', p.url().includes('/admin/money'))
 
+// Player view, and an alert opens the manager's Today: the menu says Player, so the page says Manager
+await p.context().addCookies([{ name: 'pc_view', value: 'player', url: p.url() }]); await visit(p, `/admin/today?venue=${CLUB}`)
+ok('Computer, Player view on a club page: the page says Manager', (await p.locator('main [data-testid=role-tag]:visible').innerText().catch(() => '')).trim() === 'Manager')
+
 // Owner, on a phone: four tabs for the money side
 const ph = await open(b, 'owner', { viewport: { width: 390, height: 844 } })
 await visit(ph.page, '/admin/money')
