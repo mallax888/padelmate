@@ -44,6 +44,8 @@ export function goBackOr(router: { back: () => void; push: (h: string) => void }
 export function parentOf(path: string, home: string): string {
   const p = path.replace(/\/$/, '')
   if (/^\/tournaments\/[^/]+\/(live|score\/)/.test(p)) return p.split('/').slice(0, 3).join('/')
+  const game = p.match(/^\/(?:chat|rain)\/([0-9a-f-]{36})$/)
+  if (game) return `/mybookings?open=${game[1]}&back=1` // its own booking, opened (if it's still to come)
   if (/^\/(chat|rain)(\/|$)/.test(p)) return '/mybookings'
   if (p === '/admin/courts') return '/admin/setup'
   if (p === '/admin/ball-boy') return '/ball-boy'

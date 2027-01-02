@@ -29,12 +29,12 @@ const shortDay = (date: string) => dayLabel(date).split(' ')[0]
 
 export type Game = {
   id: string; hostId: string | null; date: string; startTime: string; endTime: string; status: string
-  courtId: string; court: string; slug: string; club: string; paid: boolean; startMs: number; endMs: number; phase: Phase
+  courtId: string; court: string; slug: string; club: string; paid: boolean; startMs: number; endMs: number; phase: Phase; lesson: boolean
 }
 
 async function loadGame(admin: any, bookingId: string, nowMs: number): Promise<Game | null> {
   if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return null
-  const { data: b } = await admin.from('bookings').select('id, user_id, date, start_time, end_time, status, court_id, payment_method, stripe_payment_id, courts(name, venue_slug)').eq('id', bookingId).maybeSingle()
+  const { data: b } = await admin.from('bookings').select('id, user_id, date, start_time, end_time, status, court_id, payment_method, stripe_payment_id, coach_id, courts(name, venue_slug)').eq('id', bookingId).maybeSingle()
   if (!b || !['confirmed', 'pending', 'cancelled'].includes(b.status)) return null
   const slug = (b.courts as any)?.venue_slug ?? ''
   const tz = timezoneForVenueSlug(slug)
@@ -43,7 +43,7 @@ async function loadGame(admin: any, bookingId: string, nowMs: number): Promise<G
   return {
     id: b.id, hostId: b.user_id, date: b.date, startTime: b.start_time, endTime: b.end_time ?? b.start_time, status: b.status,
     courtId: b.court_id, court: (b.courts as any)?.name ?? 'Court', slug, club: slug ? getVenue(slug).name : '', paid: !!b.stripe_payment_id || b.payment_method === 'gift', // as My bookings says it
-    startMs, endMs, phase: phaseOf(startMs, endMs, nowMs, b.status === 'cancelled'),
+    startMs, endMs, phase: phaseOf(startMs, endMs, nowMs, b.status === 'cancelled'), lesson: !!b.coach_id,
   }
 }
 
@@ -105,7 +105,7 @@ export type ChatMessage = {
     booked: { by: string; chatId: string; share: { splitId: string; amount: string; courtName: string; date: string; time: string; invitedByName: string } | null; paid: boolean; cancelled: boolean } | null
   }
 }
-export type PartyState = 'host' | 'paid' | 'owes' | 'playing' | 'link' | 'open'
+export type PartyState = 'host' | 'paid' | 'owes' | 'playing' | 'link' | 'open' | 'empty'
 export type ChatView = {
   game: { id: string; when: string; court: string; club: string; phase: Phase; startsAt: number; address: string; date: string; startTime: string; endTime: string }
   party: { id: string | null; name: string; photo: string | null; state: PartyState }[] // who's in, and who has paid (players only)
@@ -231,11 +231,13 @@ export async function viewChat(admin: any, viewerId: string, bookingId: string, 
   const paid = new Set(((splits ?? []) as any[]).filter(s => s.status === 'paid').map(s => s.user_id as string)), owes = new Set(pending.map(s => s.user_id as string))
   const stateFor = (id: string): PartyState => (!member ? 'playing' : id === game.hostId ? (game.paid ? 'paid' : 'host') : owes.has(id) ? 'owes' : paid.has(id) ? 'paid' : 'playing')
   const party: ChatView['party'] = people.map(p => ({ id: p.id, name: p.name, photo: p.photo, state: stateFor(p.id) }))
+  const more = (n: number, state: PartyState) => { for (let i = 0; i < n && party.length < 4; i++) party.push({ id: null, name: `Spot ${party.length + 1}`, photo: null, state }) }
   if (game.phase === 'before') {
-    const more = (n: number, state: PartyState) => { for (let i = 0; i < n && party.length < 4; i++) party.push({ id: null, name: `Spot ${party.length + 1}`, photo: null, state }) }
     if (member) more(links, 'link')
     if (open) more(spotsLeft, 'open')
   }
+  // Always four places for the players to see, so a game with nobody else in it yet doesn't look broken. (A lesson has its own number.)
+  if (member && !game.lesson && game.status !== 'cancelled') more(4, 'empty')
   return {
     ok: true,
     view: {

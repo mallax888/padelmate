@@ -9,6 +9,7 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 import Avatar from '@/components/ui/Avatar'
 import BackLink from '@/components/ui/BackLink'
+import { parentOf } from '@/lib/back'
 import { StatusDot } from '@/components/ui/Icons'
 import { CourtTile } from '@/components/booking/BookingTicket'
 import { DirectionsButton, CalendarButton } from '@/components/booking/GameButtons'
@@ -40,7 +41,7 @@ function MuteIcon() {
 // The title and the message box stay put while the messages scroll, lined up with them. On a wide screen the game sits beside the chat.
 const RAIL = 'fixed z-30 left-0 right-0 md:left-[220px] px-3 sm:px-4 md:pl-[52px] md:pr-8'
 const COLS = 'max-w-[640px] xl:max-w-[1100px] mx-auto xl:grid xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-8 xl:items-start'
-const PARTY = { host: ['none', 'Booked it'], paid: ['paid', 'Paid'], owes: ['owe', 'To pay'], playing: ['none', 'Playing'], link: ['none', 'Link sent'], open: ['none', 'Open play'] } as const
+const PARTY = { host: ['none', 'Booked it'], paid: ['paid', 'Paid'], owes: ['owe', 'To pay'], playing: ['none', 'Playing'], link: ['none', 'Link sent'], open: ['none', 'Open play'], empty: ['none', 'Empty'] } as const
 
 type Party = ChatView['party'][number]
 const Face = ({ p, size }: { p: Party; size: number }) => p.id
@@ -226,7 +227,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
   if (error) {
     return (
       <div className="max-w-[640px] mx-auto">
-        <div className="mb-4 hidden md:block"><BackLink fallback="/mybookings" /></div>
+        <div className="mb-4 hidden md:block"><BackLink fallback={parentOf(`/chat/${bookingId}`, '/mybookings')} /></div>
         <div className="p-6 text-center" style={CARD} data-testid="chat-error">
           <div className="text-[30px]" aria-hidden><Glyph name="chat" /></div>
           <p className="font-extrabold mt-2" style={{ color: 'var(--text-primary)' }}>{error}</p>
@@ -252,7 +253,7 @@ export default function GameChat({ bookingId }: { bookingId: string }) {
       <div className={COLS}>
       <div ref={head} className="pointer-events-auto -mx-3 px-3 sm:-mx-4 sm:px-4 md:mx-0 md:px-0 md:pt-3" style={{ background: 'var(--bg-base)', borderBottom: '1px solid var(--border)' }} data-testid="chat-head">
         <div className="flex items-center gap-3 py-3">
-          <span className="hidden md:inline"><BackLink fallback="/mybookings" label="" className="grid place-items-center w-9 h-9 rounded-full text-[22px] leading-none" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', padding: 0, margin: 0 }} /></span>
+          <span className="hidden md:inline"><BackLink fallback={parentOf(`/chat/${bookingId}`, '/mybookings')} label="" className="grid place-items-center w-9 h-9 rounded-full text-[22px] leading-none" style={{ background: 'var(--bg-raised)', color: 'var(--text-primary)', padding: 0, margin: 0 }} /></span>
           <CourtTile name={game.court} size={50} />
           <div className="flex-1 min-w-0">
             <div role="heading" aria-level={1} className="text-[17px] min-[390px]:text-[18px] font-black leading-snug tracking-tight" style={{ color: 'var(--text-primary)' }} data-testid="chat-title">{game.when}<span className="sr-only">, {game.court}</span></div>

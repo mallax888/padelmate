@@ -1,13 +1,14 @@
 'use client'
 import { whyNot } from '@/lib/why'
 import Glyph, { type GlyphName } from '@/components/ui/Glyph'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { fmtClock, fmtHour } from '@/lib/clock'
 import type { CurrencyCode } from '@/lib/currency'
 import ChangeBooking from '@/components/booking/ChangeBooking'
+import { getTimesReady, nearDays } from '@/lib/change-times'
 import type { WxHour } from '@/lib/weather'
 
 type Props = {
@@ -45,6 +46,8 @@ export default function RainOptions(p: Props) {
   const [busy, setBusy] = useState<string | null>(null)
   const [sure, setSure] = useState(false)
   const [moving, setMoving] = useState(false)
+  // Its free times are fetched now, so the page to pick one comes up complete.
+  useEffect(() => { if (p.isHost && !moving) getTimesReady(p.booking.id, nearDays(p.today, p.booking.date, 14)) }, [moving]) // eslint-disable-line react-hooks/exhaustive-deps
   const b = p.booking
   const when = `${dayWord(b.date)} · ${fmtClock(b.start)}`
 

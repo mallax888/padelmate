@@ -7,6 +7,8 @@ import { useOrigin } from '@/lib/use-origin'
 import { ask } from '@/components/ui/AskHost'
 import { clockAt, fmtClock, fmtClockRange, fmtUntil } from '@/lib/clock'
 import { createContext, useContext, useEffect, useState } from 'react'
+import { getTimesReady, nearDays } from '@/lib/change-times'
+import { clearNote, holdAt, noteOpen, readNote } from '@/lib/open-again'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import HireCard, { PickupLine } from '@/components/hire/HireCard'
@@ -676,8 +678,19 @@ function MyBookingsListInner({
   const openParam = searchParams?.get('open') ?? null
   // Home's Change button: ?open=<id>&change=start goes straight to picking a new court and time.
   const changeParam = searchParams?.get('change') === 'start'
+  // Back from a page opened inside a booking (its chat): that booking opens again, where it was on the screen.
+  // (Read on the first draw, so a link's own ?open= game doesn't open as well.)
+  const [again] = useState(() => { const n = typeof window === 'undefined' ? null : readNote(); return n && { ...n, param: openParam } })
+  useEffect(() => { if (!again) return; clearNote(); return holdAt(`booking-${again.id}`, again.top) }, [again])
+  const opensOn = (id: string) => (again && again.param === openParam ? again.id === id : openParam === id)
+  const keepPlace = (e: React.MouseEvent) => {
+    const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null, card = a?.closest<HTMLElement>('[id^="booking-"]')
+    if (!a || !card || a.target === '_blank' || a.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey) return
+    const own = !!card.querySelector('[data-testid=booking-open]')
+    if (own || card.querySelector('[data-testid=joined-close]')) noteOpen({ id: card.id.slice('booking-'.length), top: card.getBoundingClientRect().top }, own)
+  }
   useEffect(() => {
-    if (!openParam) return
+    if (!openParam || again?.param === openParam) return
     const t = setTimeout(() => {
       const el = openParam === 'owed'
         ? document.querySelector('[data-share-row]')
@@ -686,10 +699,11 @@ function MyBookingsListInner({
       if (el) el.scrollIntoView({ block: el.id.startsWith('booking-') ? 'start' : 'center', behavior: 'smooth' })
       else if (openGone) { /* the card at the top says it */ }
       else if (openParam === 'owed') toast.success('Nothing to pay right now. You\u2019re all square.')
+      else if (searchParams?.get('back') === '1') { /* Back from the chat of a game that's over: just the list */ }
       else toast('That game isn\u2019t in your upcoming bookings any more.')
     }, 250)
     return () => clearTimeout(t)
-  }, [openParam, openGone])
+  }, [openParam, openGone]) // eslint-disable-line react-hooks/exhaustive-deps
   // The "Keep your Wednesdays?" alert (?keep=<run id>) lands on that run with its four dates open, or says why it can't.
   const keepParam = searchParams?.get('keep') ?? null, keepFrom = searchParams?.get('from') ?? null
   useEffect(() => {
@@ -995,14 +1009,14 @@ function MyBookingsListInner({
              member's side they're the same thing — somewhere to be this week
              — and keeping them apart meant checking two places to see what
              was on. The row's own badge says which is which. */
-          <div className="space-y-5" data-testid="upcoming-list">
+          <div className="space-y-5" data-testid="upcoming-list" onClickCapture={keepPlace}>
             {(() => {
               const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezoneForVenueSlug(homeSlug) }).format(now)
               const items = [
                 ...upcoming.map((b, i) => ({ key: b.id, date: b.date, time: b.start_time, node: (
-                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} hire={hire[b.id]} isNext={i === 0} startOpen={openParam === b.id || b.id === keepRow} startChange={changeParam && openParam === b.id} run={regulars.find(r => r.id === b.regular_id)} lastOfRun={lastOfRun(b)} weekly={(() => { const r = regulars.find(x => x.id === b.regular_id); return r ? weekly(r, b.id) : null })()} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
+                  <div key={b.id} id={`booking-${b.id}`} className="scroll-mt-24"><BookingRow booking={b} hire={hire[b.id]} isNext={i === 0} startOpen={opensOn(b.id) || b.id === keepRow} cameBack={again?.id === b.id} startChange={changeParam && openParam === b.id} run={regulars.find(r => r.id === b.regular_id)} lastOfRun={lastOfRun(b)} weekly={(() => { const r = regulars.find(x => x.id === b.regular_id); return r ? weekly(r, b.id) : null })()} collapsible onCancel={() => handleCancel(b.id)} cancelling={cancelling === b.id} splits={outgoingSplits.filter(s => s.booking_id === b.id)} bookingWindowDays={mem.bookingWindowDays} venueSettings={venueSettings} sharesOn={sharesOn} /></div>
                 ) })),
-                ...upcomingJoined.map(j => ({ key: j.id, date: j.bookings!.date, time: j.bookings!.start_time, node: <div key={j.id} id={`booking-${j.booking_id}`} className="scroll-mt-24"><JoinedGameRow game={j} currentUserId={currentUserId} hire={hire[(j as any).booking_id]} startOpen={openParam === (j as any).booking_id} /></div> })),
+                ...upcomingJoined.map(j => ({ key: j.id, date: j.bookings!.date, time: j.bookings!.start_time, node: <div key={j.id} id={`booking-${j.booking_id}`} className="scroll-mt-24"><JoinedGameRow game={j} currentUserId={currentUserId} hire={hire[(j as any).booking_id]} startOpen={opensOn((j as any).booking_id)} /></div> })),
               ].sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))
               return (['This week', 'Next week', 'Later'] as const).map(g => {
                 const rows = items.filter(it => weekGroup(it.date, today) === g)
@@ -1039,7 +1053,7 @@ function MyBookingsListInner({
   )
 }
 
-function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collapsible, startOpen = false, startChange = false, splits = [], bookingWindowDays = 14, venueSettings = {}, sharesOn = false, hire, run, lastOfRun = false, weekly = null }: { /** The weekly run this game is part of, if it's still going. */ run?: RegularSeries; lastOfRun?: boolean; /** The run's details, for when it's opened. */ weekly?: React.ReactNode; hire?: HireView; sharesOn?: boolean; startOpen?: boolean; startChange?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; venueSettings?: VenueSettingsMap }) {
+function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collapsible, startOpen = false, cameBack = false, startChange = false, splits = [], bookingWindowDays = 14, venueSettings = {}, sharesOn = false, hire, run, lastOfRun = false, weekly = null }: { /** The weekly run this game is part of, if it's still going. */ run?: RegularSeries; lastOfRun?: boolean; /** The run's details, for when it's opened. */ weekly?: React.ReactNode; hire?: HireView; sharesOn?: boolean; startOpen?: boolean; /** Opened again by Back, from its chat. */ cameBack?: boolean; startChange?: boolean; booking: BookingWithCourt; onCancel?: () => void; cancelling?: boolean; past?: boolean; isNext?: boolean; collapsible?: boolean; splits?: OutgoingSplit[]; bookingWindowDays?: number; venueSettings?: VenueSettingsMap }) {
   const router = useRouter()
   // Just moved: the card says where the game is now straight away, until the page has caught up.
   const spotOf = (x: BookingWithCourt) => `${x.date} ${x.start_time} ${x.court_id}`
@@ -1066,12 +1080,12 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
   const cancelLine = !isPaid && !byWallet ? 'no charge' : !isLateCancel ? (byWallet ? 'back in your wallet' : 'full refund') : rule.after === 'half' ? 'half back in wallet' : 'no refund'
   const payment = paymentLabel(b.payment_method, b.stripe_payment_id, (b as any).notes)
   const venue = VENUES.find(v => v.slug === (b.courts as any)?.venue_slug)
-  const [showReschedule, setShowReschedule] = useState(false)
+  const [showReschedule, setShowReschedule] = useState(false), [changeUp, setChangeUp] = useState(false)
   // Every booking starts closed, one line each. Tap one to open it. (A booking with a spot waiting for a
   // friend used to open itself on the share buttons; that left some open and some closed on arrival.)
   const [expanded, setExpanded] = useState(false)
   // The phone's Back closes an opened booking first (it doesn't leave My bookings).
-  useBackCloses(expanded, () => setExpanded(false))
+  useBackCloses(expanded, () => setExpanded(false), cameBack)
   // A link to this booking (?open=<id>) opens it once the page is up (after the Back helper's own first run).
   useEffect(() => { if (startOpen) setExpanded(true) }, [startOpen])
   // Tapped Change on Home: straight to the courts and times, or say why it can't be moved. Asked once, so a refresh doesn't ask again.
@@ -1081,6 +1095,11 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
     if (canReschedule) setShowReschedule(true)
     else if (canCancel) toast(tooLate, { id: 'change-late', duration: 6000 })
   }, [startChange]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened: its free times are fetched now, so Change booking comes up complete.
+  useEffect(() => {
+    if (!expanded || showReschedule || !canReschedule || !venue) return
+    void import('@/components/booking/ChangeBooking'); getTimesReady(b.id, nearDays(venueClock(venue.slug, Date.now()).date, b.date, bookingWindowDays))
+  }, [expanded, showReschedule, canReschedule, b.id, b.date, b.start_time]) // eslint-disable-line react-hooks/exhaustive-deps
   const [addingGear, setAddingGear] = useState(false)
   const muted = !isNext && !past
   const [paying, setPaying] = useState(false)
@@ -1158,7 +1177,7 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
 
   const changeSheet = showReschedule && venue ? (
     <ChangeBooking bookingId={b.id} venueName={venue.name} currency={currencyForRegion(venue.region)} today={venueClock(venue.slug, Date.now()).date} startDate={b.date} windowDays={bookingWindowDays}
-      onClose={() => setShowReschedule(false)} onChanged={to => { setMoved({ was: spotOf(saved), to: { date: to.date, start_time: `${to.start}:00`, end_time: `${to.end}:00`, court_id: to.court.id, courts: { ...(saved.courts as any), name: to.court.name, type: to.court.type } } }); setShowReschedule(false); router.refresh() }} />
+      onReady={() => setChangeUp(true)} onClose={() => { setShowReschedule(false); setChangeUp(false) }} onChanged={to => { setChangeUp(false);  setMoved({ was: spotOf(saved), to: { date: to.date, start_time: `${to.start}:00`, end_time: `${to.end}:00`, court_id: to.court.id, courts: { ...(saved.courts as any), name: to.court.name, type: to.court.type } } }); setShowReschedule(false); router.refresh() }} />
   ) : null
 
   // An opened booking is a set of tiles: the ticket across the top, then where, what you pay, the friends, sharing,
@@ -1231,9 +1250,9 @@ function BookingRow({ booking: saved, onCancel, cancelling, past, isNext, collap
               its place, greyed, and says why, so Cancel never sits off to one side. */}
           {canCancel && (
             <div className="col-span-2 grid grid-cols-2 gap-2" data-testid="booking-actions">
-              <button type="button" {...whyNot(!canReschedule && tooLate, () => setShowReschedule(true))} className={TWO_LINE} data-testid="booking-reschedule"
+              <button type="button" {...whyNot(!canReschedule && tooLate, () => setShowReschedule(true))} aria-busy={showReschedule && !changeUp} className={TWO_LINE} data-testid="booking-reschedule"
                 style={{ border: `1.5px solid ${canReschedule ? 'var(--brand-primary)' : 'var(--border)'}`, color: canReschedule ? 'var(--brand-primary-text)' : 'var(--text-muted)' }}>
-                Change booking<small className={TWO_LINE_SUB} style={{ color: 'var(--text-muted)' }}>{canReschedule ? 'pay any difference' : `closed ${hoursWord(rule.freeHours)} before`}</small></button>
+                Change booking<small className={TWO_LINE_SUB} style={{ color: 'var(--text-muted)' }}>{showReschedule && !changeUp ? 'opening…' : canReschedule ? 'pay any difference' : `closed ${hoursWord(rule.freeHours)} before`}</small></button>
               <button type="button" onClick={onCancel} disabled={cancelling} className={`${TWO_LINE} disabled:opacity-60`} data-testid="booking-cancel" style={{ border: '1.5px solid var(--brand-accent)', color: 'var(--brand-accent)' }}>
                 {cancelling ? 'Cancelling…' : 'Cancel booking'}<small className={TWO_LINE_SUB} style={{ color: 'var(--text-muted)' }}>{cancelLine}</small></button>
             </div>
