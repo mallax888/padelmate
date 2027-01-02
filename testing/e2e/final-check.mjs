@@ -17,7 +17,7 @@ const status = id => sql(`select status from bookings where id = '${id}'`)
 const openCancel = async (p, time) => {
   await visit(p, '/mybookings')
   await p.locator('[data-testid=booking-row]', { hasText: time }).first().click(); await p.waitForTimeout(800)
-  await p.locator('button:text-is("Cancel") >> visible=true').first().click()
+  await p.locator('button:has-text("Cancel booking") >> visible=true').first().click()
   // A paid game asks where the money goes; an unpaid one just asks if you're sure.
   const box = p.locator('[data-testid=ask], [data-testid=cancel-money]'); await box.waitFor({ timeout: 8000 }).catch(() => {})
   return (await box.textContent().catch(() => '')) ?? ''

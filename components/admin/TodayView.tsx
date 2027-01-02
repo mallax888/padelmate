@@ -200,7 +200,7 @@ export default function TodayView(p: TodayViewProps) {
       <AutoRefresh />
       {/* The same top as every home screen: greeting, date and the mode tag; the club picker under it. Switching mode is
           in the menu (the sidebar on a computer, your initials on a phone). */}
-      <PageHello greeting={p.greeting} name={p.staffName} date={p.dateLabel} role={p.canSwitchView !== false ? (p.mode === 'owner' ? 'Investor' : 'Manager') : p.roleLabel} />
+      <PageHello greeting={p.greeting} name={p.staffName} date={p.dateLabel} role={p.canSwitchView !== false ? (p.mode === 'owner' ? 'Investor' : 'Manager') : p.roleLabel} always={p.mode === 'player'} />
       <div className="mt-4"><VenuePicker venues={p.venues} value={p.venueSlug} /></div>
 
       {/* A club with no courts yet starts with the setup list; otherwise the blue day card comes first, like every home screen. */}

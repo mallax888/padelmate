@@ -2,7 +2,7 @@
 // panels line up with the first card of their list, and nothing makes the page scroll sideways (computer or phone).
 import { chromium, open, visit, ok, done } from './kit.mjs'
 const PAGES = {
-  alice: ['/home', '/book', '/mybookings', '/find-a-game', '/membership', '/lessons', '/gift', '/players', '/record-match', '/tournaments', '/ladders'],
+  alice: ['/home', '/book', '/mybookings', '/chat', '/find-a-game', '/membership', '/lessons', '/gift', '/players', '/record-match', '/tournaments', '/ladders'],
   owner: ['/admin/money', '/admin/today', '/admin?tab=board', '/admin/setup', '/admin/team', '/admin/report', '/admin/suggestions'],
 }
 const b = await chromium.launch()

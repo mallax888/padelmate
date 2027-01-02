@@ -39,7 +39,12 @@ try {
   ok('…it only speaks up about a game that isn’t paid', await one.locator(Q('booking-card-status')).allInnerTexts().then(t => t.join() === 'Not paid') && !/confirmed|pending/i.test(await mine.innerText()))
   ok('…and counts games, not blocked time', /4 games/.test(await mine.locator(Q('booking-day-count')).innerText()) && /repairs/.test(await mine.innerText()))
   const web = w.locator(`${Q('bookings-web')} section[data-date="${day(N)}"]`)
-  ok('Computer: each time runs across the courts, and says when one is free or taken', await web.locator(Q('booking-row')).count() === 5 && (await web.locator(Q('booking-gap')).allInnerTexts()).filter(t => /^Free/.test(t)).length === 3, (await web.locator(Q('booking-gap')).allInnerTexts()).join(' | '))
+  const lines = (await web.locator(Q('booking-row')).allInnerTexts()).map(t => t.replace(/\s+/g, ' '))
+  ok('Computer: one line a game, in time and court order: when, which court, who, and whether it’s paid', lines.length === 5 && /^1:00.2:30 pm Court 1 .*Alice.* 90 min Paid/.test(lines[0]) && /Court 2 .*Cara.* 60 min Paid/.test(lines[1]) && /Court 3 .*Ben.* Not paid/.test(lines[2]) && /repairs.* Blocked/.test(lines[3]), lines.join(' | '))
+  ok('…with no empty boxes for free courts, and the day opens the Board', !/Free/.test(await web.innerText()) && await web.locator(Q('booking-day-board')).count() === 1)
+  sql(`${R} insert into booking_splits (booking_id, invited_by, user_id, amount_nzd, status) values ('${paid}', '${alice.id}', null, 15, 'pending'), ('${paid}', '${alice.id}', '${ben.id}', 15, 'pending')`); await visit(w, `/admin?tab=bookings&venue=${C}`)
+  ok('…a booked game with shares still owing says how many, never Paid', /2 to pay/.test(await web.locator(`[data-row-id="${paid}"]`).innerText()), await web.locator(`[data-row-id="${paid}"]`).innerText())
+  sql(`${R} delete from booking_splits where booking_id = '${paid}'`)
   ok('…the investor sees the prices, a manager doesn’t', /\$60/.test(await owner.page.locator(`${Q('bookings-web')} section[data-date="${day(N)}"]`).innerText()) && !/\$/.test(await w.locator('main').innerText()))
   if (over) {
     const has = () => p.locator(`[data-booking-id="${over}"]`).count(), before = await has(); await p.click(Q('bookings-view-past')); await p.waitForTimeout(300)

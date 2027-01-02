@@ -2,7 +2,7 @@
 // dot and words), and every icon on a button is the colour of its words. Sweeps player and owner pages on an iPhone SE in
 // dark mode, with every booking opened.
 import { chromium, devices, open, ok, done } from './kit.mjs'
-const PAGES = ['/home','/book','/mybookings','/play','/find-a-game','/tournaments','/leagues','/ladders','/lessons','/membership','/players','/gift','/record-match','/texts']
+const PAGES = ['/home','/book','/mybookings','/play','/find-a-game','/tournaments','/leagues','/ladders','/lessons','/membership','/players','/gift','/record-match','/texts','/chat']
 const PUBLIC = ['/', '/auth/login', '/auth/signup', '/auth/forgot-password', '/club', '/contact', '/terms', '/privacy', '/refunds', '/club-terms', '/gift/redeem', '/start']
 const OWNER = ['/admin/today','/admin/money','/admin/setup','/admin/team','/admin/report','/admin/suggestions','/admin/clubs','/admin/starter','/platform','/platform/launch']
 const b = await chromium.launch()

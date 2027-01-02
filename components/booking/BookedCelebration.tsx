@@ -6,19 +6,24 @@ import { PadelBall } from '@/components/ui/BrandMark'
 
 // "You're booked!": shown on My bookings when Stripe sends the player back after paying. The ball drops, squashes, bounces
 // twice more, and then the tick draws itself. No confetti and no sound. With reduced motion the ball just sits there, ticked.
-// Under the ticket: the two things worth doing next (tell your group on WhatsApp, add it to your calendar), and a small
-// ✕ to put the card away. There's no "Done" button: it did nothing a player needed.
-export default function BookedCelebration({ firstName, ticket, onDone, shareText, calendar }: {
+// One thing worth doing next, Tell your group on WhatsApp: on the ticket on a computer, full width under it on a phone. (Calendar,
+// Directions and Chat are in the booking itself, in the list below.) A small ✕ puts the card away. There's no "Done" button: it did nothing a player needed.
+export default function BookedCelebration({ firstName, ticket, onDone, shareText }: {
   firstName: string
   /** The WhatsApp message, given the site's address (https://…) so its link opens. */
   shareText?: ((origin: string) => string) | null
-  calendar?: React.ReactNode
   ticket: { courtName: string; dateLabel: string; time: string; endTime: string; lengthLabel: string; venueName: string; you: string; price: string } | null
   onDone: () => void
 }) {
   const origin = useOrigin()
+  const tell = (className: string, minHeight: number) => shareText ? (
+    <a href={`https://wa.me/?text=${encodeURIComponent(shareText(origin))}`} target="_blank" rel="noopener noreferrer" data-testid="booked-share"
+      className={`btn-main btn-main-lime inline-flex items-center justify-center gap-2 whitespace-nowrap ${className}`} style={{ minHeight }}>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      Tell your group</a>
+  ) : null
   return (
-    <section data-testid="booked-celebration" aria-label="Booking confirmed" className="relative flex flex-col items-center text-center mb-5">
+    <section data-testid="booked-celebration" aria-label="Booking confirmed" className="relative flex flex-col items-center text-center mb-5 max-sm:-mt-3">
       <button type="button" onClick={onDone} data-testid="booked-done" aria-label="Hide this" className="absolute right-0 top-0 grid place-items-center rounded-full"
         style={{ width: 36, height: 36, background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -32,7 +37,8 @@ export default function BookedCelebration({ firstName, ticket, onDone, shareText
         .pc-title{animation:pc-rise .5s 1.5s ease-out both}.pc-ticket{animation:pc-rise .5s 1.8s ease-out both}
         @media (prefers-reduced-motion:reduce){.pc-ball,.pc-shadow,.pc-title,.pc-ticket{animation:none}.pc-tick{animation:none;stroke-dashoffset:0}}
       `}</style>
-      <div className="relative" style={{ width: 108, height: 124, marginTop: 6 }}>
+      {/* Smaller on a phone, so Tell your group shows without scrolling. */}
+      <div className="relative max-sm:[zoom:0.74]" style={{ width: 108, height: 124, marginTop: 6 }}>
         <div className="pc-ball" style={{ width: 96, height: 96, margin: '0 auto' }} aria-hidden>
           <PadelBall size={96} tick tickClassName="pc-tick" />
         </div>
@@ -43,22 +49,13 @@ export default function BookedCelebration({ firstName, ticket, onDone, shareText
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>See you on court{firstName ? `, ${firstName}` : ''}</p>
       </div>
       {ticket && (
-        <div className="pc-ticket w-full mt-5 text-left">
+        <div className="pc-ticket w-full mt-3.5 sm:mt-5 text-left">
           <BookingTicket courtName={ticket.courtName} dateLabel={ticket.dateLabel} time={ticket.time} endTime={ticket.endTime} lengthLabel={ticket.lengthLabel}
-            venueName={ticket.venueName} venueInside={!!ticket.venueName} you={ticket.you} friends={[]} priceLabel="You paid" price={ticket.price} />
+            venueName={ticket.venueName} venueInside={!!ticket.venueName} you={ticket.you} friends={[]} priceLabel="You paid" price={ticket.price}
+            action={shareText ? <div className="hidden sm:block shrink-0">{tell('px-5', 46)}</div> : undefined} />
         </div>
       )}
-      {(shareText || calendar) && (
-        <div className="pc-ticket grid grid-cols-1 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2 gap-2.5 mt-4 w-full" data-testid="booked-next">
-          {shareText && (
-            <a href={`https://wa.me/?text=${encodeURIComponent(shareText(origin))}`} target="_blank" rel="noopener noreferrer" data-testid="booked-share"
-              className="btn-main btn-main-lime inline-flex items-center justify-center gap-2" style={{ minHeight: 48 }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-              Tell your group</a>
-          )}
-          {calendar && <div className="[&>*]:!min-h-[48px] [&>*]:!text-[14.5px] [&>*]:!font-extrabold [&>*]:!rounded-[14px]">{calendar}</div>}
-        </div>
-      )}
+      {shareText && <div className={`pc-ticket w-full mt-3 ${ticket ? 'sm:hidden' : ''}`}>{tell('w-full', 48)}</div>}
     </section>
   )
 }

@@ -85,3 +85,16 @@ export const EDIT_MINUTES = 15
 export const UNDO_DELETE_MINUTES = 2
 export const canChangeMessage = (m: { kind: string; mine: boolean; hidden: boolean; deleted: boolean; atMs: number }, phase: string, nowMs: number) =>
   m.kind === 'text' && m.mine && !m.hidden && !m.deleted && phase !== 'closed' && nowMs - m.atMs < EDIT_MINUTES * 60000
+
+// When the last message came in, as short as it can be said: "Now", "5 min", "3 hrs", "Yesterday", "Fri", "3 Jan".
+export function agoWord(atMs: number, nowMs: number, tz: string): string {
+  const mins = Math.max(0, Math.floor((nowMs - atMs) / 60000))
+  const day = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(ms)
+  const apart = Math.round((Date.parse(day(nowMs)) - Date.parse(day(atMs))) / 86400000)
+  if (apart <= 0) return mins < 1 ? 'Now' : mins < 60 ? `${mins} min` : mins < 120 ? '1 hr' : `${Math.floor(mins / 60)} hrs`
+  if (apart === 1) return 'Yesterday'
+  const [wd, d, m] = [{ weekday: 'short' }, { day: 'numeric' }, { month: 'short' }].map(o => new Intl.DateTimeFormat('en-NZ', { timeZone: tz, ...(o as Intl.DateTimeFormatOptions) }).format(atMs))
+  return apart < 7 ? wd : `${d} ${m}`
+}
+// "Ben", "Ben and Cara", "Ben, Cara and Dan".
+export const namesInLine = (names: string[]): string => names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`

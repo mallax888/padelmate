@@ -88,14 +88,11 @@ export function addHours(timeStr: string, hours: number): string {
   return `${total.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
 }
 
-export function getInitials(name: string | null): string {
-  if (!name) return '?'
-  return name
-    .split(' ')
-    .map(w => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
+export function getInitials(name: string | null | undefined): string {
+  // First name and surname, as on the court and the tickets: a middle name must not give someone two sets of initials.
+  const w = (name ?? '').trim().split(/\s+/).filter(Boolean)
+  if (w.length === 0) return '?'
+  return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase()
 }
 
 // "90 min", "2 hours": how long a booking is, in words.

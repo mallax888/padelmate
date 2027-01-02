@@ -20,6 +20,7 @@ await p.locator('aside [data-testid=view-card]').click()
 ok('Owner: Viewing as card says Investor', (await p.locator('aside [data-testid=view-current]').innerText()).trim() === 'Investor')
 ok('Owner: switch has Player, Manager and Owner', await p.locator('aside [data-testid=view-player]').count() === 1 && await p.locator('aside [data-testid=view-manager]').count() === 1 && await p.locator('aside [data-testid=view-owner]').count() === 1)
 await p.keyboard.press('Escape')
+ok('Computer: the page does not repeat the menu\'s Investor', await p.locator('main [data-testid=page-hello]').count() === 1 && await p.locator('main [data-testid=role-tag]:visible').count() === 0)
 ok('Owner menu: Money, Suggestions, Club settings, Team', await p.locator('aside a[href="/admin/money"]', { hasText: 'Money' }).count() === 1 && await p.locator('aside a[href="/admin/suggestions"]').count() === 1 && await p.locator('aside').getByText('Club settings').count() === 1 && await p.locator('aside').getByText('Team', { exact: true }).count() === 1)
 
 // Running costs drive the answer
@@ -51,6 +52,10 @@ await visit(p, `/admin?tab=xero&venue=${CLUB}`)
 ok('Owner in Manager mode: Xero sends them back to Today', p.url().includes('/admin/today'), p.url())
 await p.locator('aside [data-testid=view-card]').click(); await p.locator('aside [data-testid=view-owner]').click(); await p.waitForURL(/\/admin\/money/)
 ok('Manager → Owner opens Money again', p.url().includes('/admin/money'))
+
+// Player view, and an alert opens the manager's Today: the menu says Player, so the page says Manager
+await p.context().addCookies([{ name: 'pc_view', value: 'player', url: new URL('/', p.url()).href }]); await visit(p, `/admin/today?venue=${CLUB}`)
+ok('Computer, Player view on a club page: the page says Manager', (await p.locator('main [data-testid=role-tag]:visible').innerText().catch(() => '')).trim() === 'Manager')
 
 // Owner, on a phone: four tabs for the money side
 const ph = await open(b, 'owner', { viewport: { width: 390, height: 844 } })

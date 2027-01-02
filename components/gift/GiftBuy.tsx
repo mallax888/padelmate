@@ -16,7 +16,7 @@ import type { TreeClub } from '@/lib/club-tree'
 
 type When = 'now' | 'christmas' | 'day'
 
-export default function GiftBuy({ clubs, initialClub, today, christmas }: { clubs: TreeClub[]; initialClub: string; today: string; christmas: string | null }) {
+export default function GiftBuy({ clubs, initialClub, today, christmas, ownOff = null }: { clubs: TreeClub[]; initialClub: string; today: string; christmas: string | null; /** Your own club's name, when it isn't selling gift cards. */ ownOff?: string | null }) {
   const [club, setClub] = useState(initialClub)
   const [preset, setPreset] = useState<number | 'other'>(100)
   const [other, setOther] = useState('')
@@ -82,6 +82,12 @@ export default function GiftBuy({ clubs, initialClub, today, christmas }: { club
     <div data-testid="gift-buy">
       <SheetLabel>For which club</SheetLabel>
       <ClubPicker choices={clubs} current={club} onPick={setClub} className="mb-0" testId="gift-club" />
+      {ownOff && (
+        <p className="flex items-start gap-2 mt-2.5 text-[13px] leading-snug" data-testid="gift-own-off" style={{ color: 'var(--text-muted)' }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0 mt-px" aria-hidden><circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5M12 7.5v.01" /></svg>
+          <span>Your club, {ownOff}, isn&apos;t selling gift cards right now. This card is for <b style={{ color: 'var(--text-primary)' }}>{clubs.find(c => c.slug === club)?.name ?? 'another club'}</b>.</span>
+        </p>
+      )}
 
       <SheetLabel>How much</SheetLabel>
       <div className="grid grid-cols-5 gap-1.5 [&>button]:!px-0 [&>button]:justify-center">

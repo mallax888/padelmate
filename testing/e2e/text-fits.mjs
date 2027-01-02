@@ -14,7 +14,7 @@ await o.page.evaluate(async id => fetch('/api/tournaments/generate', { method: '
 const T = t.id
 const ROUTES = {
   guest: ['/', '/auth/login', '/auth/login?with=email', '/auth/signup', '/auth/forgot-password', '/club', '/club/login', '/club/calculator', '/contact', '/privacy', '/terms', '/refunds', '/club-terms', '/delete-account', '/c/auckland-takapuna', '/c/auckland-albany', `/t/${T}`, `/g/${B}`, '/gift/redeem', '/nothing-here'],
-  alice: ['/play', '/home', '/book', '/mybookings', `/mybookings?open=${B}`, `/chat/${B}`, `/rain/${B}`, '/find-a-game', '/tournaments', `/tournaments/${T}`, `/tournaments/${T}/live`, '/leagues', '/ladders', '/players', `/players/${PEOPLE.alice.id}`, `/players/${PEOPLE.ben.id}`, '/record-match', '/record-match?hand=1', '/gift', '/lessons', '/membership'],
+  alice: ['/play', '/home', '/book', '/mybookings', `/mybookings?open=${B}`, '/chat', `/chat/${B}`, `/rain/${B}`, '/find-a-game', '/tournaments', `/tournaments/${T}`, `/tournaments/${T}/live`, '/leagues', '/ladders', '/players', `/players/${PEOPLE.alice.id}`, `/players/${PEOPLE.ben.id}`, '/record-match', '/record-match?hand=1', '/gift', '/lessons', '/membership'],
   desk: ['/start', '/admin/today', '/admin', '/players', '/admin/setup', '/admin/team', '/tournaments', '/tournaments/new', '/leagues/new', '/ladders/new'],
   owner: ['/start', '/admin/today', '/admin', '/admin/money', '/admin/numbers', '/admin/suggestions', '/admin/report', '/admin/fees', '/admin/setup', '/admin/setup?open=budget', '/admin/setup?open=club-tv', '/admin/team', '/admin/starter', '/admin/clubs', '/admin/clubs/add', '/players', '/players/import', '/platform', '/platform/numbers', '/platform/launch'],
 }

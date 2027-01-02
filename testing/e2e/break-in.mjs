@@ -71,4 +71,5 @@ for (const t of NEW) for (const [n, w] of [['Cara', cara], ['a visitor', null]])
 }
 const after = snap()
 ok(`Past the app: none of the ${NEW.length} newest tables can be read`, seen.length === 0, seen.join(', ')); ok('…changed or emptied', TABLES.every(t => before[t] === after[t]), TABLES.filter(t => before[t] !== after[t]).join(', '))
+sql(`${R} update bookings set status = 'cancelled' where notes = 'SECRETNOTE'`) // or the tests after this one count them as games played
 await done()
