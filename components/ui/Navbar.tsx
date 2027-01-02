@@ -10,6 +10,7 @@ import { getInitials, cn } from '@/lib/utils'
 import ThemeToggle from '@/components/ThemeToggle'
 import PushNotificationToggle from '@/components/ui/PushNotificationToggle'
 import NotificationBell from '@/components/ui/NotificationBell'
+import ChatsButton from '@/components/chat/ChatsButton'
 import SpecialsMenu from '@/components/ui/SpecialsMenu'
 import { SPECIALS, cadencePill } from '@/lib/specials'
 import Glyph from '@/components/ui/Glyph'
@@ -552,11 +553,12 @@ export default function Navbar({ viewMode = 'player', modes = ['player'], isPlat
       <aside className="hidden md:flex flex-col fixed left-0 top-0 h-screen z-40 w-[220px]"
         style={{ background: 'var(--bg-surface)', borderRight: '1px solid var(--border)' }}>
         <div className="sidebar-scroll px-3 py-4 flex flex-col h-full overflow-y-auto">
-          {/* Logo, then light/dark and the bell up top, like most apps */}
-          <div className="flex items-center gap-1 mb-5">
-            <Link href={homeHref} className="flex items-center px-1 min-w-0 mr-auto" aria-label="PadelTech home">
-              <Logo height={48} />
-            </Link>
+          {/* The logo right across, then a row of equal buttons: Chats (players only: clubs never read chats), light/dark and the bell. */}
+          <Link href={homeHref} className="block -mt-2 mb-1.5" aria-label="PadelTech home" data-testid="sidebar-logo">
+            <Logo height={78} className="!flex" />
+          </Link>
+          <div className="sidebar-top flex gap-1.5 mb-2.5" data-testid="sidebar-top">
+            {profile && !manager && !admin && <ChatsButton />}
             <span className="sidebar-icon-btn" data-testid="sidebar-theme"><ThemeToggle /></span>
             {profile && <span className="sidebar-icon-btn" data-testid="sidebar-bell"><NotificationBell userId={profile.id} role={(profile as any).role} panelPosition="flyout" /></span>}
           </div>

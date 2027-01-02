@@ -143,7 +143,7 @@ export default function BookingRosterModal({
   return (
     // Beside the board on a wide screen; on a phone, the app's usual pop-up from the bottom.
     <Shell inline={inline} everywhere={everywhere} onClose={onClose} onMove={onMove} title={title} sub={subtitle}>
-        <div className={`rounded-[18px] ${inline ? 'px-3' : 'px-3.5'} mt-4`} style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid="roster-list">
+        <div className={`rounded-[18px] ${inline ? 'px-3 mt-3 !shrink min-h-[64px] overflow-y-auto' : 'px-3.5 mt-4'}`} style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }} data-testid="roster-list">
           {error ? (
             <div className="px-3 py-6 text-sm text-center" style={{ color: 'var(--text-subtle)' }}>{error}</div>
           ) : !data ? (
@@ -154,15 +154,19 @@ export default function BookingRosterModal({
               const isReplacing = replacingRowId !== null && replacingRowId === p.rowId
               return (
                 <div key={p.rowId ?? p.id}>
-                  <div className="flex items-center gap-3 py-2.5" style={{ borderTop: k ? '1px solid var(--border)' : 'none', minHeight: 58 }}>
+                  <div className={`flex items-center ${inline ? 'gap-2.5 py-2' : 'gap-3 py-2.5'}`} style={{ borderTop: k ? '1px solid var(--border)' : 'none', minHeight: inline ? 52 : 58 }}>
                     <Avatar name={p.playerId ? p.name : '+'} size={inline ? 32 : 36} />
                     <div className="flex-1 min-w-0">
                       <div className="text-[14.5px] font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>{p.name}</div>
-                      <div className="text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>
+                      {/* Beside the board there is less room: two lines each, so four players fit without the panel outgrowing the board. */}
+                      {inline ? (
+                        <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                          {badge && <span className="shrink-0"><StatusDot kind={badge.dot} text={badge.label} /></span>}
+                          {(p.role === 'organizer' || p.replacedName) && <span className="text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>{p.replacedName ? `took ${p.replacedName}'s seat` : ROLE[p.role]}</span>}
+                        </div>
+                      ) : <div className="text-[12px] truncate" style={{ color: 'var(--text-muted)' }}>
                         {p.playerId || p.role === 'organizer' ? ROLE[p.role] : 'Spot held'}{p.replacedName ? ` · took ${p.replacedName}'s seat` : ''}
-                      </div>
-                      {/* Beside the board there is less room: the dot goes under the name, so names aren't cut short. */}
-                      {badge && inline && <div className="mt-0.5"><StatusDot kind={badge.dot} text={badge.label} /></div>}
+                      </div>}
                     </div>
                     {badge && !inline && <StatusDot kind={badge.dot} text={badge.label} />}
                     {p.rowId && (
@@ -232,14 +236,14 @@ export default function BookingRosterModal({
         )}
 
         {data && data.type === 'split' && data.priceNzd != null && data.paidTotal != null && (
-          <div className="flex items-center justify-between px-1 pt-4">
+          <div className={`flex items-center justify-between px-1 ${inline ? 'pt-3' : 'pt-4'}`}>
             <span className="text-xs" style={{ color: 'var(--text-subtle)' }}>Total collected</span>
             <span className="text-sm font-bold" style={{ color: data.paidTotal >= data.priceNzd ? 'var(--brand-primary-text)' : '#F59E0B' }}>
               {formatPrice(data.paidTotal, currency)} of {formatPrice(data.priceNzd, currency)}
             </span>
           </div>
         )}
-        {onCancel && <button type="button" onClick={onCancel} data-testid="roster-cancel" className="w-full mt-4 rounded-[14px] text-[14px] font-extrabold" style={{ minHeight: 44, border: '1px solid var(--border)', color: 'var(--brand-crimson)' }}>Cancel this booking</button>}
+        {onCancel && <button type="button" onClick={onCancel} data-testid="roster-cancel" className={`w-full ${inline ? 'mt-3' : 'mt-4'} rounded-[14px] text-[14px] font-extrabold`} style={{ minHeight: 44, border: '1px solid var(--border)', color: 'var(--brand-crimson)' }}>Cancel this booking</button>}
     </Shell>
   )
 }
@@ -248,10 +252,11 @@ export default function BookingRosterModal({
 function Shell({ inline, everywhere, onClose, onMove, title, sub, children }: { inline: boolean; everywhere: boolean; onClose: () => void; onMove?: () => void; title: string; sub: string; children: React.ReactNode }) {
   if (!inline) return <PopUp title={title} sub={sub} onClose={onClose} cancelText="Done" action={onMove ? 'Move this game' : undefined} onAction={onMove} phoneOnly={!everywhere} testId="booking-details">{children}</PopUp>
   return (
-    <div className="rounded-[22px] w-full p-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="booking-details">
+    // Never taller than the board beside it: the players scroll inside it if they have to, and the buttons stay put.
+    <div className="rounded-[22px] w-full p-4 max-h-full flex flex-col [&>*]:shrink-0" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-float)' }} data-testid="booking-details">
       <SheetHead title={title} sub={sub} onClose={onClose} />
       {children}
-      {onMove && <button type="button" onClick={onMove} data-testid="move-this" className="btn-main btn-main-lime mt-4" style={{ borderRadius: 14 }}>Move this game</button>}
+      {onMove && <button type="button" onClick={onMove} data-testid="move-this" className="btn-main btn-main-lime mt-2.5" style={{ borderRadius: 14 }}>Move this game</button>}
     </div>
   )
 }

@@ -754,6 +754,13 @@ function BoardView({
   }
 
   // The same colours on every view (see BOARD_LOOK); a game that isn't paid also has an orange dot.
+  // A booking's details: beside the board on a computer, a pop-up on a phone. Every view opens them the same way.
+  const openDetails = (b: any) => {
+    if (b.status === 'blocked') return
+    const court = venueCourts.find((c: any) => c.id === b.court_id)
+    setDayDetail(null)
+    setRosterBooking({ id: b.id, title: `${court?.name ?? 'Court'} · ${fmtClockRange(b.start_time, b.end_time)}`, subtitle: `${formatDate(b.date)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}` })
+  }
   const boardKind = (b: any): MoneyKind => b.status === 'blocked' ? 'loss' : publicBookingIdSet.has(b.id) ? 'gain' : 'wait'
   const boardDot = (b: any) => b.status === 'blocked' ? BOARD_DOT.blocked : b.status === 'pending' ? BOARD_DOT.owe : publicBookingIdSet.has(b.id) ? BOARD_DOT.open : BOARD_DOT.booked
 
@@ -875,7 +882,7 @@ function BoardView({
           board and the panel are siblings in a row, so the grid narrows to
           make room and nothing is covered. On a phone there is no room to
           dock, so it stays a sheet (rendered below this row). */}
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-4 md:min-h-[440px]" data-testid="board-row">{/* room for the details beside a club with one or two courts */}
         <div className="flex-1 min-w-0">
         {venueCourts.length === 0 ? (
           <div className="rounded-xl text-center py-12 text-sm" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
@@ -944,7 +951,7 @@ function BoardView({
                       {show.map((b: any) => {
                         const color = cellAppearance(b).background
                         return (
-                          <div key={b.id} className="bd-chip"
+                          <div key={b.id} className="bd-chip" data-booking={b.id} onClick={e => { e.stopPropagation(); openDetails(b) }}
                             draggable={!isPast && !moving}
                             onDragStart={e => {
                               e.stopPropagation()
@@ -953,8 +960,8 @@ function BoardView({
                               setDraggedId(b.id)
                             }}
                             onDragEnd={() => { setDraggedId(null); setDragOverDate(null) }}
-                            title={!isPast ? 'Drag to another day to reschedule' : undefined}
-                            style={{ ...moneyVars(boardKind(b)), fontSize: 11, fontWeight: 600, padding: '2px 5px', borderRadius: 3, marginBottom: 2, background: isPast ? 'rgba(170,170,170,0.3)' : color, color: isPast ? 'rgba(255,255,255,0.8)' : '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: isPast ? 'line-through' : 'none', cursor: isPast ? 'default' : 'grab', opacity: draggedId === b.id ? 0.4 : isToday ? 1 : isPast ? 0.4 : 0.55 }}>
+                            title={b.status === 'blocked' ? undefined : isPast ? 'Click for the details' : 'Click for the details; drag to another day to move it'}
+                            style={{ ...moneyVars(boardKind(b)), fontSize: 11, fontWeight: 600, padding: '2px 5px', borderRadius: 3, marginBottom: 2, background: isPast ? 'rgba(170,170,170,0.3)' : color, color: isPast ? 'rgba(255,255,255,0.8)' : '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: isPast ? 'line-through' : 'none', cursor: b.status === 'blocked' ? 'default' : isPast ? 'pointer' : 'grab', opacity: draggedId === b.id ? 0.4 : isToday ? 1 : isPast ? 0.4 : 0.55 }}>
                             {fmtClock(b.start_time)} · {b.profiles?.full_name?.split(' ')[0] ?? '?'}
                           </div>
                         )
@@ -1045,14 +1052,7 @@ function BoardView({
                                   onDragEnd={() => { setDraggedId(null); setDragOverCell(null) }}
                                   style={{ ...moneyVars(boardKind(b)), fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 99, marginBottom: 4, textAlign: 'center', letterSpacing: '-0.01em', cursor: b.status === 'blocked' ? 'default' : d >= today ? 'grab' : 'pointer', opacity: draggedId === b.id ? 0.4 : d === today ? 1 : d < today ? 0.4 : 0.55 }}
                                   title={b.status === 'blocked' ? undefined : 'Click to view players and payment status; drag to another day or court'}
-                                  onClick={() => {
-                                    if (b.status === 'blocked') return
-                                    setRosterBooking({
-                                      id: b.id,
-                                      title: `${court.name} · ${fmtClockRange(b.start_time, b.end_time)}`,
-                                      subtitle: `${formatDate(d)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}`,
-                                    })
-                                  }}>
+                                  data-booking={b.id} onClick={() => openDetails(b)}>
                                   {b.status === 'pending' && <><Dot color={BOARD_DOT.owe} size={7} />{' '}</>}{fmtClock(b.start_time)} · {appearance.label}
                                 </div>
                               )
@@ -1187,14 +1187,7 @@ function BoardView({
                                 setDraggedId(b.id)
                               }}
                               onDragEnd={() => { setDraggedId(null); setDragOverCell(null) }}
-                              onClick={() => {
-                                if (b.status === 'blocked') return
-                                setRosterBooking({
-                                  id: b.id,
-                                  title: `${court.name} · ${fmtClockRange(b.start_time, b.end_time)}`,
-                                  subtitle: `${formatDate(boardDate)} · ${publicBookingIdSet.has(b.id) ? 'Open play' : 'Regular booking'}`,
-                                })
-                              }}
+                              data-booking={b.id} onClick={() => openDetails(b)}
                               title={b.status === 'blocked' ? undefined : 'Click to view players and payment status; drag to reschedule'}
                               className={`flex items-center justify-center px-2 ${oneLine ? 'flex-row gap-2' : 'flex-col'}`}
                               data-testid="day-block" data-start={b.start_time.slice(0, 5)} data-end={b.end_time.slice(0, 5)}
@@ -1248,7 +1241,7 @@ function BoardView({
                   {detailBookings.map((b: any) => {
                     const color = colorMap[b.court_id] ?? 'var(--brand-primary)'
                     return (
-                      <div key={b.id} className="rounded-xl p-3" style={{ background: 'var(--bg-raised)' }}>
+                      <button key={b.id} type="button" disabled={b.status === 'blocked'} onClick={() => openDetails(b)} data-testid="day-list-booking" className="block w-full text-left rounded-xl p-3" style={{ background: 'var(--bg-raised)' }}>
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <div style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0 }} />
@@ -1257,7 +1250,7 @@ function BoardView({
                             </div>
                           </div>
                           <div className="text-sm shrink-0" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-display), Manrope, sans-serif', fontWeight: 700 }}>
-                            {b.price_nzd > 0 ? formatPrice(b.price_nzd, currencyForVenueSlug(b.courts?.venue_slug)) : '—'}
+                            {b.price_nzd > 0 ? formatPrice(b.price_nzd, currencyForVenueSlug(b.courts?.venue_slug)) : ''}{b.status !== 'blocked' && <span aria-hidden className="ml-2" style={{ color: 'var(--text-muted)' }}>›</span>}
                           </div>
                         </div>
                         <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
@@ -1266,14 +1259,14 @@ function BoardView({
                         <div className="flex items-center gap-2 mt-1.5">
                           <span className="text-[11.5px] font-bold px-2 py-0.5 rounded-full"
                             style={{ background: 'var(--brand-primary-muted)', color: 'var(--brand-primary-text)' }}>
-                            {b.status}
+                            {b.status === 'blocked' ? 'Blocked' : b.status === 'pending' ? 'Not paid' : 'Booked'}
                           </span>
                           <span className="text-[10px] capitalize" style={{ color: 'var(--text-subtle)' }}>{b.payment_method?.replace('_', ' ')}</span>
                         </div>
                         {b.notes && (
                           <div className="text-xs mt-1.5 italic" style={{ color: 'var(--text-subtle)' }}>{b.notes}</div>
                         )}
-                      </div>
+                      </button>
                     )
                   })}
                 </div>
@@ -1283,8 +1276,10 @@ function BoardView({
         })()}
         </div>
         {rosterBooking && (
-          <div className="hidden md:block shrink-0" style={{ width: 272 }}>
-            <BookingRosterModal
+          // Laid over the space beside the board, so the details can never make the row taller and push down what's below.
+          <div className="hidden md:block shrink-0 relative self-stretch" style={{ width: 272 }} data-testid="details-side">
+            <div className="absolute inset-x-0 top-0" style={{ bottom: viewMode === 'week' ? 42 : 30 }}>{/* down to the bottom of the calendar, not the key under it */}
+            <BookingRosterModal key={rosterBooking.id}
               inline
               bookingId={rosterBooking.id}
               title={rosterBooking.title}
@@ -1294,6 +1289,7 @@ function BoardView({
               onMove={startMove(rosterBooking.id)}
               onCancel={async () => { if (await onCancel(rosterBooking.id)) setRosterBooking(null) }}
             />
+            </div>
           </div>
         )}
       </div>
@@ -1301,7 +1297,7 @@ function BoardView({
       {/* Phone only: nowhere to dock, so it stays a bottom sheet. */}
       {rosterBooking && (
         <div className="md:hidden">
-          <BookingRosterModal
+          <BookingRosterModal key={rosterBooking.id}
             bookingId={rosterBooking.id}
             title={rosterBooking.title}
             subtitle={rosterBooking.subtitle}

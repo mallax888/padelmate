@@ -12,7 +12,7 @@ import { noteOwners } from '@/lib/owner-notes-server'
 import { isDeleted } from '@/lib/deleted'
 import {
   phaseOf, cleanBody, shouldAlert, guestCanAsk, nextWeek, seenBy, everyoneIn, previewLine, chatType,
-  HIDE_AFTER_REPORTS, REMATCH_QUESTION, canChangeMessage, EDIT_MINUTES, UNDO_DELETE_MINUTES, type Phase,
+  HIDE_AFTER_REPORTS, OPEN_DAYS_AFTER, updateText, REMATCH_QUESTION, canChangeMessage, EDIT_MINUTES, UNDO_DELETE_MINUTES, type Phase,
 } from '@/lib/chat'
 
 type Fail = { ok: false; status: number; error: string }
@@ -483,4 +483,83 @@ export async function unreadCounts(admin: any, userId: string, bookingIds: strin
     }
     return out
   } catch { return {} }
+}
+
+// Every chat this player has: games they booked, share or joined that are coming up, on now, or finished in the last week,
+// with somebody else in them (or something already said).
+type Chat = { id: string; slug: string; court: string; date: string; startTime: string; startMs: number; players: string[] }
+async function myChats(admin: any, userId: string, nowMs: number): Promise<Chat[]> {
+  const from = new Date(nowMs - (OPEN_DAYS_AFTER + 2) * 86400000).toISOString().slice(0, 10)
+  const [{ data: mine }, { data: shared }, { data: joined }] = await Promise.all([
+    admin.from('bookings').select('id').eq('user_id', userId).gte('date', from).in('status', ['confirmed', 'pending']).limit(200),
+    admin.from('booking_splits').select('booking_id, status, bookings!inner(date)').eq('user_id', userId).gte('bookings.date', from).limit(200),
+    admin.from('open_match_players').select('open_matches!inner(booking_id, bookings!inner(date))').eq('player_id', userId).eq('status', 'accepted').gte('open_matches.bookings.date', from).limit(200),
+  ])
+  const ids = Array.from(new Set([
+    ...((mine ?? []) as any[]).map(b => b.id),
+    ...((shared ?? []) as any[]).filter(s => s.status !== 'cancelled' && s.status !== 'declined').map(s => s.booking_id),
+    ...((joined ?? []) as any[]).map(j => j.open_matches?.booking_id),
+  ].filter((x): x is string => !!x)))
+  if (!ids.length) return []
+  const [{ data: games }, players] = await Promise.all([
+    admin.from('bookings').select('id, date, start_time, end_time, status, courts(name, venue_slug)').in('id', ids).in('status', ['confirmed', 'pending']),
+    playersOf(admin, ids),
+  ])
+  return ((games ?? []) as any[]).flatMap(b => {
+    const slug = (b.courts as any)?.venue_slug ?? '', tz = timezoneForVenueSlug(slug)
+    const startMs = venueInstant(b.date, b.start_time, tz).getTime(), endMs = venueInstant(b.date, b.end_time ?? b.start_time, tz).getTime()
+    const who = players.get(b.id) ?? []
+    if (phaseOf(startMs, endMs, nowMs, false) === 'closed' || !who.includes(userId)) return []
+    return [{ id: b.id, slug, court: (b.courts as any)?.name ?? 'Court', date: b.date, startTime: b.start_time, startMs, players: who }]
+  })
+}
+
+async function mutedOf(admin: any, userId: string, ids: string[]): Promise<Set<string>> {
+  const { data } = ids.length ? await admin.from('game_chat_state').select('booking_id').eq('user_id', userId).eq('muted', true).in('booking_id', ids) : { data: [] }
+  return new Set(((data ?? []) as any[]).map(s => s.booking_id as string))
+}
+
+// New messages over all of them, for the count on the Chats button. A muted chat stays out of it.
+export async function unreadTotal(admin: any, userId: string, nowMs = Date.now()): Promise<number> {
+  try {
+    const ids = (await myChats(admin, userId, nowMs)).map(c => c.id)
+    if (!ids.length) return 0
+    const [counts, muted] = await Promise.all([unreadCounts(admin, userId, ids), mutedOf(admin, userId, ids)])
+    return Object.entries(counts).reduce((n, [id, c]) => n + (muted.has(id) ? 0 : c), 0)
+  } catch { return 0 }
+}
+
+export type ChatRow = {
+  id: string; day: string; time: string; court: string; club: string; finished: boolean; unread: number; muted: boolean
+  people: { id: string; name: string; photo: string | null }[] // the others, not you
+  last: { by: string | null; body: string; at: string } | null // by: null for a line the app posts itself
+}
+
+// The Chats page: the newest message first, then games nobody has said anything in yet, soonest first.
+export async function listChats(admin: any, userId: string, nowMs = Date.now()): Promise<ChatRow[]> {
+  const chats = await myChats(admin, userId, nowMs)
+  if (!chats.length) return []
+  const ids = chats.map(c => c.id)
+  const read = (extra: string) => admin.from('game_chat_messages').select(`booking_id, user_id, kind, body, hidden_at, created_at${extra}`).in('booking_id', ids).order('created_at', { ascending: false }).limit(2000)
+  const [first, counts, muted] = await Promise.all([read(', deleted_at'), unreadCounts(admin, userId, ids), mutedOf(admin, userId, ids)])
+  const { data: rows } = first.error && missingColumn(first.error) ? await read('') : first
+  const last = new Map<string, any>()
+  for (const m of (rows ?? []) as any[]) if (!m.deleted_at && !m.hidden_at && !last.has(m.booking_id)) last.set(m.booking_id, m)
+  const who = Array.from(new Set([...chats.flatMap(c => c.players), ...Array.from(last.values()).map(m => m.user_id)].filter((x): x is string => !!x)))
+  const { data: people } = await admin.from('profiles').select('id, full_name, nickname, avatar_url, deleted_at').in('id', who)
+  const person = new Map(((people ?? []) as any[]).map(p => [p.id as string, p]))
+  return chats.filter(c => c.players.length > 1 || last.has(c.id))
+    .sort((a, b) => {
+      const x = last.get(a.id), y = last.get(b.id)
+      return x && y ? Date.parse(y.created_at) - Date.parse(x.created_at) : x ? -1 : y ? 1 : a.startMs - b.startMs
+    })
+    .map(c => {
+      const m = last.get(c.id)
+      return {
+        id: c.id, day: dayLabel(c.date), time: fmtClock(c.startTime), court: c.court, club: c.slug ? getVenue(c.slug).name : '', finished: c.startMs < nowMs,
+        unread: counts[c.id] ?? 0, muted: muted.has(c.id),
+        people: c.players.filter(p => p !== userId).map(p => ({ id: p, name: nameOf(person.get(p)), photo: isDeleted(person.get(p)) ? null : person.get(p)?.avatar_url ?? null })),
+        last: m ? { by: m.kind === 'update' ? null : m.user_id === userId ? 'You' : nameOf(person.get(m.user_id)), body: updateText(m.body), at: new Date(m.created_at).toISOString() } : null,
+      }
+    })
 }
